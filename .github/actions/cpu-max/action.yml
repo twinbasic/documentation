@@ -1,0 +1,26 @@
+# The CPU's maximum clock, for the build's Gantt chart (builder/machine.mjs).
+#
+# A runner is a virtual machine: it has no cpufreq, and AMD's CPUs give no
+# frequency through CPUID, so the build itself can read only the clock the
+# hypervisor states. The firmware's processor table may hold a "Max Speed",
+# but only root reads it. This step reads it with sudo, prints the table whole
+# so that a run's log shows what the hypervisor put there, and gives a positive
+# Max Speed to the build as TBDOCS_CPU_MAX_MHZ. It never fails the job: without
+# the figure the chart shows what it did before.
+name: The CPU's maximum clock
+description: Reads the firmware's processor table and gives its Max Speed to the build as TBDOCS_CPU_MAX_MHZ.
+runs:
+  using: composite
+  steps:
+    - name: Read the CPU's maximum clock
+      shell: bash
+      run: |
+        table="$(sudo dmidecode -t processor 2>&1)" || true
+        printf '%s\n' "$table"
+        mhz="$(printf '%s\n' "$table" | sed -n 's/^[[:space:]]*Max Speed: \([0-9][0-9]*\) MHz.*/\1/p' | head -n 1)"
+        if [ -n "$mhz" ] && [ "$mhz" -gt 0 ]; then
+          echo "TBDOCS_CPU_MAX_MHZ=$mhz" >> "$GITHUB_ENV"
+          echo "the build is given a maximum clock of $mhz MHz"
+        else
+          echo "no Max Speed in the firmware's table; the chart shows the clock the hypervisor states"
+        fi

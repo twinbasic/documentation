@@ -2,10 +2,10 @@
 //
 // Usage: node builder/tbdocs.mjs [--src <path>] [--dest <path>]
 //        [--baseurl <prefix>] [--url <origin>] [--dry-run]
-//        [--no-offline] [--no-pdf] [--no-help-archive] [--tolerate-missing-images]
+//        [--no-offline] [--no-pdf] [--no-book] [--no-help-archive] [--tolerate-missing-images]
 //        [--fetch-assets | --no-fetch-assets] [--profile-offline]
 //        [--check | --no-check] [--check-audit-index]
-//        [--check-findings <path>] [--serve] [--port <N>]
+//        [--check-findings <path>] [--serve] [--serve-book] [--port <N>]
 //        [--update-page-baseline] [--update-symbol-baseline]
 //        [--symbol-gaps <path>] [--stall-timeout <seconds>] [-h | --help]
 //
@@ -32,6 +32,11 @@
 // archive in it when this build wrote one (builder/addin-project.mjs, the
 // addinProject task, which waits for helpArchive).
 //
+// A build that writes the PDF tree also sets the PDF book's volumes from it, on
+// the lanes, each a PDF in the same tree (the typesetPlan task, its pieces, and
+// bookJoin; book/typeset/volumes.mjs). --no-book, or also_build_book: false in
+// _config.yml, leaves them out; --serve (unless given --serve-book), --no-pdf and --dry-run set none.
+//
 // Default --src is "docs" relative to the current working directory.
 // Default --dest is "<src>/_site". --dry-run skips all filesystem writes.
 // --baseurl overrides _config.yml's baseurl (used by CI to inject the
@@ -42,7 +47,8 @@
 //
 // Exit codes, as in every tool: 0 clean (with --serve, stopped with Ctrl+C);
 // 1 the build or its check found a problem (a link or integrity failure, a
-// failed build step, a page-count or symbol-baseline drop); 2 it could not do
+// failed build step, a page-count or symbol-baseline drop, a book the
+// typesetter refused or reported a problem in); 2 it could not do
 // its job (a command-line error, a --dest the build refuses included, the
 // stall watchdog, with --serve a failed first build or a port in use, or a
 // crash).
@@ -63,6 +69,7 @@ import { parseCommandLine, USAGE } from "./command-line.mjs";
 import { WorkerPool } from "./worker-pool.mjs";
 import { Scheduler } from "./scheduler.mjs";
 import { GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
+import { machineLines } from "./machine.mjs";
 
 import { assemble, cutPieces, listSources } from "./discover.mjs";
 import { checkPlaceholders, deriveCounts, deriveDownloads, packedDownloads } from "./counts.mjs";
@@ -115,8 +122,10 @@ import {
   helpArchiveOut,
   planHelpArchive,
   planLateFiles,
+  planMidFiles,
   recheckHelpArchive,
 } from "./help-archive-step.mjs";
+import { GANTT_SVG_REL, joinPacks, newBakeShare, withPaperChart } from "./book-typeset.mjs";
 import { fanOut } from "./fan-out.mjs";
 import {
   assembleIndexJson,
@@ -228,6 +237,9 @@ function registerBarrier(scheduler, views, join, joinIdx, prefix, n) {
 
 // The help archive's groups of units (help-archive-step.mjs) as lane tasks
 // `${prefix}:i`, which helpArchive joins.
+// The site's stylesheet, which scss writes into both trees.
+const COMBINED_CSS_REL = "assets/css/just-the-docs-combined.css";
+
 function fanOutArchive(scheduler, from, prefix, root, groups, priority = 1) {
   fanOut(scheduler, {
     from,
@@ -248,6 +260,10 @@ function fanOutArchive(scheduler, from, prefix, root, groups, priority = 1) {
 // that skipped them.
 const skipsOffline = (ctx, state) => ctx.opts.skipOffline ?? state.site.config.also_build_offline === false;
 const skipsPdf = (ctx, state) => ctx.opts.skipPdf ?? state.site.config.also_build_pdf === false;
+// Does this run leave the book's volumes unset? Only a build that writes the PDF tree sets
+// them, and not with --dry-run, --no-book or _config.yml's also_build_book: false.
+const skipsBook = (ctx, state) =>
+  !!ctx.opts.dryRun || skipsPdf(ctx, state) || (ctx.opts.skipBook ?? state.site.config.also_build_book === false);
 
 // A process the main thread started and does not wait for (the buildInfo and
 // addinFiles tasks), as a bar of its own in the chart and an entry in the timing
@@ -360,7 +376,7 @@ const TASKS = {
         return { scssResult: { compiled: true, css: combined } };
       }
 
-      const rel = "assets/css/just-the-docs-combined.css";
+      const rel = COMBINED_CSS_REL;
       const baseurl = String(state.site.config.baseurl || "");
       const online = baseurl
         ? combined.replace(/url\((["']?)\/(?!\/)([^)"']*)\1\)/g, (_, q, rest) => `url(${q}${baseurl}/${rest}${q})`)
@@ -371,6 +387,8 @@ const TASKS = {
 
       const skipOffline = skipsOffline(ctx, state);
       let offlineMisses = 0;
+      // The offline stylesheet, as the help archive takes it (archivePlan).
+      let offlineFile = null;
       if (!skipOffline) {
         const offlineState = {
           sitePaths: state.sitePaths,
@@ -382,8 +400,9 @@ const TASKS = {
         const offDest = path.join(ctx.destRoot + "-offline", rel);
         await fs.mkdir(path.dirname(offDest), { recursive: true });
         await fs.writeFile(offDest, offlineCss, "utf8");
+        offlineFile = { name: rel, size: Buffer.byteLength(offlineCss, "utf8") };
       }
-      return { scssResult: { compiled: true, css: combined }, offlineMisses };
+      return { scssResult: { compiled: true, css: combined }, offlineMisses, offlineFile };
     },
     submit() {},
   },
@@ -531,6 +550,7 @@ const TASKS = {
         offlineWritten = 0,
         offlineMisses = 0,
         markdownWritten = 0;
+      const offlineFiles = [];
       for (const [name, r] of Object.entries(inputs)) {
         // Asserted, not defaulted. A flush result that never arrived
         // would otherwise contribute zero and the totals would simply
@@ -543,8 +563,9 @@ const TASKS = {
         offlineWritten += r.offlineWritten ?? 0;
         offlineMisses += r.offlineMisses ?? 0;
         markdownWritten += r.markdownWritten ?? 0;
+        if (r.offlineFiles) offlineFiles.push(...r.offlineFiles);
       }
-      return { written, offlineWritten, offlineMisses, markdownWritten };
+      return { written, offlineWritten, offlineMisses, markdownWritten, offlineFiles };
     },
     submit() {},
   },
@@ -803,7 +824,7 @@ const TASKS = {
   },
 
   // Mutates bookData._chapters with refs into state.pages. Identity-critical:
-  // the same page objects must be read by writePdf later (after renderPhase
+  // the same page objects must be read by bookAssemble later (after renderPhase
   // fills in renderedContent on those same objects). Deferred to after
   // deriveSitemap so it runs while the main thread is idle waiting for workers.
   resolveBookChapters: {
@@ -1198,18 +1219,202 @@ const TASKS = {
     submit() {},
   },
 
+  // ── After the last render chunk: the archive's pages and the book ─────────
+  //
+  // The main thread takes the first READY task in declaration order, so the
+  // tasks it should run first once the pages are written are declared here,
+  // before the index's: archivePlan, which gives the lanes the pages to
+  // deflate, and the book's main-thread tasks up to its pieces (bookPayload,
+  // which also fans out the bakes, and typesetPlan), since the book is the
+  // build's longest work. The index has time to spare.
+
+  // The IDE help add-in's archive of the offline tree -- see
+  // builder/help-archive-step.mjs, whose header lays out the tasks. The
+  // archive deflates each file once the task that writes it is done, in three
+  // parts: archivePlan the pages, which the render lanes' flushes wrote
+  // (flushJoin), and the offline stylesheet (scss), as soon as the last chunk
+  // is flushed; archiveMid the rest that writeOffline writes (statics, theme
+  // assets, redirect stubs, nav.js); and archiveLate search-index.js, once
+  // searchIndex has written it (LATE_FILES).
+  // Nothing else writes there before the Gantt injection, which runBuild does
+  // after the graph; recheckHelpArchive checks that at the end. The Gantt chart
+  // is injected after these tasks; the archive leaves out both files it writes
+  // (HELP_ARCHIVE_SKIP), and would otherwise hold BuildInfo.html without it.
+  //
+  // Declared before the index's tasks, so that the main thread plans it as
+  // soon as the pages are written, and its deflating is above the index's
+  // slices (priority 3): the lanes deflate the pages before they build the
+  // index, rather than when the book wants them.
+  archivePlan: {
+    expected: ["flushJoin", "scss"],
+    runOnMain: true,
+    async execute({ flushJoin, scss }, ctx, state) {
+      const offlineRoot = skipsOffline(ctx, state) ? null : `${ctx.destRoot}-offline`;
+      const out = helpArchiveOut({
+        src: path.relative(REPO_ROOT, ctx.srcRoot).replaceAll(path.sep, "/"),
+        offlineRoot,
+        serve: !!ctx.opts.serve,
+        dryRun: !!ctx.opts.dryRun,
+        disabled: !!ctx.opts.skipHelpArchive,
+      });
+      // The files its inputs wrote, as they report them: each page's, which the flushes
+      // wrote, and the stylesheet. The tree is not walked, so that a file another task is
+      // still writing is not taken.
+      const written = [...(flushJoin.offlineFiles ?? []), ...(scss.offlineFile ? [scss.offlineFile] : [])];
+      return planHelpArchive({ out, offlineRoot, groups: ctx.workerCount, written });
+    },
+    submit(plan, _state, scheduler) {
+      fanOutArchive(scheduler, "archivePlan", "archiveDeflate", plan.root, plan.groups, 3);
+    },
+  },
+
+  // Pack what bookAssemble needs for its worker (book-payload.mjs) and broadcast
+  // it. Depends on flushJoin (pages have renderedContent),
+  // resolveBookChapters (bookData._chapters refs into state.pages), and
+  // dot (SVG descriptors in staticFiles). The parts' subtitles and intros
+  // are rendered here, because markdown-it stays on the main thread.
+  bookPayload: {
+    // renderJoin is listed although execute() ignores it. The payload holds
+    // page.renderedContent, which render:i.submit fills -- and a dep
+    // count reaching zero is not a promise that those submits have run.
+    // It holds transitively today via flush:i being lane-pinned to
+    // render:i, which is not something to rely on in a list whose whole
+    // job is to say what must have merged. renderJoin is DONE by this
+    // point, so it costs nothing. buildInfo is the commit the title page
+    // states (state.site.buildInfo), which nothing before this reads.
+    expected: ["flushJoin", "renderJoin", "dot", "resolveBookChapters", "buildInfo"],
+    runOnMain: true,
+    async execute(_, ctx, state) {
+      const skip = !!ctx.opts.dryRun || skipsPdf(ctx, state);
+      if (!skip) {
+        state.site.buildInfo = await state.buildInfoPending;
+        prerenderPartText(state.site.bookData, state.site.markdown);
+      }
+      return packBookPayload({
+        pages: state.pages,
+        staticFiles: state.staticFiles,
+        site: state.site,
+        check: !!state.checkTrees,
+        skip,
+      });
+    },
+    // Before the task is marked done, so the data is queued on every lane
+    // before one can claim bookAssemble.
+    //
+    // It also fans out the bake pieces, a piece for each lane, which wait for
+    // bookAssemble alone: a lane task's end counts down its successors in
+    // shared memory, so a bake starts as the assembly ends, even while the
+    // main thread is in a long task of its own (indexTerms, searchIndex).
+    // The assembly's lane writes what the bakes need into bakeShare
+    // (book-typeset.mjs's writeBakeShare), and each bake takes the next
+    // picture from it until none is left, so that the bakes end together
+    // however the pictures' work is spread (takePictures).
+    submit(sab, state, scheduler) {
+      scheduler.pool.broadcastTaskData("book", sab);
+      // Sent even when there are no bakes: the assembly's lane writes it all the same.
+      scheduler.pool.broadcastTaskData("bakeShare", newBakeShare());
+      const ctx = scheduler._ctx;
+      if (skipsBook(ctx, state)) return;
+      const bakes = ctx.workerCount;
+      fanOut(scheduler, {
+        from: "bookPayload",
+        prefix: "bake",
+        handler: "bakePictures",
+        payloads: Array.from({ length: bakes }, (_, i) => ({ i, bakes })),
+        after: ["bookAssemble"],
+        joins: ["bookBake"],
+        ganttSection: "Book",
+        priority: 3,
+        describe: (p) => [`bake ${p.i + 1} of ${p.bakes}, taking the book's pictures one at a time`],
+      });
+    },
+  },
+
+  // Fans out a piece for each piece of a volume, and a join for each volume,
+  // which waits for its pieces. The pieces' files go in a folder of this
+  // build's, which bookJoin removes. The bakes were fanned out by bookPayload.
+  typesetPlan: {
+    expected: ["bookAssemble"],
+    runOnMain: true,
+    async execute({ bookAssemble: source }, ctx, state) {
+      if (!source?.plan || skipsBook(ctx, state)) return null;
+      return { ...source.plan, dir: await fs.mkdtemp(path.join(os.tmpdir(), "tbdocs-book-")) };
+    },
+    submit(plan, _state, scheduler) {
+      if (!plan) return;
+      // Where the pieces read book.html, and what the joins need of the plan.
+      const where = { headEnd: plan.headEnd, tailStart: plan.tailStart };
+      const joinPlan = { ...where, volumes: plan.volumes.map((v) => ({ startPart: v.startPart })) };
+      const pieces = plan.volumes.flatMap((volume, v) =>
+        volume.chunks.map((chunk, c) => ({
+          v,
+          plan: where,
+          chunk,
+          chart: chunk.chart,
+          out: path.join(plan.dir, `v${v}-c${c}.bin`),
+        })),
+      );
+      const common = {
+        from: "typesetPlan",
+        handler: "typesetPiece",
+        ganttSection: "Book",
+        // Above the index's 2: a lane that is free takes a piece of the book
+        // before anything else, since the book is the build's longest work.
+        priority: 3,
+        describe: (p) => [`volume ${p.v + 1}, sections ${p.chunk.from + 1} to ${p.chunk.to + 1}`],
+      };
+      // The heaviest first: a lane takes the READY task of highest priority, and of
+      // those the one fanned out first, so the long pieces start at once and the
+      // short ones fill in after them, rather than a long one starting last and its
+      // volume's join waiting for it. Which lane sets a piece never changes its bytes.
+      const plain = pieces.filter((p) => !p.chart).sort((a, b) => b.chunk.weight - a.chunk.weight);
+      const charted = pieces.filter((p) => p.chart);
+      const names = new Map([
+        ...fanOut(scheduler, { ...common, prefix: "piece", payloads: plain, after: ["bookBake"] }).map((name, i) => [
+          plain[i],
+          name,
+        ]),
+        ...fanOut(scheduler, {
+          ...common,
+          prefix: "pieceChart",
+          payloads: charted,
+          after: ["bookBake", "bookChart"],
+          // Above the other pieces: it is ready last, behind bookChart, and at the
+          // same priority every lane that came free took a plain piece before it.
+          priority: 4,
+        }).map((name, i) => [charted[i], name]),
+      ]);
+      plan.volumes.forEach((_, v) => {
+        const own = pieces.filter((p) => p.v === v);
+        fanOut(scheduler, {
+          from: "typesetPlan",
+          prefix: `join${v + 1}`,
+          handler: "joinVolume",
+          payloads: [{ v, plan: joinPlan, pieces: own.map((p) => p.out) }],
+          after: own.map((p) => names.get(p)),
+          joins: ["bookJoin"],
+          ganttSection: "Book",
+          // A join is the end of its volume: taken before any piece.
+          priority: 4,
+          describe: () => [`volume ${v + 1}, ${own.length} pieces`],
+        });
+      });
+    },
+  },
+
   // ── From the last render chunk to the search index's slices ────────────────
   //
-  // Once the last chunk is rendered, every lane waits for the main thread to
-  // run symbolPlace, searchEntries and indexSlices, which then gives the lanes
-  // the search index to build. So those three do only what needs every page:
-  // what one page or one entry decides was done by the lane that rendered it
-  // (cpu-worker.mjs, render: the headings, the settle keys, the entries packed
-  // for the index's lanes), what is known from the start is read during render
-  // (packageApi), and what only writes a file comes after them (symbolIndex,
-  // searchData). They are declared here, before every other task that can be
-  // ready at that moment, because the main thread takes the first READY task
-  // in declaration order.
+  // Once the last chunk is rendered and the help archive's pages are dealt
+  // out (above), the lanes wait for the main thread to run symbolPlace,
+  // searchEntries and indexSlices, which then gives them the search index to
+  // build. So those three do only what needs every page: what one page or one
+  // entry decides was done by the lane that rendered it (cpu-worker.mjs,
+  // render: the headings, the settle keys, the entries packed for the index's
+  // lanes), what is known from the start is read during render (packageApi),
+  // and what only writes a file comes after them (symbolIndex, searchData).
+  // They are declared here, before every task but the book's and the
+  // archive's first that can be ready at that moment, because the main thread
+  // takes the first READY task in declaration order.
 
   // builder/package-api.json, the package half of the symbol index: a
   // committed snapshot the build never regenerates, because regenerating it
@@ -1287,8 +1492,12 @@ const TASKS = {
   // The offline file is written here rather than by writeOffline so that the
   // rest of the offline tree need not wait for the index; archiveLate
   // deflates it for the help archive.
+  //
+  // After archivePlan, which is not an input: so that the lanes deflate the
+  // pages for the help archive first, when the last chunk is flushed, rather
+  // than when the book's bakes want the lanes. The index has time to spare.
   indexSlices: {
-    expected: ["searchEntries"],
+    expected: ["searchEntries", "archivePlan"],
     runOnMain: true,
     execute({ searchEntries: { entries, places } }, ctx) {
       if (ctx.opts.dryRun) return { entries: 0, slices: 0, payloads: [], twins: [] };
@@ -1323,7 +1532,10 @@ const TASKS = {
         pinTo: "indexAdd",
         joins: ["searchIndex"],
         ganttSection: "Index",
-        priority: 2,
+        // Above the book's pieces (3) and joins (4): a piece is seconds long, a slice's
+        // vectors about a tenth of one, and one left waiting behind a piece on its lane
+        // held up searchIndex and, through checkReport and bookChart, the last volume.
+        priority: 5,
         describe: (p) => [`slice ${p.slice}`],
       });
     },
@@ -1429,34 +1641,19 @@ const TASKS = {
     submit() {},
   },
 
-  // The IDE help add-in's archive of the offline tree -- see
-  // builder/help-archive-step.mjs, whose header lays out the four tasks. The
-  // offline tree must be complete, so the archive waits for every task that
-  // writes into it: archivePlan for flushJoin (the pages, written by the render
-  // lanes' flushes), scss (the offline stylesheet) and writeOffline (the rest:
-  // statics, theme assets, redirect stubs, nav.js), and archiveLate for
-  // searchIndex (search-index.js, LATE_FILES), so that the rest is deflated
-  // while the index is built.
-  // Nothing else writes there before the Gantt injection, which runBuild does
-  // after the graph; recheckHelpArchive checks that at the end. The Gantt chart
-  // is injected after these tasks; the archive leaves out both files it writes
-  // (HELP_ARCHIVE_SKIP), and would otherwise hold BuildInfo.html without it.
-  archivePlan: {
-    expected: ["flushJoin", "scss", "writeOffline"],
+  // The rest of the offline tree, deflated for the archive once writeOffline
+  // has written it: every file archivePlan did not take, but LATE_FILES.
+  // Priority 1: it fills the time the lanes would wait, and the book's pieces
+  // go before it.
+  archiveMid: {
+    expected: ["archivePlan", "writeOffline"],
     runOnMain: true,
-    async execute(_, ctx, state) {
-      const offlineRoot = skipsOffline(ctx, state) ? null : `${ctx.destRoot}-offline`;
-      const out = helpArchiveOut({
-        src: path.relative(REPO_ROOT, ctx.srcRoot).replaceAll(path.sep, "/"),
-        offlineRoot,
-        serve: !!ctx.opts.serve,
-        dryRun: !!ctx.opts.dryRun,
-        disabled: !!ctx.opts.skipHelpArchive,
-      });
-      return planHelpArchive({ out, offlineRoot, groups: ctx.workerCount });
+    execute({ archivePlan: plan }, ctx) {
+      return planMidFiles({ plan, groups: ctx.workerCount });
     },
-    submit(plan, _state, scheduler) {
-      fanOutArchive(scheduler, "archivePlan", "archiveDeflate", plan.root, plan.groups);
+    submit(mid, _state, scheduler) {
+      const { root } = scheduler.results.get("archivePlan");
+      fanOutArchive(scheduler, "archiveMid", "archiveMidDeflate", root, mid.groups, 1);
     },
   },
 
@@ -1467,24 +1664,31 @@ const TASKS = {
     execute({ archivePlan: plan }, ctx) {
       return planLateFiles({ plan, groups: ctx.workerCount });
     },
-    // Before archivePlan's groups: the index's file is the last the archive waits for.
+    // Above archiveMid's groups: the index's file is the last the archive waits for. Above
+    // the book's pieces (3) and joins (4) too: helpArchive, checkReport and so bookChart wait
+    // for these groups, and behind the pieces they waited seconds on four lanes.
     submit(late, _state, scheduler) {
       const { root } = scheduler.results.get("archivePlan");
-      fanOutArchive(scheduler, "archiveLate", "archiveLateDeflate", root, late.groups, 2);
+      fanOutArchive(scheduler, "archiveLate", "archiveLateDeflate", root, late.groups, 5);
     },
   },
 
   // Writes the archive from what every group deflated, and reads it back.
-  // archiveDeflate:i and archiveLateDeflate:i are added to `expected` by the
-  // two plans' submits.
+  // archiveDeflate:i, archiveMidDeflate:i and archiveLateDeflate:i are added
+  // to `expected` by the three plans' submits.
   helpArchive: {
-    expected: ["archivePlan", "archiveLate"],
+    expected: ["archivePlan", "archiveMid", "archiveLate"],
     runOnMain: true,
     execute(inputs) {
       const groups = Object.entries(inputs)
-        .filter(([name]) => name.startsWith("archiveDeflate:") || name.startsWith("archiveLateDeflate:"))
+        .filter(([name]) => /^archive(?:Mid|Late)?Deflate:/.test(name))
         .map(([, g]) => g);
-      return finishHelpArchive({ plan: inputs.archivePlan, late: inputs.archiveLate, groups });
+      return finishHelpArchive({
+        plan: inputs.archivePlan,
+        mid: inputs.archiveMid,
+        late: inputs.archiveLate,
+        groups,
+      });
     },
     submit() {},
   },
@@ -1553,43 +1757,6 @@ const TASKS = {
     submit() {},
   },
 
-  // Pack what writePdf needs for its worker (book-payload.mjs) and broadcast
-  // it. Depends on flushJoin (pages have renderedContent),
-  // resolveBookChapters (bookData._chapters refs into state.pages), and
-  // dot (SVG descriptors in staticFiles). The parts' subtitles and intros
-  // are rendered here, because markdown-it stays on the main thread.
-  bookPayload: {
-    // renderJoin is listed although execute() ignores it. The payload holds
-    // page.renderedContent, which render:i.submit fills -- and a dep
-    // count reaching zero is not a promise that those submits have run.
-    // It holds transitively today via flush:i being lane-pinned to
-    // render:i, which is not something to rely on in a list whose whole
-    // job is to say what must have merged. renderJoin is DONE by this
-    // point, so it costs nothing. buildInfo is the commit the title page
-    // states (state.site.buildInfo), which nothing before this reads.
-    expected: ["flushJoin", "renderJoin", "dot", "resolveBookChapters", "buildInfo"],
-    runOnMain: true,
-    async execute(_, ctx, state) {
-      const skip = !!ctx.opts.dryRun || skipsPdf(ctx, state);
-      if (!skip) {
-        state.site.buildInfo = await state.buildInfoPending;
-        prerenderPartText(state.site.bookData, state.site.markdown);
-      }
-      return packBookPayload({
-        pages: state.pages,
-        staticFiles: state.staticFiles,
-        site: state.site,
-        check: !!state.checkTrees,
-        skip,
-      });
-    },
-    // Before the task is marked done, so the data is queued on every lane
-    // before one can claim writePdf.
-    submit(sab, _state, scheduler) {
-      scheduler.pool.broadcastTaskData("book", sab);
-    },
-  },
-
   // Write redirect stubs + sitemap/robots + llms.txt + nav.html. Waits for
   // writeAssets (theme on disk), searchData, deriveRedirects, and
   // deriveSitemap; and for renderJoin, since llms.txt takes each page's note
@@ -1638,15 +1805,40 @@ const TASKS = {
     },
   },
 
-  // Produce _site-pdf/ on a worker (cpu-worker.mjs), while the main thread
-  // writes the offline tree and checks the links.
-  // Priority 2, as the index's slices have: with checkBook it is as long as the
-  // index's chain after it, and at 0 it waited for every slice and then ended
-  // the build.
-  writePdf: {
+  // The book's source on a lane (cpu-worker.mjs; pdf.mjs's assembleBookSource):
+  // book.html assembled in memory, the file of each picture it names, and the
+  // plan of the volumes' pieces. Nothing is written. Its submit sends the
+  // source to every lane before the task is marked done, so that it is there
+  // before a lane claims a task that reads it. Priority 3, as the book's own
+  // pieces have: the book is the build's longest work, and this is its start.
+  bookAssemble: {
     expected: ["bookPayload"],
+    handler: "assembleBook",
+    priority: 3,
+    submit(out, _state, scheduler) {
+      if (!out) return;
+      scheduler.pool.broadcastTaskData("bookSource", {
+        text: out.text,
+        files: out.files,
+        imagePaths: out.imagePaths,
+      });
+    },
+  },
+
+  // With --book-html, book.html and its pictures written into _site-pdf/ on a
+  // lane (pdf.mjs's writeBookTree), to look at the book's source or check its
+  // links (checkBook). Off by default: the volumes are set from the source in
+  // memory, and the PDF tree holds them and the book's report alone. Without
+  // the option it does nothing, and checkBook with it.
+  //
+  // Of priority 5, above the book's bakes and pieces, as checkBook is: checkReport
+  // waits for them, bookChart for checkReport, and the chart's piece for bookChart.
+  // Without the option each is over at once, but needs a lane to claim it, and
+  // when the bakes end together every lane goes on to a piece of several seconds.
+  writePdf: {
+    expected: ["bookAssemble"],
     handler: "writePdf",
-    priority: 2,
+    priority: 5,
     submit() {},
   },
 
@@ -1767,13 +1959,94 @@ const TASKS = {
   },
 
   // Checks the book on the lane that wrote it (cpu-worker.mjs), so the
-  // 6.5 MB string never crosses back to the main thread. Without --check
+  // book never crosses back to the main thread. Without --check or --book-html
   // writePdf keeps no book and this returns null.
   checkBook: {
     expected: ["writePdf"],
     handler: "checkBook",
     pin_to_predecessor: "writePdf",
-    priority: 2,
+    priority: 5,
+    submit() {},
+  },
+
+  // ── The book ──────────────────────────────────────────────────────
+  //
+  // The volumes of the PDF book, set on the lanes from the book's source,
+  // which bookAssemble put in shared memory (book/typeset/volumes.mjs), each a
+  // PDF in the PDF tree:
+  //
+  //   - bake:i draw the book's pictures ahead, a share each, to record their
+  //     slowest work (book/typeset/baked.mjs); bookBake joins the records and
+  //     sends them to every lane.
+  //   - piece:i set the volumes' pieces (book.mjs's setChunk), each a run of
+  //     sections from a title page or a divider to the next, cut by weight
+  //     (builder/book-typeset.mjs's bookChunks), taking the baked work; each
+  //     writes what it set to a file.
+  //   - join<v>:0 join a volume's pieces (book.mjs's joinChunks) and write its
+  //     PDF; bookJoin checks the links between the volumes.
+  //
+  // The pieces follow from the book alone, not from the lanes, so the volumes
+  // are the same bytes on any machine. The piece with the Build Info page
+  // shows the build's chart, which is the build's own timings: it is set last,
+  // once bookChart has drawn the chart of every task but the book's own. Like
+  // the checks, the book never aborts the graph: a problem is reported and
+  // fails the build, and every volume is still written.
+
+  // Joins what the bake pieces recorded into one shared buffer and sends it
+  // to every lane, for the pieces. The bake pieces are added to `expected` by
+  // bookPayload's submit, which a join must list.
+  bookBake: {
+    expected: ["bookPayload", "typesetPlan"],
+    runOnMain: true,
+    execute(inputs) {
+      if (!inputs.typesetPlan) return null;
+      const packs = Object.entries(inputs)
+        .filter(([name]) => name.startsWith("bake:"))
+        .sort(([a], [b]) => Number(a.slice(5)) - Number(b.slice(5)))
+        .map(([, pack]) => pack);
+      return { sab: joinPacks(packs) };
+    },
+    // Before the task is marked done, so the records are queued on every lane
+    // before one can claim a piece.
+    submit(out, _state, scheduler) {
+      if (out) scheduler.pool.broadcastTaskData("bookBake", out.sab);
+    },
+  },
+
+  // Draws the chart for paper from the timings of every task that has
+  // ended, and broadcasts it for the piece that shows it. Its `expected` is
+  // every task nothing else waits for, the book's own left out, filled in
+  // below TASKS. runBuild puts the same chart into book.html, so that the
+  // tree says what the PDF shows.
+  bookChart: {
+    expected: ["typesetPlan"],
+    runOnMain: true,
+    execute({ typesetPlan: plan }) {
+      return plan?.volumes.some((v) => v.chunks.some((c) => c.chart)) ? {} : null;
+    },
+    submit(asked, state, scheduler) {
+      if (!asked) return;
+      const grouped = groupGanttTimings(chartTimings(scheduler), { check: !!scheduler._ctx.opts.check });
+      state.bookChart = grouped ? renderGantt(grouped, { paper: true, machine: machine() }) : "";
+      scheduler.pool.broadcastTaskData("bookChart", packShared(state.bookChart));
+    },
+  },
+
+  // Checks the links between the volumes, writes the report beside them,
+  // and gives the summary's lines; removes the pieces' folder. The joins are
+  // added to `expected` by typesetPlan's submit.
+  bookJoin: {
+    expected: ["typesetPlan"],
+    runOnMain: true,
+    async execute(inputs, ctx) {
+      if (!inputs.typesetPlan) return null;
+      await fs.rm(inputs.typesetPlan.dir, { recursive: true, force: true });
+      const results = Object.entries(inputs)
+        .filter(([name]) => /^join\d+:/.test(name))
+        .map(([, r]) => r);
+      const { concludeBook } = await import("../book/typeset/volumes.mjs");
+      return concludeBook(results, { pdfRoot: `${ctx.destRoot}-pdf` });
+    },
     submit() {},
   },
 
@@ -1846,6 +2119,19 @@ const TASKS = {
   },
 };
 
+// bookChart waits for every task nothing else waits for, except the book's own, so that the
+// chart it draws holds the whole build but the book. Worked out from TASKS, so that a task
+// added later is waited for without a list to keep. The pieces of fan-outs are waited for
+// through their joins, which are tasks of TASKS. An on-demand task is left out: it runs on
+// each lane that asks for it, and is never done as a task of the graph.
+{
+  const book = new Set(["typesetPlan", "bookBake", "bookChart", "bookJoin"]);
+  const awaited = new Set(Object.values(TASKS).flatMap((t) => t.expected));
+  for (const [name, def] of Object.entries(TASKS)) {
+    if (!awaited.has(name) && !book.has(name) && !def.on_demand) TASKS.bookChart.expected.push(name);
+  }
+}
+
 function chunkPages(pages, workers) {
   const n = Math.min(workers * SLICES_PER_WORKER, pages.length);
   if (n === 0) return [];
@@ -1857,9 +2143,29 @@ function chunkPages(pages, workers) {
 
 // ── Gantt chart ───────────────────────────────────────────────────────────────
 
-// The chart's file in each tree. The sources hold a placeholder at this path,
-// which the trees copy; the injection overwrites it with the chart.
-const GANTT_SVG_REL = "assets/images/gantt.svg";
+// The machine the build ran on, for the chart's corner (machine.mjs): read once a process.
+let _machine = null;
+const machine = () => (_machine ??= machineLines());
+
+// The timings the chart is drawn from: the scheduler's, and the lanes' boot. Boot timings
+// come from the workers' very first message after spawn. On rebuilds the workers are alive
+// from the previous build and never emit them again, so they are left out then, to keep
+// the chart honest. `rebuild` is runBuild's.
+function chartTimings(scheduler) {
+  const timings = new Map(scheduler.timings);
+  if (scheduler.rebuild) return timings;
+  for (const bt of scheduler.pool.bootTimings) {
+    timings.set(`${bt.type}:w${bt.lane}`, {
+      start: bt.start,
+      end: bt.end,
+      workerStart: bt.start,
+      workerEnd: bt.end,
+      lane: bt.lane,
+      ganttSection: "Boot",
+    });
+  }
+  return timings;
+}
 
 // The Gantt is rendered from the scheduler's own timings, so it cannot
 // exist until every task -- including the check -- has finished. That
@@ -1868,8 +2174,9 @@ const GANTT_SVG_REL = "assets/images/gantt.svg";
 // that stops being true without anyone noticing, so the patched HTML
 // comes back for recheckInjected to run through the same check path.
 //
-// The book's tree gets the chart too, in the form written for paper (gantt.mjs, renderGantt's
-// `paper`), in place of the placeholder its Build Info page has in book.html. The book's own
+// The book's source in the PDF tree, where --book-html wrote it, gets the chart too, in the
+// form written for paper (gantt.mjs, renderGantt's `paper`), in place of the placeholder its
+// Build Info page has in book.html. The book's own
 // check, which is informational, saw the placeholder; the chart holds no link and no id.
 async function injectGanttChart(pages, destRoot, svgContent, paperSvg = "") {
   const injected = [];
@@ -1924,11 +2231,8 @@ async function injectBookGantt(bookPath, svgContent) {
     if (e.code !== "ENOENT") throw e;
     return;
   }
-  const idx = html.indexOf(`data-svg-src="${GANTT_SVG_REL}"`);
-  const svgStart = idx < 0 ? -1 : html.indexOf("<svg", idx);
-  const svgEnd = svgStart < 0 ? -1 : html.indexOf("</svg>", svgStart);
-  if (svgEnd < 0) return;
-  await fs.writeFile(bookPath, html.slice(0, svgStart) + svgContent + html.slice(svgEnd + 6), "utf8");
+  const patched = withPaperChart(html, svgContent);
+  if (patched !== html) await fs.writeFile(bookPath, patched, "utf8");
 }
 
 // Run the injected pages back through checkChunk and report anything the
@@ -2061,6 +2365,9 @@ export async function runBuild(opts) {
     stallMs: opts.stallTimeoutMs ?? 120000,
   });
 
+  // For chartTimings, which bookChart calls during the build and this function after it.
+  scheduler.rebuild = rebuild;
+
   pool.onWorkerDone = (msg) => scheduler._onWorkerDone(msg);
   pool.onWorkerError = (msg) => scheduler._onWorkerError(msg);
   pool.onPerWorkerTiming = (msg) => scheduler._onPerWorkerTiming(msg);
@@ -2093,7 +2400,10 @@ export async function runBuild(opts) {
   const assetStats = results.get("writeAssets");
   const auxResult = results.get("writeAux");
   const offlineResult = results.get("writeOffline");
-  const pdfResult = results.get("writePdf");
+  // The book's source (bookAssemble), and book.html written into the PDF tree (writePdf,
+  // with --book-html alone).
+  const pdfResult = results.get("bookAssemble")?.counters;
+  const bookTree = results.get("writePdf");
 
   console.log(
     `Done in ${pc.bold(pc.green(`${Date.now() - buildStart}ms`))}: ${pages.length} pages, ${staticFiles.length} static files`,
@@ -2167,7 +2477,8 @@ export async function runBuild(opts) {
     const mb = (pdfResult.bookBytes / (1024 * 1024)).toFixed(1);
     const missingClause = pdfResult.missing > 0 ? ` (${pdfResult.missing} missing)` : "";
     console.log(`  ${pc.bold("pdf:")}     -> ${pc.cyan(`${destRoot}-pdf`)}`);
-    console.log(`           book.html (${mb} MB), ${pdfResult.images} images${missingClause}`);
+    const written = bookTree ? ", written with its pictures (--book-html)" : "";
+    console.log(`           book.html (${mb} MB), ${pdfResult.images} images${missingClause}${written}`);
     // Pages _book.yml says nothing about, and entries that no longer
     // match a page -- see book.mjs §G. Printed only when the book is
     // built, so a --serve session is not told about it on every save.
@@ -2177,37 +2488,36 @@ export async function runBuild(opts) {
       for (const line of rest) console.log(`           ${line}`);
     }
   }
+  // The volumes of the book (bookJoin): where they are, and every problem,
+  // each of which fails the build. The volumes are written all the same.
+  const bookResult = results.get("bookJoin");
+  if (bookResult) {
+    const [head, ...rest] = bookResult.lines;
+    const label = bookResult.failed ? pc.bold(pc.red("volumes:")) : pc.bold("volumes:");
+    console.log(`  ${label} ${head} -> ${pc.cyan(`${destRoot}-pdf`)}`);
+    for (const line of rest) console.log(`           ${line}`);
+    if (bookResult.failed) failBuild();
+  }
   // The Gantt injection rewrites BuildInfo.html in both trees, so it has
   // to happen before the check report is printed -- otherwise the check
   // has reported on bytes that no longer exist. It cannot happen before
   // the check RUNS (it is built from that run's timings), so the patched
   // pages go back through the same check path instead.
   //
-  // Boot timings come from the workers' very first message after spawn.
-  // On rebuilds the workers are alive from the previous build and never
-  // emit them again, so only inject on the first build to keep the Gantt
-  // honest.
-  if (!rebuild) {
-    for (const bt of pool.bootTimings) {
-      scheduler.timings.set(`${bt.type}:w${bt.lane}`, {
-        start: bt.start,
-        end: bt.end,
-        workerStart: bt.start,
-        workerEnd: bt.end,
-        lane: bt.lane,
-        ganttSection: "Boot",
-      });
-    }
-  }
+  // The boot timings join the scheduler's here, for the summary line too.
+  for (const [id, t] of chartTimings(scheduler)) scheduler.timings.set(id, t);
 
   const grouped = groupGanttTimings(scheduler.timings, { check: !!opts.check });
 
+  // book.html gets the chart its volume shows where the book was set
+  // (bookChart), which ends before the book's own tasks; otherwise the whole
+  // build's.
   const injectStart = Date.now();
   const injected = await injectGanttChart(
     scheduler.state.pages,
     destRoot,
-    grouped ? renderGantt(grouped) : "",
-    grouped ? renderGantt(grouped, { paper: true }) : "",
+    grouped ? renderGantt(grouped, { machine: machine() }) : "",
+    scheduler.state.bookChart ?? (grouped ? renderGantt(grouped, { paper: true, machine: machine() }) : ""),
   );
   const injectMs = Date.now() - injectStart;
   const recheck = await recheckInjected(injected, results.get("linkJoin"), scheduler.state, destRoot);

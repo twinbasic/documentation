@@ -20,6 +20,8 @@ export const OPTIONS = {
   "dry-run": { type: "boolean" },
   "no-offline": { type: "boolean" },
   "no-pdf": { type: "boolean" },
+  "no-book": { type: "boolean" },
+  "book-html": { type: "boolean" },
   "no-help-archive": { type: "boolean" },
   "tolerate-missing-images": { type: "boolean" },
   "fetch-assets": { type: "boolean" },
@@ -33,6 +35,7 @@ export const OPTIONS = {
   "update-symbol-baseline": { type: "boolean" },
   "symbol-gaps": { type: "string" },
   serve: { type: "boolean" },
+  "serve-book": { type: "boolean" },
   port: { type: "string" },
   "stall-timeout": { type: "string" },
   help: { type: "boolean", short: "h" },
@@ -42,9 +45,9 @@ export const OPTIONS = {
 export const USAGE = `usage: node builder/tbdocs.mjs [options]
 
 Builds the documentation site into three trees: the online copy, a file://
-browsable copy and the source of the PDF book. Flags are read in the order
-given, and a flag that takes a value takes it as the next argument or as
---flag=value.
+browsable copy and the PDF tree, which holds the PDF book's volumes and the
+book.html they are set from. Flags are read in the order given, and a flag
+that takes a value takes it as the next argument or as --flag=value.
 
   --src <path>                 source root (default docs)
   --dest <path>                online-tree destination (default <src>/_site, or
@@ -56,7 +59,11 @@ given, and a flag that takes a value takes it as the next argument or as
   --dry-run                    build without writing the trees; the check does not
                                run, and a baseline update still writes its file
   --no-offline                 skip the offline tree
-  --no-pdf                     skip the PDF tree
+  --no-pdf                     skip the PDF tree, and so the book
+  --no-book                    assemble the book but do not set its volumes (also
+                               _config.yml's also_build_book: false)
+  --book-html                  also write book.html and its pictures into the PDF
+                               tree, and check its links with --check
   --no-help-archive            do not write the IDE help add-in's archive of the
                                offline tree, add-in/Resources/HELP/site.zip, which
                                a build of the documentation writes as its last step
@@ -74,6 +81,9 @@ given, and a flag that takes a value takes it as the next argument or as
   --update-symbol-baseline     record this build's symbol-index URLs as the new baseline
   --symbol-gaps <path>         write the public symbols no page documents to a JSON file
   --serve                      start the dev server: watch, rebuild, live-reload
+  --serve-book                 with --serve, also write the PDF tree (<dest>-pdf) and
+                               set the book's volumes on each rebuild; without it
+                               --serve never does
   --port <N>                   port for --serve (default 4000)
   --stall-timeout <seconds>    give up when no task completes for this long
                                (default 120; 0 disables)
@@ -82,7 +92,8 @@ given, and a flag that takes a value takes it as the next argument or as
 Exit codes:
   0  nothing to report; with --serve, the server was stopped with Ctrl+C
   1  the build or its check found a problem: a link or integrity failure, a failed
-     build step, a fall in the page count, or a symbol-index URL lost
+     build step, a fall in the page count, a symbol-index URL lost, or a book its
+     typesetter refused or reported a problem in
   2  a refused command line (a --dest the build refuses included), a build stopped by
      the stall watchdog, with --serve a failed first build or a port in use, or a crash`;
 
@@ -95,6 +106,8 @@ export const DEFAULTS = Object.freeze({
   dryRun: false,
   skipOffline: null,
   skipPdf: null,
+  skipBook: null,
+  bookHtml: false,
   skipHelpArchive: false,
   tolerateMissingImages: false,
   profileOffline: false,
@@ -105,6 +118,7 @@ export const DEFAULTS = Object.freeze({
   symbolGaps: null,
   checkFindings: null,
   serve: false,
+  serveBook: false,
   port: 4000,
   // Wall-clock with no task completing before the build gives up and
   // reports what was outstanding. Generous on purpose: the longest
@@ -146,8 +160,14 @@ export function parseCommandLine(argv) {
       case "noPdf":
         args.skipPdf = true;
         break;
+      case "noBook":
+        args.skipBook = true;
+        break;
       case "noHelpArchive":
         args.skipHelpArchive = true;
+        break;
+      case "bookHtml":
+        args.bookHtml = true;
         break;
       case "tolerateMissingImages":
         args.tolerateMissingImages = true;
@@ -196,6 +216,9 @@ export function parseCommandLine(argv) {
         break;
       case "serve":
         args.serve = true;
+        break;
+      case "serveBook":
+        args.serveBook = true;
         break;
       case "port":
         args.port = numberOption(t.value, { option: "--port", integer: true, min: 1, max: 65535 });

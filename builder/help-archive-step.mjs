@@ -10,17 +10,20 @@
 // search and from prose; the add-in's server answers a request for a file the
 // archive lacks with a redirect to the website.
 //
-// The build makes the archive in four tasks (tbdocs.mjs), so that its deflating
-// runs on the lanes and starts before the search index is done:
+// The build makes the archive in five tasks (tbdocs.mjs), so that its deflating
+// runs on the lanes, each file as soon as the task that writes it is done:
 //
-//   - archivePlan, once every task that writes into the offline tree but
-//     searchIndex is done (planHelpArchive): it decides whether this build
-//     writes the archive, refuses one that would hold a download, lists the
-//     tree less LATE_FILES and deals the deflating into one group of units per
-//     lane, which its submit fans out as archiveDeflate:i;
+//   - archivePlan, once the render lanes have written the pages (flushJoin) and
+//     scss the stylesheet (planHelpArchive): it decides whether this build
+//     writes the archive, refuses one that would hold a download, lists those
+//     files and deals the deflating into one group of units per lane, which
+//     its submit fans out as archiveDeflate:i;
+//   - archiveMid, once writeOffline has written the rest (planMidFiles): every
+//     file of the tree archivePlan did not list, less LATE_FILES, fanned out as
+//     archiveMidDeflate:i;
 //   - archiveLate, once searchIndex has written search-index.js (planLateFiles):
 //     the same for LATE_FILES, fanned out as archiveLateDeflate:i;
-//   - archiveDeflate:i and archiveLateDeflate:i, on the lanes (deflateGroup);
+//   - the deflating groups, on the lanes (deflateGroup);
 //   - helpArchive, once every group is done (finishHelpArchive): it joins the
 //     units into entries, writes the zip and reads it back.
 //
@@ -133,11 +136,10 @@ const mb = (n) => (n / 1048576).toFixed(1);
 const OFFLINE_TREE = path.join(REPO_ROOT, GUARDED_SRC, "_site-offline");
 const sameDir = (a, b) => path.relative(a, b) === "";
 
-// The files of the offline tree that a task archivePlan does not wait for
-// writes: searchIndex writes search-index.js, and archivePlan does not wait
-// for it, so that the rest of the tree is deflated while the index is built.
-// archiveLate deflates these once their task is done. A file here that is in
-// the tree when archivePlan runs is a previous build's, and is left alone.
+// The files of the offline tree that searchIndex writes, which neither
+// archivePlan nor archiveMid waits for, so that the rest of the tree is
+// deflated while the index is built. archiveLate deflates these once their
+// task is done.
 export const LATE_FILES = [OFFLINE_SEARCH_INDEX_REL];
 const isLate = (name) => LATE_FILES.includes(name);
 
@@ -161,17 +163,21 @@ export function helpArchiveOut({ src, offlineRoot, serve, dryRun, disabled }) {
 }
 
 /**
- * The archivePlan task: the tree's files less LATE_FILES, and their deflating
- * dealt into at most `groups` groups, one archiveDeflate:i each. A plan with no
- * `out` writes nothing; its `text` and `failed` say why, when that is a fault.
+ * The archivePlan task: the tree's files less LATE_FILES, or with `written` those
+ * of them its inputs wrote, and their deflating dealt into at most `groups` groups, one
+ * archiveDeflate:i each. A plan with no `out` writes nothing; its `text` and
+ * `failed` say why, when that is a fault.
  *
  * @param {object} o
  * @param {string | null} o.out   helpArchiveOut's answer
  * @param {string} o.offlineRoot  the offline tree
  * @param {number} o.groups       how many groups at most: the lanes
  * @param {(name: string) => boolean} [o.skip]  the files the archive leaves out
+ * @param {{ name: string, size: number }[] | null} [o.written]  the files to take,
+ *   where the tree is not all written yet: those the tasks done by now wrote, as they
+ *   report them, relative to the tree with forward slashes
  */
-export async function planHelpArchive({ out, offlineRoot, groups, skip = helpArchiveSkips }) {
+export async function planHelpArchive({ out, offlineRoot, groups, skip = helpArchiveSkips, written = null }) {
   const started = Date.now();
   if (!out) return { ...NOT_WRITTEN, groups: [] };
   const root = path.resolve(offlineRoot);
@@ -188,11 +194,34 @@ export async function planHelpArchive({ out, offlineRoot, groups, skip = helpArc
         failed: true,
       };
     }
-    const files = listFiles(root, (name) => skip(name) || isLate(name));
+    const files =
+      written === null
+        ? listFiles(root, (name) => skip(name) || isLate(name))
+        : written
+            .filter(({ name }) => !skip(name) && !isLate(name))
+            .map(({ name, size }) => ({ name, file: path.join(root, ...name.split("/")), size }))
+            .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     checkZipLimits(files);
     return { ...NOT_WRITTEN, out, root, files, groups: groupUnits(planUnits(files), groups), started };
   } catch (err) {
     return { ...NOT_WRITTEN, groups: [], text: `help archive: not written: ${err.message}\n`, failed: true };
+  }
+}
+
+/**
+ * The archiveMid task: the files of the tree the plan did not list, less
+ * LATE_FILES, once the rest of the tree is written, dealt as planHelpArchive
+ * deals its own; none when the plan writes nothing.
+ */
+export function planMidFiles({ plan, groups, skip = helpArchiveSkips }) {
+  if (!plan.out) return { files: [], groups: [] };
+  try {
+    const planned = new Set(plan.files.map((f) => f.name));
+    const files = listFiles(plan.root, (name) => skip(name) || isLate(name) || planned.has(name));
+    checkZipLimits([...plan.files, ...files]);
+    return { files, groups: groupUnits(planUnits(files), groups) };
+  } catch (err) {
+    return { files: [], groups: [], error: err.message };
   }
 }
 
@@ -240,18 +269,22 @@ export function deflateGroup({ root, units }) {
  *
  * @param {object} o
  * @param {object} o.plan    archivePlan's result
+ * @param {object} [o.mid]   archiveMid's result
  * @param {object} o.late    archiveLate's result
- * @param {object[]} o.groups  every archiveDeflate:i's and archiveLateDeflate:i's result
+ * @param {object[]} o.groups  every deflating group's result
  * @returns {Promise<{text: string, failed: boolean, zip: Buffer | null, out: string | null}>} what to
  *   print, "" when the step did not run; the archive's bytes and path, null when this build wrote none
  */
-export async function finishHelpArchive({ plan, late, groups }) {
+export async function finishHelpArchive({ plan, mid = { files: [] }, late, groups }) {
   if (!plan.out) return { text: plan.text, failed: plan.failed, zip: null, out: null };
   try {
+    if (mid.error) throw new Error(mid.error);
     if (late.error) throw new Error(late.error);
     const failed = groups.find((g) => g.error);
     if (failed) throw new Error(failed.error);
-    const files = [...plan.files, ...late.files].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    const files = [...plan.files, ...mid.files, ...late.files].sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    );
     const entries = collectEntries(
       files,
       groups.flatMap((g) => g.results),

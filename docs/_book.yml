@@ -21,6 +21,9 @@
 #                 match only the index, not its sub-pages; or when
 #                 a one-page entry like `page: /` would otherwise
 #                 sweep in every page on the site.
+#   except        optional list of URLs, each matched exactly: pages
+#                 the entry's selectors match that it leaves out, for
+#                 another entry to select.
 #
 # ── Common entry options ──────────────────────────────────────────────
 # Parts and chapter entries share all of the following options.
@@ -95,8 +98,8 @@
 #                    "Volume <n>: <title>" under the book's title.
 #   subtitle      -- optional: what the volume holds, in the list of the
 #                    volumes that follows each volume's title page.
-#   file          -- the name of the volume's PDF, which book.bat writes
-#                    into docs/_pdf and the deploy publishes. No space in
+#   file          -- the name of the volume's PDF, which the build writes
+#                    into docs/_site-pdf and the deploy publishes. No space in
 #                    it: GitHub turns a space in a release file's name
 #                    into a dot, and a link to a place in another volume
 #                    opens that volume's file by this name.
@@ -709,8 +712,21 @@ volumes:
             subtitle: How does the documentation builder work and how to use it
             landing_page: /Documentation/Development/
             page: /Documentation/Development/
+            except:
+              - /Documentation/Development/BuildInfo
             landing_is_target: true
             outline_closed: true
+          # A chapter of its own, and last: the page shows the build's chart,
+          # which the build draws only once the rest of its work is done, so
+          # the piece of the book that sets it starts last; its own divider
+          # makes that piece the page alone (builder/book-typeset.mjs's
+          # bookChunks).
+          - title: Build Info
+            subtitle: The timeline of the build that made this book
+            landing_page: /Documentation/Development/BuildInfo
+            page: /Documentation/Development/BuildInfo
+            no_descent: true
+            landing_is_target: true
 
 left_out:
   - reason: The site's error page

@@ -70,7 +70,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/listen.test.mjs` | `listen` (`scripts/lib/tb-cdp.mjs`) asks for each event once and gives it up with its last listener; no file compares a protocol event's name outside it, since on a connection that delivers only what was asked for, as the IDE automation protocol's is to, such a listener hears nothing |
 | `test.bat` | `test/webp.test.mjs` | `scripts/lib/webp.mjs` reads the lossless WebP files libwebp wrote (`test/fixtures/webp`) and reads back what it writes, a still picture and an animation's frames |
 | `test.bat` | `test/run-gates.test.mjs` | the gate runner reads the wrappers' gates and starts them in its order, refuses a name in its lists that no wrapper runs, runs no more at once than asked, hands each gate's output over whole when it ends, and reports a failure and the timeout |
-| `test.bat` | `test/typeset.test.mjs` | the book's typesetter (`book/typeset/`, which `book.bat` and both workflows run): the font reader shapes text on the committed static fonts as it should, values are PDF syntax, the PDF writer's file is found whole by its own cross-reference table, is the same bytes from the same input, and holds what pdf-lib reads back, the reader of `book.html` gives each construct of the book and refuses, with its place, what it has no rule for, and the layout sets lines no wider than asked, places rows on pages by their spaces and their keeps, gives each block its rows, and sets a small book whole with its links and bookmarks |
+| `test.bat` | `test/typeset.test.mjs` | the book's typesetter (`book/typeset/`, which the build runs on its lanes): the font reader shapes text on the committed static fonts as it should, values are PDF syntax, the PDF writer's file is found whole by its own cross-reference table, is the same bytes from the same input, and holds what pdf-lib reads back, the reader of `book.html` gives each construct of the book and refuses, with its place, what it has no rule for, and the layout sets lines no wider than asked, places rows on pages by their spaces and their keeps, gives each block its rows, and sets a small book whole with its links and bookmarks |
 | `test.bat` | `check_impexp_parity` | the Node and Python editions of `impexp` (and, with `IMPEXP_EXE`, the twinBASIC one) behave alike |
 | `test.bat` | `check_publish_policy`, `check_gate_lists`, `check_page_baseline`, `check_book_coverage`, `check_axe_patch_equiv` | the gates on the gates |
 
@@ -116,8 +116,10 @@ and `lib/` may import from `node:zlib` only the `Sync` functions, `crc32` and
 `constants`, by name (a default import would hide which function is called). The files
 that may are named there, each with its reason. The rule reads imports, so it cannot see
 a function of another module that does the same; a new dependency that starts threads is
-a review matter. `fanOut`'s own rules are in its header. `book/` is not the build:
-the book's typesetter is one thread and has no lanes.
+a review matter. `fanOut`'s own rules are in its header. **The book's typesetter runs on
+the lanes** (the book's `bake`, `piece` and `join` pieces, [WIP.BookTypeset.md](WIP.BookTypeset.md#in-the-build)),
+so `biome.jsonc` holds `book/typeset/` to the same rules, and to the one against importing
+from `scripts/`.
 
 ### The source tree is read on the lanes
 
@@ -176,7 +178,8 @@ what it returns, so `dispatch` does not wait for it); `addinFiles` keeps `state.
   the two tasks are over at once and say nothing of how long `git` took (`chartProcess`,
   `builder/tbdocs.mjs`).
 - `compare_trees` replaces the title page's build line, so check the commit there by
-  reading `_site-pdf/book.html` after a change to `build-info.mjs`.
+  reading `_site-pdf/book.html`, from a build given `--book-html`, after a change to
+  `build-info.mjs`.
 
 ### What markdownInit is made of
 
@@ -689,30 +692,21 @@ the whole tree, so `withPartialNav` and the offline tree are unchanged; both cut
 link and is in neither the sitemap nor the search index. The help add-in's pane hides the nav,
 and `nav-tree.js` fetches nothing there.
 
-### The book refuses a stale source tree
+### The freshness check's sources
 
-Testing only that `docs\_site-pdf\book.html` **exists** is not enough: edit a page, run
-`book.bat` without `build.bat`, and it would set the *previous* book
-and report success, an internally consistent and wrong book. So the freshness gate runs first:
+`check_tree_fresh.mjs` refuses a tree older than the sources that decide its bytes
+(`DEFAULT_SOURCES`); `check.bat` runs it first and alone. **The book needs no check of its
+own**: since 2026-12-27 the build sets it from the `book.html` it has just assembled, in
+memory since the same day. Before,
+`book.bat` set it from whatever `_site-pdf/` held, and ran the script with `--marker
+book.html` first, since an edit followed by `book.bat` alone set the *previous* book and
+reported success. No caller passes `--marker` now. `book/` is among the sources, since the
+typesetter and its fonts decide the PDFs' bytes.
 
-```sh
-node scripts/check_tree_fresh.mjs --tree docs/_site-pdf --marker book.html
-```
-
-**`--marker` is what makes that work on this tree**: the script identifies a tree by its
-`index.html`, which `_site-pdf/` lacks. Exit codes: **2** when the tree is absent, **1** when it
-is older than one of its sources (`DEFAULT_SOURCES`). The typesetter after it exits 1 too, for a
-book its reader refuses or its layout reports problems of, so the message says which 1 it is:
-the gate's begins `check_tree_fresh:`.
-
-> **Batch detail:** `%ERRORLEVEL%` inside a parenthesised `if errorlevel 1 (...)` block expands
-> when the block is **parsed**, not when it runs. The guard uses `goto :done` and captures outside
-> the block, the shape `test.bat` uses.
-
-**Known false positive.** `DEFAULT_SOURCES` is `docs`, `builder`, `lib`, `add-in` and
-`scripts/impexp.mjs`, and does not distinguish code from notes, so editing a `builder/PLAN-*.md`
+**Known false positive.** `DEFAULT_SOURCES` is `docs`, `builder`, `lib`, `book`, `add-in`,
+`scripts/impexp.mjs` and the rest the script lists, and does not distinguish code from notes, so editing a `builder/PLAN-*.md`
 or `REVIEW-*.md` marks every tree stale, as does a file under `add-in/` that git does not track.
-It errs toward refusing, and a rebuild is ~4 s. `add-in/` and `impexp.mjs` are there because they
+It errs toward refusing, and a rebuild with `--no-book` is ~4 s. `add-in/` and `impexp.mjs` are there because they
 decide the bytes of the [help add-in's project file](#the-help-add-ins-project-file).
 
 **Which folders under `docs/` are outputs comes from one list.** A build given `--dest
@@ -941,11 +935,19 @@ Add-In page offers it. The decisions, each with what it rules out:
   `assets/images/gantt.svg` ([The help archive](#the-help-archive)), or the download would differ
   from one build of a tree to the next. `recheckHelpArchive` checks at the end of `runBuild` that
   the offline tree still lists the archive's files and that only those two differ.
-- **The archive waits for every writer of the offline tree.** `archivePlan` waits for `flushJoin`,
-  `scss` and `writeOffline`; `archiveLate` waits for `searchIndex` (`search-index.js`, the one file
-  in `LATE_FILES`). A writer added later and missed fails the build in `recheckHelpArchive`, which
-  compares every file's size and CRC-32. **A file a new task writes into the offline tree after
-  `archivePlan` goes in `LATE_FILES`**, with `archiveLate` waiting for that task.
+- **The archive waits for every writer of the offline tree, and takes each file once its writer
+  is done** (owner, 2026-12-27: the archive's pages deflated right after the render). `archivePlan`
+  waits for `flushJoin` and `scss` and takes the files they report writing, with their sizes, never
+  a walk of the tree, which could take a file a running task is writing; `archiveMid` waits for
+  `writeOffline` and takes every other file but `LATE_FILES`; `archiveLate` waits for `searchIndex`
+  (`search-index.js`, the one file in `LATE_FILES`). A writer added later and missed fails the build
+  in `recheckHelpArchive`, which compares every file's size and CRC-32. **A file a new task writes
+  into the offline tree after `writeOffline` goes in `LATE_FILES`**, with `archiveLate` waiting for
+  that task; one written before `flushJoin` is a file `archivePlan`'s inputs must report.
+- **The pages are deflated before the search index is built.** `archivePlan` is declared before the
+  index's main-thread tasks, and `indexSlices` waits for it, so the lanes take the pages' groups
+  (priority 3) as soon as the last chunk is flushed. Deflated later, they held the lanes when the
+  book's bakes wanted them. `archiveMid`'s groups are of priority 1 and fill the lanes' gaps.
 - **The offline tree has no copy, and its link goes to the website.** A copy there would be inside
   its own archive. `deriveTreeRels` takes the path as an online-only file; the offline rewrite
   (`computeWebsiteUrl` in `offline-rewrite.mjs`) writes any URL the offline tree lacks and the
@@ -984,7 +986,7 @@ it**: that needs a twinBASIC install; the download is the project, and the reade
 
 ### The help archive
 
-- **The help archive is made by tasks of the build's graph, its deflating on the lanes.** `builder/help-archive-step.mjs` writes `add-in/Resources/HELP/site.zip` from `docs/_site-offline` through `lib/help-archive.mjs`, **before** the Gantt injection: `archivePlan` (once `flushJoin`, `scss` and `writeOffline` have finished) deals the deflating into one group of units for each lane (`archiveDeflate:i`), `archiveLate` does the same for `search-index.js` (`archiveLateDeflate:i`), and `helpArchive` writes the zip. **A piece of a large file is deflated at level 6, a whole file at level 9** (owner, 2026-11-18): the pieces are `search-index.js`'s, the last file the build writes, so level 6 shortens the build's end for an archive 206 KB larger. Each unit inflates what it deflated and compares it with the bytes it read; a mismatch fails the build (exit 1). **The archive leaves out `HELP_ARCHIVE_SKIP`** (`builder/help-archive-step.mjs`): the Documentation Development section (`BuildInfo.html` and `assets/images/gantt.svg` with it, so the chart never reaches the zip), Videos and their poster frames, Challenges, and **every download, which stays online** (owner): a file readers download goes in a `downloads` folder beside its page, and the step fails the build when the Downloads page offers a file the archive would hold. The add-in's server redirects any file the archive lacks to the website; a new entry needs nothing else. After the Gantt injection `recheckHelpArchive` checks that the offline tree on disk lists the same files as the archive and differs from it, in size or CRC-32, only in `BuildInfo.html` and `gantt.svg`; a task that wrote into the offline tree late fails the build there. The help add-in embeds the zip as a resource and serves the pages from it with its own server; a build of the add-in without it uses the live site. The file is gitignored (about 86 MB, 14 MB of it `search-index.js`), so a build of the add-in from a clean clone is the online one until `build.bat` has run. The download carries the same zip ([The help add-in's project file](#the-help-add-ins-project-file)). **`--no-help-archive` turns the step off, and neither CI workflow may pass it** (`check_ci_workflows.mjs` refuses it, in `ALLOWED.forbiddenBuildFlags`), because CI's published download would then hold no archive. It runs only for the guarded source tree (`docs`) built into the default `docs/_site-offline` (not another `--dest`, so `compare_trees` and `check_links_diff` leave it alone), never under `--serve` or `--dry-run`, never without an offline tree, and not keyed on `$CI`. There is no command-line tool for the archive: the `help-offline` lane makes its own with `writeHelpArchive`. The zip's format is fixed by the add-in's reader, which does no inflating ([WIP.HelpAddin.md](WIP.HelpAddin.md), Stage 4, increment 5).
+- **The help archive is made by tasks of the build's graph, its deflating on the lanes.** `builder/help-archive-step.mjs` writes `add-in/Resources/HELP/site.zip` from `docs/_site-offline` through `lib/help-archive.mjs`, **before** the Gantt injection: `archivePlan` (once `flushJoin` and `scss` have finished) deals the deflating of the pages and the stylesheet into one group of units for each lane (`archiveDeflate:i`), `archiveMid` (once `writeOffline` has) the rest of the tree (`archiveMidDeflate:i`), `archiveLate` `search-index.js` (`archiveLateDeflate:i`), and `helpArchive` writes the zip. **A piece of a large file is deflated at level 6, a whole file at level 9** (owner, 2026-11-18): the pieces are `search-index.js`'s, the last file the build writes, so level 6 shortens the build's end for an archive 206 KB larger. Each unit inflates what it deflated and compares it with the bytes it read; a mismatch fails the build (exit 1). **The archive leaves out `HELP_ARCHIVE_SKIP`** (`builder/help-archive-step.mjs`): the Documentation Development section (`BuildInfo.html` and `assets/images/gantt.svg` with it, so the chart never reaches the zip), Videos and their poster frames, Challenges, and **every download, which stays online** (owner): a file readers download goes in a `downloads` folder beside its page, and the step fails the build when the Downloads page offers a file the archive would hold. The add-in's server redirects any file the archive lacks to the website; a new entry needs nothing else. After the Gantt injection `recheckHelpArchive` checks that the offline tree on disk lists the same files as the archive and differs from it, in size or CRC-32, only in `BuildInfo.html` and `gantt.svg`; a task that wrote into the offline tree late fails the build there. The help add-in embeds the zip as a resource and serves the pages from it with its own server; a build of the add-in without it uses the live site. The file is gitignored (about 86 MB, 14 MB of it `search-index.js`), so a build of the add-in from a clean clone is the online one until `build.bat` has run. The download carries the same zip ([The help add-in's project file](#the-help-add-ins-project-file)). **`--no-help-archive` turns the step off, and neither CI workflow may pass it** (`check_ci_workflows.mjs` refuses it, in `ALLOWED.forbiddenBuildFlags`), because CI's published download would then hold no archive. It runs only for the guarded source tree (`docs`) built into the default `docs/_site-offline` (not another `--dest`, so `compare_trees` and `check_links_diff` leave it alone), never under `--serve` or `--dry-run`, never without an offline tree, and not keyed on `$CI`. There is no command-line tool for the archive: the `help-offline` lane makes its own with `writeHelpArchive`. The zip's format is fixed by the add-in's reader, which does no inflating ([WIP.HelpAddin.md](WIP.HelpAddin.md), Stage 4, increment 5).
 
 ### Build-time counts as named values
 
@@ -1274,7 +1276,7 @@ it that the book shows. A page names the animation, and the online and offline t
 `stillPictures` ([builder/theme-pictures.mjs](builder/theme-pictures.mjs)) names each animation
 as its still in a chapter's HTML, outside code and in an image's `src` only, where the PNG is
 among the static files; `assembleBook` applies it before the book's images are collected, so
-`_site-pdf/` holds the still and not the animation. Why:
+the book draws the still and not the animation. Why:
 
 - **Paper shows one frame, and the first is seldom the one.** Chromium prints an animation's
   first frame, and the one animation the site has

@@ -65,10 +65,9 @@ digraph tools_groups {
         margin=12
         label="Batch wrappers"
         w1 [label="build.bat"]      w2 [label="serve.bat"]          w3 [label="check.bat"]
-        w4 [label="test.bat"]       w5 [label="book.bat"]           w6 [label="examples.bat"]
+        w4 [label="test.bat"]       w5 [label="package-tests.bat"]  w6 [label="examples.bat"]
         w7 [label="addin-test.bat"] w8 [label="ide-test.bat"]       w9 [label="try-help-addin.bat"]
-        w10 [label="package-tests.bat"]
-        w1 -> w4 -> w7 -> w10
+        w1 -> w4 -> w7
         w2 -> w5 -> w8
         w3 -> w6 -> w9
         { rank=same; w4 w5 w6 }
@@ -77,17 +76,16 @@ digraph tools_groups {
     subgraph cluster_build {
         margin=12
         label="Build and Generation"
-        b1 [label="tbdocs"]         b2 [label="typeset"]
+        b1 [label="tbdocs"]         b2 [label="build_book_fonts.py"]
         b3 [label="compare_trees"]  b4 [label="survey_tooling"]
         b5 [label="convert_em_dash_separators"] b6 [label="build_fonts.py"]
         b7 [label="build_dot_metrics"] b8 [label="twin-index"]
-        b9 [label="build_speed"]    b10 [label="build_book_fonts.py"]
+        b9 [label="build_speed"]
         b1 -> b3 -> b5 -> b7 -> b9
-        b2 -> b4 -> b6 -> b8 -> b10
+        b2 -> b4 -> b6 -> b8
         { rank=same; b3 b4 }
         { rank=same; b5 b6 }
         { rank=same; b7 b8 }
-        { rank=same; b9 b10 }
     }
 
     // ---- row 2 ----
@@ -204,7 +202,7 @@ digraph tools_groups {
     { rank=same; t1 t2 t3 t4 }
     { rank=same; e1 e2 i1 i2 d1 }
     edge [weight=1]
-    w10 -> s1    b7 -> c1
+    w7 -> s1    b7 -> c1
     s9 -> t1    s10 -> t2   cp2 -> t3   c6 -> t4
     t29 -> e1   t22 -> i1   t28 -> d1
 
@@ -213,11 +211,11 @@ digraph tools_groups {
     // A subgraph named again is the same subgraph, so these set the clusters'.
     subgraph cluster_wrappers {
         URL="#batch-wrappers"
-        tooltip="Lists the nine Windows batch files at the repository root that build, serve, check and test the site and run the compiler and IDE tools."
+        tooltip="Lists the Windows batch files at the repository root that build, serve, check and test the site and run the compiler and IDE tools."
     }
     subgraph cluster_build {
         URL="Tools-Build"
-        tooltip="Covers the site generator, the PDF book renderer, the build comparison and the generators of committed files."
+        tooltip="Covers the site generator, which also sets the PDF book, the build comparison and the generators of committed files."
     }
     subgraph cluster_site {
         URL="Tools-Site-Checks"
@@ -245,15 +243,13 @@ digraph tools_groups {
     }
 
     w1 [URL="#buildbat"
-        tooltip="Builds the online, offline and PDF source trees, and writes the help archive. Extra arguments pass through to tbdocs."]
+        tooltip="Builds the online, offline and PDF trees, sets the PDF book's volumes, and writes the help archive. Extra arguments pass through to tbdocs."]
     w2 [URL="#servebat"
         tooltip="Starts a live preview on port 4000 that rebuilds on each change under docs/ and reloads a connected browser."]
     w3 [URL="#checkbat"
         tooltip="Runs the gates that read the built site: freshness, accessibility, diagram fit and sample coverage. Run build.bat first."]
     w4 [URL="#testbat"
         tooltip="Runs the tests of the toolchain several at a time, through run_gates, and reports every one that fails."]
-    w5 [URL="#bookbat"
-        tooltip="Renders the PDF book from the built _site-pdf/book.html, after checking that the tree is not older than the sources."]
     w6 [URL="#examplesbat"
         tooltip="Compiles the twinBASIC code samples marked check_build and reports the ones the compiler refuses. Samples marked check_run are also run."]
     w7 [URL="#addin-testbat"
@@ -262,14 +258,12 @@ digraph tools_groups {
         tooltip="Tests the twinBASIC IDE itself by machine: opens a project, operates the IDE and checks what the IDE did."]
     w9 [URL="#try-help-addinbat"
         tooltip="Opens an IDE with the help add-in built and loaded, to try by hand, and restores the registry when the IDE is closed. It is not a gate."]
-    w10 [URL="#package-testsbat"
+    w5 [URL="#package-testsbat"
         tooltip="Runs the test projects of the contributed packages and reports each case that no longer does what its expect.json records. It is not a gate."]
 
     b1 [URL="Tools-Build#tbdocs"
-        tooltip="The static site generator. Builds the online, offline and PDF trees from docs/ and runs the link and integrity checks."]
-    b2 [URL="Tools-Build#typeset"
-        tooltip="The typesetter of the PDF book: reads the pre-built _site-pdf/book.html, lays the book out and writes the PDF, with no browser."]
-    b10 [URL="Tools-Build#build-book-fonts"
+        tooltip="The static site generator. Builds the online, offline and PDF trees from docs/, sets the PDF book's volumes with the typesetter under book/typeset/, and runs the link and integrity checks."]
+    b2 [URL="Tools-Build#build-book-fonts"
         tooltip="Writes the static fonts the PDF book embeds, under book/fonts/, from the committed webfonts."]
     b3 [URL="Tools-Build#compare-trees"
         tooltip="Builds the site from a commit and from the working tree, and compares the online, offline and PDF trees byte for byte."]

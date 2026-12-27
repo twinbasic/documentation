@@ -170,10 +170,17 @@ class Reader {
       const section = this.section(c);
       if (section) sections.push(section);
     }
+    // A part of the book (readBook's `fragment`) gives back the links it cannot judge,
+    // each with the problem it is where no part of the book has the id.
+    const unresolved = [];
     for (const { node, to, place } of this.targets) {
-      if (!this.ids.has(to)) this.problem(node, `the link goes to "#${to}", which no element has as its id`, place);
+      if (this.ids.has(to)) continue;
+      const message = `the link goes to "#${to}", which no element has as its id`;
+      if (this.fragment)
+        unresolved.push({ to, problem: `${message}: ${this.describe(node)}${place ? ` (${place})` : ""}` });
+      else this.problem(node, message, place);
     }
-    return { lang: html.attribs.lang ?? "", title, sections, ids: this.ids };
+    return { lang: html.attribs.lang ?? "", title, sections, ids: this.ids, unresolved };
   }
 
   section(node) {
@@ -753,12 +760,18 @@ function settleSpaces(inlines) {
  * The book, from the text of book.html.
  *
  * @param {string} html
- * @returns {{ lang: string, title: string, sections: object[], ids: Map<string, number> }}
+ * @param {{ fragment?: boolean }} [options] `fragment`: html holds some of the book's
+ *   sections, as a piece of a volume reads them (volumes.mjs). A link to an id it does not
+ *   hold is then given back in `unresolved`, with the problem it is where the whole book
+ *   holds no such id, and an id two parts share is not seen.
+ * @returns {{ lang: string, title: string, sections: object[], ids: Map<string, number>,
+ *   unresolved: { to: string, problem: string }[] }}
  * @throws {BookReadError} listing every tag, class, attribute and nesting the reader has
  *   no rule for, every id two elements share, and every link into the book that goes nowhere
  */
-export function readBook(html) {
+export function readBook(html, { fragment = false } = {}) {
   const reader = new Reader();
+  reader.fragment = fragment;
   const book = reader.book(parseDocument(html));
   if (reader.problems.length) throw new BookReadError(reader.problems);
   return book;

@@ -21,11 +21,8 @@
 //
 // `--marker` names the file inside the tree whose mtime stands for the
 // build. It defaults to index.html, which every tree has EXCEPT
-// docs/_site-pdf/ -- that one holds a single book.html. Without the
-// option `--tree docs/_site-pdf` looked for an index.html that never
-// exists and exited 2, so the flag was there but the PDF source tree
-// could not actually be checked with it. book.bat passes
-// `--marker book.html`.
+// docs/_site-pdf/, which holds the book's volumes, with book.html beside
+// them where the build was given --book-html: pass `--marker` one of those.
 
 import { readdirSync, statSync, existsSync } from "node:fs";
 import { join, resolve, relative, sep } from "node:path";
@@ -73,11 +70,13 @@ const IGNORED_PATHS = new Set(["add-in/Resources/HELP", "add-in/Resources/SYMBOL
 // build copies. test/package-tests/ and the sample templates in
 // test/example-projects/ make the package test projects the build publishes,
 // and a package's published tool is zipped with a copy of the twinBASIC scanner,
-// scripts/lib/twin-api.mjs and twin-declarations.mjs.
+// scripts/lib/twin-api.mjs and twin-declarations.mjs. book/ is the
+// typesetter and its fonts, with which the build sets the PDF book's volumes.
 const DEFAULT_SOURCES = [
   "docs",
   "builder",
   "lib",
+  "book",
   "add-in",
   "scripts/impexp.mjs",
   "scripts/lib/twin-api.mjs",

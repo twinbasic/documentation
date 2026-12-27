@@ -22,8 +22,9 @@ One run writes three trees from `docs/`:
 - `_site/` --- the online site (deployed to `docs.twinbasic.com`).
 - `_site-offline/` --- a copy that works opened from `file://`, URLs rewritten to
   be page-relative.
-- `_site-pdf/` --- the sparse source `book.bat` makes the PDF book from, with the
-  typesetter in `book/`: `book.html` and the images the book uses.
+- `_site-pdf/` --- the sparse source the build sets the PDF book from, with the
+  typesetter in `book/`: `book.html` and the images the book uses; and the book's
+  volumes, beside them.
 
 `--serve` runs a long-lived process that builds the online tree only, rebuilds on
 change and live-reloads the browser over SSE.

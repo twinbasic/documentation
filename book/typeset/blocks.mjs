@@ -74,6 +74,14 @@ export class BlockSetter {
     this.#width = style.page.width - style.page.left - style.page.right;
   }
 
+  /**
+   * Begins after the headings `open` (structure.mjs's HeadingLevels.state): a piece of a
+   * volume (book.mjs's setChunk) gives its headings the types they have in the whole volume.
+   */
+  seedHeadings(open) {
+    this.#levels.seed(open);
+  }
+
   /** The width of the column the text is set in. */
   get width() {
     return this.#width;

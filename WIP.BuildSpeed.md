@@ -43,7 +43,9 @@ slicing every 0.1s off until it was perfect. So a 0.1s win is just fine in my bo
 
 `node scripts/build_speed.mjs` ([Tools-Build](docs/Documentation/Tools-Build.md#build-speed))
 measures: `bench` and `serve` per tree, `times` and `png` on kept charts, `profile` by function,
-`part` for one part of the build alone on one thread. It is outside every gate and CI.
+`part` for one part of the build alone on one thread. It is outside every gate and CI. A
+measuring run is a `timing` job: `node scripts/drover_one.mjs --timing -- node
+scripts/build_speed.mjs bench ...`.
 
 A base to compare with is the main checkout while the branch is ahead of it, or a detached
 worktree of the commit with a `node_modules` junction. `part --tree <dir>` runs that tree's
@@ -98,8 +100,9 @@ lanes until about 2 s in one run.
 
 ### The main thread runs long tasks just before `searchIndex`
 
-On sixteen CPUs `archivePlan` (0.1 to 0.25 s) and `linkJoin` (0.33 to 0.40 s) are claimed
-between `indexTerms` and `searchIndex`, which started 0.13 and 0.54 s late. The main thread
+On sixteen CPUs `archivePlan` (0.1 to 0.25 s) and `linkJoin` (0.33 to 0.40 s) were claimed
+between `indexTerms` and `searchIndex` (measured before 2026-12-27, when `archivePlan` moved ahead
+of the index, below), which started 0.13 and 0.54 s late. The main thread
 never interrupts a task, and claims ready tasks in declaration order. It does not arise on four
 CPUs or in a serve build.
 
@@ -110,8 +113,10 @@ CPUs or in a serve build.
   URLs, which `searchEntries` has without parsing `search-data.json`.
 - `bookPayload` (0.25 to 0.44 s): `packShared` makes JSON of every page's `renderedContent`;
   the render lanes hold that content and could pack it as they pack the search entries.
-- `archivePlan`: `listFiles` is a `statSync` of every file of the offline tree, whose sizes the
-  build knows, having written them.
+- `archivePlan`: done, 2026-12-27. It takes the files `flushJoin` and `scss` report writing, with
+  their sizes, and walks no tree; it is declared before the index's tasks, and `indexSlices` waits
+  for it, so the lanes deflate the pages first. `bookPayload` and `typesetPlan` are declared there
+  too: the book is the build's longest work ([WIP.Build.md](WIP.Build.md#the-help-archive)).
 
 ### The index's main-thread end
 
@@ -135,6 +140,75 @@ CPUs or in a serve build.
   on a lane while the main thread settles the entries.
 - About 0.2 s of idle lanes between the last render chunk and the first `indexAdd:i`
   (`symbolPlace`, `searchEntries`, `indexSlices`).
+
+### The book
+
+Profiled on 2026-12-27: a build under `node --cpu-prof` writes a profile for every lane as
+well as the main thread, and a lane's book work is found under its entry points
+(`assembleBook`, `bakePictures`, `setPiece`, `joinVolume`; `typesetPiece` loses its frame at
+`setPiece`'s first `await`). V8 samples by the clock, so on a loaded machine a profile's times
+are stretched: read them as shares.
+
+Done the same day, 3 runs each against staging as a `timing` job (`drover_one --timing`):
+
+- A picture's font key (`#font`, `picture.mjs`) is hashed once per face of a picture, not per
+  text: the SHA-1 of the base64 font data was a quarter of the pieces' time and 8% of the
+  bakes'. On every CPU the pieces' lane time fell from 93 to 108 s to 70 to 77 s, and the
+  bakes' from 64 to 74 s to 57 to 65.
+- `indexVectors:i` and `archiveLateDeflate:i` are of priority 5, above the book's pieces (3)
+  and joins (4). A vectors task is pinned to its lane, and behind a piece there it held up
+  `searchIndex` 8.8 s in a loaded run on 16 CPUs, and every time on four; the late deflate
+  then waited behind the pieces as well. `checkReport` waits for both, `bookChart` for
+  `checkReport`, and the last volume's `pieceChart` and join for `bookChart`. On four CPUs
+  `searchIndex`'s end to `bookChart` went from 1.1 to 8.6 s to 2.0 to 3.3; what is left is
+  lanes busy with pieces already started, which nothing preempts.
+- Builds: every CPU 25.1 to 28.0 s against 26.1 to 30.5; four CPUs 35.1 to 42.0 against 36.2 to
+  41.9, too noisy to read (one run's render alone ended 3.6 s late). CI not measured.
+- The bakes are fanned out by `bookPayload`, after `bookAssemble`, and take their pictures from
+  a shared buffer the assembly's lane writes (`bakeShare`). They were fanned out by
+  `typesetPlan`, on the main thread after the assembly, and both it and `bookAssemble`'s
+  `submit` waited for whatever the main thread was in: `indexTerms` held the bakes 0.33 s and
+  0.09 s in two runs, and can hold them for all of its 0.35 to 0.8 s. In the first build after
+  the change the bakes started 0.01 s after the assembly, 0.43 s before `indexTerms` ended.
+- The plain pieces are fanned out heaviest first, and `pieceChart` is of priority 4. At one
+  priority a lane takes the task fanned out first, so every lane that came free took a plain
+  piece before `pieceChart`, which started 2.7 to 4.6 s after `bookBake` on 16 lanes and then
+  held up its volume's join, the build's last task. Now it starts with `bookBake`, but beside 15
+  other pieces it takes 7.5 s where it took 5 near the end, so `pieceChart` then `join4` still
+  ends the build. `bookBake` to the end, 3 runs each against staging: every CPU 10.32 to 11.80 s
+  against 10.39 to 14.37; four CPUs 11.83 to 14.24 against 12.98 to 15.07. CI not measured.
+- The Build Info page is a chapter of its own in `_book.yml` (cut from Documentation Development
+  with `except:`), and `bookChunks` always begins a piece at the divider before the chart, so
+  `pieceChart` is that page alone, 0.09 of a weight of 2 (it was the whole developer chapter,
+  5 to 8 s on 16 lanes, then `join4`). The book gains a silent divider and Build Info begins a
+  page: volume 4 is two pages longer. Every CPU 23.39 to 24.90 s against 25.07 to 25.50, all four
+  joins starting together; four CPUs, seven runs each, 33.29 to 35.26 against 34.72 to 38.16
+  leaving out one run on each side whose render ended 2 s late. CI not measured.
+- The bakes take the pictures one at a time from a counter in `bakeShare`, largest file first,
+  and end within 0.2 s of each other (they were cut into groups by file size, which took 3.5 to
+  11.0 s on 16 lanes). No measure of a picture's work came close: timed alone, 563 pictures
+  12.3 s on one thread, the slowest 0.29 s, and the best fit of blur area, text and pixels was
+  4% off ideal on 16 lanes where pulling is within a millisecond of it. Tried before the Build
+  Info piece, it made the build 2 s slower on 16 lanes: the bakes ended before `bookChart`, every
+  lane took a plain piece, the whole developer chapter's `pieceChart` waited for the first to
+  end, and with every lane busy it and `join4` ran slower; it also left `writePdf` and
+  `checkBook` waiting for a lane, hence their priority 5. On top of it, 3 runs each: every CPU
+  24.77 to 25.97 s against 26.34 to 26.86, the last bake ending 1 s sooner; four CPUs 46.18 to
+  47.48 against 44.52 to 46.51 on a loaded machine, where the bakes already ended nearly
+  together and their last end did not move. CI not measured.
+
+Open:
+- **zlib's cost for a small stream is mostly its setup.** `putStream` deflates each stream with
+  its own `deflateSync`, whose context is made and freed each time (`_close`,
+  `createUnsafeBuffer`): in the pieces as much as the deflating, and in a join half its time,
+  mostly the furniture stream `addToPage` writes on every page. A smaller window and memory
+  level for a small stream would change the PDFs' bytes: the owner's call.
+- **On 16 lanes the pieces take five to seven times the lane time they take on four** (70 to
+  108 s against 12 to 17), more than render's two (above). Not looked into.
+- The pieces' other costs, for when they are next: zlib 26%, the text's lines and shaping about
+  20%, `readBook` about 5%. The joins': zlib 54%, `build` 17%, `#writeStructure` 11%.
+  `bookAssemble` is 2.4 s on one lane (`bookChapterTransform`, `replaceOutsideCode`,
+  `collapseWhitespace`), and `bookPayload`'s `packShared` 0.8 s on the main thread.
 
 ### Smaller things
 

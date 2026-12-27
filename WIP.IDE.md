@@ -76,4 +76,4 @@ These apply across `docs/IDE/`. The first three also apply to any page that name
 2. **Trying.** The *needs trying* items are tried in a lane IDE by an Opus agent, one at a time, recording the registry hashes before and after as for any harness run.
 3. **Pictures.** New `shoot_docs` shots for what the chapter shows and no picture shows yet, by an Opus agent, then `--svg`.
 4. **Writing.** A Sonnet agent writes the pages from the fact sheet only, nothing from memory.
-5. **Review.** Read the diff against the fact sheet, then `build.bat && check.bat`. Then move the pages into the book part, run `book.bat`, and check the pages there.
+5. **Review.** Read the diff against the fact sheet, then `build.bat && check.bat`. Then move the pages into the book part, run `build.bat`, which sets the book, and check the pages there.

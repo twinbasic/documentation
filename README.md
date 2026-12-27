@@ -25,11 +25,10 @@ The site is rendered by `tbdocs`, a Node.js static site generator kept in [`buil
 ```
 npm ci          # once, from the repository root
 git submodule update --init modules/PicoLanes   # once, optional: Drover, which shares the processors among runs
-build.bat       # renders _site/, _site-offline/ and _site-pdf/, and link-checks them
+build.bat       # renders _site/, _site-offline/ and _site-pdf/, sets the PDF book, and link-checks them
 serve.bat       # localhost:4000 with watch + live reload
 check.bat       # the gates that read the built site, ending in the accessibility scan
 test.bat        # the gates that test the toolchain itself
-book.bat        # makes the PDF book with the book's own typesetter, no browser; run build.bat first
 examples.bat    # compiles the twinBASIC code samples in the pages (Windows + a twinBASIC install)
 addin-test.bat  # tests IDE add-ins by operating an IDE (Windows + a twinBASIC install)
 ide-test.bat    # tests the IDE itself by operating it (Windows + a twinBASIC install)

@@ -359,7 +359,7 @@ export class PictureDrawer {
   // read once. The subsets of one face are one font of the PDF (joined-font.mjs), and
   // each font read has its place in that one.
   #fonts = new Map();
-  #joined = new JoinedFonts();
+  #joined;
   #parts = new Map();
   // Each nested picture read, by its text; and its form, by its text and the colour
   // function it is drawn under.
@@ -373,10 +373,13 @@ export class PictureDrawer {
   /**
    * @param {import("./pdf.mjs").PdfDocument} doc
    * @param {Faces} [faces] the book's own fonts, for a text that names none of its picture's
+   * @param {{ base: number, limit: number }} [codes] the codes the joined fonts draw with
+   *   (joined-font.mjs): a piece of a volume has a range of its own
    */
-  constructor(doc, faces = new Faces()) {
+  constructor(doc, faces = new Faces(), codes = undefined) {
     this.#doc = doc;
     this.#faces = faces;
+    this.#joined = new JoinedFonts(codes);
   }
 
   /**
@@ -434,7 +437,7 @@ export class PictureDrawer {
     const doc = parseDocument(text, { xmlMode: true });
     const root = doc.children.find((c) => c.type === "tag" && c.name === "svg");
     if (!root) throw new Error("the picture is not an SVG document");
-    const scope = { root, ids: new Map(), rules: new Map(), faces: new Map() };
+    const scope = { root, ids: new Map(), rules: new Map(), faces: new Map(), fontKeys: new Map() };
     const visit = (node) => {
       if (node.attribs?.id) scope.ids.set(node.attribs.id, node);
       if (node.name === "style") this.#rules(node, scope, fonts);
@@ -467,11 +470,17 @@ export class PictureDrawer {
     }
   }
 
-  // The font of a face's name, unpacked and read the first time a text asks for it.
+  // The font of a face's name, unpacked and read the first time a text asks for it. Its key
+  // is worked out once for each face of a picture, not for each text: hashing the packed
+  // bytes for every text was a quarter of a piece's time.
   #font(scope, family) {
     const data = scope.faces.get(family);
     if (data === undefined) return null;
-    const key = createHash("sha1").update(data).digest("hex");
+    let key = scope.fontKeys.get(family);
+    if (key === undefined) {
+      key = createHash("sha1").update(data).digest("hex");
+      scope.fontKeys.set(family, key);
+    }
     let read = this.#fonts.get(key);
     if (read === undefined) {
       try {
@@ -712,26 +721,49 @@ export class PictureDrawer {
       height: height + 2 * reach,
       scale,
     };
-    const soft = blur(coverage(segments, evenOdd, grid), grid.width, grid.height, sigma * scale);
-    const bytes = new Uint8Array(width * height);
-    const strength = 255 * fill[3] * alpha;
-    let any = false;
-    for (let row = 0; row < height; row++) {
-      for (let col = 0; col < width; col++) {
-        const v = Math.round(strength * Math.min(1, soft[(row + reach) * grid.width + col + reach]));
-        bytes[row * width + col] = v;
-        any ||= v > 0;
-      }
-    }
-    if (!any) return;
+    // The blur is the slowest work of a picture, and depends on these alone: where the
+    // pictures' work is done ahead (baked.mjs), its shade is found by them.
+    const baked = this.#doc.baked;
+    const asked = baked
+      ? createHash("sha1")
+          .update(JSON.stringify([segments, evenOdd, grid, sigma, fill, alpha]))
+          .digest("hex")
+      : null;
+    let known = asked ? baked.blur(asked) : undefined;
+    // A shade recorded and not seen here is taken from the baked work; one missing there too
+    // is worked out again.
+    if (known && !this.#shades.has(known) && !baked.shade(known)) known = undefined;
     const rgb = fill.slice(0, 3);
-    const key = createHash("sha1")
-      .update(`${rgb.join(",")}:${width}x${height}:`)
-      .update(bytes)
-      .digest("hex");
+    let key;
+    let bytes = null;
+    if (known !== undefined) {
+      if (known === null) return;
+      key = known;
+    } else {
+      const soft = blur(coverage(segments, evenOdd, grid), grid.width, grid.height, sigma * scale);
+      bytes = new Uint8Array(width * height);
+      const strength = 255 * fill[3] * alpha;
+      let any = false;
+      for (let row = 0; row < height; row++) {
+        for (let col = 0; col < width; col++) {
+          const v = Math.round(strength * Math.min(1, soft[(row + reach) * grid.width + col + reach]));
+          bytes[row * width + col] = v;
+          any ||= v > 0;
+        }
+      }
+      if (!any) {
+        if (asked) baked.recordBlur(asked, null);
+        return;
+      }
+      key = createHash("sha1")
+        .update(`${rgb.join(",")}:${width}x${height}:`)
+        .update(bytes)
+        .digest("hex");
+      if (asked) baked.recordBlur(asked, key);
+    }
     let shade = this.#shades.get(key);
     if (!shade) {
-      shade = this.#doc.shade(rgb, { width, height, alpha: bytes });
+      shade = this.#doc.shade(rgb, { width, height, alpha: bytes, key });
       this.#shades.set(key, shade);
     }
     const [w, h] = [width / scale, height / scale];

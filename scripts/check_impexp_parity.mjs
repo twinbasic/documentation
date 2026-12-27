@@ -201,16 +201,27 @@ function withoutProgram(stderr) {
   );
 }
 
-// The first Python 3.6+ on PATH, as [command, ...args, version], or null.
+// The first Python 3.6+ on PATH, as { cmd, pre, version }, or null. It is run by the program
+// it says it is (sys.executable), by its full path: on Windows, python3 and python on PATH
+// are often app execution aliases in WindowsApps (the Store's, or Python's install
+// manager's), and a process made through an alias is now and then refused, so that spawn
+// throws EPERM (2026-12-27: 1 in 8,332 through the alias, none in as many by the real file).
+// A program that is itself in WindowsApps is taken only when no other candidate is a Python.
 function findPython() {
   const candidates = [["python3"], ["python"]];
   if (process.platform === "win32") candidates.push(["py", "-3"]);
+  const ask = "import sys; print(sys.version.split()[0]); print(sys.executable)";
+  let fallback = null;
   for (const [cmd, ...pre] of candidates) {
-    const r = spawnSync(cmd, [...pre, "--version"], { encoding: "utf8", timeout: TIMEOUT_MS });
-    const m = /^Python (3)\.(\d+)\.\S+/.exec(`${r.stdout ?? ""}${r.stderr ?? ""}`.trim());
-    if (r.status === 0 && m && Number(m[2]) >= 6) return { cmd, pre, version: m[0].slice(7) };
+    const r = spawnSync(cmd, [...pre, "-c", ask], { encoding: "utf8", timeout: TIMEOUT_MS });
+    const [version = "", executable = ""] = (r.stdout ?? "").trim().split(/\r?\n/);
+    const m = /^3\.(\d+)\.\S+$/.exec(version);
+    if (r.status !== 0 || !m || Number(m[1]) < 6) continue;
+    const own = executable && existsSync(executable) ? { cmd: executable, pre: [], version } : { cmd, pre, version };
+    if (!/[\\/]WindowsApps[\\/]/i.test(own.cmd)) return own;
+    fallback ??= own;
   }
-  return null;
+  return fallback;
 }
 
 // The twinBASIC edition's exe. It is refused, not skipped, when it cannot be
@@ -292,7 +303,14 @@ async function runExe(edition, args, cwd) {
 function run(edition, args, cwd) {
   if (edition.exe) return runExe(edition, args, cwd);
   return new Promise((resolve, reject) => {
-    const child = spawn(edition.cmd, [...edition.pre, ...args], { cwd, timeout: TIMEOUT_MS });
+    let child;
+    try {
+      child = spawn(edition.cmd, [...edition.pre, ...args], { cwd, timeout: TIMEOUT_MS });
+    } catch (e) {
+      // spawn throws, rather than emitting "error", when the process cannot be made at all.
+      reject(new Error(`${edition.name} ${args.join(" ")}: ${e.message}, in ${cwd} (${edition.cmd})`));
+      return;
+    }
     const out = [];
     const err = [];
     child.stdout.on("data", (b) => out.push(b));

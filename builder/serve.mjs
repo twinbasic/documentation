@@ -103,9 +103,11 @@ export async function runServe(opts) {
     } catch {}
   }
 
+  // The book is left out unless --serve-book asks for it: setting its volumes is most of a
+  // full build's time. Asked for, the PDF tree, <dest>-pdf, is written beside the online one.
   // Initial build
   try {
-    await runBuild({ ...opts, dest: destRoot, skipOffline: true, skipPdf: true, pool });
+    await runBuild({ ...opts, dest: destRoot, skipOffline: true, skipPdf: !opts.serveBook, pool });
   } catch (err) {
     console.error("serve: initial build failed:", describeBuildError(err));
     await pool.destroy();
@@ -159,7 +161,7 @@ export async function runServe(opts) {
     changedFiles.clear();
     console.log(`\nChanged: ${files.join(", ")}`);
     try {
-      await runBuild({ ...opts, dest: destRoot, skipOffline: true, skipPdf: true, pool });
+      await runBuild({ ...opts, dest: destRoot, skipOffline: true, skipPdf: !opts.serveBook, pool });
       notifyReload();
     } catch (err) {
       console.error("rebuild failed:", describeBuildError(err));

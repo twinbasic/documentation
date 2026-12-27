@@ -2,7 +2,8 @@
 // with the widths of those glyphs and the text each stands for.
 //
 // Every font is a composite (Type 0) font with the Identity-H encoding, so a character
-// code in a page's content is a glyph index, two bytes, and its descendant is a
+// code in a page's content is a glyph index, two bytes (but in a font merged from the
+// pieces of a volume, whose codes its CIDToGIDMap maps to glyphs), and its descendant is a
 // CIDFontType2 holding a TrueType program. Every font of the book has TrueType outlines:
 // scripts/build_book_fonts.py converts the one family that is drawn otherwise.
 
@@ -192,6 +193,16 @@ export class EmbeddedFont {
     this.ref = objectNumber;
   }
 
+  /** The glyphs in use, each with the text it stands for, as [glyph, text] pairs. */
+  glyphEntries() {
+    return [...this.#glyphText];
+  }
+
+  /** Records glyphs another document of the same face uses (glyphEntries). */
+  useEntries(entries) {
+    this.use({ glyphs: entries.map(([g]) => g), chars: entries.map(([, t]) => t) });
+  }
+
   /** Records the glyphs of a shaped run as in use, with the text each stands for. */
   use(shaped) {
     for (let i = 0; i < shaped.glyphs.length; i++) {
@@ -227,10 +238,20 @@ export class EmbeddedFont {
       i = j + 1;
     }
 
+    // A font merged from the pieces of a volume (joined-font.mjs's MergedFont) draws with
+    // codes of its own, each mapped to a glyph; any other draws with its glyphs' numbers.
+    const cidToGid = font.cidToGid;
+    let map = "/Identity";
+    if (cidToGid) {
+      const table = Buffer.alloc(2 * (glyphs.at(-1) + 1));
+      for (const code of glyphs) table.writeUInt16BE(cidToGid.get(code) ?? 0, 2 * code);
+      map = ref(writer.addStream({}, table));
+    }
+
     // A font that holds some of its glyphs is named with a tag of six letters, which
     // here follows from the program: two cuts of one face that differ have two names,
     // whichever glyphs each numbers.
-    const file = subsetTrueType(font, glyphs);
+    const file = subsetTrueType(font, cidToGid ? glyphs.map((code) => cidToGid.get(code) ?? 0) : glyphs);
     const digest = createHash("md5").update(font.psName).update(file).digest();
     const tag = [...digest.subarray(0, 6)].map((b) => String.fromCharCode(65 + (b % 26))).join("");
     const baseFont = name(`${tag}+${font.psName}`);
@@ -257,7 +278,7 @@ export class EmbeddedFont {
       CIDSystemInfo: { Registry: "(Adobe)", Ordering: "(Identity)", Supplement: 0 },
       FontDescriptor: ref(descriptor),
       W: widths,
-      CIDToGIDMap: "/Identity",
+      CIDToGIDMap: map,
     });
     writer.put(this.ref, {
       Type: "/Font",

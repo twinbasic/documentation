@@ -236,7 +236,7 @@ const CASES = [
   { tool: "scripts/compare_trees.mjs", args: ["--before", "--", "x"], exit: 2, stderr: /^compare_trees: --before needs a value\n\nusage: node scripts\/compare_trees\.mjs / },
   { tool: "scripts/compare_trees.mjs", args: ["--keep=1"], exit: 2, stderr: /^compare_trees: --keep takes no value\n\nusage: node scripts\/compare_trees\.mjs / },
 
-  // The book's typesetter, eval/ and wisdom. In every one of them an
+  // eval/ and wisdom. In every one of them an
   // unknown option, a value flag with no value and a value given to a boolean
   // are refused at the parse, in the parser's own words, exit 2, and so is an
   // argument beyond those a tool takes (nav_hops and site_search take any
@@ -246,24 +246,8 @@ const CASES = [
   // missing; wisdom does when no command is given, and names an unknown one.
   // Every tool here answers -h and --help on stdout with exit 0, and
   // reads nothing after it. The command in the wisdom cases is never a real
-  // one, so that none can start an export. The typesetter's missing input file is
-  // not a usage error, but exits 2 as one does, and so does a --site that holds
-  // no search index.
-  { tool: "book/typeset.mjs", args: [], exit: 2, stderr: /^expected at least 1 argument, got 0\nusage: node book\/typeset\.mjs <book\.html> / },
-  { tool: "book/typeset.mjs", args: ["a.html"], exit: 2, stderr: /^-o <folder> or --list is needed\nusage: node book\/typeset\.mjs / },
-  { tool: "book/typeset.mjs", args: ["a.html", "b.html", "-o", "out"], exit: 2, stderr: /^unexpected argument: b\.html\n/ },
-  { tool: "book/typeset.mjs", args: ["a.html", "-o"], exit: 2, stderr: /^-o needs a value\n/ },
-  { tool: "book/typeset.mjs", args: ["a.html", "-o", "--bogus"], exit: 2, stderr: /^-o needs a value\n/ },
-  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--report"], exit: 2, stderr: /^--report needs a value\n/ },
-  { tool: "book/typeset.mjs", args: ["a.html", "--list=1"], exit: 2, stderr: /^--list takes no value\n/ },
-  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--volume", "0"], exit: 2, stderr: /^--volume expects a volume's number, counted from 1, got: 0\n/ },
-  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--volume", "two"], exit: 2, stderr: /^--volume expects .+, got: two\n/ },
-  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--jobs", "0"], exit: 2, stderr: /^--jobs expects how many at once, from 1, got: 0\n/ },
-  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--result", "r.json"], exit: 2, stderr: /^--result is for one volume: give --volume\n/ },
-  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--sections", "abc"], exit: 2, stderr: /^--sections expects a section's number or a range of them, as 12 or 12-40, got: abc\n/ },
-  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out", "--sections=3-"], exit: 2, stderr: /^--sections expects .+, got: 3-\n/ },
-  { tool: "book/typeset.mjs", args: ["a.html", "-o", "out"], exit: 2, stderr: /^typeset: cannot read a\.html: / },
-  { tool: "book/typeset.mjs", args: ["a.html", "--list"], exit: 2, stderr: /^typeset: cannot read a\.html: / },
+  // one, so that none can start an export. A --site that holds no search index
+  // is not a usage error, but exits 2 as one does.
   { tool: "eval/build_corpus.mjs", args: ["--help"], exit: 0, stdout: /^Usage: node eval\/build_corpus\.mjs --dest <path> / },
   { tool: "eval/build_corpus.mjs", args: [], exit: 2, stderr: /^Usage: node eval\/build_corpus\.mjs --dest <path> / },
   { tool: "eval/build_corpus.mjs", args: ["--bogus"], exit: 2, stderr: "unknown option: --bogus\n" },
@@ -405,7 +389,6 @@ const CASES = [
 // biome-ignore format: a table, one entry per line
 const HELP_TOOLS = {
   "builder/tbdocs.mjs": null,
-  "book/typeset.mjs": null,
   "wisdom/wisdom.mjs": "Usage: node wisdom/wisdom.mjs <command> [options]\n",
   "indexer/twin-index.mjs": "Usage: node indexer/twin-index.mjs <command> [options]\n",
   "eval/build_corpus.mjs": "Usage: node eval/build_corpus.mjs ",
@@ -495,7 +478,6 @@ for (const [tool, start] of Object.entries(HELP_TOOLS)) {
 // biome-ignore format: a table, one entry per line
 const REFUSALS = {
   "builder/tbdocs.mjs": ["src"],
-  "book/typeset.mjs": ["output"],
   "wisdom/wisdom.mjs": ["guild", { args: ["bogus", "--bogus"], empty: ["bogus", "--guild="] }],
   "indexer/twin-index.mjs": ["package", { args: ["bogus", "--bogus"], empty: ["bogus", "--package="] }],
   "eval/build_corpus.mjs": ["dest"],

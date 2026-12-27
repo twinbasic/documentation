@@ -497,7 +497,10 @@ function fusedBuild({ baseurl = "", dest = null, src = "docs", offline = false }
   if (FUSED_CACHE.has(key)) return FUSED_CACHE.get(key);
 
   const out = path.join(os.tmpdir(), `tbdocs-findings-${process.pid}-${FUSED_CACHE.size}.json`);
-  const args = ["builder/tbdocs.mjs", "--src", src, "--check-findings", out];
+  // --book-html: the PDF tree's book.html is what is checked, and the build writes it
+  // only with that. --no-book: setting the volumes would add the book's time to every
+  // build here.
+  const args = ["builder/tbdocs.mjs", "--src", src, "--check-findings", out, "--no-book", "--book-html"];
   if (baseurl) args.push("--baseurl", baseurl);
   // A --dest build skips the sibling trees, because the only case that
   // used one reads the online tree. `offline: true` asks for the offline

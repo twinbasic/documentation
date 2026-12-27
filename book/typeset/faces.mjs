@@ -33,6 +33,12 @@ export class Faces {
     return this.#fonts.has(`${family}|${weight}|${italic}`) || existsSync(this.#file(family, weight, italic));
   }
 
+  /** The font a face key names (Font.face, as get sets it): `family|weight|italic`. */
+  byKey(key) {
+    const [family, weight, italic] = key.split("|");
+    return this.get(family, Number(weight), italic === "true");
+  }
+
   /**
    * The font of a family at a weight, upright or italic. A face the book has no
    * instance of is an error, not a nearby weight: the layout sets text only in what
@@ -52,6 +58,8 @@ export class Faces {
         );
       }
       font = new Font(readFileSync(file));
+      // The face, by which the documents of a volume set in pieces share one font of it (pdf.mjs).
+      font.face = key;
       this.#fonts.set(key, font);
     }
     return font;

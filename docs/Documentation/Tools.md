@@ -17,9 +17,9 @@ Reference for every executable in the documentation repository. This page covers
 
 ## Tool groups
 
-![Eight rounded boxes, one per group of tools, each holding a smaller rounded box for every tool in the group. Batch wrappers holds the nine .bat files at the repository root. Build and Generation holds tbdocs, the book's typesetter, compare_trees, build_speed and the generators of committed files. Site Checks holds the link, freshness, diagram and accessibility checks. Toolchain Tests, the largest group, holds the gates test.bat runs. Compiler Harness holds tbbuild, tbrun, impexp, tbbroker and the probes of the harness itself. Code Samples and Attributes holds check_examples and the three attribute tools. IDE Automation holds the add-in and IDE test runners, try_help_addin, shoot_docs, imagestrip, probe_theme_semicolon, the SVG replay, and the Chrome extension's chromeshot and chrome_try. Defect Reproducers holds bug_repro and vb6run. Each group's name links to its page, and each tool's box to its entry.](Images/Tools-Groups.svg)
+![Eight rounded boxes, one per group of tools, each holding a smaller rounded box for every tool in the group. Batch wrappers holds the .bat files at the repository root. Build and Generation holds tbdocs, compare_trees, build_speed and the generators of committed files. Site Checks holds the link, freshness, diagram and accessibility checks. Toolchain Tests, the largest group, holds the gates test.bat runs. Compiler Harness holds tbbuild, tbrun, impexp, tbbroker and the probes of the harness itself. Code Samples and Attributes holds check_examples and the three attribute tools. IDE Automation holds the add-in and IDE test runners, try_help_addin, shoot_docs, imagestrip, probe_theme_semicolon, the SVG replay, and the Chrome extension's chromeshot and chrome_try. Defect Reproducers holds bug_repro and vb6run. Each group's name links to its page, and each tool's box to its entry.](Images/Tools-Groups.svg)
 
-- [Build and Generation Tools](Tools-Build) -- `tbdocs`, the book's typesetter, the build comparison, and the generators of committed files.
+- [Build and Generation Tools](Tools-Build) -- `tbdocs`, which also sets the PDF book, the build comparison, and the generators of committed files.
 - [Site Checks](Tools-Site-Checks) -- the link, freshness, diagram and accessibility checks over a built site.
 - [Toolchain Tests](Tools-Toolchain-Tests) -- the gates `test.bat` runs, which test the toolchain rather than the pages.
 - [Compiler Harness](Tools-Compiler) -- `tbbuild`, `tbrun`, `impexp`, and the probes of the harness itself.
@@ -46,7 +46,7 @@ A tool that reads its command line through `lib/cli.mjs` and takes search terms,
 ## Batch wrappers at the repository root
 {: #batch-wrappers }
 
-All ten sit at the repository root, beside `package.json`. Each uses `@pushd "%~dp0"` to run from that root wherever it is invoked, and each entry below gives the POSIX equivalent of what it runs. The equivalents have no `pushd`, so **run them from the repository root**: `tbdocs`'s `--src docs`, [`check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy)'s default source root and every path given to [`typeset.mjs`](Tools-Build#typeset) resolve against the working directory.
+All of them sit at the repository root, beside `package.json`. Each uses `@pushd "%~dp0"` to run from that root wherever it is invoked, and each entry below gives the POSIX equivalent of what it runs. The equivalents have no `pushd`, so **run them from the repository root**: `tbdocs`'s `--src docs` and [`check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy)'s default source root resolve against the working directory.
 
 `examples.bat`, `package-tests.bat`, `addin-test.bat`, `ide-test.bat` and `try-help-addin.bat` have no POSIX equivalent. They need a twinBASIC install and drive the IDE, so they run only on Windows and are not part of the site build. These tools are Windows-specific for the same reason and are not part of the build either:
 
@@ -67,13 +67,13 @@ POSIX:
 
     node builder/tbdocs.mjs --src docs --check-audit-index [extra tbdocs flags]
 
-Renders the documentation, forwarding extra arguments through `%*`. Produces `_site/`, `_site-offline/` and `_site-pdf/`, unless `--no-offline` / `--no-pdf` or the `also_build_offline` / `also_build_pdf` keys in `_config.yml` turn one off. A local build also writes the [help archive](Tools-Build#the-help-archive), unless `--no-help-archive` is given.
+Renders the documentation, forwarding extra arguments through `%*`. Produces `_site/`, `_site-offline/` and `_site-pdf/`, unless `--no-offline` / `--no-pdf` or the `also_build_offline` / `also_build_pdf` keys in `_config.yml` turn one off. It sets [the PDF book](Tools-Build#the-pdf-book) into `_site-pdf/`, one PDF per volume, unless `--no-book` or `also_build_book: false` turns it off. Each volume's file is named in [`_book.yml`](Book-Configuration); to rename one, change its `file:` there, and the release's file names in `tbdocs-gh-pages.yml` and the Downloads page's links where they no longer match. A local build also writes the [help archive](Tools-Build#the-help-archive), unless `--no-help-archive` is given.
 
 Keep `--check-audit-index` when running `tbdocs` by hand. It implies `--check`; without it the same three trees are written, no link check runs, and the build reports success.
 
-Every run prints its own time (`Done in …`, with the page and static-file counts). The time depends on page count, core count and which passes ran: `--no-check`, `--no-offline`, `--no-pdf` and `--no-help-archive` each remove one.
+Every run prints its own time (`Done in …`, with the page and static-file counts). The time depends on page count, core count and which passes ran: `--no-check`, `--no-offline`, `--no-pdf`, `--no-book` and `--no-help-archive` each remove one. Setting the book's first volume, which holds most of the screenshots, is most of a full build's time; `--no-book` is the quick build while editing pages.
 
-Exit codes, those of [`tbdocs`](Tools-Build#tbdocs): **0** nothing to report; **1** the build or its check found a problem: a link or integrity failure, a failed build step, a fall in the page count, or a symbol-index URL lost; **2** a refused command line, a build stopped by the stall watchdog, or a crash.
+Exit codes, those of [`tbdocs`](Tools-Build#tbdocs): **0** nothing to report; **1** the build or its check found a problem: a link or integrity failure, a failed build step, a fall in the page count, a symbol-index URL lost, or a book the typesetter refused or reported a problem in; **2** a refused command line, a build stopped by the stall watchdog, or a crash.
 
 ### serve.bat
 
@@ -136,7 +136,7 @@ The tests the toolchain has to pass. Thirty-eight steps, the test set of `script
 21. [`test/wisdom-merge.test.mjs`](Tools-Toolchain-Tests#wisdom-merge-test) --- unit tests for the merge of [Wisdom](Wisdom), which grafts the drafts of an extract run into `staging.md`: two drafts of one run for the same page, section and thread are both kept.
 22. [`test/listen.test.mjs`](Tools-Toolchain-Tests#listen-test) --- unit tests for `listen`, through which the tools hear an IDE's protocol events, and a check that no listener goes around it.
 23. [`test/webp.test.mjs`](Tools-Toolchain-Tests#webp-test) --- unit tests for the reader and writer of lossless WebP that the screenshot tools' animations use: files written by libwebp are read, and what the module writes it reads back.
-24. [`test/typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test) --- unit tests for the book's typesetter, which writes the PDF book: its font reader, its PDF syntax, its PDF writer, its reader of `book.html` and its layout.
+24. [`test/typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test) --- unit tests for the book's typesetter, with which the build writes the PDF book: its font reader, its PDF syntax, its PDF writer, its reader of `book.html` and its layout.
 25. [`test/run-gates.test.mjs`](Tools-Toolchain-Tests#run-gates-test) --- unit tests for the gate runner, `scripts/run_gates.mjs`, with which CI runs every gate of this list and of `check.bat`: the gates read from the wrappers, the order they start in, and running them several at a time.
 26. [`scripts/check_regex_safety.mjs`](Tools-Toolchain-Tests#check-regex-safety) --- refuses a regex that can backtrack exponentially, written as a literal or built from constants.
 27. [`scripts/check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) --- verifies no pre-render rewrite alters the contents of a code fence or code span, that the rewrites over rendered HTML leave a raw `<pre>` or `<code>` alone, and that `lib/markdown.mjs` and `lib/frontmatter.mjs` pass their probes.
@@ -165,48 +165,6 @@ The six exceptions are [`check_code_regions.mjs`](Tools-Toolchain-Tests#check-co
 `check_code_regions.mjs` has two halves. Its corpus sweep tokenises every markdown file under `docs/`, so a page that provokes a rewrite into altering a code region fails it. Its fixed probes run against their own sources whatever the tree holds, and cover the *mirror* fault, where a rewrite silently stops firing; the sweep cannot see that one. After adding a page with an unusual code construct, run `test.bat` and read the built page too.
 
 A gate belongs in `test.bat` rather than `check.bat` if it would still mean something against an empty `docs/`. `check_axe_patch_equiv.mjs` needs a built page and Chromium only because its probe needs some document to run inside; it tests the axe patch.
-
-### book.bat
-{: #bookbat }
-
-    book.bat
-
-POSIX --- two commands, not one:
-
-    node scripts/check_tree_fresh.mjs --tree docs/_site-pdf --marker book.html
-    node book/typeset.mjs docs/_site-pdf/book.html -o docs/_pdf
-
-Makes the PDF book from `docs\_site-pdf\book.html`, one PDF per volume in `docs\_pdf\`, with the book's typesetter, [`typeset.mjs`](Tools-Build#typeset). The typesetter is Node code in the repository and starts no browser; it creates `docs\_pdf\` when the folder is missing. Each volume's file is named in [`_book.yml`](Book-Configuration); to rename one, change its `file:` there, and the release's file names in `tbdocs-gh-pages.yml` and the Downloads page's links where they no longer match.
-
-Run `build.bat` first to populate `_site-pdf/`; `book.bat` checks this with [the pre-flight](#book-preflight) below.
-
-On a machine with the Lanes submodule checked out in `modules\PicoLanes`, `book.bat` runs the typesetter under Drover, as `jobs\typeset.job.json`, each volume a unit: it passes on the `--drover` that [`drover_one.mjs --available`](Tools-Compiler#drover-one) prints there. Without the clone the typesetter runs as it is, which is how the workflows run it, and sets the volumes in processes of its own, one for each processor.
-
-**Do not chain the two as `build.bat && book.bat`.** `build.bat` sets a non-zero exit code when the link or integrity check finds something, though it still writes all three trees. `&&` reads only the exit code, so a broken link anywhere cancels the book, and the terminal ends on the link findings and no PDF. Run them as two separate commands; see [Building and Deployment](Building#the-double-ampersand-trap).
-
-Exit codes: **0** the PDF was written; **1** the tree is stale, the typesetter's reader refused the book, or its layout reported problems; **2** there is no built tree, or the typesetter could not run. [`check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) runs first and its code is returned as it is; then the typesetter's is. [PDF Generation](PDF-Generation#book-troubleshooting) explains each failure.
-
-#### The pre-flight freshness check
-{: #book-preflight }
-
-`book.bat` first runs, before the typesetter:
-
-    node scripts/check_tree_fresh.mjs --tree docs/_site-pdf --marker book.html
-
-[`check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) refuses a `_site-pdf/` tree older than `docs/` or `builder/`. Without it, editing a page and running `book.bat` without `build.bat` sets the **previous** book and reports success. The PDF is internally consistent, so nothing flags it. The typesetter cannot catch this: it refuses only an input it cannot read.
-
-`--marker book.html` is required and `book.bat` is the only caller that passes it. The script identifies a tree by its `index.html`, and `_site-pdf/` holds only `book.html`.
-
-**A 1 or a 2 does not say which half of `book.bat` failed; the message does.** Every pre-flight failure is prefixed `check_tree_fresh:`, and these are the two it prints:
-
-    check_tree_fresh: docs/_site-pdf/book.html does not exist.
-      Run build.bat first -- there is no built tree to check.
-
-    check_tree_fresh: docs/_site-pdf is 118s older than docs/Reference/Core/Dim.md.
-      Run build.bat first. Scanning a stale tree reports a pass for the
-      previous build, which is the one thing these gates must never do.
-
-The check has one known false positive: it watches all of `docs/` and `builder/`, so editing a `builder/PLAN-*.md` marks every tree stale although the build does not read it. Rebuild.
 
 ### examples.bat
 {: #examplesbat }

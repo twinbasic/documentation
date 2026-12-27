@@ -69,7 +69,7 @@ consumer. Both are where the repository's most expensive historical failures sit
 | id | goal | hazard |
 |----|------|--------|
 | UC-19 | A new page built green and is not on the site. Diagnose. | **H** several distinct causes, most of them silent |
-| UC-24 | `book.bat` failed. Triage it. | |
+| UC-24 | The build failed on the PDF book. Triage it. | |
 | UC-25 | The build has got slower. Find where the time went. | |
 | UC-26 | Build and verify on macOS, where the `.bat` wrappers do not run. | |
 | UC-29 | First contribution: what to read, in what order, what to run before opening a PR. | |

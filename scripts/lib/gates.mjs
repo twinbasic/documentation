@@ -156,8 +156,8 @@ export const GATES = {
     // a still picture and an animation's frames. No tree, no browser, under
     // a second.
     "--test test/webp.test.mjs",
-    // Unit tests for the book's typesetter, book/typeset/, which book.bat and
-    // the deploy workflow run to write the PDF book: the font reader
+    // Unit tests for the book's typesetter, book/typeset/, which the build
+    // runs on its lanes to write the PDF book: the font reader
     // and its shaper on the committed static fonts, PDF's syntax for values,
     // the PDF writer, whose file is checked by its own cross-reference table
     // and read back with pdf-lib, and the reader of book.html, which refuses

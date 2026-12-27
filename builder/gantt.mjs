@@ -10,6 +10,7 @@ const COLORS = {
   Write: { light: "#e8a756", dark: "#c08030" },
   Index: { light: "#5cbcb0", dark: "#2b8a80" },
   Check: { light: "#e59ac6", dark: "#b35c8c" },
+  Book: { light: "#c9b04f", dark: "#9a822a" },
   Boot: { light: "#e57373", dark: "#c62828" },
   Cold: { light: "#5b7fb5", dark: "#2c4a7c" },
   Env: { light: "#e8a756", dark: "#c08030" },
@@ -20,8 +21,10 @@ const COLORS = {
 // (dispatch, prepDest, prepPageDirs) are drawn in Spine. Index is the
 // search index's tasks (tbdocs.mjs: indexSlices ... searchIndex), on the
 // lanes and on the main thread, with the two the lanes wait for before
-// them (symbolPlace, searchEntries).
-const BANDS = ["Seeds", "Spine", "Write", "Index", "Check"];
+// them (symbolPlace, searchEntries). Book is the PDF book's volumes
+// (tbdocs.mjs: typesetPlan, bookBake, bookChart, and the bake, piece and
+// join pieces).
+const BANDS = ["Seeds", "Spine", "Write", "Index", "Check", "Book"];
 const BAND_OF = { Render: "Spine" };
 
 const SECTION_W = 24;
@@ -54,11 +57,12 @@ export const GANTT_SECTION = {
   writeAssets: "Write", searchData: "Write", symbolIndex: "Write", addinProject: "Write", packageTests: "Write", writeAux: "Write",
   symbolPlace: "Index", searchEntries: "Index",
   indexSlices: "Index", indexMerge: "Index", indexTerms: "Index", searchIndex: "Index",
-  archivePlan: "Write", archiveLate: "Write", helpArchive: "Write",
-  writeOffline: "Write", bookPayload: "Write", writePdf: "Write",
+  archivePlan: "Write", archiveMid: "Write", archiveLate: "Write", helpArchive: "Write",
+  writeOffline: "Write", bookPayload: "Write", writePdf: "Write", bookAssemble: "Book",
   linkJoin: "Check", checkBook: "Check", checkReport: "Check",
+  typesetPlan: "Book", bookBake: "Book", bookChart: "Book",
 };
-const GANTT_SECTION_ORDER = ["Seeds", "Spine", "Render", "Write", "Index", "Check"];
+const GANTT_SECTION_ORDER = ["Seeds", "Spine", "Render", "Write", "Index", "Check", "Book"];
 const CHECK_TASKS = new Set(["linkJoin", "checkBook", "checkReport"]);
 
 // The scheduler's timings, relative to the first start and grouped by
@@ -148,11 +152,17 @@ function marks(paper) {
   };
 }
 
+// The machine's lines (machine.mjs) in the top right corner, under the axis: the
+// first band's tasks are all near the start, so the corner is empty.
+const MACHINE_LINE_H = 13;
+
 /**
  * The chart as SVG. `paper` writes it for the PDF book (marks, above), which
- * tbdocs.mjs's injectGanttChart puts into book.html.
+ * tbdocs.mjs's injectGanttChart puts into book.html. `machine` is the lines that
+ * say what the build ran on (machine.mjs's machineLines), set in the top right
+ * corner.
  */
-export function renderGantt(grouped, { paper = false } = {}) {
+export function renderGantt(grouped, { paper = false, machine = [] } = {}) {
   const m = marks(paper);
   const all = [...grouped.values()].flat();
   if (all.length === 0) return "";
@@ -236,6 +246,10 @@ export function renderGantt(grouped, { paper = false } = {}) {
     o.push(m.text(x, AXIS_H - 10, "ga", 10, fmtMs(t), "middle"));
   }
 
+  machine.forEach((line, i) => {
+    o.push(m.text(SVG_W - 8, AXIS_H + 14 + i * MACHINE_LINE_H, "ga", 10, line, "end"));
+  });
+
   let y = AXIS_H;
 
   // Seeds, Spine (with dispatch / prepDest folded in)
@@ -270,7 +284,7 @@ export function renderGantt(grouped, { paper = false } = {}) {
     }
   }
 
-  // Write, Check
+  // Write, Index, Check, Book
   for (const [section, tasks] of mainSections.slice(2)) {
     if (tasks.length === 0) continue;
     y = renderMainSection(o, m, section, tasks, y, xOf);

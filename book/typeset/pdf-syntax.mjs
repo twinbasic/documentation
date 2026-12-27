@@ -32,9 +32,33 @@ export function str(s) {
   return `<${hex}>`;
 }
 
-/** An indirect reference to object `n`. */
+/**
+ * An indirect reference to object `n`, as a mark that the writer turns into `n 0 R` when
+ * it writes the file (`resolveRefs`). Until then the mark can be renumbered, which is how a
+ * volume set in pieces joins their objects (pdf.mjs's PdfDocument.importChunk): the mark's two control characters
+ * are in no other syntax here, since `str` writes anything that is not printable ASCII in
+ * hexadecimal.
+ */
 export function ref(n) {
-  return `${n} 0 R`;
+  return `\x01${n}\x02`;
+}
+
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the mark is made of control characters on purpose (ref)
+const REF_MARK = /\x01(\d+)\x02/g;
+
+/** The object numbers a serialised value refers to, in the order it names them. */
+export function refsIn(body) {
+  return [...body.matchAll(REF_MARK)].map((m) => Number(m[1]));
+}
+
+/** A serialised value with each reference renumbered by `to`, still as marks. */
+export function renumberRefs(body, to) {
+  return body.replace(REF_MARK, (_, n) => `\x01${to(Number(n))}\x02`);
+}
+
+/** A serialised value with its references written as PDF writes them: `n 0 R`. */
+export function resolveRefs(body) {
+  return body.replace(REF_MARK, "$1 0 R");
 }
 
 export function ser(value) {

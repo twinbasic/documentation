@@ -15,10 +15,10 @@ npm ci                                    # from the repository root
 node builder/tbdocs.mjs --src docs        # -> docs/_site/, _site-offline/, _site-pdf/
 ```
 
-The day-to-day drivers are [build.bat](../build.bat), [serve.bat](../serve.bat),
-[check.bat](../check.bat) and [book.bat](../book.bat), all at the repository
-root -- they invoke `tbdocs` with the right arguments and route the
-browser-dependent gates and the PDF render behind the same wrappers.
+The day-to-day drivers are [build.bat](../build.bat), [serve.bat](../serve.bat)
+and [check.bat](../check.bat), all at the repository root -- they invoke
+`tbdocs` with the right arguments and route the browser-dependent gates behind
+the same wrappers. A build also sets the PDF book, on its lanes.
 `build.bat` passes `--check-audit-index`, so an ordinary build also
 link-checks every tree it produced.
 
@@ -48,7 +48,8 @@ CLI flags:
 port 4000 (override with `--port`), recursive watcher on the
 source tree, debounced rebuild on changes, and SSE-driven browser
 auto-reload. The offline and PDF passes are skipped each rebuild
-(restore them with a non-`--serve` invocation).
+(restore them with a non-`--serve` invocation). `--serve-book` also writes the PDF tree
+and sets the book's volumes on each rebuild.
 
     node builder/tbdocs.mjs --src docs --serve
 
@@ -106,7 +107,7 @@ render-worker sub-stage.
 | 5 | [write.mjs](write.mjs) | Write `_site/` |
 | 6 | [redirects.mjs](redirects.mjs) / [sitemap.mjs](sitemap.mjs) / [search.mjs](search.mjs) / [symbols.mjs](symbols.mjs) + [symbol-baseline.mjs](symbol-baseline.mjs) + [addin-index.mjs](addin-index.mjs) | Auxiliaries (stubs, sitemap.xml, search-data.json, tB/symbols.json, the drift guard on its URLs and the help add-in's copy of it) |
 | 7 | [offline.mjs](offline.mjs) | Mirror to `_site-offline/` with `file://` URL rewrites |
-| 8 | [pdf.mjs](pdf.mjs) + [book.mjs](book.mjs) (renderer half) | Sparse `_site-pdf/` tree (book.html + CSS + images) |
+| 8 | [pdf.mjs](pdf.mjs) + [book.mjs](book.mjs) (renderer half) | The book's source, book.html, assembled in memory for the typesetter; with `--book-html`, written into `_site-pdf/` with its images |
 
 Two seed tasks run alongside discover: [dot.mjs](dot.mjs) regenerates
 stale `*.svg` from their `.dot` siblings via the WASM build of Graphviz

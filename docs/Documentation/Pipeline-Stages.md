@@ -48,7 +48,7 @@ The inventory creates one page object per `.md` or `.html` source file with pars
 | `seoCanonical` | `render:i` (`computeChunkSeo`) | `string` | Absolute canonical URL. |
 | `seoDescription` | `render:i` (`computeChunkSeo`) | `string` | The page's summary (`pageSummary`), its `<meta name="description">`; `""` writes none. |
 | `seoIsHome` | `render:i` (`computeChunkSeo`) | `boolean` | `true` when the page's permalink is a known home-page URL. |
-| `html` | `render:i` (`templatePhase`) | `string` | Complete HTML document, ready to write to disk. Absent on `layout: book-combined` pages, which `writePdf` owns. |
+| `html` | `render:i` (`templatePhase`) | `string` | Complete HTML document, ready to write to disk. Absent on `layout: book-combined` pages, which `bookAssemble` owns. |
 | `offlineHtml` | `render:i` (`deriveOfflinePage`) | `string\|undefined` | Pre-computed offline HTML for the page, with every absolute URL rewritten to a page-relative path. Set after `templatePhase` when `!skipOffline`. |
 | `hasFigure` | `render:i` (`figurePlugin`, in the `figure_open` renderer) | `boolean\|undefined` | `true` when the page contains at least one figure. `templatePhase` uses this to write the figure sprite into the page and to conditionally include the `figure.js` script. |
 | `offlineMisses` | `render:i` (`deriveOfflinePage`) | `number\|undefined` | Count of URLs that could not be resolved during the per-page offline rewrite. Aggregated by `flushJoin`. |
@@ -68,7 +68,7 @@ Each task's `execute()` or `submit()` stores its output on `state.site`; downstr
 | `linkTablesSerialized` | `object` | `markdownInit` | `{ byPath, byUrl, byRedirect }` of `[key, permalink]` pair arrays for structured-clone transfer to render workers. |
 | `seoSiteTitle` | `string` | `markdownInit` (via `computeSiteSeo`) | Rendered site title from `config.title`. |
 | `seoLogoUrl` | `string\|null` | `markdownInit` (via `computeSiteSeo`) | Absolute URL of the site logo. |
-| `highlightCss` | `string\|null` | `highlighterInit` | Generated `tb-highlight.css` content. Read by `writeAssets` and `writePdf`. |
+| `highlightCss` | `string\|null` | `highlighterInit` | Generated `tb-highlight.css` content. Read by `writeAssets` and `bookAssemble`. |
 
 `SharedState` also holds fields outside `site`:
 
@@ -113,7 +113,7 @@ Every task is an entry in the static `TASKS` object in [`tbdocs.mjs`](https://gi
 | `survives_reset` | `boolean` | no | The per-lane done flags survive an SAB reset between builds in serve mode. |
 | `perWorkerDeps` | `string[]` | no | Names of `unique_per_worker` tasks that must have run on the claiming lane. |
 | `pinnedTo` / `F_PIN_TO_PRED` | (dynamic) | no | Must run on the same lane that ran the named predecessor. Set via the `pinnedTo` array, not in the task def directly. |
-| `priority` | `number` | no | When several tasks are READY, the **highest** value claims first. Default `0`; `dispatch.submit` gives each `flush:i` `priority: 1`, so a pending flush outranks a fresh render. The search index's pieces, `archiveLateDeflate:i`, `writePdf` and `checkBook` have `2`, and `archiveDeflate:i` has `1`: the first group is the path the end of the build waits for. |
+| `priority` | `number` | no | When several tasks are READY, the **highest** value claims first. Default `0`; `dispatch.submit` gives each `flush:i` `priority: 1`, so a pending flush outranks a fresh render. The book's joins, `join<v>:0`, have `4`, and so does `pieceChart:i`, which is ready last, behind `bookChart`: at `3` every lane that came free took a plain piece before it. `bookAssemble` and its other pieces, `bake:i` and `piece:i`, have `3`: the book is the build's longest work. Among tasks of one priority a lane takes the one fanned out first, so `typesetPlan` fans out the plain pieces heaviest first. The help archive's pages, `archiveDeflate:i`, have `3` too, so the lanes deflate them as soon as the pages are written. The search index's `indexVectors:i` have `5`, above the book: each is about a tenth of a second, pinned to its lane, and one left behind a piece held up `searchIndex`. So do `archiveLateDeflate:i`, which `helpArchive`, `checkReport` and so `bookChart` wait for, and `writePdf` and `checkBook`, which `checkReport` waits for: without `--book-html` each is over at once, but needs a lane to claim it, and behind the pieces it waited seconds. The index's `indexAdd:i` have `2`, and `archiveMidDeflate:i` has `1`: it fills the time the lanes would wait. |
 | `consolidate` | `boolean` | no | Combine timings across lanes into one Gantt swimlane (`render:i` / `flush:i`). |
 | `ganttSection` | `string` | no | Section header for the Gantt chart row (`Seeds` / `Spine` / `Render` / `Write` / `Index` / `Check`). |
 
@@ -128,7 +128,8 @@ export const HANDLERS = {
   render: 7,
   writePdf: 9, checkBook: 10, packTests: 11,
   indexAdd: 12, indexVectors: 13, archiveDeflate: 14,
-  discoverRead: 15,
+  discoverRead: 15, typesetPiece: 16, bakePictures: 17,
+  joinVolume: 18, assembleBook: 19,
 };
 ```
 
@@ -462,7 +463,7 @@ Barrier over every `render:i`. Unblocks `symbolPlace`, `searchEntries` and `book
 
 ## Section 4 --- Write and post-write
 
-The tasks that write the output. `scss` joins the two stylesheets after `prepDest`; each `flush:i` writes its chunk's pages after its `render:i` and `prepPageDirs`; the rest are produced by the main-thread writers, which run one at a time in the order `TASKS` declares them, and by worker tasks: `writePdf`, and the pieces of the search index and of the help archive, which their main-thread tasks add to the graph. All but `writeAssets` wait behind `renderJoin` or `flushJoin`.
+The tasks that write the output. `scss` joins the two stylesheets after `prepDest`; each `flush:i` writes its chunk's pages after its `render:i` and `prepPageDirs`; the rest are produced by the main-thread writers, which run one at a time in the order `TASKS` declares them, and by worker tasks: `bookAssemble`, `writePdf` with `--book-html`, and the pieces of the search index and of the help archive, which their main-thread tasks add to the graph. All but `writeAssets` wait behind `renderJoin` or `flushJoin`.
 
 ### `scss` (main)
 
@@ -545,7 +546,7 @@ These tasks build the lunr index of the search entries, and write it. The functi
 2. **`indexAdd:i`** reads its slice's entries from the chunks' buffers (`sliceDocs`, `readSearchEntries`), adds them to a `lunr.Builder` that stays on its lane (`addSlice`), and returns the slice's terms, postings and field lengths.
 3. **`indexMerge`** merges the postings (`mergeSlices`). It numbers each term as one build would, and works out each term's document count and each field's average length over all the entries. It broadcasts those totals to the lanes as the task data `"indexTotals"` (`packTotals`).
 4. **`indexTerms`** writes the JSON of the inverted index (`invertedIndexJson`) on the main thread, while the lanes make the vectors.
-5. **`indexVectors:i`** makes its slice's field vectors with the totals (`sliceVectors`). It is pinned to the lane that ran `indexAdd:i`, which holds the slice's builder.
+5. **`indexVectors:i`** makes its slice's field vectors with the totals (`sliceVectors`). It is pinned to the lane that ran `indexAdd:i`, which holds the slice's builder. Of priority 5, it is taken before a piece of the book that is ready on that lane.
 6. **`searchIndex`** joins the JSON (`assembleIndexJson`) and writes the files (`writeSearchIndex`), with the entries `searchData` returned as `docs`. Returns `{ entries, slices, bytes }`.
 
 The result is byte for byte what `lunr()` makes on one thread, for any number of slices, which [`test/search-index.test.mjs`](Tools-Toolchain-Tests#search-index-test) checks.
@@ -607,23 +608,30 @@ Calls `writeOffline(state.staticFiles, state.site, destRoot, { auxStats, sitePat
 {: #helparchive-worker }
 
 ```js
-archivePlan.expected          = ["flushJoin", "scss", "writeOffline"]       // main
-archiveDeflate:i.expected     = ["archivePlan"]                             // worker, dynamic
+archivePlan.expected          = ["flushJoin", "scss"]                       // main
+archiveDeflate:i.expected     = ["archivePlan"]                             // worker, dynamic, priority 3
+archiveMid.expected           = ["archivePlan", "writeOffline"]             // main
+archiveMidDeflate:i.expected  = ["archiveMid"]                              // worker, dynamic, priority 1
 archiveLate.expected          = ["archivePlan", "searchIndex"]              // main
-archiveLateDeflate:i.expected = ["archiveLate"]                             // worker, dynamic
-helpArchive.expected          = ["archivePlan", "archiveLate", "archiveDeflate:0", ..., "archiveLateDeflate:0", ...]   // main
+archiveLateDeflate:i.expected = ["archiveLate"]                             // worker, dynamic, priority 5
+helpArchive.expected          = ["archivePlan", "archiveMid", "archiveLate", ...every group]   // main
 ```
 
 Write `add-in/Resources/HELP/site.zip`, the archive of the offline tree, less the sections in `HELP_ARCHIVE_SKIP`, that the IDE help add-in embeds (see [Build and Generation Tools](Tools-Build#the-help-archive)). The functions are in `help-archive-step.mjs`, over `lib/help-archive.mjs`.
 
-The deflating is split into **units**: a whole file, or one piece of 1 MB of a larger file. A large file's pieces are joined into one deflate stream. Every piece but the last ends with a sync flush, which ends it on a byte boundary without ending the stream, and each piece is primed with the 32 KB of the file before it. The bytes depend only on the piece size, never on how many lanes ran the units.
+The deflating is split into **units**: a whole file, or one piece of 1 MB of a larger file. A large file's pieces are joined into one deflate stream. Every piece but the last ends with a sync flush, which ends it on a byte boundary without ending the stream, and each piece is primed with the 32 KB of the file before it. The bytes depend only on the piece size, never on how many lanes ran the units, nor on which part of the archive a file is deflated in.
 
-1. **`archivePlan`** runs once `flushJoin`, `scss` and `writeOffline` have written everything in the offline tree but `search-index.js`. `planHelpArchive` decides whether this build writes the archive, refuses one that would hold a file the Downloads page offers, lists the tree less `LATE_FILES`, and deals the units into one group for each lane. Its `submit` adds an `archiveDeflate:i` for each group with [`fanOut`](#fan-outmjs). The tree is therefore deflated while the search index is still being built.
-2. **`archiveLate`** runs once `searchIndex` has written `search-index.js`, the one file in `LATE_FILES`. `planLateFiles` deals its pieces in the same way, as `archiveLateDeflate:i`.
-3. **`archiveDeflate:i`** and **`archiveLateDeflate:i`** run `deflateGroup` on a lane. Each unit is read, deflated and inflated again, and the result is compared with the bytes read. A failure comes back as `{ error }`, so that it fails the build without stopping it.
-4. **`helpArchive`** joins the units into entries (`finishHelpArchive`), writes the zip, reads it back and checks it against what it assembled and against the list of files.
+Each file is deflated as soon as the task that writes it is done, in three parts:
+
+1. **`archivePlan`** runs once the flushes have written the pages (`flushJoin`) and `scss` the offline stylesheet. It takes the files from what those tasks report they wrote, each with its size, rather than walking the tree, so that a file another task is still writing is never taken. `planHelpArchive` decides whether this build writes the archive, refuses one that would hold a file the Downloads page offers, and deals the units into one group for each lane. Its `submit` adds an `archiveDeflate:i` for each group with [`fanOut`](#fan-outmjs), of priority 3: the lanes deflate the pages as soon as the last chunk is flushed, before they build the search index (`indexSlices` waits for `archivePlan`) and long before the book's bakes want them.
+2. **`archiveMid`** runs once `writeOffline` has written the rest of the tree: statics, theme assets, redirect stubs and `nav.js`. `planMidFiles` lists every file of the tree `archivePlan` did not take, less `LATE_FILES`, and deals them as `archiveMidDeflate:i`, of priority 1, which fill the time the lanes would wait.
+3. **`archiveLate`** runs once `searchIndex` has written `search-index.js`, the one file in `LATE_FILES`. `planLateFiles` deals its pieces in the same way, as `archiveLateDeflate:i`, of priority 5: above the book's pieces, which would otherwise keep them, and with them `bookChart`, waiting.
+4. **The groups** run `deflateGroup` on a lane. Each unit is read, deflated and inflated again, and the result is compared with the bytes read. A failure comes back as `{ error }`, so that it fails the build without stopping it.
+5. **`helpArchive`** joins the units into entries (`finishHelpArchive`), writes the zip, reads it back and checks it against what it assembled and against the list of files.
 
 `helpArchive` returns the zip's bytes, which `addinProject` packs into the add-in's project file, and its path, which `runBuild` checks the offline tree against once the Gantt chart is injected (`recheckHelpArchive`). The tasks write nothing for a source root other than `docs`, a `--dest` other than `docs/_site`, and under `--serve`, `--dry-run` or `--no-help-archive`: `archivePlan` then returns a plan with no groups.
+
+`archivePlan`, `bookPayload` and `typesetPlan` are declared before the index's main-thread tasks in `TASKS`: the main thread claims its ready tasks in declaration order, so once the pages are written it deals out the archive's pages first, then starts the book, the build's longest work. The index has time to spare.
 
 ### `bookPayload` (main)
 
@@ -632,28 +640,68 @@ bookPayload.expected = ["flushJoin", "renderJoin", "dot", "resolveBookChapters",
 bookPayload.execute() → SharedArrayBuffer
 ```
 
-Packs what `writePdf` needs and broadcasts it to every worker. `execute` first calls `prerenderPartText(bookData, site.markdown)` from `book.mjs`, which renders each part's subtitle and intro into `part._rendered`, because the markdown-it instance cannot cross to a worker. It then calls `packBookPayload` from `book-payload.mjs`. The payload holds a projection of each page (`permalink`, `canonicalPermalink`, `navPath`, `srcRel`, `destPath`, `frontmatter` and `renderedContent`), `bookData` with every page reference replaced by `{ $page: i }`, the static-file inventory, the config, the build information, `highlightCss` and the `--check` flag. The index `i` is the page's place in `state.pages`, so the worker resolves each reference back to the same object and `bookCoverage`'s identity comparisons still hold. Under `--dry-run`, or when the build writes no PDF tree, the payload is `{ skip: true }`. Takes ~95 ms.
+Packs what `bookAssemble` needs and broadcasts it to every worker. `execute` first calls `prerenderPartText(bookData, site.markdown)` from `book.mjs`, which renders each part's subtitle and intro into `part._rendered`, because the markdown-it instance cannot cross to a worker. It then calls `packBookPayload` from `book-payload.mjs`. The payload holds a projection of each page (`permalink`, `canonicalPermalink`, `navPath`, `srcRel`, `destPath`, `frontmatter` and `renderedContent`), `bookData` with every page reference replaced by `{ $page: i }`, the static-file inventory, the config, the build information, `highlightCss` and the `--check` flag. The index `i` is the page's place in `state.pages`, so the worker resolves each reference back to the same object and `bookCoverage`'s identity comparisons still hold. Under `--dry-run`, or when the build sets no book, the payload is `{ skip: true }`. Takes ~95 ms.
 
-`submit` calls `pool.broadcastTaskData("book", sab)`. It runs before the task is marked done, so the message is queued on every lane before any lane can claim `writePdf`. `bookPayload` is declared before `writeAux` in `TASKS`: the main thread claims its ready tasks in declaration order, so it packs the book first and `writePdf` starts on a worker while the main thread writes the rest.
+`submit` calls `pool.broadcastTaskData("book", sab)`. It runs before the task is marked done, so the message is queued on every lane before any lane can claim `bookAssemble`. It also broadcasts `"bakeShare"`, an empty growable `SharedArrayBuffer` (`newBakeShare` in `book-typeset.mjs`) that `bookAssemble` fills in, and, when the build sets the book, fans out the bake pieces, `bake:i`, one for each lane, each after `bookAssemble` (see [The book](#the-book-typesetplan-its-pieces-bookbake-bookchart-bookjoin)). A lane task's end counts down its successors in shared memory, so the bakes start as soon as the assembly ends, even while the main thread is in a long task such as `indexTerms`: a fan-out from a main-thread task after the assembly would wait for it to end.
 
 `renderJoin` is listed although `execute()` ignores it: `expected` says what must have *merged*, and the payload holds `page.renderedContent`.
 
-### `writePdf` (worker)
+### `bookAssemble` (worker)
 
 ```js
-writePdf.expected = ["bookPayload"]
+bookAssemble.expected = ["bookPayload"]
+bookAssemble.handler  = "assembleBook"
+bookAssemble.priority = 3
+```
+
+Waits on its lane for the `"book"` broadcast (`taskData("book")` in `cpu-worker.mjs`), unpacks it with `unpackBookPayload`, and returns `null` when the payload says to skip. Otherwise it calls `assembleBookSource(pages, staticFiles, site, { tolerateMissingImages })` from `pdf.mjs`, which writes nothing:
+
+- `assembleBook(site, pages)` from `book.mjs` gives the `book.html` string, which `packBookText` (`book/typeset/book-source.mjs`) packs as UTF-16 into a `SharedArrayBuffer`.
+- Each picture `book.html` names is looked up in the `staticFiles` inventory, for its file in the source tree and its size. Missing images throw; `--tolerate-missing-images` downgrades that to a warning.
+- `bookCoverage` gives the `formatBookCoverage` lines as `coverage`, which the build prints under a `book:` heading --- warnings about pages `_book.yml` does not mention, never a failure.
+- The plan for `typesetPlan`: the book's pictures with their sizes, and each volume's pieces (`bookChunks` in `book-typeset.mjs`).
+
+Before it returns, it writes the pictures with their sizes, and each picture's file, into the `"bakeShare"` buffer (`writeBakeShare`), for the bake pieces. Its `submit` broadcasts `"bookSource"`: the packed text, each picture's file, and the images `book.html` names. It runs before the task is marked done, so every lane has it before it claims a task that reads the book. On a lane, `bookSource()` wraps it in a `BookSource`, from which a piece decodes only its own sections.
+
+### `writePdf` (worker, `--book-html` only)
+
+```js
+writePdf.expected = ["bookAssemble"]
 writePdf.handler  = "writePdf"
 ```
 
-Waits on its lane for the `"book"` broadcast (`taskData("book")` in `cpu-worker.mjs`), unpacks it with `unpackBookPayload`, and returns `null` when the payload says to skip. Otherwise it calls `writePdf(pages, staticFiles, site, destRoot, { tolerateMissingImages, check })` from `pdf.mjs`. That calls `assembleBook(site, pages)` from `book.mjs` for the `book.html` string, and copies every image referenced in `book.html` via the `staticFiles` inventory. Missing images throw; `--tolerate-missing-images` downgrades that to a warning. It also runs `bookCoverage` and returns its `formatBookCoverage` lines as `coverage`, which the build prints under a `book:` heading --- warnings about pages `_book.yml` does not mention, never a failure.
+Off by default: without `--book-html` it returns `null` at once. With it, it writes the book's source into the PDF tree, to look at or link-check: `writeBookTree` from `pdf.mjs` writes `book.html`, decoded from the `"bookSource"` broadcast, and copies every image it names from the source tree. With `--check`, the book and the list of files it wrote stay on the lane, for `checkBook`. The volumes are the same bytes with or without it.
 
-With `--check`, the book HTML and the list of files in the PDF tree stay on the lane, for `checkBook`; the result returned to main holds only the counters.
+### The book: `typesetPlan`, its pieces, `bookBake`, `bookChart`, `bookJoin`
+
+```
+typesetPlan.expected = ["bookAssemble"]                   // main thread
+bookBake.expected    = ["bookPayload", "typesetPlan", ...bake:i]  // main thread
+bookChart.expected   = ["typesetPlan", ...every task nothing waits for]
+bookJoin.expected    = ["typesetPlan", ...join<v>:0]        // main thread
+bake:i               -> handler "bakePictures"            // lanes, after bookAssemble
+piece:i, pieceChart:i -> handler "typesetPiece"          // lanes, after bookBake
+join<v>:0            -> handler "joinVolume"              // lanes, after volume v's pieces
+```
+
+`typesetPlan` returns `null` when the build sets no book (`--no-book`, `also_build_book: false`, no PDF tree, `--dry-run`). Otherwise it takes `bookAssemble`'s plan: the book's pictures with their sizes, and each volume's pieces (`bookChunks` in `builder/book-typeset.mjs`), and makes a folder for the pieces' files.
+
+The bake pieces, `bake:i`, were fanned out by `bookPayload`, one for each lane. Each reads the pictures and their files from `"bakeShare"` (`readBakeShare`), where `bookAssemble` wrote them largest file first (`bakeOrder`), and takes the next picture that no other bake has taken until none is left (`takePictures`, an atomic counter in the same buffer). A picture's work is not in proportion to its file's size, so the pictures are not shared out ahead: the bakes end within about one picture of each other however the work is spread. Each draws its pictures to record their slowest work (`bakePictures` in `book/typeset/volumes.mjs`, `book/typeset/baked.mjs`). `bookBake` joins their records into one shared buffer and broadcasts it as `"bookBake"`.
+
+`typesetPlan`'s `submit` fans out:
+
+- `piece:i`, one for each piece of every volume, after `bookBake`, heaviest first (the weight `bookChunks` cuts by), so that the long pieces start at once and the short ones fill in after them; and `pieceChart:i` for the piece with the Build Info page, after `bookChart` too, of priority 4. That piece is the page alone: `bookChunks` always begins a piece at the divider before the chart, and the Build Info page has a chapter of its own in `_book.yml`, cut from Documentation Development with `except:`. Each runs `setPiece`: it decodes its own sections of `book.html` from the shared source, sets them (`setChunk` in `book/typeset/book.mjs`) and writes what it set to its file with v8's `serialize`.
+- `join<v>:0`, one for each volume, after that volume's pieces, of priority 4. Each runs `joinVolume`: it reads its pieces' files and joins them (`joinChunks`), checks their links against the ids of the whole book, and writes the volume's PDF into the PDF tree.
+
+`bookChart` waits for every task that nothing else waits for, the book's own and the on-demand ones left out; the list is worked out from `TASKS` below its definition. Its `submit` draws the Gantt chart for paper from the timings so far and broadcasts it as `"bookChart"`; the chart's piece puts it into its copy of `book.html` before reading it, and `runBuild` writes the same chart into the tree's `book.html` at the end, where `--book-html` wrote one.
+
+`bookJoin` removes the pieces' folder and runs `concludeBook`: it checks each link between volumes against the other volume's named destinations, writes `book-report.json` beside the volumes, and returns the lines the build prints under `volumes:`. A problem, or a book the reader refused, fails the build. None of these tasks aborts the graph.
 
 ---
 
 ## Section 5 --- Check and report
 
-Three tasks that run only when `--check` is on: `linkJoin` and `checkReport` on the main thread, `checkBook` on the worker that wrote the book. The per-chunk findings came back with each `flush:i`, so these tasks join, audit and report without parsing anything again.
+Three tasks that run only when `--check` is on: `linkJoin` and `checkReport` on the main thread, `checkBook` on the worker that wrote the book's source, with `--book-html` alone. The per-chunk findings came back with each `flush:i`, so these tasks join, audit and report without parsing anything again.
 
 Two invariants hold for all three. **A failing check never aborts the build**: failures are returned as data and become an exit code at the end. And **a check that examined less than the whole site is reported as a failure**: a short chunk list, a missing per-tree result or an errored chunk is never skipped silently.
 
@@ -671,7 +719,7 @@ Four things happen here that a worker cannot do:
 - **Redirect stubs are checked.** They never go through `flush` (`writeRedirects` and `writeOfflineRedirects` emit them), so they are checked here as one extra chunk per tree. {{tbdocs:redirectStubs}} tiny files.
 - **The generators' opt-out predicates are applied.** The cross-file checks enforce "every page the generator was asked to emit", so they need `sitemapIncludes` and `searchIncludes`. Otherwise a page with `sitemap: false` or `search_exclude: true` would fail the build.
 - **Chunk completeness is asserted.** A count mismatch against `state.checkChunkCount` becomes an error on every tree. A chunk with no entry for a tree is named, since every lane builds the same tree keys.
-- **`book-combined` pages are excluded** from the page list; `writePdf` owns them and `checkBook` covers them.
+- **`book-combined` pages are excluded** from the page list; `bookAssemble` owns them and `checkBook` covers them where `--book-html` writes the book.
 
 ### `checkBook` (worker, `pin_to_predecessor`)
 
@@ -682,7 +730,7 @@ checkBook.pinnedTo = writePdf        // F_PIN_TO_PRED
 → joinedResult | null
 ```
 
-Runs on the lane that wrote the book, so the 6.5--16 MB string never crosses back to the main thread. Returns `null` without `--check`. Otherwise it checks `_site-pdf/book.html` as a one-document chunk against a tree index built from the sparse PDF tree. **Informational**: the book's cross-page links legitimately do not resolve within that tree, so its findings are printed but do not set the exit code. The `_site` pass enforces every page the book contains.
+Runs on the lane that wrote the book's source, so the book never crosses back to the main thread. Returns `null` without `--check` or `--book-html`. Otherwise it checks `_site-pdf/book.html` as a one-document chunk against a tree index built from the sparse PDF tree. **Informational**: the book's cross-page links legitimately do not resolve within that tree, so its findings are printed but do not set the exit code. The `_site` pass enforces every page the book contains.
 
 ### `checkReport` (main, terminal)
 
@@ -870,8 +918,8 @@ Both HTML escapers convert a value that is not a string with `String` first.
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `packBookPayload` | `({ pages, staticFiles, site, highlightCss, check, skip }) → SharedArrayBuffer` | Packs what `writePdf` reads into one buffer: a projection of each page, `bookData` with every page reference replaced by `{ $page: i }` (the page's index in `pages`), the static-file inventory, the config, the build information, `highlightCss` and `check`. With `skip` it packs `{ skip: true }`. |
-| `unpackBookPayload` | `(sab) → { pages, staticFiles, site, highlightCss, check } \| null` | The arguments `writePdf` takes, with each `{ $page: i }` resolved to the object `pages[i]`, or `null` when the payload says to write no PDF tree. Runs on the worker. |
+| `packBookPayload` | `({ pages, staticFiles, site, highlightCss, check, skip }) → SharedArrayBuffer` | Packs what `bookAssemble` reads into one buffer: a projection of each page, `bookData` with every page reference replaced by `{ $page: i }` (the page's index in `pages`), the static-file inventory, the config, the build information, `highlightCss` and `check`. With `skip` it packs `{ skip: true }`. |
+| `unpackBookPayload` | `(sab) → { pages, staticFiles, site, highlightCss, check } \| null` | The arguments `assembleBookSource` takes, with each `{ $page: i }` resolved to the object `pages[i]`, or `null` when the payload says to write no PDF tree. Runs on the worker. |
 
 ### `build-info.mjs`
 
@@ -1181,7 +1229,8 @@ Pure-compute rewrite helpers, split from `offline.mjs` so `cpu-worker.mjs` can i
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `writePdf` | `(pages, staticFiles, site, destRoot, { tolerateMissingImages?, check? }) → Promise<stats>` | Writes the `_site-pdf/` source tree: `book.html` + referenced images. Runs on a worker, on the arguments `unpackBookPayload` returns. With `check` the stats also hold the book HTML and the tree's file list, which the worker keeps for `checkBook`. |
+| `assembleBookSource` | `(pages, staticFiles, site, { tolerateMissingImages? }) → { text, files, imagePaths, plan, counters }` | The book's source, in memory: `book.html` packed as UTF-16 in a `SharedArrayBuffer`, each picture's file in the source tree, the images `book.html` names, the plan of the volumes' pieces, and the summary's counters. Writes nothing. Runs on a worker, on the arguments `unpackBookPayload` returns. |
+| `writeBookTree` | `(bookHtml, imagePaths, staticFiles, destRoot, { check? }) → Promise<stats>` | With `--book-html`: writes `book.html` and copies the images it names into the PDF tree. With `check` the stats also hold the book and the tree's file list, which the worker keeps for `checkBook`. |
 
 ### `scheduler.mjs`
 
@@ -1224,9 +1273,10 @@ The handler table is built from the imported `HANDLERS` constant:
 | `render` | inline | Five-stage chunk render: `renderPhase` → `computeChunkSeo` → `templatePhase` → offline → `deriveSearchEntries`. |
 | `indexAdd` | `search-index.mjs` | `addSlice` over its slice's entries, which `sliceDocs` reads from the `"indexEntries"` task data as the plan in its `fanOutPayload` says; keeps the builder in `_indexSlices` for `indexVectors`. |
 | `indexVectors` | `search-index.mjs` | `sliceVectors` over the builder `indexAdd` kept on this lane, with the `"indexTotals"` task data. |
-| `archiveDeflate` | `help-archive-step.mjs` | `deflateGroup` over the units in its `fanOutPayload`. Runs `archiveDeflate:i` and `archiveLateDeflate:i`. |
-| `writePdf` | `pdf.mjs` | Waits for the `"book"` task data, unpacks it with `unpackBookPayload`, writes the PDF tree and keeps the book for `checkBook`. |
-| `checkBook` | inline | `checkChunk` over the book `writePdf` kept on this lane; `null` without `--check`. |
+| `archiveDeflate` | `help-archive-step.mjs` | `deflateGroup` over the units in its `fanOutPayload`. Runs `archiveDeflate:i`, `archiveMidDeflate:i` and `archiveLateDeflate:i`. |
+| `assembleBook` | `pdf.mjs` | Waits for the `"book"` task data, unpacks it with `unpackBookPayload`, and assembles the book's source in memory (`assembleBookSource`). |
+| `writePdf` | `pdf.mjs` | With `--book-html`: writes the book's source from the `"bookSource"` task data into the PDF tree (`writeBookTree`) and keeps the book for `checkBook`; otherwise `null`. |
+| `checkBook` | inline | `checkChunk` over the book `writePdf` kept on this lane; `null` without `--check` or `--book-html`. |
 
 ### `sab-scheduler.mjs`
 
@@ -1261,7 +1311,7 @@ The handler table is built from the imported `HANDLERS` constant:
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `renderGantt` | `(grouped, { paper? }) → string` | Inline SVG Gantt chart from a `Map<section, taskTiming[]>`. A lane row combines all worker tasks of one lane; a section row shows one task per row. Light and dark palettes. With `paper`, the form for the PDF book: paths and text with their colours on each element, the light palette only, no class, style element or rotated text. Throws, naming the task, on a task it has no row or colour for. |
+| `renderGantt` | `(grouped, { paper?, machine? }) → string` | Inline SVG Gantt chart from a `Map<section, taskTiming[]>`. `machine` is the lines `machineLines` (`machine.mjs`) gives, set right-aligned in the top right corner. A lane row combines all worker tasks of one lane; a section row shows one task per row. Light and dark palettes. With `paper`, the form for the PDF book: paths and text with their colours on each element, the light palette only, no class, style element or rotated text. Throws, naming the task, on a task it has no row or colour for. |
 
 ### `serve.mjs`
 
@@ -1302,7 +1352,8 @@ The handler table is built from the imported `HANDLERS` constant:
 | `dryRun` | `false` | Skip all filesystem writes. |
 | `skipOffline` | `null` | Skip the offline pass. `null` reads `also_build_offline` from `_config.yml`. |
 | `skipPdf` | `null` | Skip the PDF pass. `null` reads `also_build_pdf` from `_config.yml`. |
-| `tolerateMissingImages` | `false` | Downgrade missing-image errors to warnings in `writePdf`. |
+| `tolerateMissingImages` | `false` | Downgrade missing-image errors to warnings in `bookAssemble`. |
+| `bookHtml` | `false` | `--book-html`: write `book.html` and its images into the PDF tree (`writePdf`), and link-check it with `--check` (`checkBook`). |
 | `profileOffline` | `false` | Emit per-substep timings for `writeOffline`. |
 | `check` | `false` | Run the link and integrity check over the HTML the build holds in memory. Sets `state.checkTrees`, which turns the check on in the workers and the Section 5 tasks. |
 | `auditIndex` | `false` | Implies `check`. Additionally diff the derived tree index against what landed on disk. |
