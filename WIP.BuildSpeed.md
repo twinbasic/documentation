@@ -43,7 +43,9 @@ slicing every 0.1s off until it was perfect. So a 0.1s win is just fine in my bo
 
 `node scripts/build_speed.mjs` ([Tools-Build](docs/Documentation/Tools-Build.md#build-speed))
 measures: `bench` and `serve` per tree, `times` and `png` on kept charts, `profile` by function,
-`part` for one part of the build alone on one thread. It is outside every gate and CI.
+`part` for one part of the build alone on one thread. It is outside every gate and CI. A
+measuring run is a `timing` job: `node scripts/drover_one.mjs --timing -- node
+scripts/build_speed.mjs bench ...`.
 
 A base to compare with is the main checkout while the branch is ahead of it, or a detached
 worktree of the commit with a `node_modules` junction. `part --tree <dir>` runs that tree's
@@ -138,6 +140,48 @@ CPUs or in a serve build.
   on a lane while the main thread settles the entries.
 - About 0.2 s of idle lanes between the last render chunk and the first `indexAdd:i`
   (`symbolPlace`, `searchEntries`, `indexSlices`).
+
+### The book
+
+Profiled on 2026-12-27: a build under `node --cpu-prof` writes a profile for every lane as
+well as the main thread, and a lane's book work is found under its entry points
+(`assembleBook`, `bakePictures`, `setPiece`, `joinVolume`; `typesetPiece` loses its frame at
+`setPiece`'s first `await`). V8 samples by the clock, so on a loaded machine a profile's times
+are stretched: read them as shares.
+
+Done the same day, 3 runs each against staging as a `timing` job (`drover_one --timing`):
+
+- A picture's font key (`#font`, `picture.mjs`) is hashed once per face of a picture, not per
+  text: the SHA-1 of the base64 font data was a quarter of the pieces' time and 8% of the
+  bakes'. On every CPU the pieces' lane time fell from 93 to 108 s to 70 to 77 s, and the
+  bakes' from 64 to 74 s to 57 to 65.
+- `indexVectors:i` and `archiveLateDeflate:i` are of priority 5, above the book's pieces (3)
+  and joins (4). A vectors task is pinned to its lane, and behind a piece there it held up
+  `searchIndex` 8.8 s in a loaded run on 16 CPUs, and every time on four; the late deflate
+  then waited behind the pieces as well. `checkReport` waits for both, `bookChart` for
+  `checkReport`, and the last volume's `pieceChart` and join for `bookChart`. On four CPUs
+  `searchIndex`'s end to `bookChart` went from 1.1 to 8.6 s to 2.0 to 3.3; what is left is
+  lanes busy with pieces already started, which nothing preempts.
+- Builds: every CPU 25.1 to 28.0 s against 26.1 to 30.5; four CPUs 35.1 to 42.0 against 36.2 to
+  41.9, too noisy to read (one run's render alone ended 3.6 s late). CI not measured.
+
+Open:
+
+- **The bake groups are uneven.** `bakeGroups` cuts them by file size, and on 16 lanes they took
+  3.5 to 11.0 s; every piece waits for `bookBake`, so the lanes idled about 46 lane-seconds. In
+  the bakes the blur is 23% and `readPng` 19%, neither in proportion to a file's bytes: a measure
+  of pixels to blur and decode would end the phase about 3 s sooner on 16 lanes.
+- **zlib's cost for a small stream is mostly its setup.** `putStream` deflates each stream with
+  its own `deflateSync`, whose context is made and freed each time (`_close`,
+  `createUnsafeBuffer`): in the pieces as much as the deflating, and in a join half its time,
+  mostly the furniture stream `addToPage` writes on every page. A smaller window and memory
+  level for a small stream would change the PDFs' bytes: the owner's call.
+- **On 16 lanes the pieces take five to seven times the lane time they take on four** (70 to
+  108 s against 12 to 17), more than render's two (above). Not looked into.
+- The pieces' other costs, for when they are next: zlib 26%, the text's lines and shaping about
+  20%, `readBook` about 5%. The joins': zlib 54%, `build` 17%, `#writeStructure` 11%.
+  `bookAssemble` is 2.4 s on one lane (`bookChapterTransform`, `replaceOutsideCode`,
+  `collapseWhitespace`), and `bookPayload`'s `packShared` 0.8 s on the main thread.
 
 ### Smaller things
 
