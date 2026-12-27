@@ -292,7 +292,14 @@ async function runExe(edition, args, cwd) {
 function run(edition, args, cwd) {
   if (edition.exe) return runExe(edition, args, cwd);
   return new Promise((resolve, reject) => {
-    const child = spawn(edition.cmd, [...edition.pre, ...args], { cwd, timeout: TIMEOUT_MS });
+    let child;
+    try {
+      child = spawn(edition.cmd, [...edition.pre, ...args], { cwd, timeout: TIMEOUT_MS });
+    } catch (e) {
+      // spawn throws, rather than emitting "error", when the process cannot be made at all.
+      reject(new Error(`${edition.name} ${args.join(" ")}: ${e.message}, in ${cwd} (${edition.cmd})`));
+      return;
+    }
     const out = [];
     const err = [];
     child.stdout.on("data", (b) => out.push(b));
