@@ -158,17 +158,20 @@ The result counts from 0 and skips the hidden columns. It is -1 for a column tha
 ### ColPosition
 {: .no_toc }
 
-Moves a column to a new position. A **Long**. Write-only: reading it raises run-time error 394.
+Moves a column to a new position, or swaps two columns. A **Long**. Write-only: reading it raises run-time error 394.
 
-Syntax: *object*.**ColPosition**(*Index*) = *value*
+Syntax: *object*.**ColPosition**(*Index* [, *DirectSwap* ]) = *value*
 
 *Index*
 : *required* A **Long**: the column to move.
 
-*value*
-: A **Long**: the index that the column has after the move. The columns between the old and the new position shift by one.
+*DirectSwap*
+: *optional* A **Boolean**. **False** (the default) moves the column, and the columns between the old and the new position shift by one. **True** swaps the column with the column at *value*, and the other columns stay in place.
 
-A column or a value that the grid does not have raises run-time error 381. The column keeps everything that belongs to it: its cells, width, key, alignment, sort settings and data. See also [**DragCol**](#dragcol).
+*value*
+: A **Long**: the index that the column has after the move.
+
+A column or a value that the grid does not have raises run-time error 381. The column keeps everything that belongs to it: its cells, width, key, alignment, sort settings and data, and with *DirectSwap* so does the column it changes places with. See also [**DragCol**](#dragcol).
 
 ### ColPositionFromNonHidden
 {: .no_toc }
@@ -391,17 +394,20 @@ The result counts from 0 and skips the hidden rows. It is -1 for a row that is h
 ### RowPosition
 {: .no_toc }
 
-Moves a row to a new position. A **Long**. Write-only: reading it raises run-time error 394.
+Moves a row to a new position, or swaps two rows. A **Long**. Write-only: reading it raises run-time error 394.
 
-Syntax: *object*.**RowPosition**(*Index*) = *value*
+Syntax: *object*.**RowPosition**(*Index* [, *DirectSwap* ]) = *value*
 
 *Index*
 : *required* A **Long**: the row to move.
 
-*value*
-: A **Long**: the index that the row has after the move. The rows between the old and the new position shift by one.
+*DirectSwap*
+: *optional* A **Boolean**. **False** (the default) moves the row, and the rows between the old and the new position shift by one. **True** swaps the row with the row at *value*, and the other rows stay in place.
 
-A row or a value that the grid does not have raises run-time error 381. The row keeps everything that belongs to it: its cells, height, hidden state, data and identifier. The fixed rows can be moved too. A multiple selection (see [**AllowMultiSelection**](Selection#allowmultiselection)) is cleared. See also [**DragRow**](#dragrow).
+*value*
+: A **Long**: the index that the row has after the move.
+
+A row or a value that the grid does not have raises run-time error 381. The row keeps everything that belongs to it: its cells, height, hidden state, data and identifier, and with *DirectSwap* so does the row it changes places with. The fixed rows can be moved too. A multiple selection (see [**AllowMultiSelection**](Selection#allowmultiselection)) is cleared. See also [**DragRow**](#dragrow).
 
 ```tb check_build check_run slot=sub
 With VBFlexGrid1
@@ -414,6 +420,21 @@ With VBFlexGrid1
 End With
 ' Output:
 ' two three one
+```
+
+With *DirectSwap*, the first and the last row change places and the row between them stays:
+
+```tb check_build check_run slot=sub
+With VBFlexGrid1
+    .Rows = 4
+    .TextMatrix(1, 0) = "one"
+    .TextMatrix(2, 0) = "two"
+    .TextMatrix(3, 0) = "three"
+    .RowPosition(1, True) = 3
+    Debug.Print .TextMatrix(1, 0) & " " & .TextMatrix(2, 0) & " " & .TextMatrix(3, 0)
+End With
+' Output:
+' three two one
 ```
 
 ### RowPositionFromNonHidden

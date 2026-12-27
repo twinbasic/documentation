@@ -1,5 +1,5 @@
 {
-  "version": "0.3.8.0",
+  "version": "0.3.10.0",
   "cases": {
     "InterlockedIncrementReturnsTheValue": {
       "win32": "pass",
@@ -9,14 +9,31 @@
     },
     "MsgBoxBareNameIsTheModules": {
       "win32": {
-        "fails": "expected an error on WDMCompileTests.twin line 99, got none"
+        "fails": "expected an error on WDMCompileTests.twin line 99, got none; the compiler reported TB5001 wdmcompiletests.twin:141"
       },
       "win64": {
-        "fails": "expected an error on WDMCompileTests.twin line 99, got none; the compiler reported TB5033 wdmcompiletests.twin:42"
+        "fails": "expected an error on WDMCompileTests.twin line 99, got none; the compiler reported TB5033 wdmcompiletests.twin:42, TB5001 wdmcompiletests.twin:141"
       }
     },
+    "IoAttachDeviceTakesTheTargetsName": {
+      "fails": "expected none on WDMCompileTests.twin line 141, got TB5001"
+    },
     "WDMExportTests.Declares_NameExportsOfTheKernel": {
-      "fails": "1 of 296 checks failed: the x64 kernel exports ExFreePool2: expected True, got False"
+      "fails": "3 of 307 checks failed: the x64 kernel exports ExFreePool2: expected True, got False; the x64 kernel exports ZwReadVirtualMemory: expected True, got False; the x64 kernel exports ZwWriteVirtualMemory: expected True, got False"
+    },
+    "WDMFieldTests.IOSL_LockControl_LengthIsAPointer": {
+      "win32": "pass",
+      "win64": {
+        "fails": "1 of 1 checks failed: size of IOSL_LockControl.Length (a PLARGE_INTEGER in wdm.h): expected 8, got 4"
+      }
+    },
+    "WDMLayoutTests.IOSL_QueryInterface_Layout": {
+      "win32": {
+        "fails": "5 of 6 checks failed: LenB of IOSL_QueryInterface: expected 16, got 28; offset of IOSL_QueryInterface.Size: expected 4, got 16; offset of IOSL_QueryInterface.Version: expected 6, got 18; offset of IOSL_QueryInterface.Interface: expected 8, got 20; offset of IOSL_QueryInterface.InterfaceSpecificData: expected 12, got 24"
+      },
+      "win64": {
+        "fails": "5 of 6 checks failed: LenB of IOSL_QueryInterface: expected 32, got 40; offset of IOSL_QueryInterface.Size: expected 8, got 16; offset of IOSL_QueryInterface.Version: expected 10, got 18; offset of IOSL_QueryInterface.Interface: expected 16, got 24; offset of IOSL_QueryInterface.InterfaceSpecificData: expected 24, got 32"
+      }
     },
     "WDMLayoutTests.IO_DRIVER_CREATE_CONTEXT_Layout": {
       "win32": {
@@ -31,6 +48,9 @@
     },
     "KernelHelperTests.BareNames_CallTheModulesProcedures": {
       "fails": "3 of 3 checks failed: the string after a call of LCase with no module name: expected \"kernel mode\", got \"Kernel Mode\"; the string after a call of UCase with no module name: expected \"KERNEL MODE\", got \"Kernel Mode\"; InStr with no module name, against modWDM.InStr: expected 8, got 0"
+    },
+    "KernelHelperTests.FltEnumerateVolumeInformation_PassesTheAddressOfBytesReturned": {
+      "fails": "1 of 4 checks failed: the BytesReturned the routine received (the address of the variable): expected \"the argument\", got \"something else\""
     },
     "KernelHelperTests.IoCallDriver_PassesTheDeviceAndTheIrp": {
       "win32": {

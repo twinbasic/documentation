@@ -1,9 +1,6 @@
 {
-  "version": "1.8.0.150",
+  "version": "1.8.0.152",
   "cases": {
-    "AnimationTests.LoadRes_FromALibrary_ChangingTheLookRaisesNoError": {
-      "fails": "4 of 4 checks failed: the error of a change of AutoPlay after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of BackStyle after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of Center after LoadRes 160 from shell32.dll: expected 0, got 326; the error of a change of RightToLeft after LoadRes 160 from shell32.dll: expected 0, got 326"
-    },
     "CommandLinkTests.GetIdealHeight_NoteThatWraps_IsHigher": {
       "fails": "1 of 2 checks failed: GetIdealHeight with a note of three lines at 300 pixels is more than with a note of one word: expected True, got False"
     },
@@ -27,9 +24,6 @@
     },
     "FontComboTests.RestoreRecent_RecentMaxZero_KeepsTheFonts": {
       "fails": "2 of 2 checks failed: the change of ListCount by RestoreRecent of one name with RecentMax 0: expected 0, got -1; List(0) after RestoreRecent of one name with RecentMax 0 is the font it was before: expected True, got False"
-    },
-    "FontComboTests.SelectItem_UpdatesTheBuddy": {
-      "fails": "1 of 1 checks failed: the sizes of the buddy after a font is selected with SelectItem: expected 16, got 0"
     },
     "ImageComboTests.Add_NegativeIndentation_AddsNothing": {
       "fails": "1 of 3 checks failed: ComboItems.Count after the refused Add: expected 0, got 1"
@@ -57,9 +51,6 @@
     },
     "LinkLabelTests.Link_WrappedOverTwoLines_PlaceAndTipCoverTheFirstLine": {
       "fails": "2 of 6 checks failed: Top in pixels of a link that begins on the first line: expected 0, got 20; the tip's area (0,20)-(106,40) holds (172,10): expected True, got False"
-    },
-    "ListBoxWTests.HitTest_EmptyList_ReturnsMinus1": {
-      "fails": "1 of 2 checks failed: HitTest(0, 0) of an empty list: expected -1, got 0"
     },
     "ListViewColumnsTests.Key_OwnKeyInOtherCapitals_IsTaken": {
       "fails": "3 of 5 checks failed: Key = \"Name\" on the column whose key is \"name\" raises no error 457: expected True, got False; Key = \"size\" on the column whose key is \"size\" raises no error 457: expected True, got False; Key after Key = \"Name\" on the column whose key was \"name\": expected \"Name\", got \"name\""
@@ -115,15 +106,6 @@
     "RichTextBoxTextTests.Typing_AfterALongerTextWasAssigned_IsLimitedToMaxLength": {
       "fails": "1 of 2 checks failed: Text after typing five characters into \"ab\" with MaxLength 3, once Text was \"abcdef\": expected \"abx\", got \"abxxxx\""
     },
-    "SliderTests.GetTickPosition_TickFrequencyAboveOne_CountsTheMarksDrawn": {
-      "fails": "3 of 4 checks failed: GetTickPosition(1) is the middle of the thumb at the value 10: 209.7638 against 395.1496 (at the value 1: 214.8661): expected True, got False; GetTickPosition(9) is the middle of the thumb at the value 90: 370.2047 against 2005.228 (at the value 9: 375.3071): expected True, got False; GetTickPosition(10), GetNumTicks - 1: expected 380, got 0"
-    },
-    "SpinBoxTests.ValidateText_ThousandsSeparator_KeepsTheSeparator": {
-      "fails": "1 of 1 checks failed: Text of 12345 with a separator, after ValidateText: expected \"12,345\", got \"12345\""
-    },
-    "SpinBoxTests.ValidateText_Hexadecimal_KeepsTheHexadecimalText": {
-      "fails": "1 of 1 checks failed: Text of 255 in hexadecimal, Max 1000, after ValidateText: expected \"0x00FF\", got \"255\""
-    },
     "StatusBarTests.Add_InvalidStyle_Raises380AndAddsNothing": {
       "fails": "2 of 3 checks failed: Count after the refused call: expected 1, got 2; Exists of the key of the refused call: expected False, got True"
     },
@@ -165,9 +147,6 @@
     },
     "UpDownTests.BuddyProperty_Default_UsesTheDefaultPropertyOfTheBuddy": {
       "fails": "3 of 3 checks failed: BuddyProperty = \"_Default\" raises no error 380: expected True, got False; BuddyProperty after BuddyProperty = \"_Default\": expected \"_Default\", got \"\"; the Text of the buddy after Value = 7: expected \"7\", got \"TextBoxW1\""
-    },
-    "VListBoxTests.HitTest_EmptyList_ReturnsMinus1": {
-      "fails": "1 of 2 checks failed: HitTest(0, 0) of an empty list: expected -1, got 0"
     }
   }
 }

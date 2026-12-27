@@ -9,6 +9,148 @@ Module FltMgrLayoutTests
     End Function
 
     [TestCase]
+    Public Sub FABI_Type_LegacyFilter_Layout()
+        Expect.Begin
+        Dim t As FABI_Type_LegacyFilter
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 4, LenB(t), "LenB of FABI_Type_LegacyFilter"
+        Expect.AreEqual 0, Off(b, VarPtr(t.FilterNameLength)), "offset of FABI_Type_LegacyFilter.FilterNameLength"
+        Expect.AreEqual 2, Off(b, VarPtr(t.FilterNameBufferOffset)), "offset of FABI_Type_LegacyFilter.FilterNameBufferOffset"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FABI_Type_Minifilter_Layout()
+        Expect.Begin
+        Dim t As FABI_Type_Minifilter
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 16, LenB(t), "LenB of FABI_Type_Minifilter"
+        Expect.AreEqual 0, Off(b, VarPtr(t.FrameID)), "offset of FABI_Type_Minifilter.FrameID"
+        Expect.AreEqual 4, Off(b, VarPtr(t.NumberOfInstances)), "offset of FABI_Type_Minifilter.NumberOfInstances"
+        Expect.AreEqual 8, Off(b, VarPtr(t.FilterNameLength)), "offset of FABI_Type_Minifilter.FilterNameLength"
+        Expect.AreEqual 10, Off(b, VarPtr(t.FilterNameBufferOffset)), "offset of FABI_Type_Minifilter.FilterNameBufferOffset"
+        Expect.AreEqual 12, Off(b, VarPtr(t.FilterAltitudeLength)), "offset of FABI_Type_Minifilter.FilterAltitudeLength"
+        Expect.AreEqual 14, Off(b, VarPtr(t.FilterAltitudeBufferOffset)), "offset of FABI_Type_Minifilter.FilterAltitudeBufferOffset"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FASI_Type_LegacyFilter_Layout()
+        Expect.Begin
+        Dim t As FASI_Type_LegacyFilter
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 12, LenB(t), "LenB of FASI_Type_LegacyFilter"
+        Expect.AreEqual 0, Off(b, VarPtr(t.Flags)), "offset of FASI_Type_LegacyFilter.Flags"
+        Expect.AreEqual 4, Off(b, VarPtr(t.FilterNameLength)), "offset of FASI_Type_LegacyFilter.FilterNameLength"
+        Expect.AreEqual 6, Off(b, VarPtr(t.FilterNameBufferOffset)), "offset of FASI_Type_LegacyFilter.FilterNameBufferOffset"
+        Expect.AreEqual 8, Off(b, VarPtr(t.FilterAltitudeLength)), "offset of FASI_Type_LegacyFilter.FilterAltitudeLength"
+        Expect.AreEqual 10, Off(b, VarPtr(t.FilterAltitudeBufferOffset)), "offset of FASI_Type_LegacyFilter.FilterAltitudeBufferOffset"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FASI_Type_Minifilter_Layout()
+        Expect.Begin
+        Dim t As FASI_Type_Minifilter
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 20, LenB(t), "LenB of FASI_Type_Minifilter"
+        Expect.AreEqual 0, Off(b, VarPtr(t.Flags)), "offset of FASI_Type_Minifilter.Flags"
+        Expect.AreEqual 4, Off(b, VarPtr(t.FrameID)), "offset of FASI_Type_Minifilter.FrameID"
+        Expect.AreEqual 8, Off(b, VarPtr(t.NumberOfInstances)), "offset of FASI_Type_Minifilter.NumberOfInstances"
+        Expect.AreEqual 12, Off(b, VarPtr(t.FilterNameLength)), "offset of FASI_Type_Minifilter.FilterNameLength"
+        Expect.AreEqual 14, Off(b, VarPtr(t.FilterNameBufferOffset)), "offset of FASI_Type_Minifilter.FilterNameBufferOffset"
+        Expect.AreEqual 16, Off(b, VarPtr(t.FilterAltitudeLength)), "offset of FASI_Type_Minifilter.FilterAltitudeLength"
+        Expect.AreEqual 18, Off(b, VarPtr(t.FilterAltitudeBufferOffset)), "offset of FASI_Type_Minifilter.FilterAltitudeBufferOffset"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FILTER_AGGREGATE_BASIC_INFORMATION_Layout()
+        Expect.Begin
+        Dim t As FILTER_AGGREGATE_BASIC_INFORMATION
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 24, LenB(t), "LenB of FILTER_AGGREGATE_BASIC_INFORMATION"
+        Expect.AreEqual 0, Off(b, VarPtr(t.NextEntryOffset)), "offset of FILTER_AGGREGATE_BASIC_INFORMATION.NextEntryOffset"
+        Expect.AreEqual 4, Off(b, VarPtr(t.Flags)), "offset of FILTER_AGGREGATE_BASIC_INFORMATION.Flags"
+        Expect.AreEqual 8, Off(b, VarPtr(t.Type)), "offset of FILTER_AGGREGATE_BASIC_INFORMATION.Type"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FILTER_AGGREGATE_STANDARD_INFORMATION_Layout()
+        Expect.Begin
+        Dim t As FILTER_AGGREGATE_STANDARD_INFORMATION
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 28, LenB(t), "LenB of FILTER_AGGREGATE_STANDARD_INFORMATION"
+        Expect.AreEqual 0, Off(b, VarPtr(t.NextEntryOffset)), "offset of FILTER_AGGREGATE_STANDARD_INFORMATION.NextEntryOffset"
+        Expect.AreEqual 4, Off(b, VarPtr(t.Flags)), "offset of FILTER_AGGREGATE_STANDARD_INFORMATION.Flags"
+        Expect.AreEqual 8, Off(b, VarPtr(t.Type)), "offset of FILTER_AGGREGATE_STANDARD_INFORMATION.Type"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FILTER_FULL_INFORMATION_Layout()
+        Expect.Begin
+        Dim t As FILTER_FULL_INFORMATION
+        Dim b As LongPtr = VarPtr(t)
+        ' Variable-length in C: its size is not compared.
+        Expect.AreEqual 0, Off(b, VarPtr(t.NextEntryOffset)), "offset of FILTER_FULL_INFORMATION.NextEntryOffset"
+        Expect.AreEqual 4, Off(b, VarPtr(t.FrameID)), "offset of FILTER_FULL_INFORMATION.FrameID"
+        Expect.AreEqual 8, Off(b, VarPtr(t.NumberOfInstances)), "offset of FILTER_FULL_INFORMATION.NumberOfInstances"
+        Expect.AreEqual 12, Off(b, VarPtr(t.FilterNameLength)), "offset of FILTER_FULL_INFORMATION.FilterNameLength"
+        Expect.AreEqual 14, Off(b, VarPtr(t.FilterNameBuffer(0))), "offset of FILTER_FULL_INFORMATION.FilterNameBuffer"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FILTER_MESSAGE_HEADER_Layout()
+        Expect.Begin
+        Dim t As FILTER_MESSAGE_HEADER
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 16, LenB(t), "LenB of FILTER_MESSAGE_HEADER"
+        Expect.AreEqual 0, Off(b, VarPtr(t.ReplyLength)), "offset of FILTER_MESSAGE_HEADER.ReplyLength"
+        Expect.AreEqual 8, Off(b, VarPtr(t.MessageId)), "offset of FILTER_MESSAGE_HEADER.MessageId"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FILTER_REPLY_HEADER_Layout()
+        Expect.Begin
+        Dim t As FILTER_REPLY_HEADER
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 16, LenB(t), "LenB of FILTER_REPLY_HEADER"
+        Expect.AreEqual 0, Off(b, VarPtr(t.Status)), "offset of FILTER_REPLY_HEADER.Status"
+        Expect.AreEqual 8, Off(b, VarPtr(t.MessageId)), "offset of FILTER_REPLY_HEADER.MessageId"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FILTER_VOLUME_BASIC_INFORMATION_Layout()
+        Expect.Begin
+        Dim t As FILTER_VOLUME_BASIC_INFORMATION
+        Dim b As LongPtr = VarPtr(t)
+        ' Variable-length in C: its size is not compared.
+        Expect.AreEqual 0, Off(b, VarPtr(t.FilterVolumeNameLength)), "offset of FILTER_VOLUME_BASIC_INFORMATION.FilterVolumeNameLength"
+        Expect.AreEqual 2, Off(b, VarPtr(t.FilterVolumeName(0))), "offset of FILTER_VOLUME_BASIC_INFORMATION.FilterVolumeName"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub FILTER_VOLUME_STANDARD_INFORMATION_Layout()
+        Expect.Begin
+        Dim t As FILTER_VOLUME_STANDARD_INFORMATION
+        Dim b As LongPtr = VarPtr(t)
+        ' Variable-length in C: its size is not compared.
+        Expect.AreEqual 0, Off(b, VarPtr(t.NextEntryOffset)), "offset of FILTER_VOLUME_STANDARD_INFORMATION.NextEntryOffset"
+        Expect.AreEqual 4, Off(b, VarPtr(t.Flags)), "offset of FILTER_VOLUME_STANDARD_INFORMATION.Flags"
+        Expect.AreEqual 8, Off(b, VarPtr(t.FrameID)), "offset of FILTER_VOLUME_STANDARD_INFORMATION.FrameID"
+        Expect.AreEqual 12, Off(b, VarPtr(t.FileSystemType)), "offset of FILTER_VOLUME_STANDARD_INFORMATION.FileSystemType"
+        Expect.AreEqual 16, Off(b, VarPtr(t.FilterVolumeNameLength)), "offset of FILTER_VOLUME_STANDARD_INFORMATION.FilterVolumeNameLength"
+        Expect.AreEqual 18, Off(b, VarPtr(t.FilterVolumeName(0))), "offset of FILTER_VOLUME_STANDARD_INFORMATION.FilterVolumeName"
+        Expect.Done
+    End Sub
+
+    [TestCase]
     Public Sub FLT_CALLBACK_DATA_Layout()
         Expect.Begin
         Dim t As FLT_CALLBACK_DATA
@@ -679,6 +821,97 @@ Module FltMgrLayoutTests
         #Else
             Expect.AreEqual 36, Off(b, VarPtr(t.RealDeviceName)), "offset of FLT_VOLUME_PROPERTIES.RealDeviceName"
         #End If
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IASI_Type_LegacyFilter_Layout()
+        Expect.Begin
+        Dim t As IASI_Type_LegacyFilter
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 16, LenB(t), "LenB of IASI_Type_LegacyFilter"
+        Expect.AreEqual 0, Off(b, VarPtr(t.Flags)), "offset of IASI_Type_LegacyFilter.Flags"
+        Expect.AreEqual 4, Off(b, VarPtr(t.AltitudeLength)), "offset of IASI_Type_LegacyFilter.AltitudeLength"
+        Expect.AreEqual 6, Off(b, VarPtr(t.AltitudeBufferOffset)), "offset of IASI_Type_LegacyFilter.AltitudeBufferOffset"
+        Expect.AreEqual 8, Off(b, VarPtr(t.VolumeNameLength)), "offset of IASI_Type_LegacyFilter.VolumeNameLength"
+        Expect.AreEqual 10, Off(b, VarPtr(t.VolumeNameBufferOffset)), "offset of IASI_Type_LegacyFilter.VolumeNameBufferOffset"
+        Expect.AreEqual 12, Off(b, VarPtr(t.FilterNameLength)), "offset of IASI_Type_LegacyFilter.FilterNameLength"
+        Expect.AreEqual 14, Off(b, VarPtr(t.FilterNameBufferOffset)), "offset of IASI_Type_LegacyFilter.FilterNameBufferOffset"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub IASI_Type_Minifilter_Layout()
+        Expect.Begin
+        Dim t As IASI_Type_Minifilter
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 28, LenB(t), "LenB of IASI_Type_Minifilter"
+        Expect.AreEqual 0, Off(b, VarPtr(t.Flags)), "offset of IASI_Type_Minifilter.Flags"
+        Expect.AreEqual 4, Off(b, VarPtr(t.FrameID)), "offset of IASI_Type_Minifilter.FrameID"
+        Expect.AreEqual 8, Off(b, VarPtr(t.VolumeFileSystemType)), "offset of IASI_Type_Minifilter.VolumeFileSystemType"
+        Expect.AreEqual 12, Off(b, VarPtr(t.InstanceNameLength)), "offset of IASI_Type_Minifilter.InstanceNameLength"
+        Expect.AreEqual 14, Off(b, VarPtr(t.InstanceNameBufferOffset)), "offset of IASI_Type_Minifilter.InstanceNameBufferOffset"
+        Expect.AreEqual 16, Off(b, VarPtr(t.AltitudeLength)), "offset of IASI_Type_Minifilter.AltitudeLength"
+        Expect.AreEqual 18, Off(b, VarPtr(t.AltitudeBufferOffset)), "offset of IASI_Type_Minifilter.AltitudeBufferOffset"
+        Expect.AreEqual 20, Off(b, VarPtr(t.VolumeNameLength)), "offset of IASI_Type_Minifilter.VolumeNameLength"
+        Expect.AreEqual 22, Off(b, VarPtr(t.VolumeNameBufferOffset)), "offset of IASI_Type_Minifilter.VolumeNameBufferOffset"
+        Expect.AreEqual 24, Off(b, VarPtr(t.FilterNameLength)), "offset of IASI_Type_Minifilter.FilterNameLength"
+        Expect.AreEqual 26, Off(b, VarPtr(t.FilterNameBufferOffset)), "offset of IASI_Type_Minifilter.FilterNameBufferOffset"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub INSTANCE_AGGREGATE_STANDARD_INFORMATION_Layout()
+        Expect.Begin
+        Dim t As INSTANCE_AGGREGATE_STANDARD_INFORMATION
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 36, LenB(t), "LenB of INSTANCE_AGGREGATE_STANDARD_INFORMATION"
+        Expect.AreEqual 0, Off(b, VarPtr(t.NextEntryOffset)), "offset of INSTANCE_AGGREGATE_STANDARD_INFORMATION.NextEntryOffset"
+        Expect.AreEqual 4, Off(b, VarPtr(t.Flags)), "offset of INSTANCE_AGGREGATE_STANDARD_INFORMATION.Flags"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub INSTANCE_BASIC_INFORMATION_Layout()
+        Expect.Begin
+        Dim t As INSTANCE_BASIC_INFORMATION
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 8, LenB(t), "LenB of INSTANCE_BASIC_INFORMATION"
+        Expect.AreEqual 0, Off(b, VarPtr(t.NextEntryOffset)), "offset of INSTANCE_BASIC_INFORMATION.NextEntryOffset"
+        Expect.AreEqual 4, Off(b, VarPtr(t.InstanceNameLength)), "offset of INSTANCE_BASIC_INFORMATION.InstanceNameLength"
+        Expect.AreEqual 6, Off(b, VarPtr(t.InstanceNameBufferOffset)), "offset of INSTANCE_BASIC_INFORMATION.InstanceNameBufferOffset"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub INSTANCE_FULL_INFORMATION_Layout()
+        Expect.Begin
+        Dim t As INSTANCE_FULL_INFORMATION
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 20, LenB(t), "LenB of INSTANCE_FULL_INFORMATION"
+        Expect.AreEqual 0, Off(b, VarPtr(t.NextEntryOffset)), "offset of INSTANCE_FULL_INFORMATION.NextEntryOffset"
+        Expect.AreEqual 4, Off(b, VarPtr(t.InstanceNameLength)), "offset of INSTANCE_FULL_INFORMATION.InstanceNameLength"
+        Expect.AreEqual 6, Off(b, VarPtr(t.InstanceNameBufferOffset)), "offset of INSTANCE_FULL_INFORMATION.InstanceNameBufferOffset"
+        Expect.AreEqual 8, Off(b, VarPtr(t.AltitudeLength)), "offset of INSTANCE_FULL_INFORMATION.AltitudeLength"
+        Expect.AreEqual 10, Off(b, VarPtr(t.AltitudeBufferOffset)), "offset of INSTANCE_FULL_INFORMATION.AltitudeBufferOffset"
+        Expect.AreEqual 12, Off(b, VarPtr(t.VolumeNameLength)), "offset of INSTANCE_FULL_INFORMATION.VolumeNameLength"
+        Expect.AreEqual 14, Off(b, VarPtr(t.VolumeNameBufferOffset)), "offset of INSTANCE_FULL_INFORMATION.VolumeNameBufferOffset"
+        Expect.AreEqual 16, Off(b, VarPtr(t.FilterNameLength)), "offset of INSTANCE_FULL_INFORMATION.FilterNameLength"
+        Expect.AreEqual 18, Off(b, VarPtr(t.FilterNameBufferOffset)), "offset of INSTANCE_FULL_INFORMATION.FilterNameBufferOffset"
+        Expect.Done
+    End Sub
+
+    [TestCase]
+    Public Sub INSTANCE_PARTIAL_INFORMATION_Layout()
+        Expect.Begin
+        Dim t As INSTANCE_PARTIAL_INFORMATION
+        Dim b As LongPtr = VarPtr(t)
+        Expect.AreEqual 12, LenB(t), "LenB of INSTANCE_PARTIAL_INFORMATION"
+        Expect.AreEqual 0, Off(b, VarPtr(t.NextEntryOffset)), "offset of INSTANCE_PARTIAL_INFORMATION.NextEntryOffset"
+        Expect.AreEqual 4, Off(b, VarPtr(t.InstanceNameLength)), "offset of INSTANCE_PARTIAL_INFORMATION.InstanceNameLength"
+        Expect.AreEqual 6, Off(b, VarPtr(t.InstanceNameBufferOffset)), "offset of INSTANCE_PARTIAL_INFORMATION.InstanceNameBufferOffset"
+        Expect.AreEqual 8, Off(b, VarPtr(t.AltitudeLength)), "offset of INSTANCE_PARTIAL_INFORMATION.AltitudeLength"
+        Expect.AreEqual 10, Off(b, VarPtr(t.AltitudeBufferOffset)), "offset of INSTANCE_PARTIAL_INFORMATION.AltitudeBufferOffset"
         Expect.Done
     End Sub
 

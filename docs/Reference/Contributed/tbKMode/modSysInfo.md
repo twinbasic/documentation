@@ -248,6 +248,7 @@ Every member that the WDK's headers declare has the value of the WDK's constant 
 | **FS_INFORMATION_CLASS**{: #FS_INFORMATION_CLASS } | The classes of volume information that **ZwQueryVolumeInformationFile** and **ZwSetVolumeInformationFile** take. It has no **FileFsGuidInformation**, 15, whose structure the WDK declares only for versions after Windows 11 version 22H2. |
 | [**IO_PRIORITY_HINT**](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_io_priority_hint){: #IO_PRIORITY_HINT } | The I/O priorities of **FILE_IO_PRIORITY_HINT_INFORMATION.PriorityHint**: very low to critical. |
 | **LDR_DATA_TABLE_FLAGS**{: #LDR_DATA_TABLE_FLAGS } | The flags of a loaded module's loader entry, as **RTL_PROCESS_MODULE_INFORMATION.Flags** holds them. |
+| **LockVMMapTypes**{: #LockVMMapTypes } | What **ZwLockVirtualMemory** and **ZwUnlockVirtualMemory** of [modWDM](modWDM) lock: **MAP_PROCESS** or **MAP_SYSTEM**. |
 | [**MANDATORY_LEVEL**](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ne-winnt-mandatory_level){: #MANDATORY_LEVEL } | The integrity levels: untrusted, low, medium, high, system and protected process. |
 | **NT_COMPRESSION_FORMAT**{: #NT_COMPRESSION_FORMAT } | The compression formats and engines, for **FILE_COMPRESSION_INFORMATION.CompressionFormat**, an **Integer**. |
 | **NTGLB_Flags**{: #NTGLB_Flags } | The global flags of **SYSTEM_FLAGS_INFORMATION.Flags**. |

@@ -110,7 +110,7 @@ A *Relative* that is a key no node has raises run-time error 5, a number outside
 <!-- /test -->
 
 <!-- test: TreeViewTests.Add_RelationshipNotAMember_Raises380_AddsNothing -->
-> [!WARNING] 1.8.0.150
+> [!WARNING] 1.8.0.152
 > A *Relationship* that is not a member of **TvwNodeRelationshipConstants** raises run-time error 380 after the new node has joined the collection. **Nodes** then keeps a node that the tree does not show: **Count** counts it, and its *Key* is taken. A program passes only members of the enumeration.
 
 <!-- test: TreeViewTests.Add_Image_NumberAndKey -->

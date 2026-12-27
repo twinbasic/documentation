@@ -431,6 +431,18 @@
  },
  {
   "kind": "Declare",
+  "name": "IoAllocateMdl",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-ioallocatemdl",
+  "syntax": "PMDL IoAllocateMdl(\n  [in, optional]      __drv_aliasesMem PVOID VirtualAddress,\n  [in]                ULONG                  Length,\n  [in]                BOOLEAN                SecondaryBuffer,\n  [in]                BOOLEAN                ChargeQuota,\n  [in, out, optional] PIRP                   Irp\n);"
+ },
+ {
+  "kind": "Declare",
+  "name": "IoAttachDevice",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-ioattachdevice",
+  "syntax": "NTSTATUS IoAttachDevice(\n  [in]  PDEVICE_OBJECT  SourceDevice,\n  [in]  PUNICODE_STRING TargetDevice,\n  [out] PDEVICE_OBJECT  *AttachedDevice\n);"
+ },
+ {
+  "kind": "Declare",
   "name": "IoAttachDeviceToDeviceStack",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-ioattachdevicetodevicestack",
   "syntax": "PDEVICE_OBJECT IoAttachDeviceToDeviceStack(\n  [in] PDEVICE_OBJECT SourceDevice,\n  [in] PDEVICE_OBJECT TargetDevice\n);"
@@ -655,6 +667,11 @@
  },
  {
   "kind": "Declare",
+  "name": "MmCopyVirtualMemory",
+  "url": null
+ },
+ {
+  "kind": "Declare",
   "name": "MmGetSystemRoutineAddress",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-mmgetsystemroutineaddress",
   "syntax": "PVOID MmGetSystemRoutineAddress(\n  [in] PUNICODE_STRING SystemRoutineName\n);"
@@ -670,6 +687,18 @@
   "name": "MmMapLockedPagesSpecifyCache",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-mmmaplockedpagesspecifycache",
   "syntax": "PVOID MmMapLockedPagesSpecifyCache(\n  [in]           PMDL                                                                          MemoryDescriptorList,\n  [in]           __drv_strictType(KPROCESSOR_MODE / enum _MODE,__drv_typeConst)KPROCESSOR_MODE AccessMode,\n  [in]           __drv_strictTypeMatch(__drv_typeCond)MEMORY_CACHING_TYPE                      CacheType,\n  [in, optional] PVOID                                                                         RequestedAddress,\n  [in]           ULONG                                                                         BugCheckOnFailure,\n  [in]           ULONG                                                                         Priority\n);"
+ },
+ {
+  "kind": "Declare",
+  "name": "MmProbeAndLockPages",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-mmprobeandlockpages",
+  "syntax": "VOID MmProbeAndLockPages(\n  [in, out] PMDL            MemoryDescriptorList,\n  [in]      KPROCESSOR_MODE AccessMode,\n  [in]      LOCK_OPERATION  Operation\n);"
+ },
+ {
+  "kind": "Declare",
+  "name": "MmUnlockPages",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-mmunlockpages",
+  "syntax": "VOID MmUnlockPages(\n  [in, out] PMDL MemoryDescriptorList\n);"
  },
  {
   "kind": "Declare",
@@ -1443,6 +1472,12 @@
  },
  {
   "kind": "Declare",
+  "name": "ZwAllocateVirtualMemory",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-zwallocatevirtualmemory",
+  "syntax": "NTSYSAPI NTSTATUS ZwAllocateVirtualMemory(\n  [in]      HANDLE    ProcessHandle,\n  [in, out] PVOID     *BaseAddress,\n  [in]      ULONG_PTR ZeroBits,\n  [in, out] PSIZE_T   RegionSize,\n  [in]      ULONG     AllocationType,\n  [in]      ULONG     Protect\n);"
+ },
+ {
+  "kind": "Declare",
   "name": "ZwClose",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-zwclose",
   "syntax": "NTSYSAPI NTSTATUS ZwClose(\n  [in] HANDLE Handle\n);"
@@ -1537,6 +1572,12 @@
  },
  {
   "kind": "Declare",
+  "name": "ZwFreeVirtualMemory",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-zwfreevirtualmemory",
+  "syntax": "NTSYSAPI NTSTATUS ZwFreeVirtualMemory(\n  [in]      HANDLE  ProcessHandle,\n  [in, out] PVOID   *BaseAddress,\n  [in, out] PSIZE_T RegionSize,\n  [in]      ULONG   FreeType\n);"
+ },
+ {
+  "kind": "Declare",
   "name": "ZwFsControlFile",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-zwfscontrolfile",
   "syntax": "NTSYSAPI NTSTATUS ZwFsControlFile(\n  [in]            HANDLE           FileHandle,\n  [in, optional]  HANDLE           Event,\n  [in, optional]  PIO_APC_ROUTINE  ApcRoutine,\n  [in, optional]  PVOID            ApcContext,\n  [out]           PIO_STATUS_BLOCK IoStatusBlock,\n  [in]            ULONG            FsControlCode,\n  [in, optional]  PVOID            InputBuffer,\n  [in]            ULONG            InputBufferLength,\n  [out, optional] PVOID            OutputBuffer,\n  [in]            ULONG            OutputBufferLength\n);"
@@ -1560,6 +1601,11 @@
  {
   "kind": "Declare",
   "name": "ZwLockProductActivationKeys",
+  "url": null
+ },
+ {
+  "kind": "Declare",
+  "name": "ZwLockVirtualMemory",
   "url": null
  },
  {
@@ -1670,6 +1716,11 @@
  },
  {
   "kind": "Declare",
+  "name": "ZwReadVirtualMemory",
+  "url": null
+ },
+ {
+  "kind": "Declare",
   "name": "ZwRenameKey",
   "url": null
  },
@@ -1732,6 +1783,11 @@
  },
  {
   "kind": "Declare",
+  "name": "ZwUnlockVirtualMemory",
+  "url": null
+ },
+ {
+  "kind": "Declare",
   "name": "ZwUnmapViewOfSection",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-zwunmapviewofsection",
   "syntax": "NTSYSAPI NTSTATUS ZwUnmapViewOfSection(\n  [in]           HANDLE ProcessHandle,\n  [in, optional] PVOID  BaseAddress\n);"
@@ -1741,6 +1797,11 @@
   "name": "ZwWriteFile",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-zwwritefile",
   "syntax": "NTSYSAPI NTSTATUS ZwWriteFile(\n  [in]           HANDLE           FileHandle,\n  [in, optional] HANDLE           Event,\n  [in, optional] PIO_APC_ROUTINE  ApcRoutine,\n  [in, optional] PVOID            ApcContext,\n  [out]          PIO_STATUS_BLOCK IoStatusBlock,\n  [in]           PVOID            Buffer,\n  [in]           ULONG            Length,\n  [in, optional] PLARGE_INTEGER   ByteOffset,\n  [in, optional] PULONG           Key\n);"
+ },
+ {
+  "kind": "Declare",
+  "name": "ZwWriteVirtualMemory",
+  "url": null
  },
  {
   "kind": "Declare",
@@ -1835,6 +1896,12 @@
  },
  {
   "kind": "Type",
+  "name": "DEVICE_CAPABILITIES",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_device_capabilities",
+  "syntax": "typedef struct _DEVICE_CAPABILITIES {\n  USHORT             Size;\n  USHORT             Version;\n  ULONG              DeviceD1 : 1;\n  ULONG              DeviceD2 : 1;\n  ULONG              LockSupported : 1;\n  ULONG              EjectSupported : 1;\n  ULONG              Removable : 1;\n  ULONG              DockDevice : 1;\n  ULONG              UniqueID : 1;\n  ULONG              SilentInstall : 1;\n  ULONG              RawDeviceOK : 1;\n  ULONG              SurpriseRemovalOK : 1;\n  ULONG              WakeFromD0 : 1;\n  ULONG              WakeFromD1 : 1;\n  ULONG              WakeFromD2 : 1;\n  ULONG              WakeFromD3 : 1;\n  ULONG              HardwareDisabled : 1;\n  ULONG              NonDynamic : 1;\n  ULONG              WarmEjectSupported : 1;\n  ULONG              NoDisplayInUI : 1;\n  ULONG              Reserved1 : 1;\n  ULONG              WakeFromInterrupt : 1;\n  ULONG              SecureDevice : 1;\n  ULONG              ChildOfVgaEnabledBridge : 1;\n  ULONG              DecodeIoOnBoot : 1;\n  ULONG              Reserved : 9;\n  ULONG              Address;\n  ULONG              UINumber;\n  DEVICE_POWER_STATE DeviceState[POWER_SYSTEM_MAXIMUM];\n  SYSTEM_POWER_STATE SystemWake;\n  DEVICE_POWER_STATE DeviceWake;\n  ULONG              D1Latency;\n  ULONG              D2Latency;\n  ULONG              D3Latency;\n} DEVICE_CAPABILITIES, *PDEVICE_CAPABILITIES;"
+ },
+ {
+  "kind": "Type",
   "name": "DEVICE_OBJECT",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_device_object",
   "syntax": "typedef struct _DEVICE_OBJECT {\n  CSHORT                   Type;\n  USHORT                   Size;\n  LONG                     ReferenceCount;\n  struct _DRIVER_OBJECT    *DriverObject;\n  struct _DEVICE_OBJECT    *NextDevice;\n  struct _DEVICE_OBJECT    *AttachedDevice;\n  struct _IRP              *CurrentIrp;\n  PIO_TIMER                Timer;\n  ULONG                    Flags;\n  ULONG                    Characteristics;\n  __volatile PVPB          Vpb;\n  PVOID                    DeviceExtension;\n  DEVICE_TYPE              DeviceType;\n  CCHAR                    StackSize;\n  union {\n    LIST_ENTRY         ListEntry;\n    WAIT_CONTEXT_BLOCK Wcb;\n  } Queue;\n  ULONG                    AlignmentRequirement;\n  KDEVICE_QUEUE            DeviceQueue;\n  KDPC                     Dpc;\n  ULONG                    ActiveThreadCount;\n  PSECURITY_DESCRIPTOR     SecurityDescriptor;\n  KEVENT                   DeviceLock;\n  USHORT                   SectorSize;\n  USHORT                   Spare1;\n  struct _DEVOBJ_EXTENSION *DeviceObjectExtension;\n  PVOID                    Reserved;\n} *PDEVICE_OBJECT, DEVICE_OBJECT;"
@@ -1918,6 +1985,162 @@
  },
  {
   "kind": "Type",
+  "name": "INTERFACE",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_interface",
+  "syntax": "typedef struct _INTERFACE {\n  USHORT                 Size;\n  USHORT                 Version;\n  PVOID                  Context;\n  PINTERFACE_REFERENCE   InterfaceReference;\n  PINTERFACE_DEREFERENCE InterfaceDereference;\n} INTERFACE, *PINTERFACE;"
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_Create",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_CreateMailslot",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_CreatePipe",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_DeviceCapabilities",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_FileSystemControl",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_LockControl",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_MountVolume",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_NotifyDirectory",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_NotifyDirectoryEx",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_Others",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_Power",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_PowerSequence",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_QueryDeviceRelations",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_QueryDirectory",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_QueryEa",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_QueryFile",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_QueryInterface",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_QueryQuota",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_QuerySecurity",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_QueryVolume",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_Read",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_Scsi",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_SetEa",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_SetFile",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_SetQuota",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_SetSecurity",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_SetVolume",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_VerifyVolume",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_WaitWake",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "IOSL_Write",
+  "url": null
+ },
+ {
+  "kind": "Type",
   "name": "IO_COMPLETION_CONTEXT",
   "url": null
  },
@@ -1948,6 +2171,11 @@
   "name": "IO_STACK_LOCATION",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_io_stack_location",
   "syntax": "typedef struct _IO_STACK_LOCATION {\n  UCHAR                  MajorFunction;\n  UCHAR                  MinorFunction;\n  UCHAR                  Flags;\n  UCHAR                  Control;\n  union {\n    struct {\n      PIO_SECURITY_CONTEXT     SecurityContext;\n      ULONG                    Options;\n      USHORT POINTER_ALIGNMENT FileAttributes;\n      USHORT                   ShareAccess;\n      ULONG POINTER_ALIGNMENT  EaLength;\n    } Create;\n    struct {\n      PIO_SECURITY_CONTEXT          SecurityContext;\n      ULONG                         Options;\n      USHORT POINTER_ALIGNMENT      Reserved;\n      USHORT                        ShareAccess;\n      PNAMED_PIPE_CREATE_PARAMETERS Parameters;\n    } CreatePipe;\n    struct {\n      PIO_SECURITY_CONTEXT        SecurityContext;\n      ULONG                       Options;\n      USHORT POINTER_ALIGNMENT    Reserved;\n      USHORT                      ShareAccess;\n      PMAILSLOT_CREATE_PARAMETERS Parameters;\n    } CreateMailslot;\n    struct {\n      ULONG                   Length;\n      ULONG POINTER_ALIGNMENT Key;\n      ULONG                   Flags;\n      LARGE_INTEGER           ByteOffset;\n    } Read;\n    struct {\n      ULONG                   Length;\n      ULONG POINTER_ALIGNMENT Key;\n      ULONG                   Flags;\n      LARGE_INTEGER           ByteOffset;\n    } Write;\n    struct {\n      ULONG                   Length;\n      PUNICODE_STRING         FileName;\n      FILE_INFORMATION_CLASS  FileInformationClass;\n      ULONG POINTER_ALIGNMENT FileIndex;\n    } QueryDirectory;\n    struct {\n      ULONG                   Length;\n      ULONG POINTER_ALIGNMENT CompletionFilter;\n    } NotifyDirectory;\n    struct {\n      ULONG                                                Length;\n      ULONG POINTER_ALIGNMENT                              CompletionFilter;\n      DIRECTORY_NOTIFY_INFORMATION_CLASS POINTER_ALIGNMENT DirectoryNotifyInformationClass;\n    } NotifyDirectoryEx;\n    struct {\n      ULONG                                    Length;\n      FILE_INFORMATION_CLASS POINTER_ALIGNMENT FileInformationClass;\n    } QueryFile;\n    struct {\n      ULONG                                    Length;\n      FILE_INFORMATION_CLASS POINTER_ALIGNMENT FileInformationClass;\n      PFILE_OBJECT                             FileObject;\n      union {\n        struct {\n          BOOLEAN ReplaceIfExists;\n          BOOLEAN AdvanceOnly;\n        };\n        ULONG  ClusterCount;\n        HANDLE DeleteHandle;\n      };\n    } SetFile;\n    struct {\n      ULONG                   Length;\n      PVOID                   EaList;\n      ULONG                   EaListLength;\n      ULONG POINTER_ALIGNMENT EaIndex;\n    } QueryEa;\n    struct {\n      ULONG Length;\n    } SetEa;\n    struct {\n      ULONG                                  Length;\n      FS_INFORMATION_CLASS POINTER_ALIGNMENT FsInformationClass;\n    } QueryVolume;\n    struct {\n      ULONG                                  Length;\n      FS_INFORMATION_CLASS POINTER_ALIGNMENT FsInformationClass;\n    } SetVolume;\n    struct {\n      ULONG                   OutputBufferLength;\n      ULONG POINTER_ALIGNMENT InputBufferLength;\n      ULONG POINTER_ALIGNMENT FsControlCode;\n      PVOID                   Type3InputBuffer;\n    } FileSystemControl;\n    struct {\n      PLARGE_INTEGER          Length;\n      ULONG POINTER_ALIGNMENT Key;\n      LARGE_INTEGER           ByteOffset;\n    } LockControl;\n    struct {\n      ULONG                   OutputBufferLength;\n      ULONG POINTER_ALIGNMENT InputBufferLength;\n      ULONG POINTER_ALIGNMENT IoControlCode;\n      PVOID                   Type3InputBuffer;\n    } DeviceIoControl;\n    struct {\n      SECURITY_INFORMATION    SecurityInformation;\n      ULONG POINTER_ALIGNMENT Length;\n    } QuerySecurity;\n    struct {\n      SECURITY_INFORMATION SecurityInformation;\n      PSECURITY_DESCRIPTOR SecurityDescriptor;\n    } SetSecurity;\n    struct {\n      PVPB           Vpb;\n      PDEVICE_OBJECT DeviceObject;\n      ULONG          OutputBufferLength;\n    } MountVolume;\n    struct {\n      PVPB           Vpb;\n      PDEVICE_OBJECT DeviceObject;\n    } VerifyVolume;\n    struct {\n      struct _SCSI_REQUEST_BLOCK *Srb;\n    } Scsi;\n    struct {\n      ULONG                       Length;\n      PSID                        StartSid;\n      PFILE_GET_QUOTA_INFORMATION SidList;\n      ULONG                       SidListLength;\n    } QueryQuota;\n    struct {\n      ULONG Length;\n    } SetQuota;\n    struct {\n      DEVICE_RELATION_TYPE Type;\n    } QueryDeviceRelations;\n    struct {\n      const GUID *InterfaceType;\n      USHORT     Size;\n      USHORT     Version;\n      PINTERFACE Interface;\n      PVOID      InterfaceSpecificData;\n    } QueryInterface;\n    struct {\n      PDEVICE_CAPABILITIES Capabilities;\n    } DeviceCapabilities;\n    struct {\n      PIO_RESOURCE_REQUIREMENTS_LIST IoResourceRequirementList;\n    } FilterResourceRequirements;\n    struct {\n      ULONG                   WhichSpace;\n      PVOID                   Buffer;\n      ULONG                   Offset;\n      ULONG POINTER_ALIGNMENT Length;\n    } ReadWriteConfig;\n    struct {\n      BOOLEAN Lock;\n    } SetLock;\n    struct {\n      BUS_QUERY_ID_TYPE IdType;\n    } QueryId;\n    struct {\n      DEVICE_TEXT_TYPE       DeviceTextType;\n      LCID POINTER_ALIGNMENT LocaleId;\n    } QueryDeviceText;\n    struct {\n      BOOLEAN                                          InPath;\n      BOOLEAN                                          Reserved[3];\n      DEVICE_USAGE_NOTIFICATION_TYPE POINTER_ALIGNMENT Type;\n    } UsageNotification;\n    struct {\n      SYSTEM_POWER_STATE PowerState;\n    } WaitWake;\n    struct {\n      PPOWER_SEQUENCE PowerSequence;\n    } PowerSequence;\n#if ...\n    struct {\n      union {\n        ULONG                      SystemContext;\n        SYSTEM_POWER_STATE_CONTEXT SystemPowerStateContext;\n      };\n      POWER_STATE_TYPE POINTER_ALIGNMENT Type;\n      POWER_STATE POINTER_ALIGNMENT      State;\n      POWER_ACTION POINTER_ALIGNMENT     ShutdownType;\n    } Power;\n#else\n    struct {\n      ULONG                              SystemContext;\n      POWER_STATE_TYPE POINTER_ALIGNMENT Type;\n      POWER_STATE POINTER_ALIGNMENT      State;\n      POWER_ACTION POINTER_ALIGNMENT     ShutdownType;\n    } Power;\n#endif\n    struct {\n      PCM_RESOURCE_LIST AllocatedResources;\n      PCM_RESOURCE_LIST AllocatedResourcesTranslated;\n    } StartDevice;\n    struct {\n      ULONG_PTR ProviderId;\n      PVOID     DataPath;\n      ULONG     BufferSize;\n      PVOID     Buffer;\n    } WMI;\n    struct {\n      PVOID Argument1;\n      PVOID Argument2;\n      PVOID Argument3;\n      PVOID Argument4;\n    } Others;\n  } Parameters;\n  PDEVICE_OBJECT         DeviceObject;\n  PFILE_OBJECT           FileObject;\n  PIO_COMPLETION_ROUTINE CompletionRoutine;\n  PVOID                  Context;\n} IO_STACK_LOCATION, *PIO_STACK_LOCATION;"
+ },
+ {
+  "kind": "Type",
+  "name": "IO_STACK_LOCATION_U",
+  "url": null
  },
  {
   "kind": "Type",
@@ -2067,9 +2295,21 @@
  },
  {
   "kind": "Type",
+  "name": "MAILSLOT_CREATE_PARAMETERS",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_mailslot_create_parameters",
+  "syntax": "typedef struct _MAILSLOT_CREATE_PARAMETERS {\n  ULONG         MailslotQuota;\n  ULONG         MaximumMessageSize;\n  LARGE_INTEGER ReadTimeout;\n  BOOLEAN       TimeoutSpecified;\n} MAILSLOT_CREATE_PARAMETERS, *PMAILSLOT_CREATE_PARAMETERS;"
+ },
+ {
+  "kind": "Type",
   "name": "MDL",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_mdl",
   "syntax": "typedef struct _MDL {\n  struct _MDL      *Next;\n  CSHORT           Size;\n  CSHORT           MdlFlags;\n  struct _EPROCESS *Process;\n  PVOID            MappedSystemVa;\n  PVOID            StartVa;\n  ULONG            ByteCount;\n  ULONG            ByteOffset;\n} MDL, *PMDL;"
+ },
+ {
+  "kind": "Type",
+  "name": "NAMED_PIPE_CREATE_PARAMETERS",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_named_pipe_create_parameters",
+  "syntax": "typedef struct _NAMED_PIPE_CREATE_PARAMETERS {\n  ULONG         NamedPipeType;\n  ULONG         ReadMode;\n  ULONG         CompletionMode;\n  ULONG         MaximumInstances;\n  ULONG         InboundQuota;\n  ULONG         OutboundQuota;\n  LARGE_INTEGER DefaultTimeout;\n  BOOLEAN       TimeoutSpecified;\n} NAMED_PIPE_CREATE_PARAMETERS, *PNAMED_PIPE_CREATE_PARAMETERS;"
  },
  {
   "kind": "Type",
@@ -2182,6 +2422,11 @@
  {
   "kind": "Type",
   "name": "PORT_MESSAGE",
+  "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "POWER_SEQUENCE",
   "url": null
  },
  {
@@ -2410,6 +2655,11 @@
  },
  {
   "kind": "Type",
+  "name": "SCSI_REQUEST_BLOCK",
+  "url": null
+ },
+ {
+  "kind": "Type",
   "name": "SECTION_OBJECT_POINTERS",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_section_object_pointers",
   "syntax": "typedef struct _SECTION_OBJECT_POINTERS {\n  PVOID DataSectionObject;\n  PVOID SharedCacheMap;\n  PVOID ImageSectionObject;\n} SECTION_OBJECT_POINTERS;"
@@ -2458,8 +2708,26 @@
  },
  {
   "kind": "Type",
+  "name": "SINGLE_LIST_ENTRY",
+  "url": "https://learn.microsoft.com/en-us/windows/win32/api/ntdef/ns-ntdef-single_list_entry",
+  "syntax": "typedef struct _SINGLE_LIST_ENTRY {\n  struct _SINGLE_LIST_ENTRY *Next;\n} SINGLE_LIST_ENTRY, *PSINGLE_LIST_ENTRY;"
+ },
+ {
+  "kind": "Type",
+  "name": "SLIST_ENTRY",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_slist_entry",
+  "syntax": "typedef struct _SLIST_ENTRY {\n  struct _SLIST_ENTRY *Next;\n} SLIST_ENTRY, *PSLIST_ENTRY;"
+ },
+ {
+  "kind": "Type",
   "name": "SLIST_HEADER",
   "url": null
+ },
+ {
+  "kind": "Type",
+  "name": "SYSTEM_POWER_STATE_CONTEXT",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_system_power_state_context",
+  "syntax": "typedef struct _SYSTEM_POWER_STATE_CONTEXT {\n  union {\n    struct {\n      ULONG Reserved1 : 8;\n      ULONG TargetSystemState : 4;\n      ULONG EffectiveSystemState : 4;\n      ULONG CurrentSystemState : 4;\n      ULONG IgnoreHibernationPath : 1;\n      ULONG PseudoTransition : 1;\n      ULONG KernelSoftReboot : 1;\n      ULONG DirectedDripsTransition : 1;\n      ULONG Reserved2 : 8;\n    } DUMMYSTRUCTNAME;\n    ULONG ContextAsUlong;\n  } DUMMYUNIONNAME;\n} SYSTEM_POWER_STATE_CONTEXT, *PSYSTEM_POWER_STATE_CONTEXT;"
  },
  {
   "kind": "Type",
@@ -2503,7 +2771,18 @@
  },
  {
   "kind": "Enum",
+  "name": "BUS_QUERY_ID_TYPE",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-bus_query_id_type",
+  "syntax": "typedef enum {\n  BusQueryDeviceID,\n  BusQueryHardwareIDs,\n  BusQueryCompatibleIDs,\n  BusQueryInstanceID,\n  BusQueryDeviceSerialNumber,\n  BusQueryContainerID\n} BUS_QUERY_ID_TYPE, *PBUS_QUERY_ID_TYPE;"
+ },
+ {
+  "kind": "Enum",
   "name": "CM_EXTENDED_PARAMETER_TYPE",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "CREATE_FILE_TYPE",
   "url": null
  },
  {
@@ -2513,8 +2792,25 @@
  },
  {
   "kind": "Enum",
+  "name": "DEVICE_POWER_STATE",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_device_power_state",
+  "syntax": "typedef enum _DEVICE_POWER_STATE {\n  PowerDeviceUnspecified,\n  PowerDeviceD0,\n  PowerDeviceD1,\n  PowerDeviceD2,\n  PowerDeviceD3,\n  PowerDeviceMaximum\n} DEVICE_POWER_STATE, *PDEVICE_POWER_STATE;"
+ },
+ {
+  "kind": "Enum",
+  "name": "DEVICE_RELATION_TYPE",
+  "url": null
+ },
+ {
+  "kind": "Enum",
   "name": "DEVICE_TYPE",
   "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "DIRECTORY_NOTIFY_INFORMATION_CLASS",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_directory_notify_information_class",
+  "syntax": "typedef enum _DIRECTORY_NOTIFY_INFORMATION_CLASS {\n  DirectoryNotifyInformation,\n  DirectoryNotifyExtendedInformation,\n  DirectoryNotifyFullInformation,\n  DirectoryNotifyMaximumInformation\n} DIRECTORY_NOTIFY_INFORMATION_CLASS, *PDIRECTORY_NOTIFY_INFORMATION_CLASS;"
  },
  {
   "kind": "Enum",
@@ -2655,6 +2951,11 @@
  },
  {
   "kind": "Enum",
+  "name": "IoslCreateFlags",
+  "url": null
+ },
+ {
+  "kind": "Enum",
   "name": "IrpFlags",
   "url": null
  },
@@ -2685,6 +2986,12 @@
   "kind": "Enum",
   "name": "KWAIT_REASON",
   "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "LOCK_OPERATION",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_lock_operation",
+  "syntax": "typedef enum _LOCK_OPERATION {\n  IoReadAccess,\n  IoWriteAccess,\n  IoModifyAccess\n} LOCK_OPERATION;"
  },
  {
   "kind": "Enum",
@@ -2784,6 +3091,11 @@
  },
  {
   "kind": "Enum",
+  "name": "PNP_DEVICE_STATE",
+  "url": null
+ },
+ {
+  "kind": "Enum",
   "name": "POOL_EXTENDED_PARAMETER_TYPE",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-pool_extended_parameter_type",
   "syntax": "typedef enum POOL_EXTENDED_PARAMETER_TYPE {\n  PoolExtendedParameterInvalidType = 0,\n  PoolExtendedParameterPriority,\n  PoolExtendedParameterSecurePool,\n  PoolExtendedParameterNumaNode,\n  PoolExtendedParameterPrivatePool,\n  PoolExtendedParameterMax\n}  *PPOOL_EXTENDED_PARAMETER_TYPE;"
@@ -2793,6 +3105,24 @@
   "name": "POOL_TYPE",
   "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_pool_type",
   "syntax": "typedef enum _POOL_TYPE {\n    NonPagedPool,\n    NonPagedPoolExecute = NonPagedPool,\n    PagedPool,\n    NonPagedPoolMustSucceed = NonPagedPool + 2,\n    DontUseThisType,\n    NonPagedPoolCacheAligned = NonPagedPool + 4,\n    PagedPoolCacheAligned,\n    NonPagedPoolCacheAlignedMustS = NonPagedPool + 6,\n    MaxPoolType,\n    NonPagedPoolBase = 0,\n    NonPagedPoolBaseMustSucceed = NonPagedPoolBase + 2,\n    NonPagedPoolBaseCacheAligned = NonPagedPoolBase + 4,\n    NonPagedPoolBaseCacheAlignedMustS = NonPagedPoolBase + 6,\n    NonPagedPoolSession = 32,\n    PagedPoolSession = NonPagedPoolSession + 1,\n    NonPagedPoolMustSucceedSession = PagedPoolSession + 1,\n    DontUseThisTypeSession = NonPagedPoolMustSucceedSession + 1,\n    NonPagedPoolCacheAlignedSession = DontUseThisTypeSession + 1,\n    PagedPoolCacheAlignedSession = NonPagedPoolCacheAlignedSession + 1,\n    NonPagedPoolCacheAlignedMustSSession = PagedPoolCacheAlignedSession + 1,\n    NonPagedPoolNx = 512,\n    NonPagedPoolNxCacheAligned = NonPagedPoolNx + 4,\n    NonPagedPoolSessionNx = NonPagedPoolNx + 32,\n\n} POOL_TYPE;"
+ },
+ {
+  "kind": "Enum",
+  "name": "POWER_ACTION",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-power_action",
+  "syntax": "typedef enum {\n  PowerActionNone,\n  PowerActionReserved,\n  PowerActionSleep,\n  PowerActionHibernate,\n  PowerActionShutdown,\n  PowerActionShutdownReset,\n  PowerActionShutdownOff,\n  PowerActionWarmEject,\n  PowerActionDisplayOff\n} POWER_ACTION, *PPOWER_ACTION;"
+ },
+ {
+  "kind": "Enum",
+  "name": "POWER_STATE",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntpoapi/ns-ntpoapi-_power_state",
+  "syntax": "typedef union _POWER_STATE {\n  SYSTEM_POWER_STATE SystemState;\n  DEVICE_POWER_STATE DeviceState;\n} POWER_STATE, *PPOWER_STATE;"
+ },
+ {
+  "kind": "Enum",
+  "name": "POWER_STATE_TYPE",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_power_state_type",
+  "syntax": "typedef enum _POWER_STATE_TYPE {\n  SystemPowerState,\n  DevicePowerState\n} POWER_STATE_TYPE, *PPOWER_STATE_TYPE;"
  },
  {
   "kind": "Enum",
@@ -2838,6 +3168,21 @@
  {
   "kind": "Enum",
   "name": "PS_STD_HANDLE_STATE",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "PipeEndFlags",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "PipeModeFlags",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "PipeOpenMode",
   "url": null
  },
  {
@@ -2953,12 +3298,33 @@
  },
  {
   "kind": "Enum",
+  "name": "SYSTEM_POWER_STATE",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_system_power_state",
+  "syntax": "typedef enum _SYSTEM_POWER_STATE {\n  PowerSystemUnspecified,\n  PowerSystemWorking,\n  PowerSystemSleeping1,\n  PowerSystemSleeping2,\n  PowerSystemSleeping3,\n  PowerSystemHibernate,\n  PowerSystemShutdown,\n  PowerSystemMaximum\n} SYSTEM_POWER_STATE, *PSYSTEM_POWER_STATE;"
+ },
+ {
+  "kind": "Enum",
   "name": "SecurePoolFlags",
   "url": null
  },
  {
   "kind": "Enum",
   "name": "SharedDataFlagsMasks",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "SrbFlags",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "SrbFunctionCodes",
+  "url": null
+ },
+ {
+  "kind": "Enum",
+  "name": "SrbStatusValues",
   "url": null
  },
  {
@@ -3011,5 +3377,17 @@
   "kind": "Enum",
   "name": "eKPROCESSOR_MODE",
   "url": null
+ },
+ {
+  "kind": "Delegate",
+  "name": "INTERFACE_DEREFERENCE",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nc-wdm-pinterface_dereference",
+  "syntax": "PINTERFACE_DEREFERENCE PinterfaceDereference;\n\nVOID PinterfaceDereference(\n  [in] PVOID Context\n)\n{...}"
+ },
+ {
+  "kind": "Delegate",
+  "name": "INTERFACE_REFERENCE",
+  "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nc-wdm-pinterface_reference",
+  "syntax": "PINTERFACE_REFERENCE PinterfaceReference;\n\nVOID PinterfaceReference(\n  [in] PVOID Context\n)\n{...}"
  }
 ]

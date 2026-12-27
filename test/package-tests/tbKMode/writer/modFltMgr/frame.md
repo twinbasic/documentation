@@ -27,6 +27,10 @@ Every routine is in `Fltmgr.sys`, and each declaration takes the routine's param
 {{table:declares}}
 <!-- /test -->
 
+<!-- test: KernelHelperTests.FltEnumerateVolumeInformation_PassesTheAddressOfBytesReturned -->
+> [!WARNING] 0.3.10.0
+> [**FltEnumerateVolumeInformation**](#FltEnumerateVolumeInformation) declares its last parameter as `ByVal BytesReturned As Long`, where the routine takes the address of a **ULONG** and writes the size of the information there. A variable passed to it gives the routine the variable's value, not its address, and the routine writes to whatever address that value is. A driver declares the routine itself, with `BytesReturned As Long` passed by reference, and calls its own declaration.
+
 ## Delegates
 
 <!-- test: compile ContextAllocateCallbackReturnsThePool -->
@@ -38,7 +42,7 @@ The callbacks a minifilter passes to the Filter Manager. A parameter or a field 
 ## Types
 
 <!-- test: {{cases:FltMgrLayoutTests}} -->
-Each structure has the size of its C structure, and its fields are at the C fields' offsets, in a 32-bit and in a 64-bit build.
+Each structure has the size of its C structure, and its fields are at the C fields' offsets, in a 32-bit and in a 64-bit build. A structure whose C declaration ends in an array of one element, such as **FILTER_FULL_INFORMATION**, ends in a longer array, and is longer than its C structure.
 
 {{table:types}}
 <!-- /test -->

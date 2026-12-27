@@ -22,4 +22,14 @@ Module WDMFieldTests
         Expect.Done
     End Sub
 
+    ' wdm.h declares IO_STACK_LOCATION's Parameters.LockControl.Length a PLARGE_INTEGER: the address
+    ' of the length of the byte range, a pointer in either build.
+    [TestCase]
+    Public Sub IOSL_LockControl_LengthIsAPointer()
+        Expect.Begin
+        Dim t As IOSL_LockControl
+        Expect.AreEqual CLng(LenB(Of LongPtr)), CLng(LenB(t.Length)), "size of IOSL_LockControl.Length (a PLARGE_INTEGER in wdm.h)"
+        Expect.Done
+    End Sub
+
 End Module
