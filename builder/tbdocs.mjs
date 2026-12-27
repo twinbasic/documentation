@@ -1828,9 +1828,15 @@ const TASKS = {
   // links (checkBook). Off by default: the volumes are set from the source in
   // memory, and the PDF tree holds them and the book's report alone. Without
   // the option it does nothing, and checkBook with it.
+  //
+  // Of priority 5, above the book's bakes and pieces, as checkBook is: checkReport
+  // waits for them, bookChart for checkReport, and the chart's piece for bookChart.
+  // Without the option each is over at once, but needs a lane to claim it, and
+  // when the bakes end together every lane goes on to a piece of several seconds.
   writePdf: {
     expected: ["bookAssemble"],
     handler: "writePdf",
+    priority: 5,
     submit() {},
   },
 
@@ -1957,6 +1963,7 @@ const TASKS = {
     expected: ["writePdf"],
     handler: "checkBook",
     pin_to_predecessor: "writePdf",
+    priority: 5,
     submit() {},
   },
 
