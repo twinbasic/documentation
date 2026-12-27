@@ -124,7 +124,7 @@ import {
   planMidFiles,
   recheckHelpArchive,
 } from "./help-archive-step.mjs";
-import { bakeGroups, GANTT_SVG_REL, joinPacks, withPaperChart } from "./book-typeset.mjs";
+import { GANTT_SVG_REL, joinPacks, newBakeShare, withPaperChart } from "./book-typeset.mjs";
 import { fanOut } from "./fan-out.mjs";
 import {
   assembleIndexJson,
@@ -1223,9 +1223,9 @@ const TASKS = {
   // The main thread takes the first READY task in declaration order, so the
   // tasks it should run first once the pages are written are declared here,
   // before the index's: archivePlan, which gives the lanes the pages to
-  // deflate, and the book's main-thread tasks up to its bakes (bookPayload,
-  // typesetPlan), since the book is the build's longest work. The index has
-  // time to spare.
+  // deflate, and the book's main-thread tasks up to its pieces (bookPayload,
+  // which also fans out the bakes, and typesetPlan), since the book is the
+  // build's longest work. The index has time to spare.
 
   // The IDE help add-in's archive of the offline tree -- see
   // builder/help-archive-step.mjs, whose header lays out the tasks. The
@@ -1299,14 +1299,38 @@ const TASKS = {
     },
     // Before the task is marked done, so the data is queued on every lane
     // before one can claim bookAssemble.
-    submit(sab, _state, scheduler) {
+    //
+    // It also fans out the bake pieces, a piece for each lane, which wait for
+    // bookAssemble alone: a lane task's end counts down its successors in
+    // shared memory, so a bake starts as the assembly ends, even while the
+    // main thread is in a long task of its own (indexTerms, searchIndex).
+    // The assembly's lane writes what the bakes need into bakeShare
+    // (book-typeset.mjs's writeBakeShare), and each bake takes its group of
+    // the pictures from it.
+    submit(sab, state, scheduler) {
       scheduler.pool.broadcastTaskData("book", sab);
+      // Sent even when there are no bakes: the assembly's lane writes it all the same.
+      scheduler.pool.broadcastTaskData("bakeShare", newBakeShare());
+      const ctx = scheduler._ctx;
+      if (skipsBook(ctx, state)) return;
+      const groups = ctx.workerCount;
+      fanOut(scheduler, {
+        from: "bookPayload",
+        prefix: "bake",
+        handler: "bakePictures",
+        payloads: Array.from({ length: groups }, (_, group) => ({ group, groups })),
+        after: ["bookAssemble"],
+        joins: ["bookBake"],
+        ganttSection: "Book",
+        priority: 3,
+        describe: (p) => [`group ${p.group + 1} of ${p.groups} of the book's pictures`],
+      });
     },
   },
 
-  // Fans out the bake pieces, a piece for each piece of a volume, and a join
-  // for each volume, which waits for its pieces. The pieces' files go in a
-  // folder of this build's, which bookJoin removes.
+  // Fans out a piece for each piece of a volume, and a join for each volume,
+  // which waits for its pieces. The pieces' files go in a folder of this
+  // build's, which bookJoin removes. The bakes were fanned out by bookPayload.
   typesetPlan: {
     expected: ["bookAssemble"],
     runOnMain: true,
@@ -1316,16 +1340,6 @@ const TASKS = {
     },
     submit(plan, _state, scheduler) {
       if (!plan) return;
-      fanOut(scheduler, {
-        from: "typesetPlan",
-        prefix: "bake",
-        handler: "bakePictures",
-        payloads: bakeGroups(plan.pictures, scheduler._ctx.workerCount).map((pictures) => ({ pictures })),
-        joins: ["bookBake"],
-        ganttSection: "Book",
-        priority: 3,
-        describe: (p) => [`${p.pictures.length} pictures, ${p.pictures[0]} first`],
-      });
       // Where the pieces read book.html, and what the joins need of the plan.
       const where = { headEnd: plan.headEnd, tailStart: plan.tailStart };
       const joinPlan = { ...where, volumes: plan.volumes.map((v) => ({ startPart: v.startPart })) };
@@ -1964,9 +1978,9 @@ const TASKS = {
 
   // Joins what the bake pieces recorded into one shared buffer and sends it
   // to every lane, for the pieces. The bake pieces are added to `expected` by
-  // typesetPlan's submit.
+  // bookPayload's submit, which a join must list.
   bookBake: {
-    expected: ["typesetPlan"],
+    expected: ["bookPayload", "typesetPlan"],
     runOnMain: true,
     execute(inputs) {
       if (!inputs.typesetPlan) return null;

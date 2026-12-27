@@ -13,7 +13,15 @@ import { test } from "node:test";
 import { brotliCompressSync, crc32, deflateSync, inflateSync } from "node:zlib";
 import { parseDocument } from "htmlparser2";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
-import { bookChunks, bookIds, withPaperChart } from "../builder/book-typeset.mjs";
+import {
+  bakeGroups,
+  bookChunks,
+  bookIds,
+  newBakeShare,
+  readBakeShare,
+  withPaperChart,
+  writeBakeShare,
+} from "../builder/book-typeset.mjs";
 import { groupGanttTimings, renderGantt } from "../builder/gantt.mjs";
 import { readGif, readPng } from "../book/typeset/bitmap.mjs";
 import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
@@ -2701,6 +2709,28 @@ test("the chart for paper takes the placeholder's place, and a book with none is
     '<p>x</p><div class="fig-wrap" data-svg-src="assets/images/gantt.svg"><svg width="900"><path d="M0,0"/></svg></div><p>y</p>',
   );
   assert.equal(withPaperChart("<p>no chart</p>", "<svg/>"), "<p>no chart</p>");
+});
+
+test("the bake share gives the bakes the pictures and their files, and nothing when unwritten", () => {
+  const sab = newBakeShare();
+  assert.equal(readBakeShare(sab), null);
+  const share = {
+    pictures: [
+      { src: "a.svg", bytes: 30 },
+      { src: "b%20c.png", bytes: 20 },
+      { src: "d.svg", bytes: 10 },
+    ],
+    files: [
+      ["a.svg", "/docs/a.svg"],
+      ["b%20c.png", "/docs/b c.png"],
+    ],
+  };
+  writeBakeShare(sab, share);
+  const read = readBakeShare(sab);
+  assert.deepEqual(read, share);
+  // Every bake works out the same groups and takes its own; a group past the last is empty.
+  assert.deepEqual(bakeGroups(read.pictures, 2), [["a.svg"], ["b%20c.png", "d.svg"]]);
+  assert.equal(bakeGroups(read.pictures, 4)[3], undefined);
 });
 
 test("the volumes' links to one another are checked, and the report is written beside them", () => {

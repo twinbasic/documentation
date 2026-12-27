@@ -6,6 +6,9 @@
 //                               placeholder
 //   bookPictures(html)          the addresses of the pictures book.html shows
 //   bakeGroups(pictures, n)     the pictures shared among n bake pieces
+//   newBakeShare()              the shared buffer the assembly's lane writes what the
+//   writeBakeShare(sab, share)  bake pieces need into, and reads it on theirs
+//   readBakeShare(sab)
 //   joinPacks(packs)            the bake pieces' records in one shared buffer, for
 //                               every lane (bookBake)
 //   unpackPacks(sab)            the records again, as views of the shared buffer
@@ -84,6 +87,48 @@ export function bakeGroups(pictures, n) {
     least.bytes += bytes;
   }
   return groups.filter((g) => g.srcs.length).map((g) => g.srcs);
+}
+
+// The most the bake share may hold: some hundreds of kilobytes of addresses and paths.
+const BAKE_SHARE_MAX = 64 * 1024 * 1024;
+
+/**
+ * The shared buffer through which the bake pieces get what they need of the assembly
+ * (bookPayload broadcasts it, bookAssemble's lane writes it, each bake reads it): growable,
+ * since its size is known only once the book is assembled. Through it a bake depends on the
+ * assembly lane to lane, with no step on the main thread between them.
+ *
+ * @returns {SharedArrayBuffer}
+ */
+export function newBakeShare() {
+  return new SharedArrayBuffer(4, { maxByteLength: BAKE_SHARE_MAX });
+}
+
+/**
+ * Writes the pictures and their files into the bake share: their JSON's length, then the
+ * JSON. A share left unwritten holds a length of 0. The lane writes it before its task is
+ * marked done, and a bake reads it only after, so the scheduler's atomic count orders them.
+ *
+ * @param {SharedArrayBuffer} sab
+ * @param {{ pictures: { src: string, bytes: number }[], files: [string, string][] }} share
+ */
+export function writeBakeShare(sab, { pictures, files }) {
+  const json = Buffer.from(JSON.stringify({ pictures, files }), "utf8");
+  sab.grow(4 + json.length);
+  new Uint8Array(sab).set(json, 4);
+  new DataView(sab).setUint32(0, json.length, true);
+}
+
+/**
+ * What writeBakeShare wrote, or null where the assembly wrote nothing.
+ *
+ * @param {SharedArrayBuffer} sab
+ * @returns {{ pictures: { src: string, bytes: number }[], files: [string, string][] } | null}
+ */
+export function readBakeShare(sab) {
+  const length = new DataView(sab).getUint32(0, true);
+  if (length === 0) return null;
+  return JSON.parse(Buffer.from(new Uint8Array(sab, 4, length)).toString("utf8"));
 }
 
 /**

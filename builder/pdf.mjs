@@ -46,8 +46,8 @@ const LIMIT = WRITE_LIMIT;
  * @returns {{ text: SharedArrayBuffer, files: [string, string][], imagePaths: string[],
  *   plan: object, counters: object }} book.html packed (volumes.mjs's packBookText); each
  *   picture's address in it with its file in the source tree; the images it names, relative
- *   to it; the plan typesetPlan fans out (the pictures with their sizes, and bookChunks's
- *   pieces); and what the summary says
+ *   to it; the plan (the pictures with their sizes, which the bakes share out, and
+ *   bookChunks's pieces, which typesetPlan fans out); and what the summary says
  */
 export function assembleBookSource(pages, staticFiles, site, { tolerateMissingImages = false } = {}) {
   resolveBookPage(pages); // existence check; throws if missing or duplicated

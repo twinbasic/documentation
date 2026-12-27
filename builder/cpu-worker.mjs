@@ -305,12 +305,17 @@ const handlers = {
   // The book's source, from what bookPayload packed on the main thread (pdf.mjs's
   // assembleBookSource): book.html packed in shared memory, which bookAssemble's submit
   // sends to every lane, and the plan of the volumes' pieces.
+  // The pictures and their files go into the bake share as well, for the bake pieces,
+  // which start from it without waiting for the main thread.
   async assembleBook() {
     const book = unpackBookPayload(await taskData("book"));
     if (!book) return null;
-    return assembleBookSource(book.pages, book.staticFiles, book.site, {
+    const out = assembleBookSource(book.pages, book.staticFiles, book.site, {
       tolerateMissingImages: ctx.opts.tolerateMissingImages,
     });
+    const { writeBakeShare } = await import("./book-typeset.mjs");
+    writeBakeShare(await taskData("bakeShare"), { pictures: out.plan.pictures, files: out.files });
+    return out;
   },
 
   // With --book-html, book.html and its pictures written into the PDF tree, for looking at
@@ -364,11 +369,20 @@ const handlers = {
   },
 
   // A share of the book's pictures, drawn ahead to record their slowest work
-  // (book/typeset/baked.mjs), which bookBake joins for the volumes.
+  // (book/typeset/baked.mjs), which bookBake joins for the volumes. The pictures and
+  // their files come from the bake share, which the assembly's lane wrote, and each
+  // piece works out the same groups and takes its own.
   async bakePictures(taskIdx) {
-    const { pictures } = await fanOutPayload(taskIdx);
-    const { bakePictures } = await import("../book/typeset/volumes.mjs");
-    return bakePictures({ source: await bookSource(), pictures });
+    const { group, groups } = await fanOutPayload(taskIdx);
+    const [{ bakePictures }, { bakeGroups, readBakeShare }, { BookSource }] = await Promise.all([
+      import("../book/typeset/volumes.mjs"),
+      import("./book-typeset.mjs"),
+      import("../book/typeset/book-source.mjs"),
+    ]);
+    const share = readBakeShare(await taskData("bakeShare"));
+    const pictures = share ? (bakeGroups(share.pictures, groups)[group] ?? []) : [];
+    const source = new BookSource({ text: new SharedArrayBuffer(0), files: share?.files ?? [] });
+    return bakePictures({ source, pictures });
   },
 
   // The book is one 6.5 MB document with almost entirely internal
