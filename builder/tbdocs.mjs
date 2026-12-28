@@ -70,7 +70,7 @@ import { parseCommandLine, USAGE } from "./command-line.mjs";
 import { WorkerPool } from "./worker-pool.mjs";
 import { Scheduler } from "./scheduler.mjs";
 import { chartProcess, GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
-import { composeTasks, laneHandlers, loadPlugins, packerOf, readSiteConfig } from "./plugins.mjs";
+import { composeTasks, laneHandlers, loadPlugins, onlineFilesOf, packerOf, readSiteConfig } from "./plugins.mjs";
 import { machineLines } from "./machine.mjs";
 
 import { assemble, cutPieces, listSources } from "./discover.mjs";
@@ -115,7 +115,6 @@ import { normalizeBaseurl } from "./url.mjs";
 // htmlparser2 -- is imported dynamically by the tasks that need it, so a
 // build without --check pays nothing.
 import { deriveTreeRels } from "./check-tree.mjs";
-import { addinProjectOf } from "./addin-project.mjs";
 import { captureBuildInfo } from "./build-info.mjs";
 import {
   finishHelpArchive,
@@ -725,8 +724,9 @@ const TASKS = {
         termPrefixes: state.site.config.search?.term_entries ?? [],
       });
       // The downloads' sizes, for the placeholders the pre-render rewrites expand
-      // ({{tbdocs:size:...}}, {{tbdocs:packageTestRows}}). The help add-in's project is named
-      // only to refuse it: it embeds the offline tree, which holds the pages that state sizes.
+      // ({{tbdocs:size:...}}, {{tbdocs:packageTestRows}}). The files a plug-in's tasks write
+      // into the online tree (onlineFiles) are named only to refuse them, each with the
+      // plug-in's reason; dispatch puts them in the tree's index.
       // The files a plug-in packs (packs: the twinBASIC plug-in's package test projects) are
       // named, by the plug-in, and not yet sized: a lane may still be packing them. The pages
       // that state one of their sizes are the late pages, whose render chunks wait for
@@ -735,9 +735,10 @@ const TASKS = {
       // synchronous file calls, on the way to the first render.
       const packer = packerOf(state.plugins);
       state.site.packedRels = packer?.packs.rels({ config: state.site.config, srcRoot: ctx.srcRoot }) ?? [];
+      state.site.onlineFiles = onlineFilesOf(state.plugins, { config: state.site.config, srcRoot: ctx.srcRoot });
       const downloads = deriveDownloads(state, {
         packed: state.site.packedRels,
-        addinDest: addinProjectOf(state.site.config)?.dest ?? null,
+        online: state.site.onlineFiles,
       });
       const {
         problems: badNames,
@@ -892,16 +893,12 @@ const TASKS = {
       const excludePatterns = Array.isArray(state.site.config?.offline_exclude)
         ? state.site.config.offline_exclude.map(String)
         : [];
-      // The help add-in's project file, which the addinProject task writes
-      // late, is in the online tree from here on, and only there: its index
-      // and the publish allowlist's sweep need the path now. The offline
-      // tree holds no copy -- the project carries the offline tree's archive --
-      // so a link to the file there goes to the website (computeWebsiteUrl).
-      const addin = addinProjectOf(state.site.config);
-      // The files a plug-in packs (packs: the twinBASIC plug-in's package test
-      // projects, which its packageTests task writes), likewise. markdownInit
-      // named them.
-      const packedFiles = state.site.packedRels;
+      // The files the plug-ins' tasks write late (onlineFiles) or pack (packs)
+      // are in the online tree from here on, and only there: its index and the
+      // publish allowlist's sweep need the paths now. The offline tree holds no
+      // copy, so a link to one there goes to the website (computeWebsiteUrl).
+      // markdownInit named them.
+      const pluginFiles = [...state.site.onlineFiles.map((f) => f.rel), ...state.site.packedRels];
       // And each page's markdown copy, which the render lanes write beside the page
       // (markdown-copy.mjs). The publish allowlist refuses a .md file anywhere else.
       const markdownCopies = state.pages.map(markdownCopyRel).filter((rel) => rel !== null);
@@ -928,7 +925,7 @@ const TASKS = {
         stubs,
         themeAssetRels,
         excludePatterns,
-        onlineOnlyRels: [...(addin ? [addin.dest] : []), ...packedFiles, ...markdownCopies],
+        onlineOnlyRels: [...pluginFiles, ...markdownCopies],
       };
       const treeNames = skipOffline ? ["online"] : ["online", "offline"];
       const treeRels = new Map(treeNames.map((w) => [w, deriveTreeRels(w, common)]));
@@ -944,7 +941,7 @@ const TASKS = {
       // search-data.json) are all minted by the build, not found in docs/.
       // Runs unconditionally, not under --check: a build with checks off
       // is exactly when nothing else is watching.
-      const policy = publishPolicyFor(state.site.config, { generated: [...packedFiles, ...markdownCopies] });
+      const policy = publishPolicyFor(state.site.config, { generated: [...pluginFiles, ...markdownCopies] });
       for (const [which, rels] of treeRels) {
         const strays = unpublishableTreePaths(rels, policy);
         if (strays.length) {
@@ -1648,7 +1645,7 @@ const TASKS = {
       const [redirectStats, sitemapStats, llmsStats] = await Promise.all([
         writeRedirects(state.pages, state.site, ctx.destRoot, stubs),
         writeSitemap(state.pages, state.site, ctx.destRoot, urls),
-        writeLlmsTxt(state.pages, state.site, ctx.destRoot),
+        writeLlmsTxt(state.pages, state.site, ctx.destRoot, state.plugins),
         writeFileMkdirp(path.join(ctx.destRoot, NAV_TREE_REL), navTree),
       ]);
       return { redirectStats, sitemapStats, llmsStats, navTree, searchStats };

@@ -75,26 +75,20 @@ export const EXTENSIONLESS_FILENAMES = new Set(["CNAME"]);
 // It is how `Features/Packages/downloads/impexp.py` and `impexp.mjs` ship
 // while a stray `.py` or `.mjs` anywhere else still fails.
 //
-// `addin_project` declares one file the build itself writes, the help
-// add-in's project file (addin-project.mjs), and is exempt the same way on
-// the tree surface only: a .twinproj is not a publishable type, and one found
-// in docs/ is refused even at that path, because the build writes the file
-// there and a copy in the source tree could only be a stale one.
-//
-// `generated` adds the other files the build writes itself: the contributed
-// packages' test projects (package-tests.mjs), whose paths the build works out
-// from test/package-tests/, so a config alone cannot name them; and each page's
-// markdown copy (markdown-copy.mjs), beside the page's HTML. Those are exempt by
-// path, so a .md file anywhere else in a tree is still refused.
-export function publishPolicyFor(config, { generated: more = [] } = {}) {
+// `generated` names the files the build writes itself, which are exempt the
+// same way on the tree surface only: those a plug-in's tasks write or pack
+// (onlineFiles and packs, plugins.mjs), and each page's markdown copy
+// (markdown-copy.mjs), beside the page's HTML. A file found in docs/ is refused
+// even at such a path, because the build writes the file there and a copy in
+// the source tree could only be a stale one. And they are exempt by path, so a
+// .md file anywhere else in a tree is still refused.
+export function publishPolicyFor(config, { generated: rels = [] } = {}) {
   const declared = new Set();
   for (const entry of config?.bundle_extra ?? []) {
     if (entry?.dest) declared.add(posix(String(entry.dest)));
   }
   const generated = new Set();
-  const addin = config?.addin_project;
-  if (addin?.dest) generated.add(posix(String(addin.dest)).replace(/^\/+/, ""));
-  for (const rel of more) generated.add(posix(String(rel)).replace(/^\/+/, ""));
+  for (const rel of rels) generated.add(posix(String(rel)).replace(/^\/+/, ""));
   return { declared, generated };
 }
 

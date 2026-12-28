@@ -35,6 +35,11 @@ import { refuseDownloads } from "./downloads.mjs";
 
 const PACKAGE_API_PATH = new URL("../../builder/package-api.json", import.meta.url);
 
+// Why no page may state the size of the help add-in's project.
+const ADDIN_UNSIZED =
+  "the help add-in's project embeds the offline tree, which holds this page, so its size depends " +
+  "on the size stated and cannot be known before render";
+
 export default {
   name: "twinbasic",
 
@@ -57,6 +62,35 @@ export default {
     task: "packTests",
     rels: ({ config, srcRoot }) => packageTestRels(packageTestsOf(config, srcRoot)),
     dest: ({ config, srcRoot }) => packageTestsOf(config, srcRoot)?.dest ?? "",
+  },
+
+  // The files the tasks below write into the online tree alone. The IDE help
+  // add-in fetches the symbol index from the site, and the offline tree has no
+  // reader for it; the add-in's project (none in the test fixtures) carries the
+  // offline tree's archive, so a copy in that tree would hold itself.
+  onlineFiles({ config }) {
+    const addin = addinProjectOf(config);
+    return [
+      {
+        rel: SYMBOL_INDEX_REL,
+        unsized:
+          "the build writes the symbol index after the pages are rendered, so its size cannot be known before render",
+      },
+      ...(addin ? [{ rel: addin.dest, unsized: ADDIN_UNSIZED }] : []),
+    ];
+  },
+
+  // How an agent finds the page of a name, for llms.txt.
+  llmsNote({ url }) {
+    return (
+      `To find the page that documents a name, read ${url(`/${SYMBOL_INDEX_REL}`)}: ` +
+      "every name the reference documents of the language (its statements, keywords, operators, " +
+      "attributes, directives and data types) and of the default and built-in packages (their " +
+      "modules, classes, controls, members, events, enumerations and their values), each with the " +
+      "URL of the page or the heading that documents it. For the markdown, add `.md` to the URL as " +
+      "above, before any `#` fragment. The contributed packages are not in it: the Contributed " +
+      "Packages page, linked below, lists their sections."
+    );
   },
 
   tasks: {
@@ -106,8 +140,8 @@ export default {
 
     // Write tB/symbols.json, the symbol index the IDE help add-in reads, from
     // what symbolPlace placed -- see builder/symbols.mjs; prepDest for the
-    // tree. The file is in the online tree's index, so checkReport waits for
-    // this task (beforeCheck). Declared where it was among the engine's tasks,
+    // tree. The file is in the online tree's index (onlineFiles), so checkReport
+    // waits for this task (beforeCheck). Declared where it was among the engine's tasks,
     // after searchData.
     symbolIndex: {
       expected: ["symbolPlace", "prepDest"],
@@ -206,8 +240,8 @@ export default {
     // tree at the path _config.yml's addin_project names -- see
     // builder/addin-project.mjs. After symbolIndex because the project carries the
     // index this build wrote, and after helpArchive because it carries the archive
-    // that task wrote (none when it wrote none). dispatch put the path in both
-    // trees' indexes, so checkReport waits for this task (beforeCheck). --dry-run
+    // that task wrote (none when it wrote none). dispatch put the path in the
+    // online tree's index (onlineFiles), so checkReport waits for this task (beforeCheck). --dry-run
     // writes nothing, and a build of a tree whose config declares no addin_project
     // packs nothing. A failure is reported and fails the build; the trees are
     // still written.

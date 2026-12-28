@@ -18,6 +18,8 @@
 //       broadcast(config) { return { someKey: config.some_setting ?? null }; },
 //       packs: { task: "packSome", rels({ config, srcRoot }) {...}, dest({ config, srcRoot }) {...} },
 //       async refuseArchive({ root, skip }) { return "why, ending in a newline" or null; },
+//       onlineFiles({ config, srcRoot }) { return [{ rel: "some/file.json", unsized: "why" }]; },
+//       llmsNote({ config, url }) { return `For names, read ${url("/some/file.json")}.`; },
 //     };
 //
 // A task is defined as the engine's own are in tbdocs.mjs's TASKS
@@ -76,6 +78,19 @@
 //               the test of the files the archive leaves out. A reason fails
 //               the build, and the archive is not written.
 //
+// And the files a plug-in's tasks write into the online tree alone:
+//
+//   onlineFiles ({ config, srcRoot }) => [{ rel, unsized }]: each file's path in
+//               the online tree, known before any task of the plug-in runs. The
+//               paths join the tree's index (check-tree.mjs), which the link
+//               check reads, and the publish allowlist exempts them by path
+//               (publish-policy.mjs). A task that writes one is beforeCheck.
+//               `unsized` is why a page cannot state the file's size
+//               ({{tbdocs:size:...}}): the file is written after the pages render.
+//   llmsNote    ({ config, url }) => string: sentences for the paragraph of
+//               llms.txt above its lists (llms-txt.mjs), on one line; `url`
+//               makes a site path absolute.
+//
 // The graph is read before the scheduler starts, so the list is read from
 // _config.yml then, by readSiteConfig; the config task takes the same object
 // rather than reading the file again.
@@ -108,6 +123,8 @@ import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
  * @property {{ task: string, rels: (o: { config: any, srcRoot: string }) => string[],
  *   dest: (o: { config: any, srcRoot: string }) => string }} [packs]
  * @property {(o: { root: string, skip: (name: string) => boolean }) => Promise<string | null>} [refuseArchive]
+ * @property {(o: { config: any, srcRoot: string }) => { rel: string, unsized: string }[]} [onlineFiles]
+ * @property {(o: { config: any, url: (sitePath: string) => string }) => string} [llmsNote]
  */
 
 /** The source tree's _config.yml, parsed. */
@@ -166,6 +183,22 @@ export async function laneHandlers(plugins) {
     modules.push({ url: plugin.lane, ids: own });
   }
   return { ids, modules };
+}
+
+/**
+ * The files the plug-ins' tasks write into the online tree alone (onlineFiles),
+ * in the plug-ins' order. A path two of them name is refused.
+ */
+export function onlineFilesOf(plugins, { config, srcRoot }) {
+  const files = new Map();
+  for (const plugin of plugins) {
+    for (const { rel, unsized } of plugin.onlineFiles?.({ config, srcRoot }) ?? []) {
+      if (files.has(rel)) throw new Error(`plug-in ${plugin.name}: ${rel} is already another online file`);
+      if (!unsized) throw new Error(`plug-in ${plugin.name}: online file ${rel} does not say why it is unsized`);
+      files.set(rel, { rel, unsized });
+    }
+  }
+  return [...files.values()];
 }
 
 /** The plug-in that packs files (packs), or null. */

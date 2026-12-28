@@ -14,9 +14,7 @@
 // the result against what actually landed on disk; see
 // builder/check.mjs's auditIndex().
 
-// Aux files the online tree receives after the pages are written. The symbol
-// index is the online tree's alone: the IDE help add-in fetches it from the
-// site, and the offline tree has no reader for it yet. llms.txt is for agents
+// Aux files the online tree receives after the pages are written. llms.txt is for agents
 // reading the site, and links to the markdown copies, which only it has.
 // nav.html is the whole nav tree, which only an online page fetches; an
 // offline page has it from nav.js.
@@ -29,7 +27,6 @@ const ONLINE_AUX = [
   "nav.html",
   "assets/js/search-data.json",
   "assets/js/search-index.json",
-  "tB/symbols.json",
 ];
 // The offline tree carries no sitemap, and the search index (with the search
 // entries in it) not as JSON but as a script, search-index.js, since a page
@@ -40,8 +37,8 @@ const OFFLINE_AUX = ["assets/js/search-index.js", "assets/js/nav.js"];
 // Every relative path a tree receives. `which` is "online" or "offline";
 // the PDF tree's contents come from writePdf, which knows them exactly.
 // `onlineOnlyRels` are files the online tree receives and the offline one
-// does not: the help add-in's project file, the package test projects and the
-// pages' markdown copies.
+// does not: those a plug-in's tasks write (onlineFiles) or pack (packs,
+// builder/plugins.mjs) and the pages' markdown copies.
 export function deriveTreeRels(
   which,
   { pages, staticFiles, stubs, themeAssetRels, excludePatterns, onlineOnlyRels = [] },

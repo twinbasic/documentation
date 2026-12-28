@@ -84,9 +84,8 @@
 // and `packedDownloads` gives them the sizes. `checkPlaceholders` is
 // `validateCountNames` for these placeholders: it rejects, naming the file and
 // the line, a path the build does not publish or whose size cannot be known
-// before the page renders. The help add-in's project is the deliberate case: it
-// embeds the offline tree, which holds every page that states a size, so its
-// size would depend on itself.
+// before the page renders. A file a plug-in's task writes is one of those, and
+// the plug-in says why (onlineFiles, plugins.mjs).
 
 import path from "node:path";
 import { blockRegions, splitCodeSpans } from "../lib/markdown.mjs";
@@ -445,9 +444,6 @@ function notPublished(rel, downloads) {
 
 // -------------------------------------------------------------- downloads
 
-const HELP_ADDIN_REFUSAL =
-  "the help add-in's project embeds the offline tree, which holds this page, so its size depends " +
-  "on the size stated and cannot be known before render";
 const REGENERATED_REFUSAL =
   "the build rewrites this file when it copies it or generates it after the pages are rendered, " +
   "so its size cannot be known before render";
@@ -464,10 +460,11 @@ const REGENERATED_REFUSAL =
  * @param {object} state  scheduler state: needs `staticFiles`
  * @param {object} extra
  * @param {string[]} [extra.packed]  the packed files' paths in the online tree
- * @param {string|null} extra.addinDest  the help add-in's project file, which is refused
+ * @param {{rel: string, unsized: string}[]} [extra.online]  the files the plug-ins' tasks write
+ *   into the online tree, each refused with its reason (plugins.mjs, onlineFiles)
  * @returns {{files: Map<string, number>, refused: Map<string, string>, packed: Set<string>}}
  */
-export function deriveDownloads(state, { packed = [], addinDest = null }) {
+export function deriveDownloads(state, { packed = [], online = [] }) {
   const files = new Map();
   const refused = new Map();
   for (const f of state.staticFiles ?? []) {
@@ -477,7 +474,7 @@ export function deriveDownloads(state, { packed = [], addinDest = null }) {
     if (/\.(css|svg)$/i.test(rel)) refused.set(rel, REGENERATED_REFUSAL);
     else files.set(rel, f.size);
   }
-  if (addinDest) refused.set(addinDest, HELP_ADDIN_REFUSAL);
+  for (const { rel, unsized } of online) refused.set(rel, unsized);
   return { files, refused, packed: new Set(packed) };
 }
 

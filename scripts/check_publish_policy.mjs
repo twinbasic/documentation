@@ -18,6 +18,7 @@ import process from "node:process";
 import yaml from "js-yaml";
 
 import { discover } from "../builder/discover.mjs";
+import { loadPlugins, onlineFilesOf } from "../builder/plugins.mjs";
 import {
   publishPolicyFor,
   unpublishableSourceFiles,
@@ -90,7 +91,9 @@ const fail = (msg) => {
 
 // ── 1. The real source tree is clean ────────────────────────────────
 const config = yaml.load(await fs.readFile(path.join(SRC, "_config.yml"), "utf8"));
-const policy = publishPolicyFor(config);
+// The files the plug-ins' tasks write, as the build's dispatch task names them.
+const pluginFiles = onlineFilesOf(await loadPlugins(config), { config, srcRoot: path.resolve(SRC) }).map((f) => f.rel);
+const policy = publishPolicyFor(config, { generated: pluginFiles });
 const { staticFiles } = await discover(SRC, config.exclude ?? []);
 for (const entry of config.bundle_extra ?? []) {
   staticFiles.push({ srcPath: path.resolve(SRC, entry.src), destRel: entry.dest });
@@ -139,14 +142,16 @@ for (const entry of config.bundle_extra ?? []) {
 if (!failures) console.log(`  ok    bundle_extra exemptions are path-scoped`);
 
 // ── 3b. The help add-in's project file, the same way ─────────────────
-// docs/_config.yml's addin_project names the one .twinproj the build writes
-// itself (builder/addin-project.mjs). It must publish from the tree at that
-// path; a .twinproj anywhere else in a tree must not, and neither may one
-// found in docs/, even at that path, since the build writes the file there.
+// Of the files the plug-ins' tasks write (onlineFiles, builder/plugins.mjs),
+// docs/_config.yml's addin_project names the one .twinproj
+// (builder/addin-project.mjs). It must publish from the tree at that path; a
+// .twinproj anywhere else in a tree must not, and neither may one found in
+// docs/, even at that path, since the build writes the file there.
 {
   const before = failures;
-  const dest = policy.generated.size === 1 ? [...policy.generated][0] : null;
-  if (!dest) fail(`docs/_config.yml should declare one addin_project, and declares ${policy.generated.size}`);
+  const projects = pluginFiles.filter((rel) => rel.endsWith(".twinproj"));
+  const dest = projects.length === 1 ? projects[0] : null;
+  if (!dest) fail(`the plug-ins should write one .twinproj, the add-in project, and write ${projects.length}`);
   else {
     if (unpublishableTreePaths([dest], policy).length) fail(`the declared add-in project ${dest} is refused in a tree`);
     if (!unpublishableTreePaths(["Reference/stray.twinproj"], policy).length) {
