@@ -129,6 +129,13 @@ highlight:
     - file: builder/twinbasic.tmLanguage.json
       aliases: [tb, twinbasic, vb, vba]
 
+# The site's own markup in its pages (builder/render.mjs, markdownSettings).
+# `shortcut_scheme` is the scheme of a link to a page by the name its `shortcut:`
+# frontmatter gives it: `[5](tb:Errors#5)`. A site without the key has no such
+# links.
+markdown:
+  shortcut_scheme: tb
+
 # Files written to `_site/` that have no purpose in the offline tree --
 # Pages / crawler metadata and the concatenated `book.html` that feeds
 # the PDF build. tbdocs's Phase 7 skips these when mirroring to

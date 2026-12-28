@@ -81,7 +81,7 @@ import { computeSiteSeo } from "./seo.mjs";
 import { prerenderPartText, resolveBookChapters } from "./book.mjs";
 import { packBookPayload } from "./book-payload.mjs";
 import { loadData } from "./data.mjs";
-import { createMarkdownIt, buildLinkTables, diagramIsTall, serializeLinkTables } from "./render.mjs";
+import { createMarkdownIt, buildLinkTables, diagramIsTall, markdownSettings, serializeLinkTables } from "./render.mjs";
 import { isPictureSvg, pictureSvgOutputs, unpairedLightPictures } from "./theme-pictures.mjs";
 import { loadHighlightTheme, themesDirOf } from "./highlight-theme.mjs";
 import {
@@ -720,6 +720,7 @@ const TASKS = {
         vendoredVideos: state.site.vendoredVideos,
         vendoredImages: state.site.vendoredImages,
         counts: state.site.counts,
+        ...markdownSettings(state.site.config),
         termPrefixes: state.site.config.search?.term_entries ?? [],
       });
       // The downloads' sizes, for the placeholders the pre-render rewrites expand

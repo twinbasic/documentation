@@ -21,7 +21,7 @@ import { unpackShared } from "./sab-broadcast.mjs";
 // that the handlers read as they would with static imports.
 // biome-ignore format: one module per line
 let compileLightScss, compileDarkScss, regenerateDot, deflateGroup, assembleBookSource, writeBookTree, unpackBookPayload,
-  ADMONITION_TYPES, createMarkdownIt, renderPhase, markdownCopy, markdownCopyRel,
+  ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, markdownCopy, markdownCopyRel,
   navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav,
   deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries,
   addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals,
@@ -36,7 +36,7 @@ const loadRest = () =>
     ({ deflateGroup } = await import("./help-archive-step.mjs"));
     ({ assembleBookSource, writeBookTree } = await import("./pdf.mjs"));
     ({ unpackBookPayload } = await import("./book-payload.mjs"));
-    ({ ADMONITION_TYPES, createMarkdownIt, renderPhase } = await import("./render.mjs"));
+    ({ ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase } = await import("./render.mjs"));
     ({ markdownCopy, markdownCopyRel } = await import("./markdown-copy.mjs"));
     ({ navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav } = await import("./template.mjs"));
     ({ deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries } = await import("./search.mjs"));
@@ -184,6 +184,7 @@ const handlers = {
       downloads,
       calloutLabel,
       boxes,
+      ...markdownSettings(siteData.config),
       termPrefixes: siteData.config.search?.term_entries ?? [],
     });
     const site = { ...siteData, markdown };

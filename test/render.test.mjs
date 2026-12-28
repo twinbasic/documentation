@@ -36,7 +36,13 @@ import { permalinkToDestPath } from "../builder/paths.mjs";
 import { attributionOf, attributionsOf } from "../builder/template.mjs";
 import { calloutLabelsOf, packageVersionsOf, parseCalloutLabel } from "../lib/callout-labels.mjs";
 import twinbasicRender from "../plugins/twinbasic/render.mjs";
-import { applyPreRenderRewrites, buildLinkTables, createMarkdownIt, serializeLinkTables } from "../builder/render.mjs";
+import {
+  applyPreRenderRewrites,
+  buildLinkTables,
+  createMarkdownIt,
+  markdownSettings,
+  serializeLinkTables,
+} from "../builder/render.mjs";
 import { siteHighlighter } from "../builder/highlight.mjs";
 import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
 import {
@@ -290,14 +296,30 @@ describe("page shortcuts (tb:<Name>)", () => {
     page("Reference/Run-time-Errors.md", "/Reference/Run-time-Errors", { shortcut: "Errors" }),
     page("Reference/Other.md", "/Reference/Other"),
   ]);
-  const site = createMarkdownIt({ highlighter: null, linkTables: tables, baseurl: "/b", staticFiles: new Set() });
-  const render = (src) => site.render(src, { page: { srcRel: "Reference/Default/VBA/Strings/Mid.md" } }).trim();
+  const instance = (scheme) =>
+    createMarkdownIt({
+      highlighter: null,
+      linkTables: tables,
+      baseurl: "/b",
+      staticFiles: new Set(),
+      ...markdownSettings({ markdown: { shortcut_scheme: scheme } }),
+    });
+  const site = instance("tb");
+  const render = (src, on = site) =>
+    on.render(src, { page: { srcRel: "Reference/Default/VBA/Strings/Mid.md" } }).trim();
 
   test("a shortcut resolves to the page's permalink, with or without a fragment", () => {
     assert.equal(
       render("[5](tb:Errors#error-5) and [all](tb:Errors)"),
       '<p><a href="/b/Reference/Run-time-Errors#error-5">5</a> and <a href="/b/Reference/Run-time-Errors">all</a></p>',
     );
+  });
+
+  test("the scheme is the site's, in any case; without one the link stays as written", () => {
+    assert.match(render("[5](Doc:Errors)", instance("doc")), /href="\/b\/Reference\/Run-time-Errors"/);
+    assert.match(render("[5](tb:Errors)", instance("doc")), /href="tb:Errors"/);
+    assert.match(render("[5](tb:Nobody)", instance(undefined)), /href="tb:Nobody"/);
+    assert.throws(() => markdownSettings({ markdown: { shortcut_scheme: "a b" } }), /shortcut_scheme: "a b" is not/);
   });
 
   test("a shortcut in a code span is left as written, unknown or not", () => {
@@ -349,6 +371,7 @@ describe("a page's markdown copy: its links", () => {
       linkTables,
       baseurl: "/b",
       staticFiles: new Set(["Reference/Core/Images/x.png"]),
+      shortcutScheme: "tb",
     });
   const onMain = instance(buildLinkTables(pages));
   const s = serializeLinkTables(buildLinkTables(pages));

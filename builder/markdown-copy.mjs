@@ -18,7 +18,7 @@
 //     HTML (isHiddenFence): it is context or a check for the compile gate, not a sample;
 //   * a link to a page goes to that page's copy, `/tB/Core/Dim.md#syntax`, so a reader of the
 //     copies stays in markdown (copyHref). Which page a link goes to is the page's HTML's
-//     answer: the build's (render.mjs, resolveTarget) for a `tb:` shortcut or a path from the
+//     answer: the build's (render.mjs, resolveTarget) for a page's shortcut or a path from the
 //     source file's folder, and the browser's, against the page's URL, for a link the HTML
 //     keeps as written. A link to anything else is left as the HTML has it, and a copy sits in
 //     the folder its page is served from, so a relative one resolves the same from either.
@@ -86,7 +86,7 @@ export function markdownCopy(page, md, { href = (value) => copyHref(value, page,
 /**
  * The URL a link's destination `value` has in `page`'s copy, or null to leave it as written.
  * A link to a page goes to that page's copy, with its fragment. Which page it goes to is what
- * the page's HTML says: the build resolves a `tb:` shortcut and a path from the source file's
+ * the page's HTML says: the build resolves a page's shortcut and a path from the source file's
  * folder (`md.links.target`), and a browser resolves a link the HTML keeps as written against
  * the page's URL (`md.links.pageAt`, which knows the pages' URLs and their `redirect_from:`
  * stubs). A link to a static file is as the HTML has it; a link to a page with no copy, as the

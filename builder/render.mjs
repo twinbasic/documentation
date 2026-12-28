@@ -326,6 +326,23 @@ function normaliseVoidTags(html) {
 
 export { initHighlighter };
 
+const SHORTCUT_SCHEME = /^[a-z][a-z0-9+.-]*$/i;
+
+/**
+ * What _config.yml's `markdown:` says of the site's own markup, as createMarkdownIt takes it.
+ * `shortcut_scheme` is the scheme of a link to a page by its `shortcut:`; a site that names none
+ * has no such links.
+ *
+ * @returns {{ shortcutScheme: string | null }}
+ */
+export function markdownSettings(config) {
+  const scheme = config?.markdown?.shortcut_scheme ?? null;
+  if (scheme !== null && (typeof scheme !== "string" || !SHORTCUT_SCHEME.test(scheme))) {
+    throw new Error(`_config.yml: markdown: shortcut_scheme: ${JSON.stringify(scheme)} is not a URL scheme's name`);
+  }
+  return { shortcutScheme: scheme === null ? null : scheme.toLowerCase() };
+}
+
 export function createMarkdownIt(ctx) {
   const md = new MarkdownIt({
     // kramdown parse_block_html + parse_span_html; recursion handled by
@@ -1662,8 +1679,9 @@ function renderTocItems(items, indent, out) {
 
 // ---------- §5.3 relative-links plugin --------------------------------------
 
-// A page's `shortcut:` front-matter key names it for `tb:<Name>` links, which
-// resolve to its permalink wherever it moves. A name is a word, and is unique.
+// A page's `shortcut:` front-matter key names it for `<scheme>:<Name>` links
+// (markdownSettings: `tb:<Name>` in the twinBASIC documentation), which resolve
+// to its permalink wherever it moves. A name is a word, and is unique.
 export const SHORTCUT_NAME = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
 export function buildLinkTables(pages) {
@@ -1793,11 +1811,12 @@ export function resolveHref(value, fromPage, ctx, options) {
  * page's markdown copy (markdown-copy.mjs), whose links to pages go to their copies.
  */
 export function resolveTarget(value, fromPage, ctx, { image = false } = {}) {
-  // `tb:<Name>[#fragment]`: the page whose front matter says `shortcut: <Name>`.
+  // `<scheme>:<Name>[#fragment]`: the page whose front matter says `shortcut: <Name>`.
   // Before the scheme test, which would pass it through as a URL.
-  if (/^tb:/i.test(value)) {
+  const prefix = ctx.shortcutScheme ? `${ctx.shortcutScheme}:` : null;
+  if (prefix && value.slice(0, prefix.length).toLowerCase() === prefix) {
     if (!ctx.linkTables) return null; // a tool rendering without the site's pages
-    const [name, frag] = splitFragment(value.slice(3));
+    const [name, frag] = splitFragment(value.slice(prefix.length));
     const target = ctx.linkTables.byShortcut?.get(name);
     if (image) throw new Error(`${fromPage.srcRel}: ${value} is a page shortcut, not an image`);
     if (!target) {
