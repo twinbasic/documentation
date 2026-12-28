@@ -537,9 +537,9 @@ Unit tests for `scripts/lib/tb-automation.mjs`, the client of the IDE automation
 
 - **The answer's forms.** A problem the protocol gives becomes the row the problems panel shows: its code before its message, each run of whitespace one space. The counts are in the order the CDP code reads them: errors, warnings, hints, infos. The sweep sorts rows into its probes by these forms, so a row in another form would be read as a stray.
 - **The IDE's arguments.** A template's `{pipe}`, `{profile}` and `{project}` are filled in, and a template without `{project}` gets the project first. The project the IDE reports open is matched by name, in any case, with or without an extension.
-- **The pipe client.** Against a stand-in server on a pipe of the test's own: answers are matched to their requests by id, an event that came before an answer waits for whoever asks for it and is given out once, a line split over two reads is read whole, a wait ends when the pipe closes, and a pipe that never appears fails after its timeout.
+- **The pipe client.** Against a stand-in server on a pipe of the test's own: answers are matched to their requests by id, an event that came before an answer waits for whoever asks for it and is given out once, a line split over two reads is read whole, a wait ends when the pipe closes, and a pipe that never appears fails after its timeout. These are skipped off Windows, where a named pipe does not exist, so on CI only the first two parts run.
 
-Starts no IDE. No browser, no built tree, under a second.
+Starts no IDE and no other program. No browser, no built tree, under a second.
 
 Exit codes: **0** every test passed, **1** a test failed.
 

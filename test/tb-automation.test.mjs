@@ -3,7 +3,8 @@
 // sweep sorts rows by them), its arguments' template, and the pipe client against a stand-in
 // server on a pipe of the test's own.
 //
-// Runs with a bare `node --test test/tb-automation.test.mjs`: no tree, no IDE.
+// Runs with a bare `node --test test/tb-automation.test.mjs`: no tree, no IDE, no exe. Off Windows
+// the pipe client's tests are skipped and the rest run.
 
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -73,7 +74,9 @@ describe("the IDE's arguments", () => {
   });
 });
 
-describe("the pipe client", () => {
+// The pipes are Windows named pipes. Elsewhere (CI runs on Linux) Node would read the name as a
+// Unix socket's path and make the socket in the working folder, which tests nothing about the pipe.
+describe("the pipe client", { skip: process.platform !== "win32" && "named pipes are Windows'" }, () => {
   // A server that sends `hello`, answers each request with its method and params, and sends an
   // event before the answer to `later`, so that the client has to keep the two apart.
   async function server() {
