@@ -32,7 +32,7 @@ import { markdownCopy } from "../builder/markdown-copy.mjs";
 import { readPiece } from "../builder/discover-read.mjs";
 import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-rewrite.mjs";
 import { permalinkToDestPath } from "../builder/paths.mjs";
-import { attributionOf } from "../builder/template.mjs";
+import { attributionOf, attributionsOf } from "../builder/template.mjs";
 import { assignPackageVersions, calloutLabelsOf, parseCalloutLabel } from "../lib/callout-labels.mjs";
 import { applyPreRenderRewrites, buildLinkTables, createMarkdownIt, serializeLinkTables } from "../builder/render.mjs";
 import { siteHighlighter } from "../builder/highlight.mjs";
@@ -1051,5 +1051,38 @@ describe("a page's attribution", () => {
     assert.throws(() => attributionOf(page({ attribution: "skia" }), partial), /license_url/);
     const emptyNotice = { attributions: { cairo: { ...config.attributions.cairo, notice: "" } } };
     assert.throws(() => attributionOf(page({ attribution: "cairo" }), emptyNotice), /notice/);
+  });
+
+  // An entry of footer items, named by a frontmatter flag (attribution_flags:), as
+  // VBA-Docs' is by `vba_attribution: true`.
+  const flagged = {
+    ...config,
+    attribution_flags: { vba_attribution: "vba-docs" },
+    attributions: {
+      ...config.attributions,
+      "vba-docs": {
+        footer: [
+          { label: "License", text: "CC-BY-4.0", url: "https://example.org/LICENSE" },
+          { label: "Licence page", text: "here", url: "/tB/Licence" },
+        ],
+      },
+    },
+  };
+
+  test("a flag names its entry, before the page's own attribution", () => {
+    const all = attributionsOf(page({ vba_attribution: true, attribution: "skia" }), flagged);
+    assert.equal(all.length, 2);
+    assert.deepEqual(all[0].footer[0], { label: "License", text: "CC-BY-4.0", url: "https://example.org/LICENSE" });
+    assert.ok(!all[0].footer[1].url.startsWith("http"), `a page of the site: ${all[0].footer[1].url}`);
+    assert.match(all[0].footer[1].url, /tB\/Licence$/);
+    assert.equal(all[1].source, "Skia");
+    assert.deepEqual(attributionsOf(page({ vba_attribution: false }), flagged), []);
+  });
+
+  test("a footer that is no list of label, text and url stops the build", () => {
+    const bad = { ...flagged, attributions: { "vba-docs": { footer: [{ label: "License", text: "MIT" }] } } };
+    assert.throws(() => attributionsOf(page({ vba_attribution: true }), bad), /vba_attribution: true names "vba-docs"/);
+    const none = { ...flagged, attributions: {} };
+    assert.throws(() => attributionsOf(page({ vba_attribution: true }), none), /vba-docs/);
   });
 });

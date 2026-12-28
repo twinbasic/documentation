@@ -19,11 +19,29 @@ back_to_top_text: "Back to top"
 
 footer_content: 'Copyright &copy; 2025 TWINBASIC LTD (Company No. 16590181, VAT No. GB497509439)'
 
-# Sources pages are adapted from, other than VBA-Docs (whose pages say
-# `vba_attribution: true`). A page adapted from one says `attribution: <key>`,
-# and its footer names the source and links to the licence. A licence_url that
-# starts with `/` is a page of this site. An unknown key fails the build.
+# Sources pages are adapted from. A page adapted from one says
+# `attribution: <key>`, and its footer names the source and links to the
+# licence. A licence_url that starts with `/` is a page of this site. An entry
+# may give `footer:` instead, the items its footer shows, each a label, a text
+# and the url the text links to. An unknown key fails the build.
+#
+# `attribution_flags:` names the entry a frontmatter key gives a page that sets
+# it true: a page adapted from VBA-Docs says `vba_attribution: true`.
+attribution_flags:
+  vba_attribution: vba-docs
+
 attributions:
+  vba-docs:
+    footer:
+      - label: License
+        text: CC-BY-4.0
+        url: https://github.com/MicrosoftDocs/VBA-Docs/blob/main/LICENSE
+      - label: Code license
+        text: MIT
+        url: https://github.com/MicrosoftDocs/VBA-Docs/blob/main/LICENSE-CODE
+      - label: Attribution
+        text: VBA-Docs
+        url: https://github.com/MicrosoftDocs/VBA-Docs/tree/main
   skia:
     source: Skia
     source_url: https://github.com/google/skia

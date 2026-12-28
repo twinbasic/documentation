@@ -1058,11 +1058,11 @@ function renderFooter(page, site, sectionLinks) {
   );
 }
 
-// The legal row: the last-modified stamp, copyright, the CC-BY-4.0 line
-// on VBA-derived pages, and the source and licence of a page adapted from
-// another (attributionOf). These were `<p class="text-small mb-0">` stacked; they
-// are now one wrapped flex row, and the type size comes from the footer rather
-// than a utility class on each element, so nothing can drift out of step.
+// The legal row: the last-modified stamp, copyright, and the source and
+// licence of a page adapted from another (attributionsOf). These were
+// `<p class="text-small mb-0">` stacked; they are now one wrapped flex row,
+// and the type size comes from the footer rather than a utility class on each
+// element, so nothing can drift out of step.
 //
 // Every child is a <span> and nothing else, the mirror of the actions row's
 // all-<a> rule: this row is prose, which may contain a link, rather than a
@@ -1078,16 +1078,15 @@ function renderFooterLegal(page, config) {
     // which is the desired HTML entity; escaping would double-encode it.
     out += `          <span>${config.footer_content}</span>\n`;
   }
-  if (page.frontmatter.vba_attribution) {
-    // Three items, not one: the row's flex `gap` is what separates them, and
-    // as a single span the three label/link pairs ran together.
-    out +=
-      `          <span>License: <a href="https://github.com/MicrosoftDocs/VBA-Docs/blob/main/LICENSE">CC-BY-4.0</a></span>\n` +
-      `          <span>Code license: <a href="https://github.com/MicrosoftDocs/VBA-Docs/blob/main/LICENSE-CODE">MIT</a></span>\n` +
-      `          <span>Attribution: <a href="https://github.com/MicrosoftDocs/VBA-Docs/tree/main">VBA-Docs</a></span>\n`;
-  }
-  const attribution = attributionOf(page, config);
-  if (attribution) {
+  for (const attribution of attributionsOf(page, config)) {
+    if (attribution.footer) {
+      // One item each, not one for the lot: the row's flex `gap` is what
+      // separates them, and as a single span the label/link pairs ran together.
+      for (const item of attribution.footer) {
+        out += `          <span>${escapeMarkup(item.label)}: <a href="${escapeMarkupAndQuotes(item.url)}">${escapeMarkup(item.text)}</a></span>\n`;
+      }
+      continue;
+    }
     out +=
       `          <span>Adapted from: <a href="${escapeMarkupAndQuotes(attribution.sourceUrl)}">${escapeMarkup(attribution.source)}</a>` +
       (attribution.notice ? `, ${escapeMarkup(attribution.notice)}` : "") +
@@ -1098,34 +1097,66 @@ function renderFooterLegal(page, config) {
   return `        <div class="footer-legal">\n` + out + `        </div>\n`;
 }
 
-// A page adapted from a source other than VBA-Docs names it in `attribution:`,
-// a key of `attributions:` in _config.yml, which gives the source's name and
+// The attributions a page's footer gives, in order: the entry each frontmatter
+// key of `attribution_flags:` in _config.yml names, where the page sets that
+// key true (`vba_attribution: vba-docs`: a page adapted from VBA-Docs says
+// `vba_attribution: true`), then the entry its `attribution:` names.
+export function attributionsOf(page, config) {
+  const out = [];
+  for (const [flag, name] of Object.entries(config.attribution_flags ?? {})) {
+    if (page.frontmatter[flag]) out.push(attributionEntry(page, config, name, `${flag}: true names "${name}"`));
+  }
+  const attribution = attributionOf(page, config);
+  if (attribution) out.push(attribution);
+  return out;
+}
+
+// A page adapted from another source names it in `attribution:`, a key of
+// `attributions:` in _config.yml, which gives the source's name and
 // address and its licence's name and address, and may give a `notice`, a notice
 // the licence asks to keep with the source's name, such as a copyright line or
 // the Initial Developer MPL 1.1 asks to be named (sections 3.3 and 3.6), which
-// follows the source in the same item. A licence address that starts
-// with `/` is a page of this site: the licence text is published with the pages
-// adapted under it, as BSD-3-Clause asks, and the footer links to it relative
-// to the page, so that it works in every output tree. A name the table does not
-// have fails the build rather than drop the attribution.
+// follows the source in the same item. An entry may instead give `footer:`, the
+// items its footer shows, each a `label`, a `text` and the `url` the text links
+// to, as VBA-Docs' does: its licence, its code's licence and the source. An
+// address that starts with `/` is a page of this site: the licence text is
+// published with the pages adapted under it, as BSD-3-Clause asks, and the
+// footer links to it relative to the page, so that it works in every output
+// tree. A name the table does not have fails the build rather than drop the
+// attribution.
 export function attributionOf(page, config) {
   const name = page.frontmatter.attribution;
   if (name === undefined || name === null) return null;
+  return attributionEntry(page, config, name, `attribution "${name}"`);
+}
+
+function attributionEntry(page, config, name, what) {
   const entry = config.attributions?.[name];
+  const baseurl = String(config.baseurl ?? "");
+  const local = (u) => (u.startsWith("/") ? relativeUrl(u, baseurl) : u);
+  const text = (v) => typeof v === "string" && v !== "";
+  if (entry && "footer" in entry) {
+    const items = entry.footer;
+    if (
+      !Array.isArray(items) ||
+      items.length === 0 ||
+      !items.every((i) => i && text(i.label) && text(i.text) && text(i.url))
+    ) {
+      throw new Error(
+        `${page.srcRel ?? page.url}: ${what}, whose footer: in _config.yml's attributions: is not a list of ` +
+          "items, each with label, text and url",
+      );
+    }
+    return { footer: items.map((i) => ({ label: i.label, text: i.text, url: local(i.url) })) };
+  }
   const fields = ["source", "source_url", "license", "license_url"];
   const optional = ["notice"];
-  if (
-    !entry ||
-    fields.some((f) => typeof entry[f] !== "string" || entry[f] === "") ||
-    optional.some((f) => f in entry && (typeof entry[f] !== "string" || entry[f] === ""))
-  ) {
+  if (!entry || fields.some((f) => !text(entry[f])) || optional.some((f) => f in entry && !text(entry[f]))) {
     throw new Error(
-      `${page.srcRel ?? page.url}: attribution "${name}" is not in _config.yml's attributions:, ` +
+      `${page.srcRel ?? page.url}: ${what} is not in _config.yml's attributions:, ` +
         `with ${fields.join(", ")}, and ${optional.join(", ")} only as text`,
     );
   }
-  const baseurl = String(config.baseurl ?? "");
-  const local = (u) => (u.startsWith("/") ? relativeUrl(u, baseurl) : u);
   return {
     source: entry.source,
     sourceUrl: local(entry.source_url),
