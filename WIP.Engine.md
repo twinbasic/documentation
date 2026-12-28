@@ -5,7 +5,7 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first two
+**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first three
 steps are on `staging`, and the next starts from there in a worktree of its own.
 
 ## Scope
