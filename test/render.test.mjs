@@ -45,6 +45,7 @@ import {
   serializeLinkTables,
 } from "../builder/render.mjs";
 import { siteHighlighter } from "../builder/highlight.mjs";
+import { loadHighlightTheme } from "../builder/highlight-theme.mjs";
 import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
 import {
   lightOnly,
@@ -280,6 +281,56 @@ describe("rewriteHtml with a website behind the offline tree", () => {
     assert.equal(isWebsiteOnlyLink("https://site.example/a/Page", state), false, "the offline tree holds the page");
     assert.equal(isWebsiteOnlyLink("https://site.example/a/none/File.zip", state), false, "neither tree holds it");
     assert.equal(isWebsiteOnlyLink("https://other.example/a/downloads/File.zip", state), false);
+  });
+});
+
+// The site's colours, as the reader _config.yml names gives them.
+describe("loadHighlightTheme", () => {
+  const readerIn = (t, source) => {
+    const root = mkdtempSync(path.join(tmpdir(), "tb-highlight-"));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    writeFileSync(path.join(root, "reader.mjs"), source);
+    return root;
+  };
+
+  test("a site that names no themes has no colours", async () => {
+    for (const highlight of [null, undefined, {}, { grammars: [] }]) {
+      const theme = await loadHighlightTheme(highlight);
+      assert.deepEqual([theme.css, theme.classForScope(["comment.line"]), theme.lightPalette], ["", null, {}]);
+    }
+  });
+
+  test("themes without a reader, a reader without themes, and a module that is no reader are refused", async (t) => {
+    const root = readerIn(t, "export default 1;");
+    await assert.rejects(loadHighlightTheme({ themes: "x" }, root), /given together/);
+    await assert.rejects(loadHighlightTheme({ theme_reader: "reader.mjs" }, root), /given together/);
+    await assert.rejects(
+      loadHighlightTheme({ themes: "x", theme_reader: "reader.mjs" }, root),
+      /default-exports no function/,
+    );
+  });
+
+  test("a reader's kinds become classes, one for each that look alike, a scope's own before its parent's", async (t) => {
+    const root = readerIn(
+      t,
+      `export default async (dir) => ({
+        name: "Demo", files: [dir.endsWith("colours") ? "one.txt" : "?"],
+        scopes: [["keyword.control", "Flow"], ["keyword", "Word"], ["comment", "Note"], ["string", "Text"]],
+        light: new Map([["Flow", { color: "#000000" }], ["Word", { color: "#111111", "font-weight": "bold" }], ["Note", { color: "#000000" }]]),
+        dark: new Map([["Flow", { color: "#ffffff" }], ["Word", { color: "#ffffff" }], ["Note", { color: "#ffffff" }]]),
+      });`,
+    );
+    const theme = await loadHighlightTheme({ themes: "colours", theme_reader: "reader.mjs" }, root);
+    const of = (...scopes) => theme.classForScope(scopes);
+    assert.equal(of("source.x", "keyword.control.if"), of("comment.line"));
+    assert.notEqual(of("keyword.control"), of("keyword.other"));
+    assert.equal(of("source.x", "keywords"), null);
+    assert.match(theme.css, /^\/\* Demo syntax-highlight palette\. Generated from\n {3}colours\/one\.txt by\n/);
+    assert.match(theme.css, /\/\* Flow, Note \*\//);
+    assert.deepEqual(theme.lightPalette, {
+      [of("comment")]: { color: "#000000" },
+      [of("keyword")]: { color: "#111111", "font-weight": "bold" },
+    });
   });
 });
 

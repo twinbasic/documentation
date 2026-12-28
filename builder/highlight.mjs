@@ -1,8 +1,8 @@
 // Phase 3 syntax highlighter. Wraps Shiki + the site's own TextMate
 // grammars to produce themed <pre> blocks; the per-token colour palette
-// comes from builder/highlight-theme.mjs (which reads the .theme files
-// of the folder the site names). The renderer's class output and the
-// matching CSS share a single source of truth -- editing a .theme
+// comes from builder/highlight-theme.mjs (the site's theme files, as the
+// reader it names reads them). The renderer's class output and the
+// matching CSS share a single source of truth -- editing a theme
 // file changes both halves of the pipeline.
 //
 // The site names its grammars and themes in _config.yml, paths relative
@@ -11,6 +11,7 @@
 //
 //   highlight:
 //     themes: builder/themes
+//     theme_reader: plugins/twinbasic/ide-theme.mjs
 //     grammars:
 //       - file: builder/twinbasic.tmLanguage.json
 //         aliases: [tb, twinbasic, vb, vba]   # fence labels that select it
@@ -26,7 +27,7 @@
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { loadHighlightTheme, themesDirOf } from "./highlight-theme.mjs";
+import { loadHighlightTheme } from "./highlight-theme.mjs";
 import { escapeMarkup } from "./escape.mjs";
 import { PROJECT_ROOT } from "./project-root.mjs";
 
@@ -91,7 +92,7 @@ export async function siteHighlighter(srcRoot, root = PROJECT_ROOT) {
  * The highlighter for a site's `highlight:` settings.
  *
  * @param {object} [o]
- * @param {{ themes?: string, grammars?: { file: string, aliases?: string[] }[] } | null} [o.highlight]
+ * @param {{ themes?: string, theme_reader?: string, grammars?: { file: string, aliases?: string[] }[] } | null} [o.highlight]
  *   _config.yml's `highlight:`
  * @param {string} [o.root] the folder its paths are relative to
  */
@@ -100,7 +101,7 @@ export async function initHighlighter({ highlight = null, root = PROJECT_ROOT } 
   const hit = cache.get(key);
   if (hit) return hit;
 
-  const theme = await loadHighlightTheme(themesDirOf(highlight, root));
+  const theme = await loadHighlightTheme(highlight, root);
 
   // Each fence label a grammar of the site's answers to, to the grammar's name.
   const aliases = new Map();
@@ -198,8 +199,8 @@ function renderCodeBlock(shiki, theme, aliases, code, lang, warn) {
 //       comment on the next line merges into the same span; every
 //       other run flushes before the newline.
 function renderThemedSpans(lines, theme) {
-  const lcClass = theme.classForSymbol("ContinuationCharacter");
-  const cmClass = theme.classForSymbol("Comment");
+  const lcClass = theme.classForScope(["punctuation.line-continuation"]);
+  const cmClass = theme.classForScope(["comment.line"]);
 
   const parts = [];
   let runCls = undefined; // undefined = no run; null = unclassed run; string = class

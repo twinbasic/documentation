@@ -83,7 +83,7 @@ import { packBookPayload } from "./book-payload.mjs";
 import { loadData } from "./data.mjs";
 import { createMarkdownIt, buildLinkTables, diagramIsTall, markdownSettings, serializeLinkTables } from "./render.mjs";
 import { isPictureSvg, pictureSvgOutputs, unpairedLightPictures } from "./theme-pictures.mjs";
-import { loadHighlightTheme, themesDirOf } from "./highlight-theme.mjs";
+import { loadHighlightTheme } from "./highlight-theme.mjs";
 import {
   NAV_SCRIPT_REL,
   NAV_TREE_REL,
@@ -430,7 +430,7 @@ const TASKS = {
     submit() {},
   },
 
-  // Theme CSS load. Reads the vendored .theme files and generates the
+  // Theme CSS load. Reads the site's highlighting themes and generates the
   // tb-highlight.css palette; does NOT init Shiki WASM (unneeded on main
   // since no code blocks are rendered here). Workers init their own full
   // highlighter instances independently. Runs after config so it sits in
@@ -439,7 +439,7 @@ const TASKS = {
     expected: ["config"],
     runOnMain: true,
     async execute({ config: { config } }) {
-      const theme = await loadHighlightTheme(themesDirOf(config.highlight));
+      const theme = await loadHighlightTheme(config.highlight);
       return { highlightCss: theme.css };
     },
     submit(out, state) {

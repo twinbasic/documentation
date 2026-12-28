@@ -1,101 +1,45 @@
-// twinBASIC syntax-highlight theme loader. Reads the vendored IDE
-// theme files in the folder _config.yml's `highlight.themes` names
-// (builder/themes/ for the twinBASIC documentation; a site that names
-// none gets no colours), derives a Symbol-keyed palette,
+// Syntax-highlight theme loader. Takes the site's colours, which a module the
+// site names reads from its theme files, and derives a palette of classes,
 // and emits both the renderer's scope -> class lookup and the matching
 // CSS stylesheet. Phase 3's highlight.mjs consumes classForScope to
 // translate Shiki's per-token scope chains to palette class names;
 // the same palette drives the build-time-generated tb-highlight.css
 // that styles those classes in light and dark mode.
 //
-// Replaces the legacy two-step indirection (`scripts/extract_theme_colors.py`
-// emitting SCSS partials under docs/_sass/custom/, consumed by Jekyll's
-// Sass pipeline). Under Phase 11 the .theme source feeds the renderer
-// directly; there is no Rouge-class intermediate naming step.
+// _config.yml's `highlight:` names the two, relative to the project root; a site
+// that names neither gets no colours:
+//
+//   themes: builder/themes                          the folder of its theme files
+//   theme_reader: plugins/twinbasic/ide-theme.mjs   what reads them
+//
+// The reader default-exports `async (dir) => theme`, `dir` the folder, absolute:
+//
+//   name     whose colours they are, for the stylesheet's heading
+//   files    the names of the files it read, for the same
+//   scopes   [[scope, kind]]: a TextMate scope, which stands for the scopes below
+//            it too, and the kind of code it is; the first that matches decides
+//   light, dark   Map: each kind's CSS properties, of PROPS below
 
-import { promises as fs } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { PROJECT_ROOT } from "./project-root.mjs";
-
-/**
- * The folder of the site's highlighting themes, absolute, or null when the site names
- * none: `highlight.themes` of _config.yml, relative to the project root.
- *
- * @param {{ themes?: string } | null | undefined} highlight _config.yml's `highlight:`
- * @param {string} [root] the folder the path is relative to
- */
-export function themesDirOf(highlight, root = PROJECT_ROOT) {
-  const dir = highlight?.themes;
-  return dir ? path.resolve(root, dir) : null;
-}
 
 // A site with no themes: no token has a class, and there is no stylesheet.
 const NO_THEME = Object.freeze({
   classForScope: () => null,
-  classForSymbol: () => null,
   css: "",
   lightPalette: Object.freeze({}),
 });
 
-const PROPERTY_LINE = /^([A-Za-z][A-Za-z0-9_]*)\s*:\s*(.+?)\s*;?\s*$/;
-const SYMBOL_PROP = /^Symbol([A-Za-z]+?)(Color|FontStyle|FontWeight|TextDecoration)$/;
-const COMMENT_RE = /\/\*[\s\S]*?\*\//g;
-
-const PROP_ORDER = ["Color", "FontStyle", "FontWeight", "TextDecoration"];
-const CSS_PROP = {
-  Color: "color",
-  FontStyle: "font-style",
-  FontWeight: "font-weight",
-  TextDecoration: "text-decoration",
-};
-
-// TextMate scope prefix -> twinBASIC theme Symbol. Same precedence as
-// the historic SCOPE_TO_ROUGE_CLASS table that lived in highlight.mjs:
-// more-specific scopes precede their parents. The renderer walks the
-// per-token scope chain inner-out and stops at the first prefix match.
-//
-// Scopes the IDE theme does not name (plain punctuation, generic
-// identifiers, illegal tokens, HTML tag names) are absent here; tokens
-// matching only those emit no <span> wrap and inherit the default text
-// colour from the surrounding .highlight rule.
-// biome-ignore format: a table, one entry per line
-const SCOPE_TO_SYMBOL = [
-  ["punctuation.line-continuation",  "ContinuationCharacter"],
-  ["constant.language.boolean",      "LiteralBoolean"],
-  ["constant.language.empty",        "LiteralEmpty"],
-  ["constant.language.nothing",      "LiteralNothing"],
-  ["constant.language.null",         "LiteralNull"],
-  ["constant.numeric",               "LiteralNumeric"],
-  ["constant.other.date",            "LiteralDate"],
-  ["comment.block.preprocessor",     "ConditionalCompilationDirective"],
-  ["comment.line",                   "Comment"],
-  ["comment.block",                  "Comment"],
-  ["meta.preprocessor",              "ConditionalCompilationDirective"],
-  ["keyword.declaration",            "Keyword"],
-  ["keyword.operator.word",          "NamedOperator"],
-  ["keyword.operator",               "Operator"],
-  ["keyword.control",                "Keyword"],
-  ["keyword",                        "Keyword"],
-  ["storage.type.function.arrow",    "Operator"],
-  ["storage.type.function",          "Keyword"],
-  ["storage.modifier",               "Keyword"],
-  ["storage.type",                   "BuiltInDataType"],
-  ["entity.name.function",           "Function"],
-  ["entity.name.type",               "Class"],
-  ["entity.name.namespace",          "Module"],
-  ["entity.other.attribute-name",    "Attribute"],
-  ["variable",                       "Variable"],
-  ["support.function",               "Class"],
-  ["string.escape",                  "LiteralString"],
-  ["string.quoted.double",           "LiteralString"],
-];
+// The properties a class's rule may have, in the order it gives them.
+const PROPS = ["color", "font-style", "font-weight", "text-decoration"];
 
 // WCAG 1.4.3 contrast clamp.
 //
-// The vendored .theme files mirror the twinBASIC IDE's own palettes, where
-// several token colours fall below the 4.5:1 body-text threshold against the
-// code-block background. Rather than edit the vendored themes -- they should
-// keep matching the IDE -- the emit step nudges only the failing colours,
+// A site's theme files may be another program's, as the twinBASIC IDE's are,
+// where several token colours fall below the 4.5:1 body-text threshold against
+// the code-block background. Rather than edit them -- they should keep matching
+// that program -- the emit step nudges only the failing colours,
 // moving lightness away from the background until the ratio is met. Hue and
 // saturation are preserved, so a clamped token still reads as the same colour.
 const MIN_CONTRAST = 4.5;
@@ -173,8 +117,8 @@ function hslToRgb([h, sat, l]) {
 // otherwise says what happened -- including the two cases where the clamp
 // cannot do its job: a value that is not a plain hex literal (so the ratio
 // cannot be computed at all) and one that does not reach the threshold even
-// at pure black or white. Neither is reachable with the current .theme
-// files, and returning the colour unchanged with no warning and nothing in
+// at pure black or white. Neither is reachable with the twinBASIC IDE's
+// themes, and returning the colour unchanged with no warning and nothing in
 // the emitted CSS would let a below-threshold token look exactly like a
 // passing one.
 function clampContrast(value, bgHex) {
@@ -210,67 +154,41 @@ function clampContrast(value, bgHex) {
   return { value, note: ` -- ${got}:1 on ${bg}, BELOW ${MIN_CONTRAST}:1 (unreachable at this hue)` };
 }
 
-function parseTheme(text) {
-  const stripped = text.replace(COMMENT_RE, "");
-  const result = new Map();
-  for (const rawLine of stripped.split(/\r?\n/)) {
-    const m = PROPERTY_LINE.exec(rawLine.trim());
-    if (!m) continue;
-    const name = m[1];
-    const value = m[2].trim().replace(/;\s*$/, "").trim();
-    if (!value) continue; // empty `Name: ;` = inherit-from-parent, skip
-    result.set(name, value);
-  }
-  return result;
-}
-
-function symbolProps(theme) {
-  const grouped = new Map();
-  for (const [name, value] of theme) {
-    const m = SYMBOL_PROP.exec(name);
-    if (!m) continue;
-    const sym = m[1];
-    const prop = m[2];
-    let entry = grouped.get(sym);
-    if (!entry) {
-      entry = {};
-      grouped.set(sym, entry);
-    }
-    entry[prop] = value;
-  }
-  return grouped;
-}
-
 function propsKey(props) {
-  if (!props) return "_";
-  return PROP_ORDER.map((k) => `${k}=${props[k] || ""}`).join("|");
+  // `~` sorts after every property's name, so a kind a theme lacks comes last.
+  if (!props) return "~";
+  return PROPS.map((k) => `${k}=${props[k] || ""}`).join("|");
 }
 
 /**
- * The theme in `themesDir` (themesDirOf), or no theme when it is null.
+ * The site's theme, or no theme when it names none.
  *
- * @param {string | null} [themesDir]
+ * @param {{ themes?: string, theme_reader?: string } | null | undefined} highlight
+ *   _config.yml's `highlight:`
+ * @param {string} [root] the folder its paths are relative to
  */
-export async function loadHighlightTheme(themesDir = null) {
-  if (!themesDir) return NO_THEME;
-  const [lightText, darkText] = await Promise.all([
-    fs.readFile(path.join(themesDir, "Light.theme"), "utf8"),
-    fs.readFile(path.join(themesDir, "Dark.theme"), "utf8"),
-  ]);
-  const light = symbolProps(parseTheme(lightText));
-  const dark = symbolProps(parseTheme(darkText));
+export async function loadHighlightTheme(highlight, root = PROJECT_ROOT) {
+  const { themes, theme_reader: reader } = highlight ?? {};
+  if (!themes && !reader) return NO_THEME;
+  if (!themes || !reader) {
+    throw new Error("_config.yml: highlight: themes and theme_reader are given together, or neither is");
+  }
+  const themesDir = path.resolve(root, themes);
+  const { default: read } = await import(pathToFileURL(path.resolve(root, reader)).href);
+  if (typeof read !== "function") throw new Error(`highlight.theme_reader ${reader}: it default-exports no function`);
+  const { name, files, scopes: scopeKinds, light, dark } = await read(themesDir);
 
-  // Deduped list of Symbols the renderer can land on.
+  // Deduped list of the kinds the renderer can land on.
   const referenced = [];
   const seen = new Set();
-  for (const [, sym] of SCOPE_TO_SYMBOL) {
+  for (const [, sym] of scopeKinds) {
     if (seen.has(sym)) continue;
     seen.add(sym);
     referenced.push(sym);
   }
 
-  // Group Symbols by their (Light props, Dark props) tuple so any two
-  // Symbols that share BOTH palettes' properties collapse to one
+  // Group kinds by their (light props, dark props) tuple so any two
+  // kinds that share BOTH palettes' properties collapse to one
   // class. The grouping key is a deterministic string suitable for
   // sort -- the assigned classId stays stable across builds because
   // the sort key is property-derived, not insertion-order-derived.
@@ -286,14 +204,14 @@ export async function loadHighlightTheme(themesDir = null) {
     symbolToClass.set(sym, tupleToClass.get(symbolTuple.get(sym)));
   }
 
-  // Representative Symbol per class -- any one in the group works
+  // Representative kind per class -- any one in the group works
   // since group members share both palettes' properties.
   const classToSample = new Map();
   for (const sym of referenced) {
     const cls = symbolToClass.get(sym);
     if (!classToSample.has(cls)) classToSample.set(cls, sym);
   }
-  // For human-readable rule comments: list every Symbol in each group.
+  // For human-readable rule comments: list every kind in each group.
   const classToSymbols = new Map();
   for (const sym of referenced) {
     const cls = symbolToClass.get(sym);
@@ -301,8 +219,10 @@ export async function loadHighlightTheme(themesDir = null) {
     classToSymbols.get(cls).push(sym);
   }
 
-  const scopeToClass = SCOPE_TO_SYMBOL.map(([scope, sym]) => [scope, symbolToClass.get(sym)]);
+  const scopeToClass = scopeKinds.map(([scope, sym]) => [scope, symbolToClass.get(sym)]);
 
+  // The class of a token, from its chain of scopes: the innermost scope that
+  // `scopes` names decides.
   function classForScope(scopes) {
     for (let i = scopes.length - 1; i >= 0; i--) {
       const scope = scopes[i];
@@ -313,34 +233,26 @@ export async function loadHighlightTheme(themesDir = null) {
     return null;
   }
 
-  function classForSymbol(symbolName) {
-    return symbolToClass.get(symbolName) ?? null;
-  }
-
   // CSS emit. One rule per (palette, classId). The dark palette is emitted
   // under both `@media (prefers-color-scheme: dark) html:not([data-theme="light"])`
   // (the no-JS system default) and `html[data-theme="dark"]` (an explicit toggle
   // choice), so the syntax highlight flips in lockstep with the rest of the page.
   const orderedClasses = uniqueTuples.map((t) => tupleToClass.get(t));
-  const symbolListComment = (cls) =>
-    classToSymbols
-      .get(cls)
-      .map((s) => `Symbol${s}`)
-      .join(", ");
+  const symbolListComment = (cls) => classToSymbols.get(cls).join(", ");
 
   const renderRule = (selector, props, comment, bg) => {
     if (!props) return "";
     const lines = [];
     let note = "";
-    for (const k of PROP_ORDER) {
+    for (const k of PROPS) {
       if (!props[k]) continue;
       let value = props[k];
-      if (k === "Color") {
+      if (k === "color") {
         const clamped = clampContrast(value, bg);
         value = clamped.value;
         note = clamped.note;
       }
-      lines.push(`  ${CSS_PROP[k]}: ${value};`);
+      lines.push(`  ${k}: ${value};`);
     }
     if (lines.length === 0) return "";
     const c = comment ? `  /* ${comment}${note} */` : "";
@@ -359,10 +271,10 @@ export async function loadHighlightTheme(themesDir = null) {
     return out;
   };
 
-  const shownDir = path.relative(PROJECT_ROOT, themesDir).replaceAll(path.sep, "/");
+  const shownDir = path.relative(root, themesDir).replaceAll(path.sep, "/");
   let css =
-    "/* twinBASIC syntax-highlight palette. Generated from\n" +
-    `   ${shownDir}/Light.theme + ${shownDir}/Dark.theme by\n` +
+    `/* ${name} syntax-highlight palette. Generated from\n` +
+    `   ${files.map((file) => `${shownDir}/${file}`).join(" + ")} by\n` +
     "   builder/highlight-theme.mjs. Do not hand-edit; regenerate by\n" +
     "   running build.bat. */\n\n" +
     "/* Light palette (root). */\n";
@@ -386,11 +298,11 @@ export async function loadHighlightTheme(themesDir = null) {
     const props = light.get(classToSample.get(cls));
     if (!props) continue;
     const entry = {};
-    for (const k of PROP_ORDER) {
-      if (props[k]) entry[CSS_PROP[k]] = k === "Color" ? clampContrast(props[k], CODE_BG.light).value : props[k];
+    for (const k of PROPS) {
+      if (props[k]) entry[k] = k === "color" ? clampContrast(props[k], CODE_BG.light).value : props[k];
     }
     lightPalette[cls] = entry;
   }
 
-  return { classForScope, classForSymbol, css, lightPalette };
+  return { classForScope, css, lightPalette };
 }

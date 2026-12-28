@@ -29,7 +29,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deserialize, serialize } from "node:v8";
 import { bookIds } from "../../builder/book-typeset.mjs";
-import { loadHighlightTheme, themesDirOf } from "../../builder/highlight-theme.mjs";
+import { loadHighlightTheme } from "../../builder/highlight-theme.mjs";
 import { Baked } from "./baked.mjs";
 import { readPng } from "./bitmap.mjs";
 import { bookVolumes, joinChunks, setChunk } from "./book.mjs";
@@ -46,16 +46,16 @@ export const REPORT_FILE = "book-report.json";
 const MAX_PROBLEMS = 40;
 
 // What every piece on a lane shares: the book's fonts as read, and the syntax colours of
-// the site's `highlight:` themes (themesDirOf).
+// the site's `highlight:` themes.
 let faces = null;
 let theme = null;
-let themeDir;
+let themeOf;
 const lane = async (highlight = null) => {
   faces ??= new Faces();
-  const dir = themesDirOf(highlight);
-  if (theme === null || dir !== themeDir) {
-    theme = await loadHighlightTheme(dir);
-    themeDir = dir;
+  const key = JSON.stringify([highlight?.themes, highlight?.theme_reader]);
+  if (theme === null || key !== themeOf) {
+    theme = await loadHighlightTheme(highlight);
+    themeOf = key;
   }
   return { faces, theme };
 };
