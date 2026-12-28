@@ -5,9 +5,10 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first ten
-steps are on `staging`. The worktree they were made in, `.claude/worktrees/engine-plugin-files`
-(branch `engine-plugin-files`, level with `staging`), is still there, built, and can take the next.
+**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first sixteen
+steps are done, and what is left is under *Next* in its list. The worktree they were made in,
+`.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), is still there, built,
+and can take the next.
 
 ## Scope
 
@@ -140,8 +141,8 @@ an engine file with a twinBASIC or site part. Each phase takes these:
 | Phase | The ties it removes |
 |---|---|
 | 3, done | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
-| 4 | the B parts of `tbdocs.mjs`, `command-line.mjs`, `gantt.mjs`, `search.mjs` (done: `cpu-worker.mjs`, `counts.mjs`, `check-tree.mjs`, `publish-policy.mjs`, `llms-txt.mjs`); the `tb:` link and the `hidden`/`probe` fence tokens in `render.mjs` and `markdown-copy.mjs`; the help add-in's view in `template.mjs` |
-| 5 | the docs theme's site parts: `docs/_sass/`, `nav.mjs`'s permalink rule |
+| 4 | done, but for the names of the offline archive's tasks in `tbdocs.mjs` and `command-line.mjs` and the B modules' move to `plugins/twinbasic/` |
+| 5 | the docs theme's site parts: `docs/_sass/`, `nav.mjs`'s permalink rule, the name `tb-highlight.css` in `template.mjs` |
 | 6 | the gates: `scripts/lib/gates.mjs`, `cli-cases.mjs`, `axe-scan.mjs`, `check_tree_fresh.mjs`, `pick_a11y_sample.mjs`, `check_links_diff.mjs`, `check_publish_policy.mjs`, `check_gate_lists.mjs`, `check_ci_workflows.mjs`, `build-speed/parts.mjs`, `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
 
 **Any site text in the config is a string or an anchored link to a markdown file:**
@@ -346,32 +347,45 @@ early, not after it has set.
      Extending.md, Pipeline-Stages.md, Tools-Toolchain-Tests.md); they go with the commit that
      documents the interface. The B modules are still in `builder/` and `lib/`: moving them
      changes the pages that link to them.
+   - **Steps 11 to 16, each compared identical** (owner, 2026-12-29, who chose for each of the
+     four in question that the engine or the docs theme keeps the feature and the config turns it
+     on, or that the plug-in declares it):
+     - **11, page shortcuts:** `markdown.shortcut_scheme` names the scheme of a link by a page's
+       `shortcut:` (`tb` here); without it the site has no such links. `markdownSettings(config)`
+       in `render.mjs` reads the `markdown:` block for the build, the lanes and the gates.
+     - **12, hidden fences:** `markdown.hidden_fences` lists the words (`hidden`, `probe`). A tool
+       that renders the docs' pages as the build does passes `markdownSettings` to
+       `createMarkdownIt`. A fence with a space before its language is now hidden too.
+     - **13, a plug-in's options:** `options` in the interface; `--update-symbol-baseline` and
+       `--symbol-gaps` are the twinBASIC plug-in's. The engine's options are parsed alone first,
+       and the plug-ins are loaded before the parse only for `--help` or an option the engine
+       lacks (`needsPlugins`), so an ordinary build's lanes boot no later. With no `_config.yml`
+       under `--src`, there are the engine's options alone.
+     - **14, the search's ranking:** a `searchSymbols` task's `symbols` say `primary` themselves;
+       which are is `plugins/twinbasic/search.mjs`'s (`searchNames`).
+     - **15, the embedded view:** `embedded_view: true` gives the docs theme's pages `?pane=1` and
+       `?theme=` (`earlyScript` in `template.mjs`). The address is as it was, so the add-in is too.
+     - **16, the IDE's themes:** `highlight.theme_reader` names the module that reads the files of
+       `highlight.themes`, `plugins/twinbasic/ide-theme.mjs` here; `highlight-theme.mjs` says what
+       it returns, and keeps the classes, the contrast and the stylesheet.
+   - **Left by steps 11 to 16, for the commit that changes the Documentation pages:** Building.md,
+     Builder.md, Pipeline-Stages.md and Tools-Build.md describe these as they were;
+     `nav-tree.js`'s and `theme-toggle.js`'s comments name the help add-in, and are published; the
+     generated stylesheet's heading says "running build.bat".
    - **Next, one per commit, in this order:**
-     1. The `tb:` link (`render.mjs`: `resolveTarget`, `buildLinkTables`; `markdown-copy.mjs`) and
-        the `hidden`/`probe` fence tokens (`isHiddenFence` in `markdown-copy.mjs`, which
-        `render.mjs` uses too).
-        **Open, the owner's to decide:** `tb:Name` is a page named by its `shortcut:` key, which
-        any site could use. Either the engine keeps the feature and `_config.yml` names the
-        prefix (`tb` for the docs), which is what was recommended, or all of it moves to the
-        plug-in.
-     2. The two symbol options of `command-line.mjs`, `--update-symbol-baseline` and
-        `--symbol-gaps`. The command line is parsed before the config that names the plug-ins is
-        read, and `check_cli.mjs` pins `--help`'s text.
-     3. `search.mjs`'s `isPrimarySymbol`, which ranks by twinBASIC's kinds of symbol.
-     4. `template.mjs`'s `?pane=1` view and its theme, for the help add-in.
-     5. The names of the offline archive's tasks and files (left by step 4), and the `.theme`
-        reading of `highlight-theme.mjs`.
-     6. The commit that documents the interface, moves the B modules of `builder/` and `lib/` to
-        `plugins/twinbasic/`, and adds the unit test of `plugins.mjs`. It is meant to change
-        output: the Documentation pages alone.
-     7. The spike on the page's content, whose findings change the interface before phase 5.
+     1. The names of the offline archive's tasks, files and option (left by step 4).
+     2. The commit that documents the interface, moves the B modules of `builder/` and `lib/`, the
+        grammar and the themes to `plugins/twinbasic/`, and adds the unit test of `plugins.mjs`.
+        It is meant to change output: the Documentation pages, and the stylesheet's heading, which
+        names the themes' folder.
+     3. The spike on the page's content, whose findings change the interface before phase 5.
    - **How a step is checked**, all at once where the machine allows:
      `node scripts/drover_one.mjs -- node scripts/compare_trees.mjs` before the commit (it
      compares with `HEAD`; not `--wide`, whose `--jobs` it does not take), `test.bat`, and a
      build with `--check-audit-index` followed by `check.bat`. A step that touches
      `book/typeset/` also compares the PDF volumes of a build before and after, which
-     `compare_trees.mjs` leaves out: only the last page of volume 4, the build's chart, may
-     differ. A step that moves a check also plants a fault and sees the build refuse it. In a
+     `compare_trees.mjs` leaves out: only the last page of volume 4, the build's chart, and the
+     commit on each title page may differ. Compare the pages' decoded content, not the bytes. A step that moves a check also plants a fault and sees the build refuse it. In a
      worktree with no build yet, `check_axe_patch_equiv.mjs` fails.
 
    **Where it starts** (from phase 3's work):
