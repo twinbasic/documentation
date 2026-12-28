@@ -2,12 +2,17 @@
 // (builder/plugins.mjs, render): the headings of each page of the symbol index,
 // which symbolPlace reads on the main thread (builder/symbols.mjs, symbolPages)
 // and every lane waits for after the last render chunk; and the callouts' labels,
-// which name a twinBASIC build or a package version (lib/callout-labels.mjs).
+// which name a twinBASIC build or a package version (lib/callout-labels.mjs); and
+// the `[!ADDIN]` box.
 
 import { checkCalloutLabel, parseCalloutLabel } from "../../lib/callout-labels.mjs";
 import { headingsOf, isSymbolPage } from "../../builder/symbols.mjs";
 
 export default {
+  // What an add-in adds to the IDE, on a page that documents the IDE itself:
+  // `> [!ADDIN] With the Help Add-In`, drawn by admonitions.scss.
+  boxes: { addin: "ide-addin" },
+
   // One tag for each item of the label; `timeless` is for the tooling only and
   // draws nothing. A label that does not parse is refused, and so is a package
   // version other than the one the page's section documents, which plugin.mjs's

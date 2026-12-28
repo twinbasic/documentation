@@ -38,7 +38,7 @@ const blocks = (list) => {
     bump(`block ${b.type}${b.implicit ? " (implicit)" : ""}`);
     if (b.inlines) inlines(b.inlines);
     if (b.blocks) blocks(b.blocks);
-    if (b.type === "addin") inlines(b.title);
+    if (b.type === "box") inlines(b.title);
     for (const item of b.items ?? []) blocks(item.blocks);
     for (const e of b.entries ?? []) e.term ? inlines(e.inlines) : blocks(e.blocks);
     for (const row of [...(b.head ?? []), ...(b.body ?? [])]) for (const cell of row.cells) inlines(cell.inlines);

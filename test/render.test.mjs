@@ -839,7 +839,21 @@ describe("callout labels", () => {
 });
 
 describe("[!ADDIN] boxes", () => {
-  const render = (src) => md.render(applyPreRenderRewrites(src, md), { page: { srcRel: "IDE/Page.md" } });
+  const plain = md;
+  const boxed = createMarkdownIt({
+    highlighter: null,
+    linkTables: { byPath: new Map() },
+    baseurl: "",
+    staticFiles: new Set(),
+    boxes: twinbasicRender.boxes,
+  });
+  const render = (src, md = boxed) => md.render(applyPreRenderRewrites(src, md), { page: { srcRel: "IDE/Page.md" } });
+
+  test("a box is a plug-in's: without one it is a quotation, and a callout beside it is still a callout", () => {
+    const src = "> [!ADDIN] Title\n> body\n\n> [!NOTE]\n> note\n";
+    assert.match(render(src, plain), /<blockquote>\n<p>\[!ADDIN\] Title/);
+    for (const parser of [plain, boxed]) assert.match(render(src, parser), /markdown-alert-note/);
+  });
 
   test("a box is an open <details> in a grey div, its title in a span of its own, its body markdown", () => {
     const html = render(
@@ -865,7 +879,7 @@ describe("[!ADDIN] boxes", () => {
 
   test("a box in a code sample is left as written", () => {
     const src = "```md\n> [!ADDIN] With the Help Add-In\n> body\n```\n";
-    assert.equal(applyPreRenderRewrites(src, md), src);
+    assert.equal(applyPreRenderRewrites(src, boxed), src);
   });
 });
 

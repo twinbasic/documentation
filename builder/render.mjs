@@ -495,6 +495,8 @@ export function createMarkdownIt(ctx) {
   md.downloads = ctx.downloads ?? null;
   // How a callout's label is read (rewriteAdmonitions): a plug-in's calloutLabel, or none.
   md.calloutLabel = ctx.calloutLabel ?? null;
+  // The plug-ins' boxes, each name in lower case with its class (titledBox).
+  md.boxes = ctx.boxes ?? {};
   // What a page's markdown copy (markdown-copy.mjs) needs to read its source as this instance
   // renders it: the counts countPlugin substitutes, the links relativeLinksPlugin resolves, and
   // the pages a browser reaches at the links it leaves as written.
@@ -2022,7 +2024,7 @@ const ICON_ALERT =
 const ICON_STOP =
   '<svg class="octicon octicon-stop" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="M4.47.22A.749.749 0 0 1 5 0h6c.199 0 .389.079.53.22l4.25 4.25c.141.14.22.331.22.53v6a.749.749 0 0 1-.22.53l-4.25 4.25A.749.749 0 0 1 11 16H5a.749.749 0 0 1-.53-.22L.22 11.53A.749.749 0 0 1 0 11V5c0-.199.079-.389.22-.53Zm.84 1.28L1.5 5.31v5.38l3.81 3.81h5.38l3.81-3.81V5.31L10.69 1.5ZM8 4a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>';
 
-const ADMONITION_TYPES = {
+export const ADMONITION_TYPES = {
   note: { title: "Note", icon: ICON_INFO, role: "note" },
   tip: { title: "Tip", icon: ICON_LIGHT_BULB, role: "note" },
   important: { title: "Important", icon: ICON_REPORT, role: "note" },
@@ -2035,8 +2037,10 @@ const ADMONITION_TYPES = {
 // indentation; the gem's regex captures that into \1 and uses it as a
 // per-line anchor on the body lines.
 // The rest of the `[!TYPE]` line is the callout's label (rewriteAdmonitions).
+// Any name in capitals matches, and one that is neither a type nor a plug-in's box
+// (titledBox) is left as written: a literal here is one check_regex_safety.mjs reads.
 const ADMONITION_RE =
-  /(^|\n)([ \t]*)>[ \t]*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION|ADDIN)\]([^\n]*)\n((?:\2[ \t]*>[ \t]*[^\n]*(?:\n|$))(?:(?![ \t]*>[ \t]*\[!)\2[ \t]*>[ \t]*[^\n]*(?:\n|$))*)?/g;
+  /(^|\n)([ \t]*)>[ \t]*\[!([A-Z]+)\]([^\n]*)\n((?:\2[ \t]*>[ \t]*[^\n]*(?:\n|$))(?:(?![ \t]*>[ \t]*\[!)\2[ \t]*>[ \t]*[^\n]*(?:\n|$))*)?/g;
 // An admonition written inside a code region is a sample of the syntax, and is
 // left as it is. This rewrite runs outside the mask, so it asks lib/markdown
 // where the regions are, with the site's parser for the reason
@@ -2074,8 +2078,12 @@ export function rewriteAdmonitions(src, md, { page } = {}) {
     if (inCode[line]) return match;
 
     const type = typeRaw.toLowerCase();
+    const isBox = Object.hasOwn(md.boxes, type);
+    if (!isBox && !Object.hasOwn(ADMONITION_TYPES, type)) return match;
     const stripRe = indent ? new RegExp(`^${escapeRegExp(indent)}[ \\t]*>[ \\t]?`, "gm") : /^[ \t]*>[ \t]?/gm;
-    if (type === "addin") return `${leading}${addinBox(labelRaw, bodyRaw, stripRe)}`;
+    if (isBox) {
+      return `${leading}${titledBox(typeRaw, md.boxes[type], labelRaw, bodyRaw, stripRe)}`;
+    }
     const meta = ADMONITION_TYPES[type];
     const { tags: labels, error: problem } = md.calloutLabel
       ? md.calloutLabel(labelRaw, page)
@@ -2114,25 +2122,26 @@ export function rewriteAdmonitions(src, md, { page } = {}) {
   });
 }
 
-// What an add-in adds to the IDE, on a page that documents the IDE itself:
+// A plug-in's box (`boxes` in its render module, builder/plugins.mjs), such as the twinBASIC
+// plug-in's for what an add-in adds to the IDE:
 //
 //   > [!ADDIN] With the Help Add-In
 //   > The add-in replaces this pane with a table of every command...
 //
 // It is written as a callout is, but it is none: no label, no icon, and the tools that read
-// callouts' labels do not see it. The rest of the `[!ADDIN]` line is its
-// title, as plain text, and is required. It renders as a grey box (`.ide-addin`, admonitions.scss;
-// in the book, `addin` in book/typeset/style.mjs) holding a <details> that is open, so that a
-// reader who does not use the add-in can fold it away. The book unwraps <details> and <summary> (book.mjs, bookChapterTransform),
-// and keeps the box and its title, which is why the title is a span of its own inside the
-// summary.
-function addinBox(titleRaw, bodyRaw, stripRe) {
+// callouts' labels do not see it. The rest of the `[!NAME]` line is its title, as plain text,
+// and is required. It renders as a <div> of the box's class, which the site's stylesheet draws,
+// holding a <details> that is open, so that a reader can fold it away. The book unwraps <details>
+// and <summary> (book.mjs, bookChapterTransform), and keeps the box and its title, a span of the
+// class with `-title` added: by that shape the typesetter knows a box (book/typeset/read.mjs), of
+// whatever class, and sets it as `box` in book/typeset/style.mjs says.
+function titledBox(name, className, titleRaw, bodyRaw, stripRe) {
   const title = titleRaw.trim();
-  if (!title) throw new Error("callout [!ADDIN] needs a title on its line: > [!ADDIN] With the Help Add-In");
+  if (!title) throw new Error(`callout [!${name}] needs a title on its line: > [!${name}] <title>`);
   const body = (bodyRaw ?? "").replace(stripRe, "").trimEnd();
   return (
-    `<div class="ide-addin" markdown="1">\n<details open>\n` +
-    `<summary><span class="ide-addin-title">${escapeMarkup(title)}</span></summary>\n\n` +
+    `<div class="${className}" markdown="1">\n<details open>\n` +
+    `<summary><span class="${className}-title">${escapeMarkup(title)}</span></summary>\n\n` +
     `${body}\n</details>\n</div>\n\n`
   );
 }

@@ -224,8 +224,8 @@ export const STYLE = {
   // sets them, the size of the text round it; its text is in `family`.
   figure: { space: em(0.6), zoom: BODY_SIZE / 12, family: SANS, bold: 700 },
 
-  // What an add-in adds to the IDE: a tinted box with a title.
-  addin: {
+  // A tinted box with a title: a plug-in's box (builder/render.mjs, titledBox).
+  box: {
     space: em(0.8),
     padTop: em(0.4),
     padBottom: em(0.5),

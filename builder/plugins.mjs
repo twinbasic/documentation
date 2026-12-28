@@ -71,8 +71,11 @@
 //               callout's title, and an `error` stops the build and names the
 //               callout; `page` is undefined for a caller that renders no page
 //               (a tool or a test). One plug-in at most has it (render.mjs,
-//               rewriteAdmonitions). Every lane imports the module before its
-//               first page.
+//               rewriteAdmonitions). Its `boxes`, `{ name: "css-class" }`,
+//               are boxes with a title, written `> [!NAME] title` as a callout
+//               is (render.mjs, titledBox); the site's stylesheet draws the
+//               class, and the book sets every box alike. Every lane imports
+//               the module before its first page.
 //   pageData    ({ pages }) => Map<page, object>: what a page's render needs
 //               that its own source does not hold, called on the main thread
 //               before the pages go to the lanes; each object is the page's

@@ -21,7 +21,7 @@ import { unpackShared } from "./sab-broadcast.mjs";
 // that the handlers read as they would with static imports.
 // biome-ignore format: one module per line
 let compileLightScss, compileDarkScss, regenerateDot, deflateGroup, assembleBookSource, writeBookTree, unpackBookPayload,
-  createMarkdownIt, renderPhase, markdownCopy, markdownCopyRel,
+  ADMONITION_TYPES, createMarkdownIt, renderPhase, markdownCopy, markdownCopyRel,
   navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav,
   deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries,
   addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals,
@@ -36,7 +36,7 @@ const loadRest = () =>
     ({ deflateGroup } = await import("./help-archive-step.mjs"));
     ({ assembleBookSource, writeBookTree } = await import("./pdf.mjs"));
     ({ unpackBookPayload } = await import("./book-payload.mjs"));
-    ({ createMarkdownIt, renderPhase } = await import("./render.mjs"));
+    ({ ADMONITION_TYPES, createMarkdownIt, renderPhase } = await import("./render.mjs"));
     ({ markdownCopy, markdownCopyRel } = await import("./markdown-copy.mjs"));
     ({ navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav } = await import("./template.mjs"));
     ({ deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries } = await import("./search.mjs"));
@@ -151,12 +151,24 @@ const handlers = {
     // The plug-ins' part of a page's render (builder/plugins.mjs, render).
     const pagePlugins = [];
     let calloutLabel = null;
+    const boxes = {};
     for (const { name, url } of renderModules ?? []) {
       const module = (await import(url)).default ?? {};
       if (module.page) pagePlugins.push({ name, page: module.page });
       if (module.calloutLabel) {
         if (calloutLabel) throw new Error(`plug-in ${name}: another plug-in already reads the callouts' labels`);
         calloutLabel = module.calloutLabel;
+      }
+      for (const [box, className] of Object.entries(module.boxes ?? {})) {
+        if (!/^[a-z]+$/.test(box) || !/^[a-z][a-z0-9-]*$/.test(className)) {
+          throw new Error(
+            `plug-in ${name}: box ${box}, "${className}": a name is lower-case letters and a class is one CSS class`,
+          );
+        }
+        if (Object.hasOwn(ADMONITION_TYPES, box) || Object.hasOwn(boxes, box)) {
+          throw new Error(`plug-in ${name}: [!${box.toUpperCase()}] already has a meaning`);
+        }
+        boxes[box] = className;
       }
     }
     const markdown = createMarkdownIt({
@@ -171,6 +183,7 @@ const handlers = {
       counts,
       downloads,
       calloutLabel,
+      boxes,
       termPrefixes: siteData.config.search?.term_entries ?? [],
     });
     const site = { ...siteData, markdown };
