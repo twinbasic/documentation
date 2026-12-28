@@ -72,7 +72,7 @@ Apache; its `dist/` is the second byte-for-byte oracle.
 
 | Need | twinBASIC docs | The page | Where it goes |
 |---|---|---|---|
-| Markdown with frontmatter, rendered | yes (markdown-it 14, js-yaml) | yes (markdown-it 15, gray-matter) | core |
+| Markdown with frontmatter, rendered | yes (markdown-it 15, since phase 1; js-yaml) | yes (markdown-it 15, gray-matter) | core |
 | Templates | `template.mjs`, just-the-docs look | its own `(page, site) => string` functions | the site's theme; the docs theme is a plug-in |
 | Navigation tree, breadcrumbs | yes | no | docs theme |
 | Search | lunr index | none | plug-in |
