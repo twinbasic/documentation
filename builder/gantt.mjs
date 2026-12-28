@@ -20,10 +20,10 @@ const COLORS = {
 // worker lanes go between Spine and Write. Render's main-thread tasks
 // (dispatch, prepDest, prepPageDirs) are drawn in Spine. Index is the
 // search index's tasks (tbdocs.mjs: indexSlices ... searchIndex), on the
-// lanes and on the main thread, with the two the lanes wait for before
-// them (symbolPlace, searchEntries). Book is the PDF book's volumes
-// (tbdocs.mjs: typesetPlan, bookBake, bookChart, and the bake, piece and
-// join pieces).
+// lanes and on the main thread, with those the lanes wait for before them
+// (searchEntries, and the twinBASIC plug-in's symbolPlace). Book is the
+// PDF book's volumes (tbdocs.mjs: typesetPlan, bookBake, bookChart, and
+// the bake, piece and join pieces).
 const BANDS = ["Seeds", "Spine", "Write", "Index", "Check", "Book"];
 const BAND_OF = { Render: "Spine" };
 
@@ -51,11 +51,11 @@ export const GANTT_SECTION = {
   highlighterInit: "Seeds", loadData: "Seeds",
   discoverList: "Spine", discover: "Spine", vendorAssets: "Spine", nav: "Spine", markdownInit: "Spine", buildInit: "Spine",
   resolveBookChapters: "Spine",
-  deriveRedirects: "Spine", deriveSitemap: "Spine", packTests: "Spine", downloadSizes: "Spine", packageApi: "Spine",
+  deriveRedirects: "Spine", deriveSitemap: "Spine", packTests: "Spine", downloadSizes: "Spine",
   dispatch: "Render", prepDest: "Render", prepPageDirs: "Render",
   renderJoin: "Render", flushJoin: "Write",
-  writeAssets: "Write", searchData: "Write", symbolIndex: "Write", packageTests: "Write", writeAux: "Write",
-  symbolPlace: "Index", searchEntries: "Index",
+  writeAssets: "Write", searchData: "Write", packageTests: "Write", writeAux: "Write",
+  searchEntries: "Index",
   indexSlices: "Index", indexMerge: "Index", indexTerms: "Index", searchIndex: "Index",
   archivePlan: "Write", archiveMid: "Write", archiveLate: "Write", helpArchive: "Write",
   writeOffline: "Write", bookPayload: "Write", writePdf: "Write", bookAssemble: "Book",

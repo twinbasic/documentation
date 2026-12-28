@@ -112,7 +112,8 @@ picture_svg:
 
 # The build's plug-ins (builder/plugins.mjs), each a module path relative to the
 # project root. The twinBASIC plug-in holds what the build does for this
-# documentation alone: for now, the IDE help add-in's project (addin_project:).
+# documentation alone: for now, the symbol index (tB/symbols.json) and the IDE
+# help add-in's project (addin_project:).
 plugins:
   - plugins/twinbasic/plugin.mjs
 

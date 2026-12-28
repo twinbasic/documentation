@@ -28,9 +28,10 @@
 // builder/help-archive-step.mjs). --no-help-archive skips it.
 //
 // The site's plug-ins, which _config.yml's plugins: names, add tasks to the
-// graph and lines to the summary (builder/plugins.mjs). The twinBASIC
-// plug-in's addinProject task packs the IDE help add-in's project file into the
-// online tree, with that archive in it when this build wrote one.
+// graph, lines to the summary and guards to its end (builder/plugins.mjs). The
+// twinBASIC plug-in writes the symbol index, tB/symbols.json, and its
+// addinProject task packs the IDE help add-in's project file into the online
+// tree, with that archive in it when this build wrote one.
 //
 // A build that writes the PDF tree also sets the PDF book's volumes from it, on
 // the lanes, each a PDF in the same tree (the typesetPlan task, its pieces, and
@@ -113,7 +114,6 @@ import { normalizeBaseurl } from "./url.mjs";
 // htmlparser2 -- is imported dynamically by the tasks that need it, so a
 // build without --check pays nothing.
 import { deriveTreeRels } from "./check-tree.mjs";
-import { syncAddinIndex } from "./addin-index.mjs";
 import { addinProjectOf } from "./addin-project.mjs";
 import { captureBuildInfo } from "./build-info.mjs";
 import { formatPackageTests, packageTestRels, packageTestsOf, writePackageTests } from "./package-tests.mjs";
@@ -141,8 +141,6 @@ import {
 } from "./search-index.mjs";
 import { baselineWrites } from "./baseline.mjs";
 import { checkPageBaseline } from "./page-baseline.mjs";
-import { checkSymbolBaseline } from "./symbol-baseline.mjs";
-import { deriveSymbolIndex, reportableGaps, serializeSymbolIndex, symbolPages, SYMBOL_INDEX_REL } from "./symbols.mjs";
 import {
   publishPolicyFor,
   unpublishableSourceFiles,
@@ -167,7 +165,6 @@ import {
 } from "./sab-scheduler.mjs";
 
 const CPU_WORKER_URL = new URL("./cpu-worker.mjs", import.meta.url);
-const PACKAGE_API_PATH = new URL("./package-api.json", import.meta.url);
 
 // The exit codes in the header. EXIT_FOUND is every problem the build reports
 // and still writes a site for; EXIT_ERROR is a refused command line or a crash,
@@ -1381,67 +1378,34 @@ const TASKS = {
   // ── From the last render chunk to the search index's slices ────────────────
   //
   // Once the last chunk is rendered and the help archive's pages are dealt
-  // out (above), the lanes wait for the main thread to run symbolPlace,
-  // searchEntries and indexSlices, which then gives them the search index to
-  // build. So those three do only what needs every page: what one page or one
-  // entry decides was done by the lane that rendered it (cpu-worker.mjs,
-  // render: the headings, the settle keys, the entries packed for the index's
-  // lanes), what is known from the start is read during render (packageApi),
-  // and what only writes a file comes after them (symbolIndex, searchData).
-  // They are declared here, before every task but the book's and the
-  // archive's first that can be ready at that moment, because the main thread
-  // takes the first READY task in declaration order.
-
-  // builder/package-api.json, the package half of the symbol index: a
-  // committed snapshot the build never regenerates, because regenerating it
-  // needs a twinBASIC install. Read while the lanes render.
-  packageApi: {
-    expected: ["dispatch"],
-    runOnMain: true,
-    async execute() {
-      try {
-        return JSON.parse(await fs.readFile(PACKAGE_API_PATH, "utf8"));
-      } catch (err) {
-        if (err.code !== "ENOENT") throw err;
-        throw new Error(
-          "builder/package-api.json is missing, and the symbol index needs it. " +
-            "Restore it from git, or regenerate it with node indexer/twin-index.mjs derive",
-        );
-      }
-    },
-    submit() {},
-  },
-
-  // The symbol index, in memory: every name the reference documents, placed on
-  // the page or heading that documents it -- see builder/symbols.mjs.
-  // renderJoin because an entry's anchor is the id the render gave its
-  // heading; each page's headings came back with its render chunk.
-  // symbolIndex writes the file; searchEntries joins the symbols onto the
-  // search entries.
-  symbolPlace: {
-    expected: ["renderJoin", "packageApi"],
-    runOnMain: true,
-    execute({ packageApi: api }, _ctx, state) {
-      const pages = symbolPages(state.pages);
-      return { pages, api, result: deriveSymbolIndex({ pages, api }) };
-    },
-    submit() {},
-  },
+  // out (above), the lanes wait for the main thread to run searchEntries and
+  // indexSlices, which then gives them the search index to build, and before
+  // them any plug-in task that gives searchEntries symbols (the twinBASIC
+  // plug-in's symbolPlace). So those do only what needs every page: what one
+  // page or one entry decides was done by the lane that rendered it
+  // (cpu-worker.mjs, render: the headings, the settle keys, the entries packed
+  // for the index's lanes), and what only writes a file comes after them
+  // (searchData). They are declared here, before every task but the book's and
+  // the archive's first that can be ready at that moment, because the main
+  // thread takes the first READY task in declaration order; a plug-in's task on
+  // the way names searchEntries in its declaredBefore (builder/plugins.mjs).
 
   // The search entries, final (search.mjs, consolidateSearchEntries). Depends
   // on renderJoin (every render:i.submit has stored its entries in
-  // state.searchChunks[i]) and on symbolPlace, whose symbols (each `{ name,
-  // container, url, ... }`) are joined onto the matching entries by URL,
-  // adding the `names` / `qualified` fields (WIP.Search.md's "Design" §2).
-  // Heavy lifting (extractSections, stripHtml, sanitiseContent, the settle
+  // state.searchChunks[i]). Every other input is a plug-in's task marked
+  // searchSymbols (builder/plugins.mjs), whose output's `symbols` (each
+  // `{ name, container, url, ... }`) are joined onto the matching entries by
+  // URL, adding the `names` / `qualified` fields (WIP.Search.md's "Design"
+  // §2). Heavy lifting (extractSections, stripHtml, sanitiseContent, the settle
   // keys) ran on the workers; this task only settles, renumbers and joins.
   // searchData writes them to search-data.json; indexSlices plans their index.
   searchEntries: {
-    expected: ["renderJoin", "symbolPlace"],
+    expected: ["renderJoin"],
     runOnMain: true,
-    execute({ symbolPlace }, ctx, state) {
+    execute({ renderJoin: _, ...sources }, ctx, state) {
       if (ctx.opts.dryRun) return { entries: [], places: [] };
-      return consolidateSearchEntries(state.searchChunks, symbolPlace.result.symbols, state.searchKeys);
+      const symbols = Object.values(sources).flatMap((out) => out.symbols ?? []);
+      return consolidateSearchEntries(state.searchChunks, symbols, state.searchKeys);
     },
     submit() {},
   },
@@ -1594,31 +1558,6 @@ const TASKS = {
     async execute({ searchEntries }, ctx, state) {
       if (ctx.opts.dryRun) return { entries: 0, json: "", docs: {} };
       return writeSearchData(searchEntries, state.searchPacked, ctx.destRoot);
-    },
-    submit() {},
-  },
-
-  // Write tB/symbols.json, the symbol index the IDE help add-in reads, from
-  // what symbolPlace placed -- see builder/symbols.mjs; prepDest for the tree.
-  symbolIndex: {
-    expected: ["symbolPlace", "prepDest"],
-    runOnMain: true,
-    async execute({ symbolPlace: { pages, api, result } }, ctx) {
-      const gaps = reportableGaps(result, pages, api);
-      const json = ctx.opts.dryRun ? "" : serializeSymbolIndex(result, api);
-      if (json) await writeFileMkdirp(path.join(ctx.destRoot, SYMBOL_INDEX_REL), json);
-      if (ctx.opts.symbolGaps) {
-        await fs.writeFile(ctx.opts.symbolGaps, `${JSON.stringify(gaps, null, 1)}\n`, "utf8");
-      }
-      return {
-        entries: result.symbols.length,
-        urls: [...new Set(result.symbols.map((s) => s.url))],
-        gaps: gaps.length,
-        unplaced: result.unplaced,
-        // The file's text, for the add-in's copy (addin-index.mjs) and its
-        // project file (addinProject).
-        json,
-      };
     },
     submit() {},
   },
@@ -2019,14 +1958,14 @@ const TASKS = {
     // another few milliseconds. On the real site scss happens to finish
     // long before the check; on a three-page fixture it does not, and
     // the audit failed the build over nothing.
-    // symbolIndex for the same reason: tB/symbols.json is in the online tree's
-    // index, and the audit must not look for it before it is written. And
-    // packageTests: the package test projects are in the online tree's. And
-    // searchIndex: search-index.json is in the online tree's. A plug-in's task
-    // marked beforeCheck is added here by composeTasks (builder/plugins.mjs):
-    // the twinBASIC plug-in's addinProject, whose file is in both trees'
-    // indexes.
-    expected: ["linkJoin", "checkBook", "scss", "symbolIndex", "searchIndex", "packageTests"],
+    // packageTests for the same reason: the package test projects are in the
+    // online tree's index, and the audit must not look for them before they
+    // are written. And searchIndex: search-index.json is in the online tree's.
+    // A plug-in's task marked beforeCheck is added here by composeTasks
+    // (builder/plugins.mjs): the twinBASIC plug-in's symbolIndex, since
+    // tB/symbols.json is in the online tree's index, and its addinProject,
+    // whose file is in both trees' indexes.
+    expected: ["linkJoin", "checkBook", "scss", "searchIndex", "packageTests"],
     runOnMain: true,
     async execute({ linkJoin: trees, checkBook: book }, ctx, state) {
       if (!state.checkTrees) return null;
@@ -2408,28 +2347,11 @@ export async function runBuild(opts) {
         `${searchIndexStats.slices} slice(s), ${(searchIndexStats.bytes / 1048576).toFixed(1)} MB`,
     );
   }
-  const symbolStats = results.get("symbolIndex");
-  if (symbolStats) {
-    console.log(
-      `  ${pc.bold("symbols:")} ${symbolStats.entries} entries at ${symbolStats.urls.length} URLs in ` +
-        `${SYMBOL_INDEX_REL}, ${symbolStats.gaps} public symbol(s) no page documents` +
-        (opts.symbolGaps ? ` (listed in ${opts.symbolGaps})` : ""),
-    );
-    // A page in a package folder the index could not place documents something
-    // it cannot find: a title that names nothing the package declares, most
-    // often. `symbols:` in its frontmatter says what it is.
-    for (const u of symbolStats.unplaced) {
-      console.log(
-        `  ${pc.yellow("symbols: no entry for")} ${u.url} (${u.title}) -- ` +
-          "its title names nothing the package declares; see symbols: in Authoring",
-      );
-    }
-  }
   const archive = results.get("helpArchive");
   if (archive?.text) process.stdout.write(archive.text);
   if (archive?.failed) failBuild();
   for (const plugin of plugins) {
-    if (plugin.report?.({ results, config: site.config, srcRoot })) failBuild();
+    if (plugin.report?.({ results, config: site.config, srcRoot, opts })) failBuild();
   }
   const packageTestsResult = results.get("packageTests");
   if (packageTestsResult) {
@@ -2543,21 +2465,11 @@ export async function runBuild(opts) {
   if (drift.text) process.stdout.write(drift.text);
   if (drift.failed) failBuild();
 
-  // The same guard over the URLs tB/symbols.json has published, which an
-  // installed IDE help add-in holds a copy of -- see symbol-baseline.mjs.
-  if (symbolStats) {
-    const lost = await checkSymbolBaseline({
-      src: guardedSrc,
-      urls: symbolStats.urls,
-      write: mayWrite,
-      heldBack,
-      force: !!opts.updateSymbolBaseline,
-    });
-    if (lost.text) process.stdout.write(lost.text);
-    if (lost.failed) failBuild();
-
-    // The help add-in embeds a committed copy of the index -- see addin-index.mjs.
-    process.stdout.write(await syncAddinIndex({ src: guardedSrc, json: symbolStats.json, write: mayWrite, heldBack }));
+  // The plug-ins' guards, with the same settings: the twinBASIC plug-in's over
+  // the URLs tB/symbols.json has published (builder/plugins.mjs, guard).
+  const baseline = { src: guardedSrc, write: mayWrite, heldBack };
+  for (const plugin of plugins) {
+    if (await plugin.guard?.({ results, config: site.config, srcRoot, opts, baseline })) failBuild();
   }
 
   // The help add-in's archive was written before the Gantt injection above, so

@@ -93,7 +93,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `builder/themes/` | B plug-in | the IDE's own colour themes, from which the tB highlighting is drawn |
 | `builder/highlight-theme.mjs` | A, mixed | turning a theme into CSS is the engine's; reading the IDE's `.theme` format, its symbols (`SCOPE_TO_SYMBOL`) and the stylesheet's "twinBASIC" header are the tB plug-in's. The folder is `_config.yml`'s `highlight.themes` since phase 3 |
 | `builder/plugins.mjs` | A | loads the plug-ins `_config.yml`'s `plugins:` names and adds their tasks to the graph |
-| `builder/tbdocs.mjs` | A, mixed | the `TASKS` graph holds the B tasks: symbol index, help archive, package tests; it assigns the package versions of callout labels (`lib/callout-labels.mjs`), names `PACKAGE_API_PATH` and points at `indexer/twin-index.mjs` in a message |
+| `builder/tbdocs.mjs` | A, mixed | the `TASKS` graph holds the B tasks: help archive, package tests; it assigns the package versions of callout labels (`lib/callout-labels.mjs`) |
 | `builder/cpu-worker.mjs` | A, mixed | loads the B tasks' worker handlers |
 | `builder/command-line.mjs` | A, mixed | `--no-help-archive`, `--update-symbol-baseline`, `--symbol-gaps` |
 | `builder/counts.mjs` | A, mixed | `PACKAGE_ROOTS`, the package counts, the help add-in's download |
