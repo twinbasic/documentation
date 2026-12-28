@@ -25,7 +25,7 @@ let compileLightScss, compileDarkScss, regenerateDot, deflateGroup, assembleBook
   navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav,
   deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries,
   addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals,
-  headingsOf, isSymbolPage, computeChunkSeo, pictureSvgOutputs, pngPictures,
+  computeChunkSeo, pictureSvgOutputs, pngPictures,
   deriveOfflinePage, isWebsiteOnlyLink, websiteOf, normalizeBaseurl;
 let _rest = null;
 const loadRest = () =>
@@ -41,7 +41,6 @@ const loadRest = () =>
     ({ navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav } = await import("./template.mjs"));
     ({ deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries } = await import("./search.mjs"));
     ({ addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals } = await import("./search-index.mjs"));
-    ({ headingsOf, isSymbolPage } = await import("./symbols.mjs"));
     ({ computeChunkSeo } = await import("./seo.mjs"));
     ({ pictureSvgOutputs, pngPictures } = await import("./theme-pictures.mjs"));
     ({ deriveOfflinePage, isWebsiteOnlyLink, websiteOf } = await import("./offline-rewrite.mjs"));
@@ -90,6 +89,17 @@ async function sharedData() {
   return _shared;
 }
 
+// What each plug-in's render module reads of a page (builder/plugins.mjs,
+// render), by the plug-in's name; undefined when none has anything to say.
+function pluginDataOf(p, pagePlugins) {
+  let data;
+  for (const { name, page } of pagePlugins) {
+    const own = page(p);
+    if (own !== undefined) data = { ...data, [name]: own };
+  }
+  return data;
+}
+
 // ── Handler table ───────────────────────────────────────────────────────────
 
 const handlers = {
@@ -127,6 +137,7 @@ const handlers = {
       counts,
       downloads,
       latePages,
+      renderModules,
     } = await sharedData();
 
     const { initHighlighter } = await import("./highlight.mjs");
@@ -189,7 +200,13 @@ const handlers = {
     // each picture's SVG named back as its PNG; the others get it as rendered.
     const svgOutputs = pictureSvgOutputs(siteData.config);
     const asPng = (html) => pngPictures(html, staticFiles, baseurl || "");
-    _renderEnv = { site, initData, offlineBase, svgOutputs, asPng, latePages: new Set(latePages ?? []) };
+    // The plug-ins' part of a page's render (builder/plugins.mjs, render).
+    const pagePlugins = [];
+    for (const { name, url } of renderModules ?? []) {
+      const { page } = (await import(url)).default ?? {};
+      if (page) pagePlugins.push({ name, page });
+    }
+    _renderEnv = { site, initData, offlineBase, svgOutputs, asPng, latePages: new Set(latePages ?? []), pagePlugins };
     return {};
   },
 
@@ -506,8 +523,7 @@ const handlers = {
         destPath: p.destPath,
         renderedContent: p.renderedContent,
         offlineMisses: p.offlineMisses,
-        // For the symbol index, which every lane waits for likewise.
-        headings: isSymbolPage(p) && typeof p.renderedContent === "string" ? headingsOf(p.renderedContent) : undefined,
+        pluginData: pluginDataOf(p, env.pagePlugins),
       })),
       searchEntries,
       searchKeys,

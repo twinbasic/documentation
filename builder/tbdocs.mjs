@@ -1021,6 +1021,8 @@ const TASKS = {
         // As they are now: the static files' sizes, or everything if downloadSizes has run.
         downloads: state.site.downloads,
         latePages: state.site.latePages,
+        // The plug-ins' render modules (builder/plugins.mjs, render), which renderEnvInit imports.
+        renderModules: state.plugins.filter((p) => p.render).map((p) => ({ name: p.name, url: p.render })),
       };
       const sharedSAB = packShared(shared);
       // The chunks that hold a late page (markdownInit), which wait for downloadSizes.
@@ -1134,8 +1136,8 @@ const TASKS = {
               }
               p.renderedContent = r.renderedContent;
               if (r.offlineMisses !== undefined) p.offlineMisses = r.offlineMisses;
-              // A page of the symbol index, with the headings its lane read.
-              if (r.headings !== undefined) p.headings = r.headings;
+              // What the plug-ins' render modules read of the page.
+              if (r.pluginData !== undefined) p.pluginData = r.pluginData;
             }
             state.searchChunks[i] = renderOut.searchEntries;
             state.searchKeys[i] = renderOut.searchKeys;

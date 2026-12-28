@@ -21,10 +21,9 @@ extra)` computes each name the way the pages themselves are computed.
 **If a number cannot be derived, it does not get a name**: an assertion that needs
 a human to check it belongs in prose, where a reader can see it is a claim.
 
-The names live in `deriveCounts` (`pages`, `staticFiles`, `referencePages`,
-`documentationPages`, `folderStyleIndexes`, `folderStyleSlashPermalinks`,
-`packages`, `defaultPackages`, `builtInPackages`, `attributeAnchors`,
-`enumerations`, `samples`, `redirectStubs`); read it rather than a copy here.
+The names live in `deriveCounts` (`pages`, `staticFiles`, `redirectStubs`) and
+in the twinBASIC plug-in's [counts.mjs](../plugins/twinbasic/counts.mjs), which
+counts what the reference section holds; read them rather than a copy here.
 `redirectStubs` comes from `deriveRedirects`, not `discover`, so `markdownInit`'s
 `expected` has a third entry for that one name. A name with no uses is fine and
 is not reported.
@@ -88,7 +87,7 @@ Two placeholders are text, not counts, and sit where the inline rule cannot
 reach (a raw HTML block, a line of a markdown table): `{{tbdocs:size:<site
 path>}}` (the size of a published file, as `43 KB`) and
 `{{tbdocs:packageTestRows}}` (a table row for each contributed package's test
-project). `expandDownloadPlaceholders` expands them in the page source, between
+project, a text of the twinBASIC plug-in's: `packs.texts` in `plugins.mjs`). `expandDownloadPlaceholders` expands them in the page source, between
 `maskCode` and its `restore`, so code stays untouched; `checkPlaceholders` and
 `findSurvivingPlaceholder` guard them as they guard a count. See the header of
 `counts.mjs`.

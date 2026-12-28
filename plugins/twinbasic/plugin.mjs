@@ -47,6 +47,9 @@ export default {
   // packTests runs here, on a lane.
   lane: new URL("./lane.mjs", import.meta.url).href,
 
+  // The headings of the symbol index's pages, read on the lanes.
+  render: new URL("./render.mjs", import.meta.url).href,
+
   // The help add-in's archive (offline_archive:) holds no file the Downloads
   // page offers: those stay on the website -- see downloads.mjs.
   refuseArchive: refuseDownloads,

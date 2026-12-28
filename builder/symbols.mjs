@@ -652,8 +652,9 @@ export function isSymbolPage(p) {
 
 /**
  * The build's pages as deriveSymbolIndex reads them: those under /tB/, and the
- * summary pages, with the headings of their rendered HTML, which are the
- * page's `headings` when it has them and are read here when it has not.
+ * summary pages, with the headings of their rendered HTML, which the twinBASIC
+ * plug-in's render module read on the lane (plugins/twinbasic/render.mjs), or
+ * are read here for a caller that rendered the pages itself.
  */
 export function symbolPages(pages) {
   return pages
@@ -673,7 +674,7 @@ export function symbolPages(pages) {
         parent: fm.parent,
         symbols: fm.symbols == null ? null : [].concat(fm.symbols),
         excludeFromDocs: fm.exclude_from_docs == null ? null : [].concat(fm.exclude_from_docs).map(String),
-        headings: p.headings ?? headingsOf(p.renderedContent),
+        headings: p.pluginData?.twinbasic?.headings ?? headingsOf(p.renderedContent),
       };
     });
 }

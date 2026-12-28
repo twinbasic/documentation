@@ -15,6 +15,7 @@
 //       report({ results, config, srcRoot, opts }) { ...; return failed; },
 //       async guard({ results, config, srcRoot, opts, baseline }) { ...; return failed; },
 //       lane: new URL("./lane.mjs", import.meta.url).href,
+//       render: new URL("./render.mjs", import.meta.url).href,
 //       broadcast(config) { return { someKey: config.some_setting ?? null }; },
 //       packs: { task: "packSome", rels({ config, srcRoot }) {...},
 //                texts: { someRows({ packed, config, srcRoot, link, size }) { return "| a | b |"; } } },
@@ -56,6 +57,15 @@
 //               the lanes are sent the list with each build's init, and a lane
 //               imports the module the first time it runs one of its handlers.
 //               Keep its imports lazy: a lane loads it on its own.
+//   render      the URL of a module that takes part in the render of each page.
+//               Its default export's `page(p) => object | undefined` is called
+//               on the lane that rendered page `p`, with its renderedContent
+//               and before it leaves the lane; what it returns is, on the main
+//               thread, `pluginData[<the plug-in's name>]` of the page, from
+//               the page's render on, so for every task that waits for
+//               renderJoin. Work that reads each page's HTML belongs here, not
+//               on the main thread. Every lane imports the module before its
+//               first page.
 //   broadcast   (config) => { key: value }: each value is sent to every lane
 //               from the config task's submit, before any lane task can start,
 //               and a handler reads it with `lane.taskData(key)` and
@@ -131,6 +141,7 @@ import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
  * @property {(o: { results: Map<string, any>, config: any, srcRoot: string, opts: any,
  *   baseline: { src: string, write: boolean, heldBack: string } }) => Promise<boolean | void>} [guard]
  * @property {string} [lane]
+ * @property {string} [render]
  * @property {(config: any) => Record<string, unknown>} [broadcast]
  * @property {{ task: string, rels: (o: { config: any, srcRoot: string }) => string[],
  *   texts?: Record<string, (o: { packed: any[], config: any, srcRoot: string,
