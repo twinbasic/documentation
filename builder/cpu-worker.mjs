@@ -286,9 +286,9 @@ const handlers = {
   // them into, with what indexSlices decided since beside it in the payload.
   async indexAdd(taskIdx) {
     const plan = await fanOutPayload(taskIdx);
-    const { chunks, twins } = await taskData("indexEntries");
+    const { chunks, twins, stopWords } = await taskData("indexEntries");
     const docs = sliceDocs(plan, (chunk, from, to) => readSearchEntries(chunks[chunk], from, to));
-    const { state, added } = addSlice(loadSearchLunr(), docs, twins);
+    const { state, added } = addSlice(loadSearchLunr(), docs, twins, { stopWords });
     _indexSlices.set(plan.slice, state);
     return added;
   },

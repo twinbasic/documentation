@@ -216,6 +216,10 @@ search:
   # term, and a list item or table row that leads with bold. See WIP.Search.md,
   # "Term entries".
   term_entries: [/tB/IDE]
+  # Keep lunr's English stop words in the index (builder/search-index.mjs,
+  # stopWordsOf): `Do`, `For` and `With` are twinBASIC keywords, and with the
+  # filter a query for one could never match.
+  stop_words: false
 
 exclude:
   # Underscore-prefixed entries AT THE SOURCE ROOT -- _config.yml,

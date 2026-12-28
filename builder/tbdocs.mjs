@@ -136,6 +136,7 @@ import {
   packTotals,
   planIndexSegments,
   stemTwins,
+  stopWordsOf,
   writeSearchIndex,
 } from "./search-index.mjs";
 import { baselineWrites } from "./baseline.mjs";
@@ -1520,7 +1521,13 @@ const TASKS = {
       delete out.twins;
       // Before the task is marked done, so that it is queued on every lane
       // before one can claim an indexAdd:i.
-      if (payloads.length) scheduler.pool.broadcastTaskData("indexEntries", { chunks: state.searchPacked, twins });
+      if (payloads.length) {
+        scheduler.pool.broadcastTaskData("indexEntries", {
+          chunks: state.searchPacked,
+          twins,
+          stopWords: stopWordsOf(state.site.config),
+        });
+      }
       fanOut(scheduler, {
         from: "indexSlices",
         prefix: "indexAdd",
