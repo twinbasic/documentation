@@ -37,7 +37,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { before, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { helpArchiveSkips } from "../../builder/help-archive-step.mjs";
+import { offlineArchiveOf } from "../../builder/help-archive-step.mjs";
+import { readSiteConfig } from "../../builder/plugins.mjs";
 import { createStaticHandler } from "../../builder/static-files.mjs";
 import { writeHelpArchive } from "../../lib/help-archive.mjs";
 import { attach } from "../../scripts/lib/tb-cdp.mjs";
@@ -70,8 +71,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..");
 const ADDIN = path.join(ROOT, "add-in");
 const INDEX = path.join(ADDIN, "Resources", "SYMBOLS", "symbols.json");
-const BUILT = path.join(ROOT, "docs", "_site");
-const BUILT_OFFLINE = path.join(ROOT, "docs", "_site-offline");
+const DOCS = path.join(ROOT, "docs");
+const BUILT = path.join(DOCS, "_site");
+const BUILT_OFFLINE = path.join(DOCS, "_site-offline");
 const FRESH_GATE = path.join(ROOT, "scripts", "check_tree_fresh.mjs");
 // "serving site.zip, <n> files, at <origin>", which the add-in prints when it
 // has the archive.
@@ -412,7 +414,7 @@ scenario("the help add-in: F1 and the help pane", (lane) => {
         await writeHelpArchive({
           src: BUILT_OFFLINE,
           out: path.join(src, "Resources", "HELP", "site.zip"),
-          skip: helpArchiveSkips,
+          skip: offlineArchiveOf(await readSiteConfig(DOCS), DOCS).skip,
         });
       } catch (err) {
         assert.fail(`writeHelpArchive failed: ${err.message}${err.problems ? `\n${err.problems.join("\n")}` : ""}`);
