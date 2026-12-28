@@ -41,7 +41,7 @@ export async function renderPhase(pages, site, staticFiles = []) {
   // site.markdown is already set, use it; otherwise build it here.
   let md = site.markdown;
   if (!md) {
-    const highlighter = await initHighlighter();
+    const highlighter = await initHighlighter({ highlight: site.config.highlight ?? null });
     const linkTables = buildLinkTables(pages);
     const baseurl = String(site.config.baseurl || "");
     const staticFileSet = new Set(staticFiles.map((s) => s.srcRel));

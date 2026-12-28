@@ -1,9 +1,19 @@
-// Phase 3 syntax highlighter. Wraps Shiki + the twinBASIC TextMate
-// grammar to produce themed <pre> blocks; the per-token colour palette
-// comes from builder/highlight-theme.mjs (which reads the vendored
-// twinBASIC IDE .theme files). The renderer's class output and the
+// Phase 3 syntax highlighter. Wraps Shiki + the site's own TextMate
+// grammars to produce themed <pre> blocks; the per-token colour palette
+// comes from builder/highlight-theme.mjs (which reads the .theme files
+// of the folder the site names). The renderer's class output and the
 // matching CSS share a single source of truth -- editing a .theme
 // file changes both halves of the pipeline.
+//
+// The site names its grammars and themes in _config.yml, paths relative
+// to the project root; a site that names none gets Shiki's bundled
+// grammars (SHIKI_LANGS) and no colours:
+//
+//   highlight:
+//     themes: builder/themes
+//     grammars:
+//       - file: builder/twinbasic.tmLanguage.json
+//         aliases: [tb, twinbasic, vb, vba]   # fence labels that select it
 //
 // Wrapper shape (matches what the chrome's CSS selectors target):
 //
@@ -15,11 +25,10 @@
 //   </div>
 
 import { promises as fs } from "node:fs";
-import { loadHighlightTheme } from "./highlight-theme.mjs";
+import path from "node:path";
+import { loadHighlightTheme, themesDirOf } from "./highlight-theme.mjs";
 import { escapeMarkup } from "./escape.mjs";
-
-// Fenced-info aliases that select the bundled tB grammar.
-const TB_ALIASES = new Set(["tb", "twinbasic", "vb", "vba"]);
+import { PROJECT_ROOT } from "./project-root.mjs";
 
 // Fence labels that explicitly disclaim highlighting -- never warn for these.
 // Empty info string lands as wrapperLang `plaintext` (see renderCodeBlock).
@@ -62,22 +71,51 @@ const COPY_BUTTON_HTML =
   `<svg viewBox="0 0 24 24" class="copy-icon"><use xlink:href="#svg-copy"></use></svg>` +
   `</button>`;
 
-let cached = null;
+// One highlighter per configuration: a lane builds one site, a test several.
+const cache = new Map();
 
-export async function initHighlighter() {
-  if (cached) return cached;
+/**
+ * The highlighter a site's pages are rendered with, for a tool or a test that renders
+ * as the build does without running it: `highlight:` of `<srcRoot>/_config.yml`.
+ *
+ * @param {string} srcRoot the site's source tree
+ * @param {string} [root] the project root, which the config's paths are relative to
+ */
+export async function siteHighlighter(srcRoot, root = PROJECT_ROOT) {
+  const { default: yaml } = await import("js-yaml");
+  const config = yaml.load(await fs.readFile(path.join(srcRoot, "_config.yml"), "utf8")) ?? {};
+  return initHighlighter({ highlight: config.highlight ?? null, root });
+}
 
-  const theme = await loadHighlightTheme();
+/**
+ * The highlighter for a site's `highlight:` settings.
+ *
+ * @param {object} [o]
+ * @param {{ themes?: string, grammars?: { file: string, aliases?: string[] }[] } | null} [o.highlight]
+ *   _config.yml's `highlight:`
+ * @param {string} [o.root] the folder its paths are relative to
+ */
+export async function initHighlighter({ highlight = null, root = PROJECT_ROOT } = {}) {
+  const key = JSON.stringify([highlight, root]);
+  const hit = cache.get(key);
+  if (hit) return hit;
 
+  const theme = await loadHighlightTheme(themesDirOf(highlight, root));
+
+  // Each fence label a grammar of the site's answers to, to the grammar's name.
+  const aliases = new Map();
   let shiki = null;
   try {
-    const grammarUrl = new URL("./twinbasic.tmLanguage.json", import.meta.url);
-    const grammarText = await fs.readFile(grammarUrl, "utf8");
-    const tbGrammar = JSON.parse(grammarText);
+    const grammars = [];
+    for (const entry of highlight?.grammars ?? []) {
+      const grammar = JSON.parse(await fs.readFile(path.resolve(root, entry.file), "utf8"));
+      grammars.push(grammar);
+      for (const alias of entry.aliases ?? []) aliases.set(String(alias).toLowerCase(), grammar.name);
+    }
     const { createHighlighter } = await import("shiki");
     shiki = await createHighlighter({
       themes: [],
-      langs: [tbGrammar, ...SHIKI_LANGS],
+      langs: [...grammars, ...SHIKI_LANGS],
     });
   } catch (err) {
     if (err.code !== "ENOENT") throw err;
@@ -95,16 +133,17 @@ export async function initHighlighter() {
     );
   };
 
-  cached = {
-    render: (code, lang) => renderCodeBlock(shiki, theme, code, lang, warn),
+  const highlighter = {
+    render: (code, lang) => renderCodeBlock(shiki, theme, aliases, code, lang, warn),
     themeCss: theme.css,
   };
-  return cached;
+  cache.set(key, highlighter);
+  return highlighter;
 }
 
-function renderCodeBlock(shiki, theme, code, lang, warn) {
+function renderCodeBlock(shiki, theme, aliases, code, lang, warn) {
   const lower = (lang || "").toLowerCase();
-  const isTb = TB_ALIASES.has(lower);
+  const aliased = aliases.get(lower);
   // The wrapper class is `language-<as-typed>`; keep `vb` / `vba` /
   // `twinbasic` distinct in the wrapper even though they all route to
   // the tB grammar internally. An empty info string lands as
@@ -113,8 +152,8 @@ function renderCodeBlock(shiki, theme, code, lang, warn) {
 
   let shikiLang = null;
   if (shiki) {
-    if (isTb) {
-      shikiLang = "tb";
+    if (aliased) {
+      shikiLang = aliased;
     } else if (shiki.getLoadedLanguages().includes(lower)) {
       shikiLang = lower;
     }

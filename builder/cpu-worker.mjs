@@ -104,7 +104,7 @@ const handlers = {
 
   async warmInit() {
     const { initHighlighter } = await import("./highlight.mjs");
-    await initHighlighter();
+    await initHighlighter({ highlight: await highlightConfig() });
     return {};
   },
 
@@ -129,7 +129,7 @@ const handlers = {
     } = await sharedData();
 
     const { initHighlighter } = await import("./highlight.mjs");
-    const highlighter = await initHighlighter();
+    const highlighter = await initHighlighter({ highlight: await highlightConfig() });
     const linkTables = reconstructLinkTables(linkTablesData);
     const staticFiles = new Set(staticFilesArr);
     const svgContents = new Map(Object.entries(svgContentsMap ?? {}));
@@ -363,6 +363,7 @@ const handlers = {
       out,
       edit: svg ? (html) => withPaperChart(html, svg) : null,
       baked: await bakedRecords(),
+      highlight: await highlightConfig(),
     });
   },
 
@@ -575,6 +576,11 @@ let _indexSlices = new Map(); // search index slice -> its builder, from indexAd
 async function taskData(key) {
   while (!_taskData.has(key)) await new Promise((resolve) => setImmediate(resolve));
   return _taskData.get(key);
+}
+
+// _config.yml's `highlight:`, as the config task broadcast it (tbdocs.mjs).
+async function highlightConfig() {
+  return unpackShared(await taskData("highlight"));
 }
 
 // A fan-out piece's payload (fan-out.mjs): its fan-out's SharedArrayBuffer is

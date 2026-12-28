@@ -34,13 +34,9 @@ import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-re
 import { permalinkToDestPath } from "../builder/paths.mjs";
 import { attributionOf } from "../builder/template.mjs";
 import { assignPackageVersions, calloutLabelsOf, parseCalloutLabel } from "../lib/callout-labels.mjs";
-import {
-  applyPreRenderRewrites,
-  buildLinkTables,
-  createMarkdownIt,
-  initHighlighter,
-  serializeLinkTables,
-} from "../builder/render.mjs";
+import { applyPreRenderRewrites, buildLinkTables, createMarkdownIt, serializeLinkTables } from "../builder/render.mjs";
+import { siteHighlighter } from "../builder/highlight.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
 import {
   lightOnly,
   picturePairs,
@@ -156,7 +152,7 @@ describe("termAnchorPlugin", () => {
 // website holds becomes the website's absolute URL; one to neither is a miss.
 describe("stripHtmlCommentsPlugin", async () => {
   const withFences = createMarkdownIt({
-    highlighter: await initHighlighter(),
+    highlighter: await siteHighlighter(DOCS_DIR, REPO_ROOT),
     linkTables: { byPath: new Map() },
     baseurl: "",
     staticFiles: new Set(),

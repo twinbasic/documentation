@@ -1,5 +1,7 @@
 // twinBASIC syntax-highlight theme loader. Reads the vendored IDE
-// theme files under builder/themes/, derives a Symbol-keyed palette,
+// theme files in the folder _config.yml's `highlight.themes` names
+// (builder/themes/ for the twinBASIC documentation; a site that names
+// none gets no colours), derives a Symbol-keyed palette,
 // and emits both the renderer's scope -> class lookup and the matching
 // CSS stylesheet. Phase 3's highlight.mjs consumes classForScope to
 // translate Shiki's per-token scope chains to palette class names;
@@ -13,10 +15,27 @@
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { PROJECT_ROOT } from "./project-root.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_THEMES_DIR = path.join(__dirname, "themes");
+/**
+ * The folder of the site's highlighting themes, absolute, or null when the site names
+ * none: `highlight.themes` of _config.yml, relative to the project root.
+ *
+ * @param {{ themes?: string } | null | undefined} highlight _config.yml's `highlight:`
+ * @param {string} [root] the folder the path is relative to
+ */
+export function themesDirOf(highlight, root = PROJECT_ROOT) {
+  const dir = highlight?.themes;
+  return dir ? path.resolve(root, dir) : null;
+}
+
+// A site with no themes: no token has a class, and there is no stylesheet.
+const NO_THEME = Object.freeze({
+  classForScope: () => null,
+  classForSymbol: () => null,
+  css: "",
+  lightPalette: Object.freeze({}),
+});
 
 const PROPERTY_LINE = /^([A-Za-z][A-Za-z0-9_]*)\s*:\s*(.+?)\s*;?\s*$/;
 const SYMBOL_PROP = /^Symbol([A-Za-z]+?)(Color|FontStyle|FontWeight|TextDecoration)$/;
@@ -227,7 +246,13 @@ function propsKey(props) {
   return PROP_ORDER.map((k) => `${k}=${props[k] || ""}`).join("|");
 }
 
-export async function loadHighlightTheme(themesDir = DEFAULT_THEMES_DIR) {
+/**
+ * The theme in `themesDir` (themesDirOf), or no theme when it is null.
+ *
+ * @param {string | null} [themesDir]
+ */
+export async function loadHighlightTheme(themesDir = null) {
+  if (!themesDir) return NO_THEME;
   const [lightText, darkText] = await Promise.all([
     fs.readFile(path.join(themesDir, "Light.theme"), "utf8"),
     fs.readFile(path.join(themesDir, "Dark.theme"), "utf8"),
@@ -334,9 +359,10 @@ export async function loadHighlightTheme(themesDir = DEFAULT_THEMES_DIR) {
     return out;
   };
 
+  const shownDir = path.relative(PROJECT_ROOT, themesDir).replaceAll(path.sep, "/");
   let css =
     "/* twinBASIC syntax-highlight palette. Generated from\n" +
-    "   builder/themes/Light.theme + builder/themes/Dark.theme by\n" +
+    `   ${shownDir}/Light.theme + ${shownDir}/Dark.theme by\n` +
     "   builder/highlight-theme.mjs. Do not hand-edit; regenerate by\n" +
     "   running build.bat. */\n\n" +
     "/* Light palette (root). */\n";

@@ -2399,9 +2399,10 @@ export async function runProbes(say) {
   // pipeline -- createMarkdownIt plus the highlighter -- because a bare
   // markdown-it is a different renderer, which is the mistake WIP.md's
   // "Source dashes" section records paying for.
-  const { createMarkdownIt, initHighlighter, applyPreRenderRewrites } = await import("../../builder/render.mjs");
+  const { createMarkdownIt, applyPreRenderRewrites } = await import("../../builder/render.mjs");
+  const { siteHighlighter } = await import("../../builder/highlight.mjs");
   const { maskCode } = await import("../../lib/markdown.mjs");
-  const highlighter = await initHighlighter();
+  const highlighter = await siteHighlighter(path.join(REPO_ROOT, "docs"), REPO_ROOT);
   const md = createMarkdownIt({ highlighter, linkTables: null, baseurl: "", staticFiles: new Set() });
   const plain = "```tb\nDim x As Long\n```\n";
   const marked = "```tb " + MARKER + " slot=sub id=probe\nDim x As Long\n```\n";

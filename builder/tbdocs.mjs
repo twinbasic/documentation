@@ -82,7 +82,7 @@ import { loadData } from "./data.mjs";
 import { createMarkdownIt, buildLinkTables, diagramIsTall, serializeLinkTables } from "./render.mjs";
 import { assignPackageVersions } from "../lib/callout-labels.mjs";
 import { isPictureSvg, pictureSvgOutputs, unpairedLightPictures } from "./theme-pictures.mjs";
-import { loadHighlightTheme } from "./highlight-theme.mjs";
+import { loadHighlightTheme, themesDirOf } from "./highlight-theme.mjs";
 import {
   NAV_SCRIPT_REL,
   NAV_TREE_REL,
@@ -298,8 +298,11 @@ const TASKS = {
     // What packTests packs, for the lane that runs it: broadcast before this
     // task is marked done, so it is queued on every lane before one can claim
     // packTests.
+    // And the highlighting settings, which every lane's warmInit and the book's
+    // pieces read (highlight.mjs, book/typeset/volumes.mjs).
     submit({ config }, _state, scheduler) {
       scheduler.pool.broadcastTaskData("packageTests", packShared(config.package_tests ?? null));
+      scheduler.pool.broadcastTaskData("highlight", packShared(config.highlight ?? null));
     },
   },
 
@@ -465,8 +468,8 @@ const TASKS = {
   highlighterInit: {
     expected: ["config"],
     runOnMain: true,
-    async execute() {
-      const theme = await loadHighlightTheme();
+    async execute({ config: { config } }) {
+      const theme = await loadHighlightTheme(themesDirOf(config.highlight));
       return { highlightCss: theme.css };
     },
     submit(out, state) {

@@ -29,7 +29,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deserialize, serialize } from "node:v8";
 import { bookIds } from "../../builder/book-typeset.mjs";
-import { loadHighlightTheme } from "../../builder/highlight-theme.mjs";
+import { loadHighlightTheme, themesDirOf } from "../../builder/highlight-theme.mjs";
 import { Baked } from "./baked.mjs";
 import { readPng } from "./bitmap.mjs";
 import { bookVolumes, joinChunks, setChunk } from "./book.mjs";
@@ -45,12 +45,18 @@ export const REPORT_FILE = "book-report.json";
 // The most kinds of problem the summary lists; the report has them all.
 const MAX_PROBLEMS = 40;
 
-// What every piece on a lane shares: the book's fonts as read, and the syntax colours.
+// What every piece on a lane shares: the book's fonts as read, and the syntax colours of
+// the site's `highlight:` themes (themesDirOf).
 let faces = null;
 let theme = null;
-const lane = async () => {
+let themeDir;
+const lane = async (highlight = null) => {
   faces ??= new Faces();
-  theme ??= await loadHighlightTheme();
+  const dir = themesDirOf(highlight);
+  if (theme === null || dir !== themeDir) {
+    theme = await loadHighlightTheme(dir);
+    themeDir = dir;
+  }
   return { faces, theme };
 };
 
@@ -73,11 +79,13 @@ const part = (source, plan, start, end) =>
  * @param {((html: string) => string) | null} [o.edit] a change to its sections before they
  *   are read: the piece with the Build Info page gets its chart this way
  * @param {Baked | null} [o.baked] the pictures' work done ahead (bakePictures)
+ * @param {{ themes?: string } | null} [o.highlight] _config.yml's `highlight:`, whose
+ *   themes colour the code
  * @returns {Promise<{ refused?: string, ms: number }>}
  */
-export async function setPiece({ source, plan, chunk, out, edit = null, baked = null }) {
+export async function setPiece({ source, plan, chunk, out, edit = null, baked = null, highlight = null }) {
   const started = performance.now();
-  const { faces, theme } = await lane();
+  const { faces, theme } = await lane(highlight);
   let html = part(source, plan, chunk.start, chunk.end);
   if (edit) html = edit(html);
   let book;
@@ -127,7 +135,7 @@ export async function setPiece({ source, plan, chunk, out, edit = null, baked = 
  */
 export async function joinVolume({ source, pdfRoot, plan, v, pieces }) {
   const started = performance.now();
-  const { faces } = await lane();
+  faces ??= new Faces();
   const chunks = pieces.map((file) => deserialize(readFileSync(file)));
   for (const file of pieces) rmSync(file, { force: true });
   const refused = [...new Set(chunks.filter((c) => c.refused).map((c) => c.refused))];

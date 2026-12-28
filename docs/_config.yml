@@ -92,6 +92,18 @@ picture_svg:
   offline: false
   book: true
 
+# Code highlighting (builder/highlight.mjs). The paths are relative to the
+# project root. `themes` is the folder of the twinBASIC IDE's own Light.theme
+# and Dark.theme, which colour every fence, in the site and in the book; each
+# grammar is a TextMate grammar, and its `aliases` are the fence labels that
+# select it. Without this block a fence is highlighted only by Shiki's bundled
+# grammars, and without colours.
+highlight:
+  themes: builder/themes
+  grammars:
+    - file: builder/twinbasic.tmLanguage.json
+      aliases: [tb, twinbasic, vb, vba]
+
 # Files written to `_site/` that have no purpose in the offline tree --
 # Pages / crawler metadata and the concatenated `book.html` that feeds
 # the PDF build. tbdocs's Phase 7 skips these when mirroring to
