@@ -5,7 +5,7 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first sixteen
+**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first seventeen
 steps are done, and what is left is under *Next* in its list. The worktree they were made in,
 `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), is still there, built,
 and can take the next.
@@ -141,7 +141,7 @@ an engine file with a twinBASIC or site part. Each phase takes these:
 | Phase | The ties it removes |
 |---|---|
 | 3, done | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
-| 4 | done, but for the names of the offline archive's tasks in `tbdocs.mjs` and `command-line.mjs` and the B modules' move to `plugins/twinbasic/` |
+| 4 | done, but for the B modules' move to `plugins/twinbasic/` |
 | 5 | the docs theme's site parts: `docs/_sass/`, `nav.mjs`'s permalink rule, the name `tb-highlight.css` in `template.mjs` |
 | 6 | the gates: `scripts/lib/gates.mjs`, `cli-cases.mjs`, `axe-scan.mjs`, `check_tree_fresh.mjs`, `pick_a11y_sample.mjs`, `check_links_diff.mjs`, `check_publish_policy.mjs`, `check_gate_lists.mjs`, `check_ci_workflows.mjs`, `build-speed/parts.mjs`, `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
 
@@ -368,17 +368,26 @@ early, not after it has set.
      - **16, the IDE's themes:** `highlight.theme_reader` names the module that reads the files of
        `highlight.themes`, `plugins/twinbasic/ide-theme.mjs` here; `highlight-theme.mjs` says what
        it returns, and keeps the classes, the contrast and the stylesheet.
+   - **Step 17, the offline archive's names** (owner, 2026-12-29: no alias for the old option):
+     `builder/offline-archive-step.mjs`, `lib/offline-archive.mjs`, the `offlineArchive` task and
+     `--no-offline-archive`, where each said "help archive". It was meant to change output: the
+     Documentation pages that name them, the scheduler diagram, the Build Info chart, and a comment
+     in the add-in's source, so its project file too. The docs still call their own archive the help
+     archive (`offline_archive.name`), and the pages' anchors are as they were.
+     `build-speed/parts.mjs` alone knows the old names, to time an older checkout.
+     Step 4 had left `test/addin/help.test.mjs` importing a name it removed, so the help lanes
+     did not load; no gate runs them. **A step that removes an export greps `test/addin/` and
+     `test/ide/` for it.**
    - **Left by steps 11 to 16, for the commit that changes the Documentation pages:** Building.md,
      Builder.md, Pipeline-Stages.md and Tools-Build.md describe these as they were;
      `nav-tree.js`'s and `theme-toggle.js`'s comments name the help add-in, and are published; the
      generated stylesheet's heading says "running build.bat".
    - **Next, one per commit, in this order:**
-     1. The names of the offline archive's tasks, files and option (left by step 4).
-     2. The commit that documents the interface, moves the B modules of `builder/` and `lib/`, the
+     1. The commit that documents the interface, moves the B modules of `builder/` and `lib/`, the
         grammar and the themes to `plugins/twinbasic/`, and adds the unit test of `plugins.mjs`.
         It is meant to change output: the Documentation pages, and the stylesheet's heading, which
         names the themes' folder.
-     3. The spike on the page's content, whose findings change the interface before phase 5.
+     2. The spike on the page's content, whose findings change the interface before phase 5.
    - **How a step is checked**, all at once where the machine allows:
      `node scripts/drover_one.mjs -- node scripts/compare_trees.mjs` before the commit (it
      compares with `HEAD`; not `--wide`, whose `--jobs` it does not take), `test.bat`, and a
@@ -396,7 +405,7 @@ early, not after it has set.
      commit, each compared with `compare_trees.mjs`, as in phase 3.
    - The B tasks in `TASKS` (`builder/tbdocs.mjs`) are `symbolIndex`, `addinFiles`,
      `addinProject`, the help archive's (`archivePlan`, `archiveMid`, `archiveLate`,
-     `helpArchive`, with `recheckHelpArchive` called after the Gantt injection) and
+     `offlineArchive`, with `recheckOfflineArchive` called after the Gantt injection) and
      `packageTests`; their worker handlers (`packTests` among them) are in `cpu-worker.mjs`.
      `checkReport` and the end of `main()` print their results.
    - **Settings reach the lanes by a broadcast in the `config` task's `submit`**

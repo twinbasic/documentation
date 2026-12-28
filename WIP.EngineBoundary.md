@@ -41,7 +41,7 @@ until then the plug-ins are these files:
 | search | `builder/search.mjs`, `builder/search-index.mjs` |
 | the PDF book | `builder/book.mjs`, `book-payload.mjs`, `book-typeset.mjs`, `pdf.mjs`, `book/`, `docs/book.html` |
 | the offline tree | `builder/offline.mjs`, `offline-rewrite.mjs` |
-| the offline archive | `builder/help-archive-step.mjs`, `lib/help-archive.mjs` |
+| the offline archive | `builder/offline-archive-step.mjs`, `lib/offline-archive.mjs` |
 | markdown copies and `llms.txt` | `builder/markdown-copy.mjs`, `llms-txt.mjs` |
 | highlighting | `builder/highlight.mjs`, `highlight-theme.mjs` |
 | diagrams and two-theme pictures | `builder/dot.mjs`, `dot-metrics.mjs`, `inline-diagram.mjs`, `theme-pictures.mjs`, `vendor-assets.mjs` |
@@ -89,13 +89,11 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `builder/vendor/just-the-docs/` | A | the docs theme |
 | `builder/symbols.mjs`, `builder/symbol-baseline.mjs`, `builder/symbol-baseline.json`, `builder/package-api.json` | B plug-in | the symbol index |
 | `builder/addin-index.mjs`, `builder/addin-project.mjs` | B plug-in | the help add-in's project; `addin-project.mjs` imports `scripts/impexp.mjs` |
-| `builder/help-archive-step.mjs` | A | the offline archive, which `_config.yml`'s `offline_archive:` turns on; the docs' is the help add-in's, and the twinBASIC plug-in refuses one that holds a download (`refuseArchive`) |
+| `builder/offline-archive-step.mjs` | A | the offline archive, which `_config.yml`'s `offline_archive:` turns on; the docs' is the help add-in's, and the twinBASIC plug-in refuses one that holds a download (`refuseArchive`) |
 | `builder/package-tests.mjs` | B plug-in | the contributed packages' published test projects; imports `scripts/impexp.mjs`. These two are the only imports from `builder/` into `scripts/`; no A module of the engine's own folders imports a B plug-in |
 | `builder/twinbasic.tmLanguage.json` | B plug-in | the tB grammar |
 | `builder/themes/` | B plug-in | the IDE's own colour themes, from which the tB highlighting is drawn |
 | `builder/plugins.mjs` | A | loads the plug-ins `_config.yml`'s `plugins:` names and adds their tasks to the graph |
-| `builder/tbdocs.mjs` | A, mixed | the `TASKS` graph holds the offline archive's tasks under the help archive's names |
-| `builder/command-line.mjs` | A, mixed | `--no-help-archive` |
 | `builder/template.mjs` | A, mixed | the docs theme's page template; the name of the stylesheet it links to, `tb-highlight.css`, is the twinBASIC layer's |
 | `builder/nav.mjs` | A, mixed | the docs theme's nav; its rule that every page has a permalink rests on this site's layout and the help add-in |
 
@@ -105,7 +103,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 |---|---|---|
 | `lib/` | A | all but the three below: `cli`, `ci`, `frontmatter`, `markdown`, `markdown-files`, `repo-paths`, `sse`, `zip` and the README |
 | `lib/callout-labels.mjs` | B plug-in | callouts labelled with a twinBASIC build or a package version; the twinBASIC plug-in reads them for the build (`plugins/twinbasic/render.mjs`), and the indexer and `check_callout_evidence.mjs` read them |
-| `lib/help-archive.mjs` | A | the offline archive's zip writer and its check; its format is the help add-in's contract, and the add-in test lanes write an archive with it |
+| `lib/offline-archive.mjs` | A | the offline archive's zip writer and its check; its format is the help add-in's contract, and the add-in test lanes write an archive with it |
 | `lib/package-tests.mjs` | B plug-in | shared by the build's package-tests task and `scripts/package_tests.mjs` |
 | `book/` | A | the typesetter and its fonts. `book/typeset/volumes.mjs` imports `builder/book-typeset.mjs` and `builder/highlight-theme.mjs`, so `book/` and `builder/` depend on each other |
 

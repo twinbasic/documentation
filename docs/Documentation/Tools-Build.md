@@ -30,7 +30,7 @@ Full invocation:
     node builder/tbdocs.mjs [--src <path>] [--dest <path>]
                             [--baseurl <prefix>] [--url <origin>]
                             [--dry-run]
-                            [--no-offline] [--no-pdf] [--no-book] [--no-help-archive]
+                            [--no-offline] [--no-pdf] [--no-book] [--no-offline-archive]
                             [--tolerate-missing-images]
                             [--fetch-assets] [--no-fetch-assets]
                             [--profile-offline]
@@ -53,7 +53,7 @@ A flag that takes a value accepts it as the next argument or as `--flag=value`; 
 | `--no-offline` | Skip the offline tree pass. |
 | `--no-pdf` | Skip the PDF tree pass, and so [the book](#the-pdf-book). |
 | `--no-book` | Write the PDF tree but do not set [the book](#the-pdf-book) from it. CI never passes it. |
-| `--no-help-archive` | Do not write the [help archive](#the-help-archive). CI never passes it. |
+| `--no-offline-archive` | Do not write the [help archive](#the-help-archive). CI never passes it. |
 | `--tolerate-missing-images` | Downgrade Phase 8's missing-image error to a warning, for a source tree that is mid-edit. |
 | `--fetch-assets` / `--no-fetch-assets` | Force remote-asset vendoring on or off. Without either flag, a dev machine downloads missing YouTube thumbnails and GitHub user-attachment images, and a build with `$CI` set downloads nothing: a referenced but uncommitted asset is a hard error there. See [Authoring Pages](Authoring#committing-downloaded-assets). |
 | `--profile-offline` | Print per-substep timing for the offline tree pass. |
@@ -119,11 +119,11 @@ Every build writes the zip the IDE help add-in serves the documentation from. Th
 
     help archive: add-in/Resources/HELP/site.zip, 2098 entries, 47.6 MB (0.7 s)
 
-The archive leaves out what nobody looks up from the IDE: this Documentation Development section (`BuildInfo.html` and its chart, `assets/images/gantt.svg`, among it), the Videos pages and their poster frames, and the Challenges. It also leaves out every file readers download, which stays on the website: each is in a `downloads` folder beside the page that documents it. `HELP_ARCHIVE_SKIP` in `builder/help-archive-step.mjs` lists them, as patterns in the form `offline_exclude` takes. Every page still links to them, from the navigation, the search and the text; the add-in's server answers a request for a file the archive lacks with a redirect to the same file on the website. A file the Downloads page offers that the archive would hold fails the build, which names it.
+The archive leaves out what nobody looks up from the IDE: this Documentation Development section (`BuildInfo.html` and its chart, `assets/images/gantt.svg`, among it), the Videos pages and their poster frames, and the Challenges. It also leaves out every file readers download, which stays on the website: each is in a `downloads` folder beside the page that documents it. `offline_archive.skip` in `docs/_config.yml` lists them, as patterns in the form `offline_exclude` takes. Every page still links to them, from the navigation, the search and the text; the add-in's server answers a request for a file the archive lacks with a redirect to the same file on the website. A file the Downloads page offers that the archive would hold fails the build, which names it.
 
 The zip is too large to commit; `add-in/Resources/HELP/` is in `.gitignore`.
 
-Only a build of the documentation tree into `docs/_site-offline` writes the archive. Builds of another source tree or `--dest`, `--serve`, `--dry-run` and builds without an offline tree skip it, and so does `--no-help-archive`. CI must not pass `--no-help-archive`, or the project file it publishes would hold no archive; `check_ci_workflows.mjs` fails when one does.
+Only a build of the documentation tree into `docs/_site-offline` writes the archive. Builds of another source tree or `--dest`, `--serve`, `--dry-run` and builds without an offline tree skip it, and so does `--no-offline-archive`. CI must not pass `--no-offline-archive`, or the project file it publishes would hold no archive; `check_ci_workflows.mjs` fails when one does.
 
 A file the build cannot write, or an archive that does not match the tree, fails the build with exit code 1. The build ends by checking the offline tree on disk against the archive again, now that the chart is in: the same files must be listed, less the ones the archive leaves out, and only `BuildInfo.html` and `assets/images/gantt.svg` may differ in size or CRC-32 from the archive's entry.
 
@@ -138,7 +138,7 @@ The reader on the twinBASIC side does no inflating of its own, so the zip format
 - Files that are compressed already (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ico`, `.woff2`, `.woff`, `.mp4`, `.zip`, `.pdf`) are stored. Every other file is deflated, and stored instead when the deflated data is not smaller than the file. The level is 9 for a file deflated whole and 6 for one deflated in pieces, which is a file larger than 1 MB: the offline search index.
 - A deflated file larger than 1 MB is deflated in pieces of 1 MB, which are joined into one deflate stream. Every piece but the last ends with a sync flush, and each piece is primed with the 32 KB of the file before it, so the stream is about the size of one made in a single pass. The bytes depend only on the piece size, not on how many pieces were deflated at a time.
 
-Each file, or piece, is inflated again after it is deflated and compared with the bytes read. The build then reads the zip back, compares it with what it assembled, and checks every entry's headers against the list of files; it names any that differ. The writer is `lib/help-archive.mjs`.
+Each file, or piece, is inflated again after it is deflated and compared with the bytes read. The build then reads the zip back, compares it with what it assembled, and checks every entry's headers against the list of files; it names any that differ. The writer is `lib/offline-archive.mjs`.
 
 ## build_fonts.py
 {: #build-fonts }

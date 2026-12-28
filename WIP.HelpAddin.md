@@ -453,7 +453,7 @@ gives a bare `String` the type before the VBA function, and a hover that names `
 (F1 on `String(5, "x")`) still picks the function; the help lane has a case for each.
 
 **The offline tree has no copy of the index.** The help archive (increment 5) is the offline tree
-less `HELP_ARCHIVE_SKIP` in `builder/help-archive-step.mjs`, and `HelpServer` redirects any file
+less what `offline_archive.skip` in `docs/_config.yml` lists, and `HelpServer` redirects any file
 the archive lacks to `SiteUrl()`, because every page's navigation links to those sections.
 
 **Not done: keywords with no page of their own** (`ElseIf`, `Until`, `Step`, `To`, `In`, `ByVal`,
@@ -598,9 +598,9 @@ loop under [Loading](#loading) (P9).
    choices: the archive is a resource; the documentation build makes it; the pane uses it when the
    DLL has it and the live site otherwise; the symbol index stays a resource of its own.
    - **The archive** is `add-in/Resources/HELP/site.zip`, gitignored, written from
-     `docs/_site-offline` by the `helpArchive` task of a docs build, once the offline tree is
+     `docs/_site-offline` by the `offlineArchive` task of a docs build, once the offline tree is
      complete and before the Gantt chart goes into `BuildInfo.html`
-     (`builder/help-archive-step.mjs` over `lib/help-archive.mjs`; `--no-help-archive` skips it,
+     (`builder/offline-archive-step.mjs` over `lib/offline-archive.mjs`; `--no-offline-archive` skips it,
      and CI never passes that, since the download carries the archive). An add-in built without it
      serves nothing and uses the live site. The offline tree is the one served: its links are
      relative, so they work on any origin.
@@ -621,7 +621,7 @@ loop under [Loading](#loading) (P9).
    - *Open in browser* still opens the live site.
    - **The lane.** `help.test.mjs` runs twice: `help` builds a copy of `add-in/` without
      `Resources/HELP`, whatever the working tree holds, and `help-offline` builds it with an
-     archive made by `writeHelpArchive`. A page's status is read from the page itself
+     archive made by `writeOfflineArchive`. A page's status is read from the page itself
      (`PerformanceNavigationTiming.responseStatus`). Offline-only cases ask the server from Node.
 6. **Hover help**, tested by the `help` and `help-offline` lanes, with the owner's choices: links
    in the IDE's hover under the mouse, behind one *Hover help* checkbox in the settings panel
@@ -770,7 +770,7 @@ loop under [Loading](#loading) (P9).
     the `addinProject` task), and *Getting the add-in* links to it first, the source route second.
     It holds the files git tracks, the symbol index of the build that publishes it, and the archive
     that build wrote, so the add-in built from it serves the pages with no internet; CI passes no
-    `--no-help-archive` for that reason. A build that wrote no archive packs none. The offline tree
+    `--no-offline-archive` for that reason. A build that wrote no archive packs none. The offline tree
     holds no copy, and its links to the file go to the website. The reader still builds the two
     DLLs in the IDE. **Not done:** the DLLs themselves, built in CI --- the owner's plan is to build
     them there with everything else, once the compiler runs on Linux there. Why the pack is made as

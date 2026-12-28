@@ -273,25 +273,25 @@ export default {
     // Write the help add-in's project file, packed from add-in/, into the online
     // tree at the path _config.yml's addin_project names -- see
     // builder/addin-project.mjs. After symbolIndex because the project carries the
-    // index this build wrote, and after helpArchive because it carries the archive
+    // index this build wrote, and after offlineArchive because it carries the archive
     // that task wrote (none when it wrote none). dispatch put the path in the
     // online tree's index (onlineFiles), so checkReport waits for this task (beforeCheck). --dry-run
     // writes nothing, and a build of a tree whose config declares no addin_project
     // packs nothing. A failure is reported and fails the build; the trees are
     // still written.
     addinProject: {
-      expected: ["symbolIndex", "prepDest", "helpArchive", "addinFiles"],
+      expected: ["symbolIndex", "prepDest", "offlineArchive", "addinFiles"],
       runOnMain: true,
       ganttSection: "Write",
       beforeCheck: true,
-      async execute({ symbolIndex, helpArchive }, ctx, state) {
+      async execute({ symbolIndex, offlineArchive }, ctx, state) {
         const addin = addinProjectOf(state.site.config);
         if (!addin || ctx.opts.dryRun) return null;
         try {
           return await writeAddinProject({
             dir: path.resolve(ctx.srcRoot, addin.src),
             symbols: symbolIndex.json,
-            archive: helpArchive?.zip ?? null,
+            archive: offlineArchive?.zip ?? null,
             roots: [ctx.destRoot],
             rel: addin.dest,
             listing: state.addinListing,

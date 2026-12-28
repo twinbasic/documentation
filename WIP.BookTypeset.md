@@ -152,7 +152,7 @@ draw yet is listed under [Not set yet](#not-set-yet).
 
 **A book with PNG pictures** is what `picture_svg.book: false` gives, and the committed
 `_config.yml` says `true`. To make one: set it to `false` in the working tree, run
-`node builder/tbdocs.mjs --src docs --no-offline --no-help-archive`, and restore the file
+`node builder/tbdocs.mjs --src docs --no-offline --no-offline-archive`, and restore the file
 (`git checkout docs/_config.yml`). The build refuses a `--dest` outside the project, so the
 volumes are the usual `docs/_site-pdf`; build again with the committed setting before
 `check.bat`.

@@ -464,11 +464,11 @@ worker, both removed at the boundary:
 `writePdf` waits for the `"book"` task data (`WorkerPool.broadcastTaskData`, posted in
 `bookPayload`'s `submit` before the task is marked done, so it is queued on every lane before
 any lane can claim `writePdf`), keeps the book HTML on its lane, and returns the counters only.
-`checkBook` is pinned to that lane, so the 6.5-16 MB string never crosses back. `helpArchive`
+`checkBook` is pinned to that lane, so the 6.5-16 MB string never crosses back. `offlineArchive`
 moved to a worker in the same change. The tail of the build (end of `flushJoin` to end of the
 last task) fell from a median of 2,235 ms to 1,478 ms (five interleaved builds each, busy
 16-lane machine); `bookPayload` costs ~95 ms on main. The remaining critical paths are
-`writeOffline` to `helpArchive` to `addinProject` (main) and `bookPayload` to `writePdf` to
+`writeOffline` to `offlineArchive` to `addinProject` (main) and `bookPayload` to `writePdf` to
 `checkBook`. That overlapping main tasks gains nothing is in
 [PLAN-scheduler.md](PLAN-scheduler.md), in its "Main-thread tasks do not overlap each other" entry.
 

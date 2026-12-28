@@ -1,6 +1,6 @@
 // Unit tests for builder/addin-project.mjs, which packs the help add-in's
 // folder, add-in/, into the project file the build publishes beside the Help
-// Add-In page; and for lib/help-archive.mjs's check of an archive against the
+// Add-In page; and for lib/offline-archive.mjs's check of an archive against the
 // offline tree it was made from, which the build runs at its end; and for the
 // Downloads page's table of the test projects (plugins/twinbasic/downloads.mjs).
 //
@@ -34,9 +34,9 @@ import {
   packAddinProject,
   writeAddinProject,
 } from "../builder/addin-project.mjs";
-import { archiveSkips } from "../builder/help-archive-step.mjs";
+import { archiveSkips } from "../builder/offline-archive-step.mjs";
 import {
-  checkHelpArchive,
+  checkOfflineArchive,
   collectEntries,
   crc32Combine,
   deflateUnit,
@@ -45,8 +45,8 @@ import {
   PIECE_BYTES,
   planUnits,
   writeArchive,
-  writeHelpArchive,
-} from "../lib/help-archive.mjs";
+  writeOfflineArchive,
+} from "../lib/offline-archive.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { formatSize, linkFrom } from "../builder/counts.mjs";
 import { downloadsKept, refuseDownloads, testProjectRows } from "../plugins/twinbasic/downloads.mjs";
@@ -54,7 +54,12 @@ import { importProject, packFiles, readProject } from "../scripts/impexp.mjs";
 
 const ADDIN = path.join(REPO_ROOT, "add-in");
 // A skip list of the kind docs/_config.yml's offline_archive gives, for these trees.
-const helpArchiveSkips = archiveSkips(["Documentation/**", "assets/images/gantt.svg", "Videos/**", "**/downloads/**"]);
+const offlineArchiveSkips = archiveSkips([
+  "Documentation/**",
+  "assets/images/gantt.svg",
+  "Videos/**",
+  "**/downloads/**",
+]);
 const tmp = mkdtempSync(path.join(tmpdir(), "addin-project-test-"));
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -297,28 +302,28 @@ describe("the help archive checked against the offline tree", () => {
   async function written(name, files = FILES) {
     const src = tree(name, files);
     const zip = path.join(tmp, `${name}.zip`);
-    await writeHelpArchive({ src, out: zip });
+    await writeOfflineArchive({ src, out: zip });
     return { src, zip };
   }
 
   test("finds nothing in a tree that is as it was archived", async () => {
     const { src, zip } = await written("h-same");
-    assert.deepEqual(await checkHelpArchive({ src, zip }), []);
+    assert.deepEqual(await checkOfflineArchive({ src, zip }), []);
   });
 
   test("lets only the named files differ in content", async () => {
     const { src, zip } = await written("h-chart");
     writeFileSync(path.join(src, ...CHART[0].split("/")), "<svg>the chart</svg>");
     writeFileSync(path.join(src, ...CHART[1].split("/")), "<svg>the chart, longer</svg>");
-    assert.deepEqual(await checkHelpArchive({ src, zip, mayDiffer: CHART }), []);
-    const problems = (await checkHelpArchive({ src, zip })).filter((p) => p.includes("content differs"));
+    assert.deepEqual(await checkOfflineArchive({ src, zip, mayDiffer: CHART }), []);
+    const problems = (await checkOfflineArchive({ src, zip })).filter((p) => p.includes("content differs"));
     assert.deepEqual(problems.map((p) => p.split(":")[0]).sort(), [...CHART].sort());
   });
 
   test("names any other file that changed", async () => {
     const { src, zip } = await written("h-edit");
     writeFileSync(path.join(src, "assets", "css", "site.css"), "body{color:red}");
-    const problems = await checkHelpArchive({ src, zip, mayDiffer: CHART });
+    const problems = await checkOfflineArchive({ src, zip, mayDiffer: CHART });
     assert.ok(problems.length > 0);
     assert.ok(
       problems.every((p) => p.startsWith("assets/css/site.css: ")),
@@ -330,7 +335,7 @@ describe("the help archive checked against the offline tree", () => {
     const { src, zip } = await written("h-list");
     writeFileSync(path.join(src, "late.html"), "written after the archive");
     rmSync(path.join(src, "index.html"));
-    const problems = await checkHelpArchive({ src, zip, mayDiffer: CHART });
+    const problems = await checkOfflineArchive({ src, zip, mayDiffer: CHART });
     assert.deepEqual(problems.sort(), [
       "index.html: in the archive, not in the tree",
       "late.html: in the tree, not in the archive",
@@ -340,12 +345,12 @@ describe("the help archive checked against the offline tree", () => {
   test("leaves out what the build's list skips, and does not compare it", async () => {
     const src = tree("h-skip", { ...FILES, "Videos/tB.html": "<html>videos</html>" });
     const zip = path.join(tmp, "h-skip.zip");
-    const stats = await writeHelpArchive({ src, out: zip, skip: helpArchiveSkips });
+    const stats = await writeOfflineArchive({ src, out: zip, skip: offlineArchiveSkips });
     assert.equal(stats.entries, 2);
     // The chart goes in after the archive, into files the archive does not hold.
     writeFileSync(path.join(src, ...CHART[0].split("/")), "<svg>the chart</svg>");
-    assert.deepEqual(await checkHelpArchive({ src, zip, skip: helpArchiveSkips }), []);
-    const problems = await checkHelpArchive({ src, zip });
+    assert.deepEqual(await checkOfflineArchive({ src, zip, skip: offlineArchiveSkips }), []);
+    const problems = await checkOfflineArchive({ src, zip });
     assert.deepEqual(problems.sort(), [
       "Documentation/Development/BuildInfo.html: in the tree, not in the archive",
       "Videos/tB.html: in the tree, not in the archive",
@@ -417,7 +422,7 @@ describe("the help archive checked against the offline tree", () => {
         "whole.html",
       ],
     );
-    assert.deepEqual(await checkHelpArchive({ src, zip }), []);
+    assert.deepEqual(await checkOfflineArchive({ src, zip }), []);
   });
 
   test("gives the same archive however the units are grouped and ordered", async () => {
@@ -459,9 +464,12 @@ describe("the help archive checked against the offline tree", () => {
         '<a href="https://docs.twinbasic.com/tB/x/downloads/P.twinproj" download>',
       ].join("\n"),
     });
-    assert.deepEqual(await downloadsKept(src, helpArchiveSkips), ["Features/elsewhere/tool.mjs"]);
-    assert.deepEqual(await downloadsKept(path.join(tmp, "h-none"), helpArchiveSkips), []);
-    assert.match(await refuseDownloads({ root: src, skip: helpArchiveSkips }), /1 file\(s\) the Downloads page offers/);
-    assert.equal(await refuseDownloads({ root: path.join(tmp, "h-none"), skip: helpArchiveSkips }), null);
+    assert.deepEqual(await downloadsKept(src, offlineArchiveSkips), ["Features/elsewhere/tool.mjs"]);
+    assert.deepEqual(await downloadsKept(path.join(tmp, "h-none"), offlineArchiveSkips), []);
+    assert.match(
+      await refuseDownloads({ root: src, skip: offlineArchiveSkips }),
+      /1 file\(s\) the Downloads page offers/,
+    );
+    assert.equal(await refuseDownloads({ root: path.join(tmp, "h-none"), skip: offlineArchiveSkips }), null);
   });
 });

@@ -191,7 +191,7 @@ async function indexTerms(ctx) {
 }
 
 // A file deflated as one stream and as pieces joined into one stream (pigz's
-// method, lib/help-archive.mjs), by level, piece size and whether a piece is
+// method, lib/offline-archive.mjs), by level, piece size and whether a piece is
 // primed with the 32 KB before it. The pieces run on Node's thread pool here,
 // four at a time, where the build runs them on its lanes.
 async function deflate(ctx, { file }) {
@@ -232,16 +232,18 @@ async function deflate(ctx, { file }) {
 async function archive(ctx) {
   // The tree's skip list: its docs/_config.yml's offline_archive, or, in a
   // checkout from before that key, the step module's own.
-  const step = await ctx.imp("builder/help-archive-step.mjs");
-  const helpArchiveSkips = step.offlineArchiveOf
+  // Before the archive's modules were renamed, they were the help-archive ones.
+  const either = (now, before) => ctx.imp(now).catch(() => ctx.imp(before));
+  const step = await either("builder/offline-archive-step.mjs", "builder/help-archive-step.mjs");
+  const skip = step.offlineArchiveOf
     ? step.offlineArchiveOf(
         yaml.load(readFileSync(path.join(ctx.tree, "docs/_config.yml"), "utf8")),
         path.join(ctx.tree, "docs"),
       ).skip
     : step.helpArchiveSkips;
-  const lib = await ctx.imp("lib/help-archive.mjs");
+  const lib = await either("lib/offline-archive.mjs", "lib/help-archive.mjs");
   const root = path.join(ctx.tree, "docs/_site-offline");
-  const units = lib.planUnits(lib.listFiles(root, helpArchiveSkips));
+  const units = lib.planUnits(lib.listFiles(root, skip));
   for (const [what, list] of [
     ["whole files", units.filter((u) => !u.piece)],
     ["pieces of large files", units.filter((u) => u.piece)],
@@ -254,11 +256,11 @@ async function archive(ctx) {
     );
   }
   const t = performance.now();
-  const problems = await lib.checkHelpArchive({
+  const problems = await (lib.checkOfflineArchive ?? lib.checkHelpArchive)({
     src: root,
     zip: path.join(ctx.tree, "add-in/Resources/HELP/site.zip"),
     mayDiffer: ["BuildInfo.html", "assets/images/gantt.svg"],
-    skip: helpArchiveSkips,
+    skip,
   });
   console.log(`the recheck of site.zip: ${ms(performance.now() - t)}, ${problems.length} problems`);
 }

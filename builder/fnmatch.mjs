@@ -1,6 +1,6 @@
 // Path patterns with File.fnmatch(..., FNM_PATHNAME) semantics: `*` does not
 // cross `/`, `**` does, `?` is one character that is not `/`. The rule of
-// `offline_exclude` and of the help archive's skip list.
+// `offline_exclude` and of the offline archive's skip list.
 //
 // A module of its own, importing nothing, because check-tree.mjs needs it on
 // the render fan-out's critical path and offline-rewrite.mjs is much larger.

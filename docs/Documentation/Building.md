@@ -85,7 +85,7 @@ or directly, from the repository root:
 
 The `also_build_offline` and `also_build_pdf` keys in `_config.yml` toggle the sibling outputs; so do the `--no-offline` and `--no-pdf` flags, if you only want `_site/`. The `also_build_book` key and the `--no-book` flag leave out the PDF book's volumes; setting the book is most of a full build's time. `--book-html` also writes the book's source, `book.html`, and its pictures into `_site-pdf/`, and checks its links ([Checking the book's source](PDF-Generation#checking-the-books-source)).
 
-Every build writes `add-in/Resources/HELP/site.zip`, an archive of the offline tree that the IDE help add-in embeds, and prints one line for it. The file is not committed. `--no-help-archive` turns the step off. [Build and Generation Tools](Tools-Build#the-help-archive) describes the archive.
+Every build writes `add-in/Resources/HELP/site.zip`, an archive of the offline tree that the IDE help add-in embeds, and prints one line for it. The file is not committed. `--no-offline-archive` turns the step off. [Build and Generation Tools](Tools-Build#the-help-archive) describes the archive.
 
 Every build also packs the help add-in's source folder, `add-in/`, into `tB/IDE/AddIns/downloads/tbDocsHelp.twinproj` in the online tree, which [Help Add-In](../../tB/IDE/AddIns/Help) offers as a download, and prints one line for it. Only files git tracks are packed. The offline tree holds no copy; its links to the file open the website's. [Build and Generation Tools](Tools-Build#the-help-add-ins-project-file) describes the file.
 
@@ -408,7 +408,7 @@ Both workflows add `--no-fetch-assets` to the build. Locally, a build that meets
 
 Build locally once after adding a video or pasting a screenshot, and `git status` names what to add --- see [Authoring Pages](Authoring#committing-downloaded-assets).
 
-Neither workflow adds `--no-help-archive`, and `check_ci_workflows.mjs` fails when one does: without the archive, an add-in built from the published download shows pages from the website only.
+Neither workflow adds `--no-offline-archive`, and `check_ci_workflows.mjs` fails when one does: without the archive, an add-in built from the published download shows pages from the website only.
 
 ### The deployment tells the build where it is
 

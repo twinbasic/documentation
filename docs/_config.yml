@@ -207,8 +207,8 @@ addin_project:
 
 # The archive of the offline tree that the IDE help add-in embeds as its resource
 # HELP/site.zip (dest, relative to docs/; gitignored), which the add-in's project
-# file carries too. Only a build into docs/_site writes it, and --no-help-archive
-# skips it. `name` labels the build's summary line. See builder/help-archive-step.mjs.
+# file carries too. Only a build into docs/_site writes it, and --no-offline-archive
+# skips it. `name` labels the build's summary line. See builder/offline-archive-step.mjs.
 #
 # `skip` is what the archive leaves out of the offline tree: patterns in the form
 # offline_exclude takes, against each file's path in the tree. The pages left out

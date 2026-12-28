@@ -33,7 +33,7 @@ const loadRest = () =>
     const start = Date.now();
     ({ compileLightScss, compileDarkScss } = await import("./scss.mjs"));
     ({ regenerateDot } = await import("./dot.mjs"));
-    ({ deflateGroup } = await import("./help-archive-step.mjs"));
+    ({ deflateGroup } = await import("./offline-archive-step.mjs"));
     ({ assembleBookSource, writeBookTree } = await import("./pdf.mjs"));
     ({ unpackBookPayload } = await import("./book-payload.mjs"));
     ({ ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase } = await import("./render.mjs"));
@@ -237,7 +237,7 @@ const handlers = {
       offlineWritten = 0,
       offlineMisses = 0,
       markdownWritten = 0;
-    // Each file written into the offline tree, with its size: the help archive deals out
+    // Each file written into the offline tree, with its size: the offline archive deals out
     // its deflating from these once every flush is done (tbdocs.mjs: archivePlan).
     const offlineFiles = [];
 
@@ -325,7 +325,7 @@ const handlers = {
     return sliceVectors(loadSearchLunr(), state, unpackTotals(await taskData("indexTotals"), slice));
   },
 
-  // One group of the help archive's units (help-archive-step.mjs).
+  // One group of the offline archive's units (offline-archive-step.mjs).
   async archiveDeflate(taskIdx) {
     return deflateGroup(await fanOutPayload(taskIdx));
   },

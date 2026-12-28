@@ -29,7 +29,7 @@ export const OPTIONS = {
   "no-pdf": { type: "boolean" },
   "no-book": { type: "boolean" },
   "book-html": { type: "boolean" },
-  "no-help-archive": { type: "boolean" },
+  "no-offline-archive": { type: "boolean" },
   "tolerate-missing-images": { type: "boolean" },
   "fetch-assets": { type: "boolean" },
   "no-fetch-assets": { type: "boolean" },
@@ -70,9 +70,8 @@ that takes a value takes it as the next argument or as --flag=value.
                                _config.yml's also_build_book: false)
   --book-html                  also write book.html and its pictures into the PDF
                                tree, and check its links with --check
-  --no-help-archive            do not write the IDE help add-in's archive of the
-                               offline tree, add-in/Resources/HELP/site.zip, which
-                               a build of the documentation writes as its last step
+  --no-offline-archive         do not write the archive of the offline tree that
+                               _config.yml's offline_archive names
   --tolerate-missing-images    downgrade a missing book image from an error to a warning
   --fetch-assets               download missing remote assets, even when $CI is set
   --no-fetch-assets            never download; a missing remote asset is an error
@@ -112,7 +111,7 @@ export const DEFAULTS = Object.freeze({
   skipPdf: null,
   skipBook: null,
   bookHtml: false,
-  skipHelpArchive: false,
+  skipOfflineArchive: false,
   tolerateMissingImages: false,
   profileOffline: false,
   check: false,
@@ -236,8 +235,8 @@ export function parseCommandLine(argv, plugins = []) {
       case "noBook":
         args.skipBook = true;
         break;
-      case "noHelpArchive":
-        args.skipHelpArchive = true;
+      case "noOfflineArchive":
+        args.skipOfflineArchive = true;
         break;
       case "bookHtml":
         args.bookHtml = true;

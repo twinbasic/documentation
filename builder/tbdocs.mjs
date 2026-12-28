@@ -2,7 +2,7 @@
 //
 // Usage: node builder/tbdocs.mjs [--src <path>] [--dest <path>]
 //        [--baseurl <prefix>] [--url <origin>] [--dry-run]
-//        [--no-offline] [--no-pdf] [--no-book] [--no-help-archive] [--tolerate-missing-images]
+//        [--no-offline] [--no-pdf] [--no-book] [--no-offline-archive] [--tolerate-missing-images]
 //        [--fetch-assets | --no-fetch-assets] [--profile-offline]
 //        [--check | --no-check] [--check-audit-index]
 //        [--check-findings <path>] [--serve] [--serve-book] [--port <N>]
@@ -25,8 +25,8 @@
 // A build of a site whose _config.yml has offline_archive: writes an archive of
 // the offline tree (the documentation's is the IDE help add-in's,
 // add-in/Resources/HELP/site.zip), once the offline tree is complete and before
-// the Gantt chart is injected (the helpArchive task,
-// builder/help-archive-step.mjs). --no-help-archive skips it.
+// the Gantt chart is injected (the offlineArchive task,
+// builder/offline-archive-step.mjs). --no-offline-archive skips it.
 //
 // The site's plug-ins, which _config.yml's plugins: names, add tasks to the
 // graph, lines to the summary and guards to its end (builder/plugins.mjs). The
@@ -116,14 +116,14 @@ import { normalizeBaseurl } from "./url.mjs";
 import { deriveTreeRels } from "./check-tree.mjs";
 import { captureBuildInfo } from "./build-info.mjs";
 import {
-  finishHelpArchive,
-  helpArchiveOut,
+  finishOfflineArchive,
+  offlineArchiveOut,
   offlineArchiveOf,
-  planHelpArchive,
+  planOfflineArchive,
   planLateFiles,
   planMidFiles,
-  recheckHelpArchive,
-} from "./help-archive-step.mjs";
+  recheckOfflineArchive,
+} from "./offline-archive-step.mjs";
 import { GANTT_SVG_REL, joinPacks, newBakeShare, withPaperChart } from "./book-typeset.mjs";
 import { fanOut } from "./fan-out.mjs";
 import {
@@ -233,8 +233,8 @@ function registerBarrier(scheduler, views, join, joinIdx, prefix, n) {
   setDepCount(views, joinIdx, n);
 }
 
-// The help archive's groups of units (help-archive-step.mjs) as lane tasks
-// `${prefix}:i`, which helpArchive joins.
+// The offline archive's groups of units (offline-archive-step.mjs) as lane tasks
+// `${prefix}:i`, which offlineArchive joins.
 // The site's stylesheet, which scss writes into both trees.
 const COMBINED_CSS_REL = "assets/css/just-the-docs-combined.css";
 
@@ -244,7 +244,7 @@ function fanOutArchive(scheduler, from, prefix, root, groups, priority = 1) {
     prefix,
     handler: "archiveDeflate",
     payloads: groups.map((units) => ({ root, units })),
-    joins: ["helpArchive"],
+    joins: ["offlineArchive"],
     ganttSection: "Write",
     priority,
     describe: (p) => p.units.map((u) => (u.piece ? `${u.name}, piece ${u.piece[0] + 1} of ${u.piece[1]}` : u.name)),
@@ -360,7 +360,7 @@ const TASKS = {
 
       const skipOffline = skipsOffline(ctx, state);
       let offlineMisses = 0;
-      // The offline stylesheet, as the help archive takes it (archivePlan).
+      // The offline stylesheet, as the offline archive takes it (archivePlan).
       let offlineFile = null;
       if (!skipOffline) {
         const offlineState = {
@@ -1227,7 +1227,7 @@ const TASKS = {
   // build's longest work. The index has time to spare.
 
   // The IDE help add-in's archive of the offline tree -- see
-  // builder/help-archive-step.mjs, whose header lays out the tasks. The
+  // builder/offline-archive-step.mjs, whose header lays out the tasks. The
   // archive deflates each file once the task that writes it is done, in three
   // parts: archivePlan the pages, which the render lanes' flushes wrote
   // (flushJoin), and the offline stylesheet (scss), as soon as the last chunk
@@ -1235,7 +1235,7 @@ const TASKS = {
   // assets, redirect stubs, nav.js); and archiveLate search-index.js, once
   // searchIndex has written it (LATE_FILES).
   // Nothing else writes there before the Gantt injection, which runBuild does
-  // after the graph; recheckHelpArchive checks that at the end. The Gantt chart
+  // after the graph; recheckOfflineArchive checks that at the end. The Gantt chart
   // is injected after these tasks; the docs' archive leaves out both files it writes
   // (offline_archive's skip), and would otherwise hold BuildInfo.html without it.
   //
@@ -1248,13 +1248,13 @@ const TASKS = {
     runOnMain: true,
     async execute({ flushJoin, scss }, ctx, state) {
       const offlineRoot = skipsOffline(ctx, state) ? null : `${ctx.destRoot}-offline`;
-      const archive = helpArchiveOut({
+      const archive = offlineArchiveOut({
         archive: offlineArchiveOf(state.site.config, ctx.srcRoot),
         srcRoot: ctx.srcRoot,
         offlineRoot,
         serve: !!ctx.opts.serve,
         dryRun: !!ctx.opts.dryRun,
-        disabled: !!ctx.opts.skipHelpArchive,
+        disabled: !!ctx.opts.skipOfflineArchive,
       });
       // The files its inputs wrote, as they report them: each page's, which the flushes
       // wrote, and the stylesheet. The tree is not walked, so that a file another task is
@@ -1262,7 +1262,7 @@ const TASKS = {
       const written = [...(flushJoin.offlineFiles ?? []), ...(scss.offlineFile ? [scss.offlineFile] : [])];
       // A plug-in may refuse the archive (builder/plugins.mjs, refuseArchive).
       const refusals = (state.plugins ?? []).filter((p) => p.refuseArchive).map((p) => p.refuseArchive);
-      return planHelpArchive({ archive, offlineRoot, groups: ctx.workerCount, refusals, written });
+      return planOfflineArchive({ archive, offlineRoot, groups: ctx.workerCount, refusals, written });
     },
     submit(plan, _state, scheduler) {
       fanOutArchive(scheduler, "archivePlan", "archiveDeflate", plan.root, plan.groups, 3);
@@ -1410,7 +1410,7 @@ const TASKS = {
 
   // ── From the last render chunk to the search index's slices ────────────────
   //
-  // Once the last chunk is rendered and the help archive's pages are dealt
+  // Once the last chunk is rendered and the offline archive's pages are dealt
   // out (above), the lanes wait for the main thread to run searchEntries and
   // indexSlices, which then gives them the search index to build, and before
   // them any plug-in task that gives searchEntries symbols (the twinBASIC
@@ -1464,10 +1464,10 @@ const TASKS = {
   //
   // The offline file is written here rather than by writeOffline so that the
   // rest of the offline tree need not wait for the index; archiveLate
-  // deflates it for the help archive.
+  // deflates it for the offline archive.
   //
   // After archivePlan, which is not an input: so that the lanes deflate the
-  // pages for the help archive first, when the last chunk is flushed, rather
+  // pages for the offline archive first, when the last chunk is flushed, rather
   // than when the book's bakes want the lanes. The index has time to spare.
   indexSlices: {
     expected: ["searchEntries", "archivePlan"],
@@ -1619,7 +1619,7 @@ const TASKS = {
       return planLateFiles({ plan, groups: ctx.workerCount });
     },
     // Above archiveMid's groups: the index's file is the last the archive waits for. Above
-    // the book's pieces (3) and joins (4) too: helpArchive, checkReport and so bookChart wait
+    // the book's pieces (3) and joins (4) too: offlineArchive, checkReport and so bookChart wait
     // for these groups, and behind the pieces they waited seconds on four lanes.
     submit(late, _state, scheduler) {
       const { root } = scheduler.results.get("archivePlan");
@@ -1630,14 +1630,14 @@ const TASKS = {
   // Writes the archive from what every group deflated, and reads it back.
   // archiveDeflate:i, archiveMidDeflate:i and archiveLateDeflate:i are added
   // to `expected` by the three plans' submits.
-  helpArchive: {
+  offlineArchive: {
     expected: ["archivePlan", "archiveMid", "archiveLate"],
     runOnMain: true,
     execute(inputs) {
       const groups = Object.entries(inputs)
         .filter(([name]) => /^archive(?:Mid|Late)?Deflate:/.test(name))
         .map(([, g]) => g);
-      return finishHelpArchive({
+      return finishOfflineArchive({
         plan: inputs.archivePlan,
         mid: inputs.archiveMid,
         late: inputs.archiveLate,
@@ -2354,7 +2354,7 @@ export async function runBuild(opts) {
         `${searchIndexStats.slices} slice(s), ${(searchIndexStats.bytes / 1048576).toFixed(1)} MB`,
     );
   }
-  const archive = results.get("helpArchive");
+  const archive = results.get("offlineArchive");
   if (archive?.text) process.stdout.write(archive.text);
   if (archive?.failed) failBuild();
   for (const plugin of plugins) {
@@ -2476,10 +2476,10 @@ export async function runBuild(opts) {
 
   // The help add-in's archive was written before the Gantt injection above, so
   // the offline tree on disk has to differ from it in the two files the
-  // injection writes and in nothing else -- see help-archive-step.mjs. The
+  // injection writes and in nothing else -- see offline-archive-step.mjs. The
   // archive leaves both out today, so mayDiffer names files it does not hold.
   const injectedOffline = injected.filter((i) => i.which === "offline").map((i) => i.destPath);
-  const stale = await recheckHelpArchive({
+  const stale = await recheckOfflineArchive({
     archive,
     offlineRoot: `${destRoot}-offline`,
     mayDiffer: injectedOffline.length ? [...injectedOffline, GANTT_SVG_REL] : [],

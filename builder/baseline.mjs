@@ -27,7 +27,7 @@
 //     into a folder of their own. Each of those rewriting the committed file
 //     left every other checkout with a change to undo after every build. It
 //     still compares, and says what a build into the default tree would
-//     record. The help archive (help-archive-step.mjs) has the same rule.
+//     record. The offline archive (offline-archive-step.mjs) has the same rule.
 //
 // **A baseline describes one source tree, and the guard says which.** tbdocs
 // is not only run over `docs/`: scripts/check_links_diff.mjs spawns it over

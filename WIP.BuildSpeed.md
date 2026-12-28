@@ -71,7 +71,7 @@ What goes wrong when measuring:
 ## Where the time is
 
 After render the critical path is `indexAdd:i` -> `indexMerge` -> `indexTerms` -> `searchIndex`
--> the late deflate -> `helpArchive` -> `addinProject` -> `checkReport`, mostly on the main
+-> the late deflate -> `offlineArchive` -> `addinProject` -> `checkReport`, mostly on the main
 thread while the lanes have little to do. The figures below are of the runs named (dev box, 16
 logical CPUs); measure again before believing an order.
 

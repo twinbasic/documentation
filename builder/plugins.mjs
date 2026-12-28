@@ -105,7 +105,7 @@
 //               `size(bytes)` as {{tbdocs:size:...}} states one
 //               (counts.mjs, packedDownloads). One plug-in at most packs.
 //
-// And the offline archive (offline_archive:, help-archive-step.mjs):
+// And the offline archive (offline_archive:, offline-archive-step.mjs):
 //
 //   refuseArchive  async ({ root, skip }) => why | null, asked by archivePlan
 //               before it plans the archive: `root` the offline tree, `skip`

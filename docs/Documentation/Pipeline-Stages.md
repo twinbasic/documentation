@@ -113,7 +113,7 @@ Every task is an entry in the static `TASKS` object in [`tbdocs.mjs`](https://gi
 | `survives_reset` | `boolean` | no | The per-lane done flags survive an SAB reset between builds in serve mode. |
 | `perWorkerDeps` | `string[]` | no | Names of `unique_per_worker` tasks that must have run on the claiming lane. |
 | `pinnedTo` / `F_PIN_TO_PRED` | (dynamic) | no | Must run on the same lane that ran the named predecessor. Set via the `pinnedTo` array, not in the task def directly. |
-| `priority` | `number` | no | When several tasks are READY, the **highest** value claims first. Default `0`; `dispatch.submit` gives each `flush:i` `priority: 1`, so a pending flush outranks a fresh render. The book's joins, `join<v>:0`, have `4`, and so does `pieceChart:i`, which is ready last, behind `bookChart`: at `3` every lane that came free took a plain piece before it. `bookAssemble` and its other pieces, `bake:i` and `piece:i`, have `3`: the book is the build's longest work. Among tasks of one priority a lane takes the one fanned out first, so `typesetPlan` fans out the plain pieces heaviest first. The help archive's pages, `archiveDeflate:i`, have `3` too, so the lanes deflate them as soon as the pages are written. The search index's `indexVectors:i` have `5`, above the book: each is about a tenth of a second, pinned to its lane, and one left behind a piece held up `searchIndex`. So do `archiveLateDeflate:i`, which `helpArchive`, `checkReport` and so `bookChart` wait for, and `writePdf` and `checkBook`, which `checkReport` waits for: without `--book-html` each is over at once, but needs a lane to claim it, and behind the pieces it waited seconds. The index's `indexAdd:i` have `2`, and `archiveMidDeflate:i` has `1`: it fills the time the lanes would wait. |
+| `priority` | `number` | no | When several tasks are READY, the **highest** value claims first. Default `0`; `dispatch.submit` gives each `flush:i` `priority: 1`, so a pending flush outranks a fresh render. The book's joins, `join<v>:0`, have `4`, and so does `pieceChart:i`, which is ready last, behind `bookChart`: at `3` every lane that came free took a plain piece before it. `bookAssemble` and its other pieces, `bake:i` and `piece:i`, have `3`: the book is the build's longest work. Among tasks of one priority a lane takes the one fanned out first, so `typesetPlan` fans out the plain pieces heaviest first. The help archive's pages, `archiveDeflate:i`, have `3` too, so the lanes deflate them as soon as the pages are written. The search index's `indexVectors:i` have `5`, above the book: each is about a tenth of a second, pinned to its lane, and one left behind a piece held up `searchIndex`. So do `archiveLateDeflate:i`, which `offlineArchive`, `checkReport` and so `bookChart` wait for, and `writePdf` and `checkBook`, which `checkReport` waits for: without `--book-html` each is over at once, but needs a lane to claim it, and behind the pieces it waited seconds. The index's `indexAdd:i` have `2`, and `archiveMidDeflate:i` has `1`: it fills the time the lanes would wait. |
 | `consolidate` | `boolean` | no | Combine timings across lanes into one Gantt swimlane (`render:i` / `flush:i`). |
 | `ganttSection` | `string` | no | Section header for the Gantt chart row (`Seeds` / `Spine` / `Render` / `Write` / `Index` / `Check`). |
 
@@ -575,8 +575,8 @@ The result fields:
 ### `addinProject` (main)
 
 ```js
-addinProject.expected = ["symbolIndex", "prepDest", "helpArchive", "addinFiles"]
-addinProject.execute({ symbolIndex, helpArchive }) → { rel, bytes, files, untracked, roots, ms } | { failed, rel, error } | null
+addinProject.expected = ["symbolIndex", "prepDest", "offlineArchive", "addinFiles"]
+addinProject.execute({ symbolIndex, offlineArchive }) → { rel, bytes, files, untracked, roots, ms } | { failed, rel, error } | null
 ```
 
 Writes the help add-in's project file, the download [Help Add-In](../../tB/IDE/AddIns/Help) offers (see [Build and Generation Tools](Tools-Build#the-help-add-ins-project-file)). Reads `addin_project` from the config with `addinProjectOf`, and returns `null` when the config declares none or under `--dry-run`. Otherwise calls `writeAddinProject` from `addin-project.mjs` with the add-in's folder (`src`, resolved against the source root), `symbolIndex.json` and the trees to write: the online tree, and the offline tree unless the build has none or `offline_exclude` leaves the file out of it. `dispatch` has already put `dest` in both trees' indexes and in `sitePaths`, so links to the file resolve. `checkReport` waits for this task. The list of files is the one [`addinFiles`](#addinfiles-main) asked `git` for (`state.addinListing`), so this task does not wait for `git` to start. A failure (`git` missing, an unreadable file) is returned, not thrown, so the trees are still written; `runBuild` prints the result and fails the build on `failed`. Takes ~100 ms.
@@ -604,7 +604,7 @@ writeOffline.expected = ["writeAux", "writeAssets"]
 
 Calls `writeOffline(state.staticFiles, state.site, destRoot, { auxStats, sitePaths, profileOffline })` from `offline.mjs`. `render:i` / `flush:i` have already rewritten and written the per-page HTML. This task does the rest: CSS `url()` rewriting, the `just-the-docs.js` AST patch (`deriveOfflineJtdJs`), the offline `nav.js` (the whole nav tree with its links relative to the site's root), theme assets and redirect stubs. `sitePaths` comes from `state.sitePaths`.
 
-### The help archive: `archivePlan` to `helpArchive`
+### The help archive: `archivePlan` to `offlineArchive`
 {: #helparchive-worker }
 
 ```js
@@ -614,22 +614,22 @@ archiveMid.expected           = ["archivePlan", "writeOffline"]             // m
 archiveMidDeflate:i.expected  = ["archiveMid"]                              // worker, dynamic, priority 1
 archiveLate.expected          = ["archivePlan", "searchIndex"]              // main
 archiveLateDeflate:i.expected = ["archiveLate"]                             // worker, dynamic, priority 5
-helpArchive.expected          = ["archivePlan", "archiveMid", "archiveLate", ...every group]   // main
+offlineArchive.expected          = ["archivePlan", "archiveMid", "archiveLate", ...every group]   // main
 ```
 
-Write `add-in/Resources/HELP/site.zip`, the archive of the offline tree, less the sections in `HELP_ARCHIVE_SKIP`, that the IDE help add-in embeds (see [Build and Generation Tools](Tools-Build#the-help-archive)). The functions are in `help-archive-step.mjs`, over `lib/help-archive.mjs`.
+Write `add-in/Resources/HELP/site.zip`, the archive of the offline tree, less what `offline_archive.skip` in `_config.yml` lists, that the IDE help add-in embeds (see [Build and Generation Tools](Tools-Build#the-help-archive)). The functions are in `offline-archive-step.mjs`, over `lib/offline-archive.mjs`.
 
 The deflating is split into **units**: a whole file, or one piece of 1 MB of a larger file. A large file's pieces are joined into one deflate stream. Every piece but the last ends with a sync flush, which ends it on a byte boundary without ending the stream, and each piece is primed with the 32 KB of the file before it. The bytes depend only on the piece size, never on how many lanes ran the units, nor on which part of the archive a file is deflated in.
 
 Each file is deflated as soon as the task that writes it is done, in three parts:
 
-1. **`archivePlan`** runs once the flushes have written the pages (`flushJoin`) and `scss` the offline stylesheet. It takes the files from what those tasks report they wrote, each with its size, rather than walking the tree, so that a file another task is still writing is never taken. `planHelpArchive` decides whether this build writes the archive, refuses one that would hold a file the Downloads page offers, and deals the units into one group for each lane. Its `submit` adds an `archiveDeflate:i` for each group with [`fanOut`](#fan-outmjs), of priority 3: the lanes deflate the pages as soon as the last chunk is flushed, before they build the search index (`indexSlices` waits for `archivePlan`) and long before the book's bakes want them.
+1. **`archivePlan`** runs once the flushes have written the pages (`flushJoin`) and `scss` the offline stylesheet. It takes the files from what those tasks report they wrote, each with its size, rather than walking the tree, so that a file another task is still writing is never taken. `planOfflineArchive` decides whether this build writes the archive, refuses one that would hold a file the Downloads page offers, and deals the units into one group for each lane. Its `submit` adds an `archiveDeflate:i` for each group with [`fanOut`](#fan-outmjs), of priority 3: the lanes deflate the pages as soon as the last chunk is flushed, before they build the search index (`indexSlices` waits for `archivePlan`) and long before the book's bakes want them.
 2. **`archiveMid`** runs once `writeOffline` has written the rest of the tree: statics, theme assets, redirect stubs and `nav.js`. `planMidFiles` lists every file of the tree `archivePlan` did not take, less `LATE_FILES`, and deals them as `archiveMidDeflate:i`, of priority 1, which fill the time the lanes would wait.
 3. **`archiveLate`** runs once `searchIndex` has written `search-index.js`, the one file in `LATE_FILES`. `planLateFiles` deals its pieces in the same way, as `archiveLateDeflate:i`, of priority 5: above the book's pieces, which would otherwise keep them, and with them `bookChart`, waiting.
 4. **The groups** run `deflateGroup` on a lane. Each unit is read, deflated and inflated again, and the result is compared with the bytes read. A failure comes back as `{ error }`, so that it fails the build without stopping it.
-5. **`helpArchive`** joins the units into entries (`finishHelpArchive`), writes the zip, reads it back and checks it against what it assembled and against the list of files.
+5. **`offlineArchive`** joins the units into entries (`finishOfflineArchive`), writes the zip, reads it back and checks it against what it assembled and against the list of files.
 
-`helpArchive` returns the zip's bytes, which `addinProject` packs into the add-in's project file, and its path, which `runBuild` checks the offline tree against once the Gantt chart is injected (`recheckHelpArchive`). The tasks write nothing for a source root other than `docs`, a `--dest` other than `docs/_site`, and under `--serve`, `--dry-run` or `--no-help-archive`: `archivePlan` then returns a plan with no groups.
+`offlineArchive` returns the zip's bytes, which `addinProject` packs into the add-in's project file, and its path, which `runBuild` checks the offline tree against once the Gantt chart is injected (`recheckOfflineArchive`). The tasks write nothing for a source root other than `docs`, a `--dest` other than `docs/_site`, and under `--serve`, `--dry-run` or `--no-offline-archive`: `archivePlan` then returns a plan with no groups.
 
 `archivePlan`, `bookPayload` and `typesetPlan` are declared before the index's main-thread tasks in `TASKS`: the main thread claims its ready tasks in declaration order, so once the pages are written it deals out the archive's pages first, then starts the book, the build's longest work. The index has time to spare.
 
@@ -1274,7 +1274,7 @@ The handler table is built from the imported `HANDLERS` constant:
 | `render` | inline | Five-stage chunk render: `renderPhase` → `computeChunkSeo` → `templatePhase` → offline → `deriveSearchEntries`. |
 | `indexAdd` | `search-index.mjs` | `addSlice` over its slice's entries, which `sliceDocs` reads from the `"indexEntries"` task data as the plan in its `fanOutPayload` says; keeps the builder in `_indexSlices` for `indexVectors`. |
 | `indexVectors` | `search-index.mjs` | `sliceVectors` over the builder `indexAdd` kept on this lane, with the `"indexTotals"` task data. |
-| `archiveDeflate` | `help-archive-step.mjs` | `deflateGroup` over the units in its `fanOutPayload`. Runs `archiveDeflate:i`, `archiveMidDeflate:i` and `archiveLateDeflate:i`. |
+| `archiveDeflate` | `offline-archive-step.mjs` | `deflateGroup` over the units in its `fanOutPayload`. Runs `archiveDeflate:i`, `archiveMidDeflate:i` and `archiveLateDeflate:i`. |
 | `assembleBook` | `pdf.mjs` | Waits for the `"book"` task data, unpacks it with `unpackBookPayload`, and assembles the book's source in memory (`assembleBookSource`). |
 | `writePdf` | `pdf.mjs` | With `--book-html`: writes the book's source from the `"bookSource"` task data into the PDF tree (`writeBookTree`) and keeps the book for `checkBook`; otherwise `null`. |
 | `checkBook` | inline | `checkChunk` over the book `writePdf` kept on this lane; `null` without `--check` or `--book-html`. |

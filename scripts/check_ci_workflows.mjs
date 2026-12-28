@@ -14,7 +14,7 @@
 //   2. the two workflows run the same gate steps, in the same order;
 //   3. each workflow's build passes every argument build.bat passes, and
 //      --no-fetch-assets, and nothing else unless ALLOWED records it; and it
-//      never passes --no-help-archive, because the project file CI publishes as
+//      never passes --no-offline-archive, because the project file CI publishes as
 //      a download carries the help archive the flag would leave out, nor
 //      --no-pdf or --no-book, because the build sets the PDF book, which the
 //      deploy publishes and a pull request must find its refusals in;
@@ -98,10 +98,10 @@ const ALLOWED = {
     "--no-fetch-assets": "CI must never download an asset (vendor-assets.mjs)",
   },
   forbiddenBuildFlags: {
-    "--no-help-archive":
+    "--no-offline-archive":
       "the help add-in's project file, which the site publishes as a download, carries the archive of the offline " +
       "tree, and without it the add-in built from the download shows the pages from the website only " +
-      "(help-archive-step.mjs, addin-project.mjs)",
+      "(offline-archive-step.mjs, addin-project.mjs)",
     "--no-pdf":
       "the build sets the PDF book from the PDF tree: the deploy publishes its volumes, and a pull request meets the " +
       "typesetter's refusals in the build (WIP.BookTypeset.md, Rules)",
@@ -276,7 +276,7 @@ const P_ALLOWED = {
   ciOnly: [{ script: "ci.mjs", args: "", workflows: ["one.yml"], why: "probe" }],
   buildFlags: { "two.yml": { "--url": "probe" } },
   requiredBuildFlags: { "--no-fetch-assets": "probe" },
-  forbiddenBuildFlags: { "--no-help-archive": "probe" },
+  forbiddenBuildFlags: { "--no-offline-archive": "probe" },
   requiredJobEnv: { NODE_OPTIONS: { value: "--test-reporter=dot", why: "probe" } },
 };
 const JOB_ENV = { NODE_OPTIONS: "--test-reporter=dot" };
@@ -369,7 +369,7 @@ const PROBES = [
     { workflows: pair(wf([...GOOD, "ci.mjs"], BUILD_ONE.replace(" --no-fetch-assets", "")), wf(GOOD, BUILD_TWO)) },
     ["build"]],
   ["a build that skips the help archive",
-    { workflows: pair(wf([...GOOD, "ci.mjs"], `${BUILD_ONE} --no-help-archive`), wf(GOOD, BUILD_TWO)) },
+    { workflows: pair(wf([...GOOD, "ci.mjs"], `${BUILD_ONE} --no-offline-archive`), wf(GOOD, BUILD_TWO)) },
     ["build"]],
   ["a build argument nothing allows",
     { workflows: pair(wf([...GOOD, "ci.mjs"], `${BUILD_ONE} --no-offline`), wf(GOOD, BUILD_TWO)) },

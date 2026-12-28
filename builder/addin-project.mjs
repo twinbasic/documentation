@@ -20,10 +20,10 @@
 //     published with. In CI the add-in's committed copy is never rewritten
 //     (addin-index.mjs), and the download is still current;
 //   * Resources/HELP/site.zip is the archive of the offline tree that this
-//     build wrote (help-archive-step.mjs), handed over by the build and never
+//     build wrote (offline-archive-step.mjs), handed over by the build and never
 //     read from the disk, so the add-in built from the download serves the
 //     pages itself, without the internet. A build that wrote no archive
-//     (--no-help-archive, --serve, another --dest, a fixture) packs none.
+//     (--no-offline-archive, --serve, another --dest, a fixture) packs none.
 //
 // Line endings are packed as git stores them. A Windows checkout under
 // core.autocrlf holds Settings, the .twin files and the .tbform with CRLF and a
