@@ -99,7 +99,6 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `builder/command-line.mjs` | A, mixed | `--no-help-archive` |
 | `builder/template.mjs` | A, mixed | the docs theme's page template; the help add-in's `?pane=1` view and its theme, and the link to `tb-highlight.css` are the twinBASIC layer's |
 | `builder/nav.mjs` | A, mixed | the docs theme's nav; its rule that every page has a permalink rests on this site's layout and the help add-in |
-| `builder/search.mjs` | A, mixed | joins the symbol index to the search entries |
 | `builder/gantt.mjs` | A, mixed | names the B tasks in its rows |
 
 ## lib/ and book/
@@ -188,7 +187,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `test/README.md` | A, mixed | describes every test folder |
 | `test/discover.test.mjs`, `search-index.test.mjs`, `strftime.test.mjs`, `typeset.test.mjs`, `run-gates.test.mjs`, `build-speed.test.mjs` | A | |
 | `test/render.test.mjs` | A, mixed | imports `lib/callout-labels.mjs` and the twinBASIC plug-in's render module, for the callout labels and the `[!ADDIN]` box |
-| `test/search.test.mjs` | A, mixed | imports `eval/site_search.mjs`, the site's evaluation harness, and reads its source |
+| `test/search.test.mjs` | A, mixed | imports `eval/site_search.mjs`, the site's evaluation harness, and reads its source; and the twinBASIC plug-in's `search.mjs` |
 | `test/fixtures/check-src/`, `test/fixtures/typeset/` | A | |
 | `test/addin-project.test.mjs` | B plug-in | |
 | `test/indexer.test.mjs`, `example-batches.test.mjs`, `png.test.mjs` | B tool | |

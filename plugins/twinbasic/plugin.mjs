@@ -34,6 +34,7 @@ import { writeFileMkdirp } from "../../builder/write.mjs";
 import { packageVersionsOf } from "../../lib/callout-labels.mjs";
 import { referenceCounts } from "./counts.mjs";
 import { refuseDownloads, testProjectRows } from "./downloads.mjs";
+import { searchNames } from "./search.mjs";
 
 const PACKAGE_API_PATH = new URL("../../builder/package-api.json", import.meta.url);
 
@@ -166,7 +167,7 @@ export default {
       execute({ packageApi: api }, _ctx, state) {
         const pages = symbolPages(state.pages);
         const result = deriveSymbolIndex({ pages, api });
-        return { pages, api, result, symbols: result.symbols };
+        return { pages, api, result, symbols: searchNames(result.symbols) };
       },
       submit() {},
     },

@@ -35,7 +35,11 @@
 //                         the audit runs.
 //   searchSymbols: true   searchEntries waits for it, and joins the `symbols`
 //                         of its output onto the search entries
-//                         (search.mjs, joinSymbolsToEntries).
+//                         (search.mjs, joinSymbolsToEntries): each
+//                         { name, container, url, primary }, `container` the
+//                         name it is a member of, or none, and `primary` true
+//                         when a reader who types the name most likely wants
+//                         this one, which the search then ranks first.
 //   declaredBefore: id    it is declared just before the engine's task `id`,
 //                         not after every engine task. The main thread takes
 //                         the first ready task in declaration order, so a

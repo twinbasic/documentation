@@ -36,6 +36,7 @@ import {
   writeSearchData,
 } from "../builder/search.mjs";
 import { createMarkdownIt } from "../builder/render.mjs";
+import { searchNames } from "../plugins/twinbasic/search.mjs";
 import { parseFrontmatter } from "../lib/frontmatter.mjs";
 import {
   decodeTokenEntities,
@@ -358,12 +359,13 @@ describe("deriveSearchEntries: search_exclude and no-title skips", () => {
 // joinSymbolsToEntries -- the symbol-index join described in
 // WIP.Search.md's "Design" §2: entries whose relUrl matches a symbol's
 // url gain "names" (bare names) and "qualified" ("Container.Name" forms),
-// both space-separated and deduplicated, and "primary", the names that are
-// types or language elements ("Reader intent"). See builder/tbdocs.mjs's
-// searchData task for how this runs against the real symbolIndex output.
+// both space-separated and deduplicated, and "primary", the names whose
+// symbol says so. Which do is the twinBASIC plug-in's answer, searchNames:
+// types and language elements ("Reader intent"). See builder/tbdocs.mjs's
+// searchEntries task for how this runs against the plug-in's symbols.
 describe("joinSymbolsToEntries", () => {
-  function symbol({ name, container = null, url }) {
-    return { name, package: null, container, kind: "method", url };
+  function symbol({ name, container = null, url, primary = false }) {
+    return { name, container, url, primary };
   }
 
   test("a matching symbol attaches names and qualified", () => {
@@ -444,7 +446,19 @@ describe("joinSymbolsToEntries", () => {
     assert.equal(entry.qualified, "Form.PaintPicture Form.Refresh");
   });
 
-  test("primary holds types and language elements, not class members or enum constants", () => {
+  test("primary holds the names whose symbol is primary", () => {
+    const entries = [{ i: 0, title: "Methods", relUrl: "/Form/#methods" }];
+    const symbols = [
+      symbol({ name: "Refresh", container: "Form", url: "/Form/#methods" }),
+      symbol({ name: "Show", container: "Form", url: "/Form/#methods", primary: true }),
+    ];
+
+    const [entry] = joinSymbolsToEntries(entries, symbols);
+    assert.equal(entry.names, "Refresh Show");
+    assert.equal(entry.primary, "Show");
+  });
+
+  test("searchNames makes types and language elements primary, not class members or enum constants", () => {
     const entries = [
       { i: 0, title: "Left", relUrl: "/Strings/Left" },
       { i: 1, title: "Left", relUrl: "/CheckBox/#left" },
@@ -464,7 +478,10 @@ describe("joinSymbolsToEntries", () => {
       { name: "Implements", kind: "statement", package: "Pkg", container: null, url: "/Pkg/Implements" },
     ];
 
-    const [left, checkBoxLeft, borderStyle, withEntry, pkgStatement] = joinSymbolsToEntries(entries, symbols);
+    const asGiven = structuredClone(symbols);
+    const names = searchNames(symbols);
+    assert.deepEqual(symbols, asGiven, "symbols.json is written from these objects");
+    const [left, checkBoxLeft, borderStyle, withEntry, pkgStatement] = joinSymbolsToEntries(entries, names);
     assert.equal(left.primary, "Left");
     assert.equal(checkBoxLeft.primary, undefined);
     assert.equal(borderStyle.names, "BorderStyle tbNone");
@@ -2018,9 +2035,9 @@ describe("packed entries: one text for the file and for the index's lanes", () =
     ],
   ];
   const symbols = [
-    { name: "Left", container: "Strings", kind: "function", url: "/P 1#s" },
-    { name: "Strings", container: null, kind: "module", url: "/P 1#s" },
-    { name: "Caf\u{e9}", container: "T", kind: "property", url: "/P 5#s" },
+    { name: "Left", container: "Strings", url: "/P 1#s", primary: true },
+    { name: "Strings", container: null, url: "/P 1#s", primary: true },
+    { name: "Caf\u{e9}", container: "T", url: "/P 5#s", primary: false },
   ];
 
   test("search-data.json is each entry as renderEntryString writes it", () => {
