@@ -2399,11 +2399,18 @@ export async function runProbes(say) {
   // pipeline -- createMarkdownIt plus the highlighter -- because a bare
   // markdown-it is a different renderer, which is the mistake WIP.md's
   // "Source dashes" section records paying for.
-  const { createMarkdownIt, applyPreRenderRewrites } = await import("../../builder/render.mjs");
+  const { createMarkdownIt, applyPreRenderRewrites, markdownSettings } = await import("../../builder/render.mjs");
+  const { readSiteConfig } = await import("../../builder/plugins.mjs");
   const { siteHighlighter } = await import("../../builder/highlight.mjs");
   const { maskCode } = await import("../../lib/markdown.mjs");
   const highlighter = await siteHighlighter(path.join(REPO_ROOT, "docs"), REPO_ROOT);
-  const md = createMarkdownIt({ highlighter, linkTables: null, baseurl: "", staticFiles: new Set() });
+  const md = createMarkdownIt({
+    highlighter,
+    linkTables: null,
+    baseurl: "",
+    staticFiles: new Set(),
+    ...markdownSettings(await readSiteConfig(path.join(REPO_ROOT, "docs"))),
+  });
   const plain = "```tb\nDim x As Long\n```\n";
   const marked = "```tb " + MARKER + " slot=sub id=probe\nDim x As Long\n```\n";
   if (md.render(plain) !== md.render(marked)) failures.push("markup: the marker reaches the HTML");
@@ -2412,6 +2419,8 @@ export async function runProbes(say) {
   // PDF book -- reads the string this produces, so nothing else has to know.
   const hidden = "```tb " + HIDDEN_MARKER + "\nDim secret As Long\n```\n";
   if (md.render(hidden).trim() !== "") failures.push("markup: a hidden fence reaches the HTML");
+  const probe = "```tb " + PROBE_MARKER + "\nDebug.Print 1\n```\n";
+  if (md.render(probe).trim() !== "") failures.push("markup: a probe reaches the HTML");
   // ...and the word has to stand alone: an id that merely contains it, or a
   // fence in another language, must still publish.
   const notHidden = "```tb " + MARKER + " id=hidden-thing\nDim x As Long\n```\n";

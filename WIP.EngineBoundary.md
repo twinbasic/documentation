@@ -98,8 +98,6 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `builder/tbdocs.mjs` | A, mixed | the `TASKS` graph holds the offline archive's tasks under the help archive's names |
 | `builder/command-line.mjs` | A, mixed | `--no-help-archive`, `--update-symbol-baseline`, `--symbol-gaps` |
 | `builder/template.mjs` | A, mixed | the docs theme's page template; the help add-in's `?pane=1` view and its theme, and the link to `tb-highlight.css` are the twinBASIC layer's |
-| `builder/render.mjs` | A, mixed | the `hidden` and `probe` fence tokens of `check_examples`' markup |
-| `builder/markdown-copy.mjs` | A, mixed | the `hidden` and `probe` fence tokens of `check_examples`' markup |
 | `builder/nav.mjs` | A, mixed | the docs theme's nav; its rule that every page has a permalink rests on this site's layout and the help add-in |
 | `builder/search.mjs` | A, mixed | joins the symbol index to the search entries |
 | `builder/gantt.mjs` | A, mixed | names the B tasks in its rows |

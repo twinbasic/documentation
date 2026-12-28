@@ -346,6 +346,48 @@ describe("page shortcuts (tb:<Name>)", () => {
   });
 });
 
+// A fence marked with one of the site's hidden_fences words is in neither the page nor its
+// markdown copy; the word stands alone, after the language.
+describe("hidden fences (markdown.hidden_fences)", () => {
+  const instance = (words) =>
+    createMarkdownIt({
+      highlighter: { render: (code) => `<pre>${code}</pre>` },
+      linkTables: null,
+      baseurl: "",
+      staticFiles: new Set(),
+      ...markdownSettings({ markdown: { hidden_fences: words } }),
+    });
+  const site = instance(["hidden", "probe"]);
+  const shown = (info, md) => {
+    const rawContent = `# T\n\na\n\n\`\`\`${info}\nX\n\`\`\`\n\nb\n`;
+    const inPage = md.render(rawContent, { page: {} }).includes("X");
+    const inCopy = markdownCopy({ rawContent, frontmatter: {}, permalink: "/T", srcRel: "T.md" }, md).includes("X");
+    assert.equal(inCopy, inPage, "the page and its copy differ");
+    return inPage;
+  };
+
+  // biome-ignore format: a table, one entry per line
+  const CASES = [
+    ["tb hidden", false], ["tb probe check_run", false], ["tb slot=file hidden", false], [" tb hidden", false],
+    ["tb", true], ["", true], ["hidden", true], ["hidden-x a", true], ["tb id=hidden", true], ["tb Hidden", true],
+  ];
+  for (const [info, want] of CASES) {
+    test(`"${info}" is ${want ? "shown" : "left out"}`, () => assert.equal(shown(info, site), want));
+  }
+
+  test("a site without the key shows every fence, and one with its own words hides those", () => {
+    assert.equal(shown("tb hidden", instance(undefined)), true);
+    assert.equal(shown("tb hidden", instance(["draft"])), true);
+    assert.equal(shown("tb draft", instance(["draft"])), false);
+  });
+
+  test("a list that is not of single words is refused", () => {
+    for (const bad of ["hidden", ["a b"], [1]]) {
+      assert.throws(() => markdownSettings({ markdown: { hidden_fences: bad } }), /is not a list of single words/);
+    }
+  });
+});
+
 // A page's markdown copy links to the copies of the pages its HTML links to: the build's answer
 // for a shortcut or a path from the source file's folder, the browser's, against the page's
 // URL, for a link the HTML keeps as written. On the main thread a link table holds the pages; a

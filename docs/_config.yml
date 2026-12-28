@@ -132,9 +132,13 @@ highlight:
 # The site's own markup in its pages (builder/render.mjs, markdownSettings).
 # `shortcut_scheme` is the scheme of a link to a page by the name its `shortcut:`
 # frontmatter gives it: `[5](tb:Errors#5)`. A site without the key has no such
-# links.
+# links. `hidden_fences` are the words that keep a fence out of the page and out
+# of its markdown copy when one stands after its language: ```tb hidden. Here they
+# mark what only scripts/check_examples.mjs reads: `hidden`, the context a page's
+# samples compile with, and `probe`, a run that checks a statement of the page.
 markdown:
   shortcut_scheme: tb
+  hidden_fences: [hidden, probe]
 
 # Files written to `_site/` that have no purpose in the offline tree --
 # Pages / crawler metadata and the concatenated `book.html` that feeds

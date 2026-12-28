@@ -14,8 +14,8 @@
 //   * {{tbdocs:...}} placeholders are expanded, as the render expands them (counts.mjs);
 //   * HTML comments go, as stripHtmlCommentsPlugin takes them out of the HTML: they are notes
 //     for the documentation's maintainers, test markers above all;
-//   * a fence marked `hidden` or `probe` goes, as the render's fence rule leaves it out of the
-//     HTML (isHiddenFence): it is context or a check for the compile gate, not a sample;
+//   * a fence marked with one of the site's `hidden_fences` words goes, as the render's fence
+//     rule leaves it out of the HTML (isHiddenFence);
 //   * a link to a page goes to that page's copy, `/tB/Core/Dim.md#syntax`, so a reader of the
 //     copies stays in markdown (copyHref). Which page a link goes to is the page's HTML's
 //     answer: the build's (render.mjs, resolveTarget) for a page's shortcut or a path from the
@@ -120,21 +120,31 @@ function copyLink(entry, fragment, baseurl) {
 
 // ── hidden fences ───────────────────────────────────────────────────────
 
-// `hidden` or `probe` as a whitespace-separated token anywhere after the language. Matched
-// against the raw info string rather than parsed with scripts/lib/tb-fences.mjs's parseInfo:
-// builder/ must not depend on scripts/, and these are the two tokens of that markup the render
-// and the copy care about. The word has to stand alone, or a language called `hidden-x` or a key
-// like `id=hidden` would suppress a fence the author meant to publish.
-const HIDDEN_FENCE_RE = /^\S+(?:\s+\S+)*?\s+(?:hidden|probe)(?:\s|$)/;
-
-/** Whether a fence with this info string is left out of the page: the render's rule and the copy's. */
-export function isHiddenFence(info) {
-  return HIDDEN_FENCE_RE.test(info ?? "");
+/**
+ * Whether a fence with this info string is left out of the page: the render's rule and the
+ * copy's. `words` are the site's (render.mjs, markdownSettings), and one of them has to stand
+ * alone after the language: a language called `hidden-x`, or a key like `id=hidden`, leaves the
+ * fence in the page.
+ */
+export function isHiddenFence(info, words) {
+  if (!info || !words.length) return false;
+  return info
+    .trim()
+    .split(/\s+/)
+    .slice(1)
+    .some((token) => words.includes(token));
 }
 
-// A line that could open such a fence, behind any container's markers: a cheap test, so that
-// only the pages that have one are parsed.
-const MAYBE_HIDDEN_OPEN = /^[ \t>:\-*+\d.]*(?:`{3,}|~{3,})[^\n]*?\s(?:hidden|probe)(?:\s|$)/m;
+// A line that could open a fence, behind any container's markers, with its info string.
+const MAYBE_OPEN = /^[ \t>:\-*+\d.]*(?:`{3,}|~{3,})([^\n]*)$/gm;
+
+// Whether a line of `text` could open a hidden fence: a cheap test, so that only the pages that
+// have one are parsed.
+function mayHideFence(text, words) {
+  if (!words.length) return false;
+  for (const [, info] of text.matchAll(MAYBE_OPEN)) if (isHiddenFence(info, words)) return true;
+  return false;
+}
 
 /**
  * `text` without its hidden fences, each with its lines, and with the blank line after them
@@ -143,10 +153,10 @@ const MAYBE_HIDDEN_OPEN = /^[ \t>:\-*+\d.]*(?:`{3,}|~{3,})[^\n]*?\s(?:hidden|pro
  * at the top level does.
  */
 export function withoutHiddenFences(text, md) {
-  if (!MAYBE_HIDDEN_OPEN.test(text)) return text;
+  if (!mayHideFence(text, md.hiddenFences)) return text;
   const drop = md
     .parse(text, {})
-    .filter((t) => t.type === "fence" && t.map && isHiddenFence(t.info))
+    .filter((t) => t.type === "fence" && t.map && isHiddenFence(t.info, md.hiddenFences))
     .map((t) => t.map);
   if (!drop.length) return text;
   const lines = text.split("\n");

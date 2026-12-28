@@ -85,7 +85,13 @@ import MarkdownIt from "markdown-it";
 import deflist from "markdown-it-deflist";
 import { checkPlaceholders, formatSize, packedDownloads, validateCountNames } from "../builder/counts.mjs";
 import { discover } from "../builder/discover.mjs";
-import { applyPostRenderRewrites, applyPreRenderRewrites, createMarkdownIt } from "../builder/render.mjs";
+import { readSiteConfig } from "../builder/plugins.mjs";
+import {
+  applyPostRenderRewrites,
+  applyPreRenderRewrites,
+  createMarkdownIt,
+  markdownSettings,
+} from "../builder/render.mjs";
 import { isHiddenFence, markdownCopy } from "../builder/markdown-copy.mjs";
 import { injectAnchorHeadings } from "../builder/template.mjs";
 import { parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
@@ -99,14 +105,17 @@ import { convertText } from "./convert_em_dash_separators.mjs";
 // it must not inherit the site's plugin stack (which rewrites content itself).
 const md = new MarkdownIt({ html: true });
 
+// The site's own markup: the words that leave a fence out of a page.
+const settings = markdownSettings(await readSiteConfig(DOCS_DIR));
+
 // The literal regions of a source, in document order, as type-tagged strings.
-// With `shown`, a fence marked `hidden` or `probe` is left out, as the page and its markdown
-// copy leave it out (isHiddenFence).
+// With `shown`, a fence marked with one of the site's hidden_fences words is left out, as the
+// page and its markdown copy leave it out (isHiddenFence).
 function codeRegions(src, { shown = false } = {}) {
   const out = [];
   const walk = (tokens) => {
     for (const t of tokens) {
-      if (shown && t.type === "fence" && isHiddenFence(t.info)) continue;
+      if (shown && t.type === "fence" && isHiddenFence(t.info, settings.hiddenFences)) continue;
       if (t.type === "fence" || t.type === "code_block" || t.type === "code_inline") {
         out.push(`${t.type}:${t.content}`);
       }
@@ -263,6 +272,7 @@ const copyMd = createMarkdownIt({
   baseurl: "",
   staticFiles: new Set(),
   counts: { pages: 7 },
+  ...settings,
 });
 const copyOf = (src, frontmatter = { title: "T" }) =>
   markdownCopy({ rawContent: src, frontmatter }, copyMd, { href: copyResolver });

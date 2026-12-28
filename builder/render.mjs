@@ -327,20 +327,27 @@ function normaliseVoidTags(html) {
 export { initHighlighter };
 
 const SHORTCUT_SCHEME = /^[a-z][a-z0-9+.-]*$/i;
+const FENCE_WORD = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
 /**
  * What _config.yml's `markdown:` says of the site's own markup, as createMarkdownIt takes it.
  * `shortcut_scheme` is the scheme of a link to a page by its `shortcut:`; a site that names none
- * has no such links.
+ * has no such links. `hidden_fences` are the words that leave a fence out of the page and out of
+ * its markdown copy when one stands after the fence's language (isHiddenFence); without the key
+ * every fence is published.
  *
- * @returns {{ shortcutScheme: string | null }}
+ * @returns {{ shortcutScheme: string | null, hiddenFences: string[] }}
  */
 export function markdownSettings(config) {
   const scheme = config?.markdown?.shortcut_scheme ?? null;
   if (scheme !== null && (typeof scheme !== "string" || !SHORTCUT_SCHEME.test(scheme))) {
     throw new Error(`_config.yml: markdown: shortcut_scheme: ${JSON.stringify(scheme)} is not a URL scheme's name`);
   }
-  return { shortcutScheme: scheme === null ? null : scheme.toLowerCase() };
+  const words = config?.markdown?.hidden_fences ?? [];
+  if (!Array.isArray(words) || !words.every((w) => typeof w === "string" && FENCE_WORD.test(w))) {
+    throw new Error(`_config.yml: markdown: hidden_fences: ${JSON.stringify(words)} is not a list of single words`);
+  }
+  return { shortcutScheme: scheme === null ? null : scheme.toLowerCase(), hiddenFences: words };
 }
 
 export function createMarkdownIt(ctx) {
@@ -379,16 +386,14 @@ export function createMarkdownIt(ctx) {
   md.renderer.rules.fence = (tokens, idx, options) => {
     const tok = tokens[idx];
     const lang = tok.info ? tok.info.trim().split(/\s+/)[0] : "";
-    // A fence marked `hidden` is context for the compile gate, not content:
-    // scripts/check_examples.mjs builds it with the page's other samples so
-    // that the declarations a sample assumes can live beside it rather than in
-    // a shared template, and the reader never sees it. A fence marked `probe`
-    // is a run the gate checks a statement of the page with, and the reader
-    // never sees it either. Emitting nothing here keeps both out of the HTML,
-    // and therefore out of the search index, the offline mirror and the PDF
-    // book, all of which read the rendered string. The page's markdown copy
-    // leaves it out by the same rule (markdown-copy.mjs, withoutHiddenFences).
-    if (isHiddenFence(tok.info)) return "";
+    // A fence marked with one of the site's hidden_fences words is for a tool
+    // that reads the source, not for the reader: in the twinBASIC documentation,
+    // context or a check for the tool that compiles the samples. Emitting
+    // nothing here keeps it out of the HTML, and therefore out of the search
+    // index, the offline mirror and the PDF book, all of which read the
+    // rendered string. The page's markdown copy leaves it out by the same rule
+    // (markdown-copy.mjs, withoutHiddenFences).
+    if (isHiddenFence(tok.info, md.hiddenFences)) return "";
     const html = options.highlight(tok.content, lang);
     if (tok.level > 0 || tok.meta?.nestedInBlock) {
       return html.replace(/<\/div><\/div>$/, "</div>\n</div>") + "\n";
@@ -512,6 +517,8 @@ export function createMarkdownIt(ctx) {
   md.downloads = ctx.downloads ?? null;
   // How a callout's label is read (rewriteAdmonitions): a plug-in's calloutLabel, or none.
   md.calloutLabel = ctx.calloutLabel ?? null;
+  // The words that leave a fence out of the page (markdownSettings, isHiddenFence).
+  md.hiddenFences = ctx.hiddenFences ?? [];
   // The plug-ins' boxes, each name in lower case with its class (titledBox).
   md.boxes = ctx.boxes ?? {};
   // What a page's markdown copy (markdown-copy.mjs) needs to read its source as this instance
