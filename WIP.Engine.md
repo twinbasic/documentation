@@ -6,7 +6,8 @@ plug-ins, while the twinBASIC documentation's three output trees stay byte for b
 are at every step. The plan was settled with the owner on 2026-12-28.
 
 **Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first ten
-steps are on `staging`, and the next starts from there in a worktree of its own.
+steps are on `staging`. The worktree they were made in, `.claude/worktrees/engine-plugin-files`
+(branch `engine-plugin-files`, level with `staging`), is still there, built, and can take the next.
 
 ## Scope
 
@@ -345,8 +346,33 @@ early, not after it has set.
      Extending.md, Pipeline-Stages.md, Tools-Toolchain-Tests.md); they go with the commit that
      documents the interface. The B modules are still in `builder/` and `lib/`: moving them
      changes the pages that link to them.
-   - **Next, one per commit:** the rest of the phase 4 row above: the `tb:` link and the `hidden`/`probe` tokens, the two symbol options of
-     `command-line.mjs`, `search.mjs`'s `isPrimarySymbol`, `template.mjs`'s pane view.
+   - **Next, one per commit, in this order:**
+     1. The `tb:` link (`render.mjs`: `resolveTarget`, `buildLinkTables`; `markdown-copy.mjs`) and
+        the `hidden`/`probe` fence tokens (`isHiddenFence` in `markdown-copy.mjs`, which
+        `render.mjs` uses too).
+        **Open, the owner's to decide:** `tb:Name` is a page named by its `shortcut:` key, which
+        any site could use. Either the engine keeps the feature and `_config.yml` names the
+        prefix (`tb` for the docs), which is what was recommended, or all of it moves to the
+        plug-in.
+     2. The two symbol options of `command-line.mjs`, `--update-symbol-baseline` and
+        `--symbol-gaps`. The command line is parsed before the config that names the plug-ins is
+        read, and `check_cli.mjs` pins `--help`'s text.
+     3. `search.mjs`'s `isPrimarySymbol`, which ranks by twinBASIC's kinds of symbol.
+     4. `template.mjs`'s `?pane=1` view and its theme, for the help add-in.
+     5. The names of the offline archive's tasks and files (left by step 4), and the `.theme`
+        reading of `highlight-theme.mjs`.
+     6. The commit that documents the interface, moves the B modules of `builder/` and `lib/` to
+        `plugins/twinbasic/`, and adds the unit test of `plugins.mjs`. It is meant to change
+        output: the Documentation pages alone.
+     7. The spike on the page's content, whose findings change the interface before phase 5.
+   - **How a step is checked**, all at once where the machine allows:
+     `node scripts/drover_one.mjs -- node scripts/compare_trees.mjs` before the commit (it
+     compares with `HEAD`; not `--wide`, whose `--jobs` it does not take), `test.bat`, and a
+     build with `--check-audit-index` followed by `check.bat`. A step that touches
+     `book/typeset/` also compares the PDF volumes of a build before and after, which
+     `compare_trees.mjs` leaves out: only the last page of volume 4, the build's chart, may
+     differ. A step that moves a check also plants a fault and sees the build refuse it. In a
+     worktree with no build yet, `check_axe_patch_equiv.mjs` fails.
 
    **Where it starts** (from phase 3's work):
    - The ties it takes are the phase 4 row of
