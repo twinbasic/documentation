@@ -249,16 +249,41 @@ early, not after it has set.
      the add-in project's needs too. `--update-symbol-baseline` and `--symbol-gaps` are still
      the engine's options (`command-line.mjs`), read by the plug-in from `opts`. The lane
      side, `headingsOf` and `isSymbolPage` from `symbols.mjs` in `cpu-worker.mjs`'s render,
-     waits for the lane handlers.
-   - **Not yet done:** lane handlers. `HANDLERS` (`sab-scheduler.mjs`) is a static map, and a
-     lane imports its handlers when it boots, before any config is read: a plug-in's handlers
-     need the pool to know the plug-ins (`createWorkerPool(srcRoot)`, the list in
-     `workerData`), and their ids appended after the engine's. `packTests` and the archive's
-     deflate pieces need it. A unit test of `plugins.mjs` waits for the commit that documents
-     the interface (Extending.md, Pipeline-Stages.md, Tools.md's list), since a new gate needs
-     its line on those pages, which changes output.
-   - **Next, one per commit:** the help archive's tasks; the package tests' (with the lane
-     handlers); then the rest of the phase 4 row below.
+     is inside a handler of the engine's (`render`), which a lane module cannot replace.
+   - **Step 3, the package tests, in two commits, each compared identical** (owner,
+     2026-12-28: lane handlers before the archive, with the whole package-tests cluster, since
+     `packTests` feeds `markdownInit`, `downloadSizes` and `dispatch`). The interface gained:
+     - **Lane handlers.** A plug-in's `lane` is the URL of a module whose default export maps a
+       handler's name to `async (taskIdx, lane) => output`. `laneHandlers` imports it on the
+       main thread for its names and gives them ids from `PLUGIN_HANDLER_BASE` (64) up;
+       `setPluginHandlers` puts them where `allocSchedulerSAB`, `verifySchedulerSAB` and
+       `fanOut` look handlers up (`handlerIndex`). The list goes to the lanes with each
+       build's `init` (`sendInit`'s third argument), not at boot, so `serve`'s reused pool and
+       a lane booting before the config is read need nothing new; a lane imports the module
+       the first time it runs one of its handlers. The `lane` argument is `{ ctx, lane,
+       taskData, fanOutPayload }`.
+     - **`broadcast(config)`**, sent from `config`'s `submit`, as `package_tests:` was.
+     - **`packs: { task, rels, dest }`**: `markdownInit` takes the files' names from `rels`
+       (into `state.site.packedRels`, which `dispatch` puts in the online index and the publish
+       policy's generated files), `downloadSizes` waits for `task` (composeTasks) and sizes
+       them, and `dest` is the folder `{{tbdocs:packageTestRows}}` links into. One plug-in at
+       most packs. The plug-ins are in `state.plugins` for the engine's tasks.
+     `packTests` (handler in `plugins/twinbasic/lane.mjs`) and `packageTests` are the
+     plug-in's, declared before `writeAux` as they were; the package tests' summary lines are
+     in its `report`, in the same place as before. The error when packing fails now names the
+     plug-in, not "package tests".
+   - **Left by step 3:** `{{tbdocs:packageTestRows}}` and `packedDownloads`' table rows (`pkg`,
+     `kind`) are still `counts.mjs`'s, for the counts step. A unit test of `plugins.mjs` waits
+     for the commit that documents the interface (Extending.md, Pipeline-Stages.md, Tools.md's
+     list), since a new gate needs its line on those pages, which changes output.
+   - **The help archive** (owner, 2026-12-28): zipping the offline tree on the lanes becomes a
+     plug-in of the engine's, at the "any site" level, which the page's downloadable offline
+     tree can use too; the docs' config names its destination and its skip list, and the
+     twinBASIC plug-in keeps what is the add-in's: the check that the archive holds no file the
+     Downloads page offers, and the add-in project's use of the archive. Its deflate handler
+     then stays the engine's.
+   - **Next, one per commit:** the help archive, as above; then the rest of the phase 4 row
+     below.
 
    **Where it starts** (from phase 3's work):
    - The ties it takes are the phase 4 row of
