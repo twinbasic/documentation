@@ -182,7 +182,10 @@ Those repositories' own sessions do that work (owner, 2026-12-25). What concerns
   both ways on win32 and win64, and `compare_sweeps.mjs` compares each pair's results
   ([Tools-Samples](docs/Documentation/Tools-Samples.md#compare-sweeps)). The protocol's
   compile gets two limits, the opening compile's and the target switch's, as the CDP code has.
-  Code 4 (a crash) over the protocol has not yet been met in a run.
+  Code 4 (a crash) over the protocol has been met only for a compiler ended by
+  `test.killCompiler` after the opening compile (win32 and win64, tblaunch 68.0), not yet for a
+  probe that crashes it. A crash that comes after `compiler.setTarget` answers ends `wait.idle` at
+  once, and is waited for, not read as a timeout.
 - **The protocol is published only when** the implementation on the current IDE runs and our tools
   operate the IDE through it alone. Then the tbdocs sessions write its public documentation here.
 - Those repositories use SHA-1 object names, as this one does, so history can be fetched between
