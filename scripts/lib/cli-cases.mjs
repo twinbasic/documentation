@@ -14,6 +14,15 @@
 import path from "node:path";
 import { REPO_ROOT } from "../../lib/repo-paths.mjs";
 
+// A site whose one plug-in has options on tbdocs's command line.
+const PLUGIN_SITE = {
+  "_config.yml": "plugins: [plug.mjs]\n",
+  "plug.mjs": `export default { name: "demo", options: {
+    gaps: { type: "string", value: "path", help: "list\\nthe gaps" },
+    redo: { type: "boolean", help: "do it again" },
+  } };`,
+};
+
 // biome-ignore format: a table, one entry per line
 const CASES = [
   // A command-line error in tbdocs and check_links exits 2, as in every tool,
@@ -355,7 +364,6 @@ const CASES = [
   { tool: "builder/tbdocs.mjs", args: ["--src"], exit: 2, stderr: "--src needs a value\n" },
   { tool: "builder/tbdocs.mjs", args: ["--url"], exit: 2, stderr: "--url needs a value\n" },
   { tool: "builder/tbdocs.mjs", args: ["--check-findings"], exit: 2, stderr: "--check-findings needs a value\n" },
-  { tool: "builder/tbdocs.mjs", args: ["--symbol-gaps", "--serve"], exit: 2, stderr: "--symbol-gaps needs a value\n" },
   { tool: "builder/tbdocs.mjs", args: ["--dest", "--"], exit: 2, stderr: "--dest needs a value\n" },
   { tool: "builder/tbdocs.mjs", args: ["--stall-timeout"], exit: 2, stderr: "--stall-timeout needs a value\n" },
   { tool: "builder/tbdocs.mjs", args: ["--stall-timeout", "-1"], exit: 2, stderr: "--stall-timeout needs a value\n" },
@@ -381,6 +389,14 @@ const CASES = [
     stderr: /^refusing --dest (.+): it is or contains the source tree \1, which cleaning it would delete\n$/ },
   { tool: "builder/tbdocs.mjs", args: ["--src=.", "--dest=sub"], exit: 2,
     stderr: /^refusing --dest (.+)[\\/]sub: it is inside the source tree, so a build would read its output back as source, or serve would rebuild on its own writes\. Use a folder directly under \1 whose name starts with _site, _serve, _pdf, or one inside such a folder, or one outside \1\.\n$/ },
+  // The options of a site's plug-in, which are known only once --src's _config.yml is read.
+  { tool: "builder/tbdocs.mjs", args: ["--src", ".", "--gaps", "--serve"], files: PLUGIN_SITE, exit: 2, stderr: "--gaps needs a value\n" },
+  { tool: "builder/tbdocs.mjs", args: ["--gaps=x", "--src=.", "--bogus"], files: PLUGIN_SITE, exit: 2, stderr: "unknown option: --bogus\n" },
+  { tool: "builder/tbdocs.mjs", args: ["--gaps=x"], files: PLUGIN_SITE, exit: 2, stderr: "unknown option: --gaps=x\n" },
+  { tool: "builder/tbdocs.mjs", args: ["--src=.", "--help"], files: PLUGIN_SITE, exit: 0, exitCodes: true,
+    stdout: /\n\nOptions of the site's demo plug-in:\n\n {2}--gaps <path> {16}list\n {31}the gaps\n {2}--redo {23}do it again\n\nExit codes:\n/ },
+  { tool: "builder/tbdocs.mjs", args: ["--src=.", "--help"], files: { ...PLUGIN_SITE, "plug.mjs": 'export default { name: "demo", options: { port: { type: "boolean", help: "x" } } };' },
+    exit: 2, stderr: /plug-in demo: option --port already has a meaning/ },
 ];
 
 // Every tool prints its usage on stdout and exits 0 for

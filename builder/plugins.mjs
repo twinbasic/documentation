@@ -128,6 +128,14 @@
 //               llms.txt above its lists (llms-txt.mjs), on one line; `url`
 //               makes a site path absolute.
 //
+// And the plug-in's own options on the build's command line (command-line.mjs):
+//
+//   options     { "option-name": { type, value, help } }: `type` is "boolean" or
+//               "string", `value` is what --help calls a string's value, and
+//               `help` describes the option there. One that was given is in the
+//               `opts` of report, guard and the tasks' ctx under its name in
+//               camel case, `true` or its text; one that was not is absent.
+//
 // The graph is read before the scheduler starts, so the list is read from
 // _config.yml then, by readSiteConfig; the config task takes the same object
 // rather than reading the file again.
@@ -136,6 +144,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import yaml from "js-yaml";
+import { checkPluginOptions } from "./command-line.mjs";
 import { PROJECT_ROOT } from "./project-root.mjs";
 import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
 
@@ -166,6 +175,7 @@ import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
  * @property {(o: { config: any, srcRoot: string }) => { rel: string, unsized: string }[]} [onlineFiles]
  * @property {(o: { pages: any[], staticFiles: any[] }) => Record<string, number>} [counts]
  * @property {(o: { config: any, url: (sitePath: string) => string }) => string} [llmsNote]
+ * @property {Record<string, { type: "boolean" | "string", value?: string, help: string }>} [options]
  */
 
 /** The source tree's _config.yml, parsed. */
@@ -193,6 +203,7 @@ export async function loadPlugins(config, root = PROJECT_ROOT) {
     names.add(plugin.name);
     plugins.push(plugin);
   }
+  checkPluginOptions(plugins);
   if (plugins.filter((p) => p.packs).length > 1) throw new Error("plug-ins: more than one plug-in packs files");
   return plugins;
 }

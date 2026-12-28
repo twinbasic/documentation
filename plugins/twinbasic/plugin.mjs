@@ -45,6 +45,20 @@ const ADDIN_UNSIZED =
 export default {
   name: "twinbasic",
 
+  options: {
+    // The build records new symbol URLs on its own; recording that one has gone
+    // is a deliberate act, so it takes a flag. See symbol-baseline.mjs.
+    "update-symbol-baseline": {
+      type: "boolean",
+      help: "record this build's symbol-index URLs as the new baseline",
+    },
+    "symbol-gaps": {
+      type: "string",
+      value: "path",
+      help: "write the public symbols no page documents to a JSON file",
+    },
+  },
+
   // packTests runs here, on a lane.
   lane: new URL("./lane.mjs", import.meta.url).href,
 

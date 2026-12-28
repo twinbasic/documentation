@@ -96,7 +96,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `builder/highlight-theme.mjs` | A, mixed | turning a theme into CSS is the engine's; reading the IDE's `.theme` format, its symbols (`SCOPE_TO_SYMBOL`) and the stylesheet's "twinBASIC" header are the tB plug-in's. The folder is `_config.yml`'s `highlight.themes` since phase 3 |
 | `builder/plugins.mjs` | A | loads the plug-ins `_config.yml`'s `plugins:` names and adds their tasks to the graph |
 | `builder/tbdocs.mjs` | A, mixed | the `TASKS` graph holds the offline archive's tasks under the help archive's names |
-| `builder/command-line.mjs` | A, mixed | `--no-help-archive`, `--update-symbol-baseline`, `--symbol-gaps` |
+| `builder/command-line.mjs` | A, mixed | `--no-help-archive` |
 | `builder/template.mjs` | A, mixed | the docs theme's page template; the help add-in's `?pane=1` view and its theme, and the link to `tb-highlight.css` are the twinBASIC layer's |
 | `builder/nav.mjs` | A, mixed | the docs theme's nav; its rule that every page has a permalink rests on this site's layout and the help add-in |
 | `builder/search.mjs` | A, mixed | joins the symbol index to the search entries |

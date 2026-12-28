@@ -6,12 +6,12 @@
 //        [--fetch-assets | --no-fetch-assets] [--profile-offline]
 //        [--check | --no-check] [--check-audit-index]
 //        [--check-findings <path>] [--serve] [--serve-book] [--port <N>]
-//        [--update-page-baseline] [--update-symbol-baseline]
-//        [--symbol-gaps <path>] [--stall-timeout <seconds>] [-h | --help]
+//        [--update-page-baseline] [--stall-timeout <seconds>] [-h | --help]
+//        and the options of the site's plug-ins
 //
 // builder/command-line.mjs reads these, in the order given; a flag that
-// takes a value also takes it as --flag=value. -h and --help print the
-// USAGE text there and exit 0 before anything is built.
+// takes a value also takes it as --flag=value. -h and --help print
+// usageOf's text there and exit 0 before anything is built.
 //
 // --check runs the link + integrity check over the HTML the build
 // already holds in worker memory, instead of writing ~270 MB out and
@@ -66,7 +66,7 @@ import { inCi } from "../lib/ci.mjs";
 import { exitOnCrash, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { PROJECT_ROOT } from "./project-root.mjs";
 
-import { parseCommandLine, USAGE } from "./command-line.mjs";
+import { needsPlugins, parseCommandLine, sourceRootOf, usageOf } from "./command-line.mjs";
 import { WorkerPool } from "./worker-pool.mjs";
 import { Scheduler } from "./scheduler.mjs";
 import { chartProcess, GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
@@ -2490,12 +2490,28 @@ export async function runBuild(opts) {
   return { pages, staticFiles, site, destRoot };
 }
 
+// The plug-ins whose options a command line may have: those of the site --src
+// names, or none where there is no site.
+async function commandLinePlugins(argv) {
+  const srcRoot = path.resolve(process.cwd(), sourceRootOf(argv));
+  let config;
+  try {
+    config = await readSiteConfig(srcRoot);
+  } catch (err) {
+    if (err.code === "ENOENT") return [];
+    throw err;
+  }
+  return loadPlugins(config);
+}
+
 // A command-line error is reported by its message alone and exits
 // EXIT_ERROR. write.mjs marks its --dest refusal, which runBuild makes
 // before any task runs, with `commandLine` for the same exit.
 async function main() {
-  const opts = withUsageError(() => parseCommandLine(process.argv.slice(2)), { exitCode: EXIT_ERROR });
-  if (opts.help) printHelpAndExit(USAGE);
+  const argv = process.argv.slice(2);
+  const plugins = needsPlugins(argv) ? await commandLinePlugins(argv) : [];
+  const opts = withUsageError(() => parseCommandLine(argv, plugins), { exitCode: EXIT_ERROR });
+  if (opts.help) printHelpAndExit(usageOf(plugins));
   if (opts.serve) {
     const { runServe } = await import("./serve.mjs");
     await runServe(opts);
