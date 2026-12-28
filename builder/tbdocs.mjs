@@ -724,7 +724,7 @@ const TASKS = {
         termPrefixes: state.site.config.search?.term_entries ?? [],
       });
       // The downloads' sizes, for the placeholders the pre-render rewrites expand
-      // ({{tbdocs:size:...}}, {{tbdocs:packageTestRows}}). The files a plug-in's tasks write
+      // ({{tbdocs:size:...}}, and the packing plug-in's texts). The files a plug-in's tasks write
       // into the online tree (onlineFiles) are named only to refuse them, each with the
       // plug-in's reason; dispatch puts them in the tree's index.
       // The files a plug-in packs (packs: the twinBASIC plug-in's package test projects) are
@@ -736,23 +736,27 @@ const TASKS = {
       const packer = packerOf(state.plugins);
       state.site.packedRels = packer?.packs.rels({ config: state.site.config, srcRoot: ctx.srcRoot }) ?? [];
       state.site.onlineFiles = onlineFilesOf(state.plugins, { config: state.site.config, srcRoot: ctx.srcRoot });
+      const textNames = Object.keys(packer?.packs.texts ?? {});
       const downloads = deriveDownloads(state, {
         packed: state.site.packedRels,
+        texts: textNames,
         online: state.site.onlineFiles,
       });
       const {
         problems: badNames,
         sizes,
         packedArgs,
+        textRefs,
         late,
       } = checkPlaceholders(state.pages, state.site.counts, downloads, state.site.markdown);
       if (badNames.length) {
         throw new Error(`bad {{tbdocs:...}} placeholder in ${badNames.length} place(s):\n\n` + badNames.join("\n\n"));
       }
       // Only what the pages ask for goes to the workers.
-      state.site.downloads = { sizes, tests: null };
+      state.site.downloads = { sizes, textNames, texts: null };
       state.site.markdown.downloads = state.site.downloads;
       state.site.packedArgs = packedArgs;
+      state.site.textRefs = textRefs;
       state.site.latePages = late;
 
       state.site.linkTablesSerialized = serializeLinkTables(linkTables);
@@ -765,8 +769,8 @@ const TASKS = {
   },
 
   // The sizes of the files a plug-in packed (packs, builder/plugins.mjs), for the late
-  // pages: those that state one ({{tbdocs:size:...}}) or list the test projects
-  // ({{tbdocs:packageTestRows}}), which markdownInit named. The render chunks that hold one
+  // pages: those that state one ({{tbdocs:size:...}}) or hold a text the plug-in makes of
+  // them (packs.texts), which markdownInit named. The render chunks that hold one
   // wait for this task (dispatch), and read what it broadcasts; every other chunk renders
   // without it. So the pack is on no page's path but theirs, and a lane does it at any time
   // before they render. composeTasks adds the packing task to `expected`; with no plug-in
@@ -781,7 +785,15 @@ const TASKS = {
       state.site.downloads = packedDownloads({
         sizes: state.site.downloads.sizes,
         packedArgs: state.site.packedArgs,
-        dest: packer?.packs.dest({ config: state.site.config, srcRoot: ctx.srcRoot }) ?? "",
+        textRefs: state.site.textRefs,
+        textNames: state.site.downloads.textNames,
+        makeText: (name, page) =>
+          packer.packs.texts[name]({
+            packed: pack?.packed ?? [],
+            config: state.site.config,
+            srcRoot: ctx.srcRoot,
+            ...page,
+          }),
         packed: pack?.packed ?? [],
       });
       state.site.markdown.downloads = state.site.downloads;

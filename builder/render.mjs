@@ -130,7 +130,7 @@ function padEmptyCells(html) {
 //
 // `options.packageVersion` is the version the page's package section
 // documents, which a callout label's package version must be. `options.permalink`
-// is the page's URL, which the links in {{tbdocs:packageTestRows}} are relative to.
+// is the page's URL, whose texts the download placeholders stand for (counts.mjs).
 export function applyPreRenderRewrites(rawContent, md, options = {}) {
   if (!md) throw new TypeError("applyPreRenderRewrites: pass the site's markdown-it instance");
   // CommonMark normalises CRLF/CR to LF before block parsing. The rewrites
@@ -491,7 +491,7 @@ export function createMarkdownIt(ctx) {
   // `replacements` has done the dash and quote transforms -- see counts.mjs
   // for why the layer matters and what it deliberately cannot reach.
   md.use(countPlugin, ctx);
-  // What the pre-render rewrites expand {{tbdocs:size:...}} and {{tbdocs:packageTestRows}}
+  // What the pre-render rewrites expand {{tbdocs:size:...}} and a plug-in's texts
   // from (counts.mjs); none in a caller that has no downloads, which leaves them unexpanded.
   md.downloads = ctx.downloads ?? null;
   // What a page's markdown copy (markdown-copy.mjs) needs to read its source as this instance

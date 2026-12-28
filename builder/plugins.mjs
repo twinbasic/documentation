@@ -16,7 +16,8 @@
 //       async guard({ results, config, srcRoot, opts, baseline }) { ...; return failed; },
 //       lane: new URL("./lane.mjs", import.meta.url).href,
 //       broadcast(config) { return { someKey: config.some_setting ?? null }; },
-//       packs: { task: "packSome", rels({ config, srcRoot }) {...}, dest({ config, srcRoot }) {...} },
+//       packs: { task: "packSome", rels({ config, srcRoot }) {...},
+//                texts: { someRows({ packed, config, srcRoot, link, size }) { return "| a | b |"; } } },
 //       async refuseArchive({ root, skip }) { return "why, ending in a newline" or null; },
 //       onlineFiles({ config, srcRoot }) { return [{ rel: "some/file.json", unsized: "why" }]; },
 //       counts({ pages, staticFiles }) { return { someName: pages.length }; },
@@ -63,14 +64,17 @@
 // And the files a plug-in packs in memory for the online tree, whose sizes a
 // page may state ({{tbdocs:size:...}}, counts.mjs):
 //
-//   packs       { task, rels, dest }: `task` is the plug-in's task that packs
+//   packs       { task, rels, texts }: `task` is the plug-in's task that packs
 //               them, whose output is `{ packed: [{ rel, bytes, ... }] }`, or
 //               `{ failed: true, error }`; downloadSizes waits for it.
 //               `rels({ config, srcRoot })` names their paths in the online
 //               tree before it runs, for markdownInit's placeholders and
-//               dispatch's index; `dest({ config, srcRoot })` is the folder the
-//               test projects' table links into (counts.mjs, packedDownloads).
-//               One plug-in at most packs.
+//               dispatch's index. Each of `texts` is the text
+//               `{{tbdocs:<name>}}` stands for in a page's source, made of the
+//               `packed` files once for each page that holds it, on the main
+//               thread: `link(sitePath)` is the path relative to that page,
+//               `size(bytes)` as {{tbdocs:size:...}} states one
+//               (counts.mjs, packedDownloads). One plug-in at most packs.
 //
 // And the offline archive (offline_archive:, help-archive-step.mjs):
 //
@@ -129,7 +133,8 @@ import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
  * @property {string} [lane]
  * @property {(config: any) => Record<string, unknown>} [broadcast]
  * @property {{ task: string, rels: (o: { config: any, srcRoot: string }) => string[],
- *   dest: (o: { config: any, srcRoot: string }) => string }} [packs]
+ *   texts?: Record<string, (o: { packed: any[], config: any, srcRoot: string,
+ *     link: (sitePath: string) => string, size: (bytes: number) => string }) => string> }} [packs]
  * @property {(o: { root: string, skip: (name: string) => boolean }) => Promise<string | null>} [refuseArchive]
  * @property {(o: { config: any, srcRoot: string }) => { rel: string, unsized: string }[]} [onlineFiles]
  * @property {(o: { pages: any[], staticFiles: any[] }) => Record<string, number>} [counts]

@@ -32,7 +32,7 @@ import {
 } from "../../builder/symbols.mjs";
 import { writeFileMkdirp } from "../../builder/write.mjs";
 import { referenceCounts } from "./counts.mjs";
-import { refuseDownloads } from "./downloads.mjs";
+import { refuseDownloads, testProjectRows } from "./downloads.mjs";
 
 const PACKAGE_API_PATH = new URL("../../builder/package-api.json", import.meta.url);
 
@@ -62,7 +62,11 @@ export default {
   packs: {
     task: "packTests",
     rels: ({ config, srcRoot }) => packageTestRels(packageTestsOf(config, srcRoot)),
-    dest: ({ config, srcRoot }) => packageTestsOf(config, srcRoot)?.dest ?? "",
+    texts: {
+      // The Downloads page's table of the test projects.
+      packageTestRows: ({ packed, config, srcRoot, link, size }) =>
+        testProjectRows({ packed, dest: packageTestsOf(config, srcRoot)?.dest ?? "", link, size }),
+    },
   },
 
   // The files the tasks below write into the online tree alone. The IDE help

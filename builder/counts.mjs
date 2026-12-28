@@ -65,23 +65,23 @@
 //
 // ------------------------------------------------------ the download pages
 //
-// Two placeholders are not numbers from `deriveCounts` but text the Downloads
-// page needs, and both sit where the inline rule cannot reach: in a raw HTML
-// block, and as a line of a markdown table.
+// Two kinds of placeholder are not numbers from `deriveCounts` but text a page
+// of downloads needs, and both sit where the inline rule cannot reach: in a raw
+// HTML block, and as a line of a markdown table.
 //
 //   {{tbdocs:size:<site path>}}   the size of a file the online tree
 //                                 publishes, as `43 KB` or `1.2 MB`
-//   {{tbdocs:packageTestRows}}    one table row for each contributed package's
-//                                 test project: name, download, size
+//   {{tbdocs:<text name>}}        what the plug-in that packs files makes of
+//                                 them (packs.texts, plugins.mjs): the twinBASIC
+//                                 plug-in's packageTestRows, a table's rows
 //
 // So `expandDownloadPlaceholders` expands them in the page's source, between
 // `maskCode` and its `restore` (render.mjs, applyPreRenderRewrites), where code
 // is already hidden. A static file's size is known before any page renders. The
-// test projects and the published tools are packed on a lane while the pages
-// render (tbdocs.mjs, packTests; the packageTests task writes those same bytes),
-// so their sizes arrive later: `checkPlaceholders` names the pages that state
+// files a plug-in packs are packed on a lane while the pages render, so their
+// sizes, and the texts, arrive later: `checkPlaceholders` names the pages that state
 // one, the render chunks that hold such a page wait for the downloadSizes task,
-// and `packedDownloads` gives them the sizes. `checkPlaceholders` is
+// and `packedDownloads` gives them both. `checkPlaceholders` is
 // `validateCountNames` for these placeholders: it rejects, naming the file and
 // the line, a path the build does not publish or whose size cannot be known
 // before the page renders. A file a plug-in's task writes is one of those, and
@@ -95,9 +95,6 @@ import { CODE_OR_PRE } from "./code-guard.mjs";
 export const PLACEHOLDER_RE = /\{\{tbdocs:([A-Za-z][A-Za-z0-9]*)(?::([^\s{}]+))?\}\}/g;
 
 const SIZE_NAME = "size";
-const ROWS_NAME = "packageTestRows";
-// What a placeholder may name besides a count, for the "available" line of the error.
-const DOWNLOAD_NAMES = [`${SIZE_NAME}:<site path>`, ROWS_NAME];
 
 // ---------------------------------------------------------------- registry
 //
@@ -131,7 +128,7 @@ export function deriveCounts(state, extra) {
   };
   for (const plugin of extra.plugins ?? []) {
     for (const [name, value] of Object.entries(plugin.counts?.({ pages, staticFiles }) ?? {})) {
-      if (Object.hasOwn(counts, name) || name === SIZE_NAME || name === ROWS_NAME) {
+      if (Object.hasOwn(counts, name) || name === SIZE_NAME || Object.hasOwn(plugin.packs?.texts ?? {}, name)) {
         throw new Error(`plug-in ${plugin.name}: {{tbdocs:${name}}} already has a meaning`);
       }
       counts[name] = value;
@@ -265,23 +262,26 @@ function editDistance(a, b) {
  * A message names the line of the file, not of `rawContent`: the page's
  * `contentLine`, from `discover`, says where its content starts.
  *
- * It also checks the two download placeholders against `downloads` (from
+ * It also checks the download placeholders against `downloads` (from
  * `deriveDownloads`; null when the caller has none, which makes them errors) and
  * returns the size of each file a `size` placeholder names, for the render
  * workers. A file in `downloads.packed` has no size yet: its placeholder is
- * accepted, and so is the table of test projects, and the page is named in
- * `late`, for the build to render it once `packedDownloads` has the sizes.
+ * accepted, and so is a text of `downloads.texts`, and the page is named in
+ * `late`, for the build to render it once `packedDownloads` has them.
  *
  * @returns {{problems: string[], sizes: Record<string, number>, packedArgs: Record<string, string>,
- *   late: string[]}} one message per bad reference, empty meaning clean; the bytes of each file
- *   named; the path of each packed file named, by the placeholder's argument; and the `srcRel`
- *   of each page that states a packed file's size or lists the test projects
+ *   textRefs: {permalink: string, name: string}[], late: string[]}} one message per bad
+ *   reference, empty meaning clean; the bytes of each file named; the path of each packed file
+ *   named, by the placeholder's argument; each text named, with the URL of the page that holds
+ *   it; and the `srcRel` of each page that states a packed file's size or holds a text
  */
 export function checkPlaceholders(pages, counts, downloads, md) {
-  const names = [...Object.keys(counts), ...DOWNLOAD_NAMES].sort();
+  const texts = new Set(downloads?.texts ?? []);
+  const names = [...Object.keys(counts), `${SIZE_NAME}:<site path>`, ...texts].sort();
   const problems = [];
   const sizes = {};
   const packedArgs = {};
+  const textRefs = [];
   const late = new Set();
   for (const p of pages) {
     for (const { name, arg, line } of findCountRefs(p.rawContent ?? "", md)) {
@@ -299,10 +299,12 @@ export function checkPlaceholders(pages, counts, downloads, md) {
             late.add(p.srcRel);
           } else refuse(downloads.refused.get(rel) ?? notPublished(rel, downloads));
         }
-      } else if (name === ROWS_NAME) {
+      } else if (texts.has(name)) {
         if (arg) refuse("takes no argument");
-        else if (!downloads) refuse("this build has no downloads to list");
-        else late.add(p.srcRel);
+        else {
+          textRefs.push({ permalink: p.permalink, name });
+          late.add(p.srcRel);
+        }
       } else if (Object.hasOwn(counts, name)) {
         if (arg) refuse("a count name takes no argument");
       } else {
@@ -316,7 +318,7 @@ export function checkPlaceholders(pages, counts, downloads, md) {
       }
     }
   }
-  return { problems, sizes, packedArgs, late: [...late] };
+  return { problems, sizes, packedArgs, textRefs, late: [...late] };
 }
 
 /** `checkPlaceholders` for a caller with no downloads: the problems alone. */
@@ -332,7 +334,7 @@ function notPublished(rel, downloads) {
   const same = known.filter((k) => path.posix.basename(k) === base);
   return (
     `the build does not publish ${rel}; a size is known for the static files under docs/, the ` +
-    "bundle_extra files and the package test projects" +
+    "bundle_extra files and the files the build packs" +
     (same.length ? `\n  did you mean: ${same.slice(0, 3).join(", ")}?` : "")
   );
 }
@@ -348,18 +350,20 @@ const REGENERATED_REFUSAL =
  *
  * `files` holds the bytes of every file whose size is settled by then: the static files
  * discover found (the `bundle_extra` files among them). `refused` holds the paths that are
- * published but cannot be sized, with the reason. `packed` holds the paths of the package test
- * projects and the published tools, which are packed while the pages render: each can be
- * sized, by `packedDownloads`, once it is.
+ * published but cannot be sized, with the reason. `packed` holds the paths of the files a
+ * plug-in packs while the pages render: each can be sized, by `packedDownloads`, once it is.
+ * `texts` holds the names of the texts it makes of them.
  *
  * @param {object} state  scheduler state: needs `staticFiles`
  * @param {object} extra
  * @param {string[]} [extra.packed]  the packed files' paths in the online tree
+ * @param {string[]} [extra.texts]  the names of the packing plug-in's texts (packs.texts)
  * @param {{rel: string, unsized: string}[]} [extra.online]  the files the plug-ins' tasks write
  *   into the online tree, each refused with its reason (plugins.mjs, onlineFiles)
- * @returns {{files: Map<string, number>, refused: Map<string, string>, packed: Set<string>}}
+ * @returns {{files: Map<string, number>, refused: Map<string, string>, packed: Set<string>,
+ *   texts: string[]}}
  */
-export function deriveDownloads(state, { packed = [], online = [] }) {
+export function deriveDownloads(state, { packed = [], texts = [], online = [] }) {
   const files = new Map();
   const refused = new Map();
   for (const f of state.staticFiles ?? []) {
@@ -370,33 +374,37 @@ export function deriveDownloads(state, { packed = [], online = [] }) {
     else files.set(rel, f.size);
   }
   for (const { rel, unsized } of online) refused.set(rel, unsized);
-  return { files, refused, packed: new Set(packed) };
+  return { files, refused, packed: new Set(packed), texts };
 }
 
 /**
  * The downloads as the late pages need them: `sizes` with each packed file a placeholder
- * names added, and `tests`, the rows of the test projects' table. Every packed file can be
- * sized; only the test projects are rows.
+ * names added, and `texts`, each text a page holds, by the page's URL and the text's name.
  *
  * @param {object} o
  * @param {Record<string, number>} o.sizes  the sizes known before render (`checkPlaceholders`)
  * @param {Record<string, string>} o.packedArgs  the packed files the pages name (`checkPlaceholders`)
- * @param {string} o.dest  where the online tree has the test projects
- * @param {{pkg: string, rel: string, bytes: Uint8Array, kind: string}[]} o.packed  the packed files
- * @returns {{sizes: Record<string, number>,
- *   tests: {dest: string, packages: {pkg: string, rel: string, bytes: number}[]}}}
+ * @param {{permalink: string, name: string}[]} o.textRefs  the texts the pages hold (`checkPlaceholders`)
+ * @param {string[]} o.textNames  the names of every text
+ * @param {(name: string, page: {link: (sitePath: string) => string, size: (bytes: number) => string}) => string} o.makeText
+ *   makes one text for one page: `link` gives a path under the site root relative to the page
+ * @param {{rel: string, bytes: Uint8Array}[]} o.packed  the packed files
+ * @returns {{sizes: Record<string, number>, textNames: string[],
+ *   texts: Record<string, Record<string, string>>}}
  */
-export function packedDownloads({ sizes, packedArgs, dest, packed }) {
+export function packedDownloads({ sizes, packedArgs, textRefs, textNames, makeText, packed }) {
   const bytesOf = new Map(packed.map(({ rel, bytes }) => [rel, bytes.length]));
   const all = { ...sizes };
   for (const [arg, rel] of Object.entries(packedArgs)) {
     if (!bytesOf.has(rel)) throw new Error(`{{tbdocs:size:${arg}}}: ${rel} was to be packed, and was not`);
     all[arg] = bytesOf.get(rel);
   }
-  const packages = packed
-    .filter((t) => t.kind !== "tool")
-    .map(({ pkg, rel, bytes }) => ({ pkg, rel, bytes: bytes.length }));
-  return { sizes: all, tests: { dest, packages } };
+  const texts = {};
+  for (const { permalink, name } of textRefs) {
+    texts[permalink] ??= {};
+    texts[permalink][name] ??= makeText(name, { link: (target) => linkFrom(permalink, target), size: formatSize });
+  }
+  return { sizes: all, textNames, texts };
 }
 
 /** `43 KB` below a mebibyte (never less than 1 KB), `1.2 MB` from there. */
@@ -408,7 +416,7 @@ export function formatSize(bytes) {
 // `target`, a path under the site root, relative to the folder the page `permalink` is served
 // from -- which is how a relative link in the page resolves (WIP.Authoring.md, cross-section
 // linking). A trailing slash on `target` is kept.
-function linkFrom(permalink, target) {
+export function linkFrom(permalink, target) {
   const dir = String(permalink ?? "/").replace(/[^/]*$/, "");
   const from = dir.split("/").filter(Boolean);
   const to = target.split("/").filter(Boolean);
@@ -419,18 +427,19 @@ function linkFrom(permalink, target) {
 }
 
 /**
- * Expand `{{tbdocs:size:<path>}}` and `{{tbdocs:packageTestRows}}` in a page's source, which
+ * Expand `{{tbdocs:size:<path>}}` and the packing plug-in's texts in a page's source, which
  * the caller has already masked of code.
  *
  * `downloads` is the object the build hands the render workers: `sizes`, the bytes of each
- * path the pages name, and `tests`, the test projects' rows. Before the files are packed it
- * has the static files' sizes and no `tests`; a page that needs more renders after
+ * path the pages name, `textNames`, and `texts`, each page's own. Before the files are packed it
+ * has the static files' sizes and no `texts`; a page that needs more renders after
  * `packedDownloads` has it. `checkPlaceholders` has rejected what cannot be expanded and named
  * the pages that wait, so a miss here is a bug in the build and throws.
  *
  * @param {string} src
- * @param {{sizes: Record<string, number>, tests: {dest: string, packages: object[]}|null}} downloads
- * @param {string} permalink  the page's URL; the table rows' links are relative to it
+ * @param {{sizes: Record<string, number>, textNames: string[],
+ *   texts: Record<string, Record<string, string>>|null}} downloads
+ * @param {string} permalink  the page's URL
  */
 export function expandDownloadPlaceholders(src, downloads, permalink) {
   if (!src.includes("{{tbdocs:")) return src;
@@ -443,18 +452,12 @@ export function expandDownloadPlaceholders(src, downloads, permalink) {
         );
       return formatSize(bytes);
     }
-    if (name === ROWS_NAME && arg === undefined) {
-      if (!downloads.tests)
-        throw new Error("{{tbdocs:packageTestRows}} was expanded before the test projects were packed");
-      const { dest, packages } = downloads.tests;
-      return packages
-        .map(({ pkg, rel, bytes }) => {
-          const file = path.posix.basename(rel);
-          const section = linkFrom(permalink, `${dest}/${pkg}/`);
-          const download = linkFrom(permalink, rel);
-          return `| [${pkg}](${section}) | <a href="${download}" download>${file}</a> | ${formatSize(bytes)} |`;
-        })
-        .join("\n");
+    if (arg === undefined && downloads.textNames?.includes(name)) {
+      const text = downloads.texts?.[permalink]?.[name];
+      if (text === undefined) {
+        throw new Error(`{{tbdocs:${name}}} was expanded on ${permalink} before the files it is made of were packed`);
+      }
+      return text;
     }
     return whole;
   });

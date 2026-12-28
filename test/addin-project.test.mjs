@@ -1,7 +1,8 @@
 // Unit tests for builder/addin-project.mjs, which packs the help add-in's
 // folder, add-in/, into the project file the build publishes beside the Help
 // Add-In page; and for lib/help-archive.mjs's check of an archive against the
-// offline tree it was made from, which the build runs at its end.
+// offline tree it was made from, which the build runs at its end; and for the
+// Downloads page's table of the test projects (plugins/twinbasic/downloads.mjs).
 //
 // A build says only that the file it wrote is in each tree (its index audit
 // fails when the file is missing); nothing in it says what the file holds. So
@@ -47,7 +48,8 @@ import {
   writeHelpArchive,
 } from "../lib/help-archive.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
-import { downloadsKept, refuseDownloads } from "../plugins/twinbasic/downloads.mjs";
+import { formatSize, linkFrom } from "../builder/counts.mjs";
+import { downloadsKept, refuseDownloads, testProjectRows } from "../plugins/twinbasic/downloads.mjs";
 import { importProject, packFiles, readProject } from "../scripts/impexp.mjs";
 
 const ADDIN = path.join(REPO_ROOT, "add-in");
@@ -250,6 +252,31 @@ describe("the help add-in's project file", () => {
 
 // The build writes the archive before the Gantt chart goes into the offline
 // tree, and checks at its end that the tree still matches it.
+describe("the Downloads page's table of the test projects", () => {
+  const packed = [
+    { pkg: "Fmt", rel: "tB/Packages/Contributed/Fmt/Fmt-tests.twinproj", bytes: new Uint8Array(2048), kind: "tests" },
+    { pkg: "Fmt", rel: "tB/Packages/Contributed/Fmt/tool.zip", bytes: new Uint8Array(3072), kind: "tool" },
+  ];
+  const rows = (permalink) =>
+    testProjectRows({
+      packed,
+      dest: "tB/Packages/Contributed",
+      link: (target) => linkFrom(permalink, target),
+      size: formatSize,
+    });
+
+  test("has a row for each test project and none for a tool, its links relative to the page", () => {
+    assert.equal(
+      rows("/Downloads"),
+      '| [Fmt](tB/Packages/Contributed/Fmt/) | <a href="tB/Packages/Contributed/Fmt/Fmt-tests.twinproj" download>Fmt-tests.twinproj</a> | 2 KB |',
+    );
+    assert.equal(
+      rows("/tB/Packages/Contributed/"),
+      '| [Fmt](Fmt/) | <a href="Fmt/Fmt-tests.twinproj" download>Fmt-tests.twinproj</a> | 2 KB |',
+    );
+  });
+});
+
 describe("the help archive checked against the offline tree", () => {
   const tree = (name, files) => {
     const dir = path.join(tmp, name);
