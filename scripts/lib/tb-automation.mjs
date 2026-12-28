@@ -217,7 +217,9 @@ export function ideArgs(template, { pipe, profile, project }) {
 // Whether `ready`'s project is the one given. tblaunch packs a folder it is given into a cache of
 // its own and names the packed file, so the two are compared by name, the extension dropped. Which
 // name `ready` gives is a question for tblaunch's contract, and may change.
-const projectName = (p) => path.basename(p, path.extname(p)).toLowerCase();
+// The paths are the IDE's, so Windows paths wherever this runs: path.win32, or on Linux (CI) a
+// backslash would not end a folder's name.
+const projectName = (p) => path.win32.basename(p, path.win32.extname(p)).toLowerCase();
 export const sameProject = (a, b) => projectName(a) === projectName(b);
 
 /**

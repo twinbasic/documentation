@@ -155,7 +155,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `scripts/impexp.py`, `scripts/impexp/` | B tool | published to readers; tblaunch compiles `scripts/impexp/` |
 | `scripts/check_examples.mjs`, `check_errors.mjs`, `errors.mjs`, `check_callout_evidence.mjs`, `recheck_callouts.mjs` | B tool | |
 | `scripts/check_package_tests.mjs`, `package_tests.mjs`, `patch_twinproj.mjs` | B tool | |
-| `scripts/check_symbol_index.mjs`, `check_twin_parsers.mjs`, `census_attributes.mjs`, `sweep_attributes.mjs`, `check_attribute_sweep.mjs`, `gen_attribute_probes.mjs` | B tool | |
+| `scripts/check_symbol_index.mjs`, `check_twin_parsers.mjs`, `census_attributes.mjs`, `sweep_attributes.mjs`, `check_attribute_sweep.mjs`, `gen_attribute_probes.mjs`, `compare_sweeps.mjs` | B tool | |
 | `scripts/check_impexp_parity.mjs`, `bug_repro.mjs`, `probe_build_twice.mjs` | B tool | |
 | `scripts/skia_pictures.mjs`, `scripts/skia-pictures/` | B tool | draws the tbSkiaPackage section's pictures with the package |
 | `scripts/imagestrip/` | B tool | a twinBASIC program for the twinBASIC developers |
@@ -198,7 +198,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `test/addin-project.test.mjs` | B plug-in | |
 | `test/indexer.test.mjs`, `example-batches.test.mjs`, `png.test.mjs` | B tool | |
 | `test/example-projects/`, `test/package-tests/`, `test/repro-templates/`, `test/llvm/`, `test/services/`, `test/static-linking/` | B tool | |
-| `test/broker.test.mjs`, `ide-folders.test.mjs`, `ide-js.test.mjs`, `listen.test.mjs`, `shot-review.test.mjs`, `svgshot.test.mjs`, `compact-image.test.mjs`, `webp.test.mjs`, `vba-host.test.mjs` | C | |
+| `test/broker.test.mjs`, `ide-folders.test.mjs`, `ide-js.test.mjs`, `listen.test.mjs`, `shot-review.test.mjs`, `svgshot.test.mjs`, `compact-image.test.mjs`, `webp.test.mjs`, `vba-host.test.mjs`, `tb-automation.test.mjs` | C | |
 | `test/addin/`, `test/ide/`, `test/shots/`, `test/vba-host/`, `test/fixtures/webp/`, `test/harness.json`, `test/harness.md` | C | |
 | `test/wisdom-merge.test.mjs` | Site | |
 
@@ -219,5 +219,5 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | Path | Class |
 |---|---|
 | `jobs/gates.job.json`, `one.job.json`, `one-wide.job.json`, `one-timing.job.json`, `book.job.json`, `axe-parallel-timing.job.json` | A |
-| `jobs/package-tests.job.json` | B tool |
+| `jobs/package-tests.job.json`, `sweep-protocol.job.json` | B tool |
 | `jobs/addin-test.job.json`, `ide-test.job.json`, `shots.job.json`, `shots-load.job.json`, `shots-timing.job.json` | C |
