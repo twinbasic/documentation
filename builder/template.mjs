@@ -148,6 +148,44 @@ function fontPreloads(bu) {
   ).join("");
 }
 
+/**
+ * The body of the script in each page's head that applies the theme before first paint:
+ * the reader's stored choice. theme-toggle.js reads the same key.
+ *
+ * With `embedded`, _config.yml's `embedded_view: true`, a page can also be shown inside
+ * another program (the twinBASIC documentation's in the IDE's help add-in), which opens it
+ * with two parameters:
+ *
+ *   ?theme=light or dark   the program's theme, which wins over the stored choice. Kept in
+ *                          sessionStorage for the pages reached from this one.
+ *   ?pane=1                shows the page alone: it sets `data-pane` on the root, and
+ *                          custom.scss then hides the site's navigation and header, which
+ *                          the nav's scripts leave alone. Kept the same way.
+ *
+ * Where storage throws, as it does in a frame of another site than the page around it, both
+ * are kept in the frame's window.name instead, as `tbdocs:<theme>:<1 for pane>`, which a
+ * navigation inside the frame keeps; it is written only by a page given either parameter,
+ * and read only when storage throws. A site without the key reads neither parameter.
+ */
+export function earlyScript(embedded) {
+  if (!embedded) {
+    return (
+      `    (function () { var t = null;\n` +
+      `    try { t = sessionStorage.getItem('theme') || localStorage.getItem('theme'); } catch (e) {}\n` +
+      `    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); })();\n`
+    );
+  }
+  return (
+    `    (function () { var q = /[?&]theme=(light|dark)(?:&|$)/.exec(location.search), a = /[?&]pane=1(?:&|$)/.test(location.search), p = a, t = null, n = /^tbdocs:(light|dark)?:(1)?$/.exec(window.name);\n` +
+    `    try { if (q) sessionStorage.setItem('theme', q[1]); t = sessionStorage.getItem('theme') || localStorage.getItem('theme');\n` +
+    `    if (p) sessionStorage.setItem('pane', '1'); else p = sessionStorage.getItem('pane') === '1'; } catch (e) { if (n) { t = n[1]; p = p || !!n[2]; } }\n` +
+    `    if (q) t = q[1];\n` +
+    `    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);\n` +
+    `    if (q || a) window.name = 'tbdocs:' + (t === 'light' || t === 'dark' ? t : '') + ':' + (p ? '1' : '');\n` +
+    `    if (p) document.documentElement.setAttribute('data-pane', ''); })();\n`
+  );
+}
+
 function renderHead(page, site, init) {
   // Order matches docs/_includes/head.html: charset, X-UA, theme
   // early script, theme-toggle.js (deferred), font preloads, CSS combined,
@@ -158,18 +196,7 @@ function renderHead(page, site, init) {
   // The `<meta IE=Edge>` is directly followed by `<script>` (no
   // whitespace) because head.html has `{%- comment -%}...{%- endcomment -%}`
   // between them that strips surrounding whitespace.
-  // The early script applies the theme before first paint: a `?theme=light`
-  // or `dark` in the URL, which the help add-in passes to match the IDE and
-  // which is kept in sessionStorage for the pages reached from it, else the
-  // reader's stored choice. theme-toggle.js reads the same two keys.
-  // It also marks the page for the help add-in's pane: `?pane=1`, kept in
-  // sessionStorage the same way, sets `data-pane`, and custom.scss then hides
-  // the site's navigation and header.
-  // Where storage throws, as it does in the frame of the add-in's detached
-  // window (a frame of another site than its `data:` page), both are kept in
-  // the frame's window.name instead, as `tbdocs:<theme>:<1 for pane>`, which
-  // a navigation inside the frame keeps; it is written only by a page given
-  // either parameter, and read only when storage throws.
+  // The early script applies the theme before first paint (earlyScript).
   // The page's markdown copy (markdown-copy.mjs) is named right after the charset, where an
   // agent that reads only the start of the file finds it.
   const bu = String(site.config.baseurl ?? "");
@@ -181,13 +208,7 @@ function renderHead(page, site, init) {
       ? `  <link rel="alternate" type="text/markdown" href="${escapeMarkupAndQuotes(relativeUrl(markdownUrl, bu))}">\n`
       : "") +
     `  <meta http-equiv="X-UA-Compatible" content="IE=Edge"><script>\n` +
-    `    (function () { var q = /[?&]theme=(light|dark)(?:&|$)/.exec(location.search), a = /[?&]pane=1(?:&|$)/.test(location.search), p = a, t = null, n = /^tbdocs:(light|dark)?:(1)?$/.exec(window.name);\n` +
-    `    try { if (q) sessionStorage.setItem('theme', q[1]); t = sessionStorage.getItem('theme') || localStorage.getItem('theme');\n` +
-    `    if (p) sessionStorage.setItem('pane', '1'); else p = sessionStorage.getItem('pane') === '1'; } catch (e) { if (n) { t = n[1]; p = p || !!n[2]; } }\n` +
-    `    if (q) t = q[1];\n` +
-    `    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);\n` +
-    `    if (q || a) window.name = 'tbdocs:' + (t === 'light' || t === 'dark' ? t : '') + ':' + (p ? '1' : '');\n` +
-    `    if (p) document.documentElement.setAttribute('data-pane', ''); })();\n` +
+    earlyScript(site.config.embedded_view === true) +
     `  </script>\n` +
     `  <script type="text/javascript" src="${escapeMarkupAndQuotes(relativeUrl("/assets/js/theme-toggle.js", bu))}" defer></script>\n` +
     fontPreloads(bu) +
@@ -569,8 +590,8 @@ export function renderNavTreePage(site, fullNav) {
  * The offline tree's /assets/js/nav.js: puts the whole tree in place of a
  * page's part of it. `navHtml` is `renderFullNav`'s list with its links
  * relative to the site's root, and the page's `OFFLINE_SITE_ROOT` goes in
- * front of each. The help add-in's pane hides the nav, so it is left alone
- * there.
+ * front of each. The embedded view (earlyScript) hides the nav, so it is
+ * left alone there.
  */
 export function navScript(navHtml) {
   return (

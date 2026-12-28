@@ -60,6 +60,12 @@ attributions:
     license: MIT
     license_url: https://github.com/libgit2/www.libgit2.org/blob/main/COPYING
 
+# Lets another program show the pages without the site's navigation and header, in
+# its own theme: `?pane=1` and `?theme=light` or `dark` on a page's URL, kept for
+# the pages reached from it. The IDE help add-in opens them so. See earlyScript in
+# builder/template.mjs.
+embedded_view: true
+
 # Footer last edited timestamp -- page must have `last_modified_date`
 # defined in the frontmatter for the value to render.
 last_edit_timestamp: true

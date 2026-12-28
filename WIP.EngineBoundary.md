@@ -97,9 +97,8 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `builder/plugins.mjs` | A | loads the plug-ins `_config.yml`'s `plugins:` names and adds their tasks to the graph |
 | `builder/tbdocs.mjs` | A, mixed | the `TASKS` graph holds the offline archive's tasks under the help archive's names |
 | `builder/command-line.mjs` | A, mixed | `--no-help-archive` |
-| `builder/template.mjs` | A, mixed | the docs theme's page template; the help add-in's `?pane=1` view and its theme, and the link to `tb-highlight.css` are the twinBASIC layer's |
+| `builder/template.mjs` | A, mixed | the docs theme's page template; the name of the stylesheet it links to, `tb-highlight.css`, is the twinBASIC layer's |
 | `builder/nav.mjs` | A, mixed | the docs theme's nav; its rule that every page has a permalink rests on this site's layout and the help add-in |
-| `builder/gantt.mjs` | A, mixed | names the B tasks in its rows |
 
 ## lib/ and book/
 

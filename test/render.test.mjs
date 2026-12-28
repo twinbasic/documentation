@@ -26,6 +26,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
+import { runInNewContext } from "node:vm";
 import { Graphviz } from "@hpcc-js/wasm-graphviz";
 import { stripXmlPrologue } from "../builder/dot.mjs";
 import { inlineDiagram } from "../builder/inline-diagram.mjs";
@@ -33,7 +34,7 @@ import { markdownCopy } from "../builder/markdown-copy.mjs";
 import { readPiece } from "../builder/discover-read.mjs";
 import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-rewrite.mjs";
 import { permalinkToDestPath } from "../builder/paths.mjs";
-import { attributionOf, attributionsOf } from "../builder/template.mjs";
+import { attributionOf, attributionsOf, earlyScript } from "../builder/template.mjs";
 import { calloutLabelsOf, packageVersionsOf, parseCalloutLabel } from "../lib/callout-labels.mjs";
 import twinbasicRender from "../plugins/twinbasic/render.mjs";
 import {
@@ -279,6 +280,62 @@ describe("rewriteHtml with a website behind the offline tree", () => {
     assert.equal(isWebsiteOnlyLink("https://site.example/a/Page", state), false, "the offline tree holds the page");
     assert.equal(isWebsiteOnlyLink("https://site.example/a/none/File.zip", state), false, "neither tree holds it");
     assert.equal(isWebsiteOnlyLink("https://other.example/a/downloads/File.zip", state), false);
+  });
+});
+
+// The script in each page's head, run against a page's globals: the theme and, with
+// embedded_view, the view another program shows a page in.
+describe("earlyScript (embedded_view)", () => {
+  // Opens a page as a tab would: `tab` keeps the storages and the frame's name.
+  const open = (embedded, search, tab = {}) => {
+    tab.session ??= new Map();
+    tab.local ??= new Map();
+    const storage = (map) => ({
+      getItem: (k) => {
+        if (tab.blocked) throw new Error("blocked");
+        return map.get(k) ?? null;
+      },
+      setItem: (k, v) => {
+        if (tab.blocked) throw new Error("blocked");
+        map.set(k, v);
+      },
+    });
+    const root = {};
+    const window = { name: tab.name ?? "" };
+    runInNewContext(earlyScript(embedded), {
+      window,
+      location: { search },
+      sessionStorage: storage(tab.session),
+      localStorage: storage(tab.local),
+      document: { documentElement: { setAttribute: (k, v) => (root[k] = v) } },
+    });
+    tab.name = window.name;
+    return root;
+  };
+  const stored = (theme) => ({ local: new Map([["theme", theme]]) });
+
+  test("the stored theme applies, with the view and without it", () => {
+    for (const embedded of [true, false]) {
+      assert.deepEqual(open(embedded, "", stored("dark")), { "data-theme": "dark" });
+      assert.deepEqual(open(embedded, "", stored("red")), {});
+      assert.deepEqual(open(embedded, "", { blocked: true }), {});
+    }
+  });
+
+  test("with it, the parameters apply, and are kept for the next page, where storage is blocked too", () => {
+    for (const blocked of [false, true]) {
+      const tab = { ...stored("light"), blocked };
+      const want = { "data-theme": "dark", "data-pane": "" };
+      assert.deepEqual(open(true, "?theme=dark&pane=1", tab), want);
+      assert.deepEqual(open(true, "", tab), want);
+      assert.equal(tab.local.get("theme"), "light");
+    }
+  });
+
+  test("without it, neither parameter is read or kept", () => {
+    const tab = {};
+    assert.deepEqual(open(false, "?theme=dark&pane=1", tab), {});
+    assert.deepEqual([tab.session.size, tab.name], [0, ""]);
   });
 });
 
