@@ -5,7 +5,8 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand:** phases 1 to 3 are done; phase 4 is next.
+**Where things stand:** phases 1 to 3 are done; phase 4 is under way, in the worktree
+`.claude/worktrees/engine-phase4` (branch `engine-phase4`).
 
 ## Scope
 
@@ -211,6 +212,38 @@ early, not after it has set.
    templates, and lists what the core assumed that the page does not have. Gate: same bytes for
    the docs; the spike's findings change the interface before phase 5.
 
+   **What each step decided** (owner, 2026-12-28: the folder and the config key; the page's
+   checkout is `D:\wc\page`, in `LOCAL.md`):
+   - **The plug-ins are named by `_config.yml`'s `plugins:`**, a list of module paths relative
+     to the project root; the twinBASIC plug-in is `plugins/twinbasic/plugin.mjs`, and
+     `plugins/` is the folder of plug-ins outside the engine, so phase 6's seal is "`builder/`
+     never imports `plugins/`". `plugins/` joined the lint scope, `check_regex_safety`,
+     `check_tree_fresh`'s inputs, `survey_tooling` and `test/listen.test.mjs`.
+   - **`builder/plugins.mjs`** reads the config (`readSiteConfig`), imports the plug-ins
+     (`loadPlugins`) and adds their tasks to the graph (`composeTasks`). `runBuild` does it
+     after starting the pool, before building the graph, and leaves the config in
+     `state.siteConfig`, which the `config` task takes instead of reading the file again.
+     `bookChart`'s waits are worked out per build from the composed graph (`buildGraph`), no
+     longer by changing `TASKS` when the module loads.
+   - **A plug-in is a default-exported object** `{ name, tasks, report }`. A task is defined as
+     in `TASKS`, names its chart section with `ganttSection` (the scheduler already puts it on
+     the timing, so `GANTT_SECTION` does not list it), and `beforeCheck: true` makes
+     `checkReport` wait for it. `report({ results, config, srcRoot })` prints its summary lines
+     where the add-in project's were, and returns true to fail the build. `chartProcess` is
+     exported from `gantt.mjs` for a plug-in's bar of a process.
+   - **Step 1, compared identical:** `addinFiles` and `addinProject` are the plug-in's.
+   - **Not yet done:** lane handlers. `HANDLERS` (`sab-scheduler.mjs`) is a static map, and a
+     lane imports its handlers when it boots, before any config is read: a plug-in's handlers
+     need the pool to know the plug-ins (`createWorkerPool(srcRoot)`, the list in
+     `workerData`), and their ids appended after the engine's. `packTests` and the archive's
+     deflate pieces need it. A unit test of `plugins.mjs` waits for the commit that documents
+     the interface (Extending.md, Pipeline-Stages.md, Tools.md's list), since a new gate needs
+     its line on those pages, which changes output.
+   - **Next, one per commit:** the symbol index's tasks (`packageApi`, `symbolPlace`,
+     `symbolIndex`; `searchEntries` joins its symbols, so the engine needs a hook for extra
+     search entries); the help archive's; the package tests' (with the lane handlers); then the
+     rest of the phase 4 row below.
+
    **Where it starts** (from phase 3's work):
    - The ties it takes are the phase 4 row of
      [Where the engine is tied](#where-the-engine-is-tied-to-this-repository), and the rows of
@@ -227,10 +260,6 @@ early, not after it has set.
      `highlight:` do; a plug-in's settings can travel the same way.
    - The `.theme` reading in `highlight-theme.mjs` (its symbols, the CSS's "twinBASIC" header)
      and the tB grammar's files are the tB plug-in's, to move here.
-   - **The page's checkout is not in `LOCAL.md`**: ask the owner where it is before the spike,
-     and add it there.
-   - Phase 3 left an empty folder, `.claude/worktrees/engine-phase3`, that Windows would not let
-     go of; git no longer knows it. Delete it if it is still there.
 5. **The docs theme out of the content tree.** `template.mjs`, the nav, the SCSS, the site
    scripts and the fonts become the docs theme, which a site can override or replace. Gate: same
    bytes.
