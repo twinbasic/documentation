@@ -5,7 +5,7 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first three
+**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first four
 steps are on `staging`, and the next starts from there in a worktree of its own.
 
 ## Scope
@@ -282,8 +282,28 @@ early, not after it has set.
      twinBASIC plug-in keeps what is the add-in's: the check that the archive holds no file the
      Downloads page offers, and the add-in project's use of the archive. Its deflate handler
      then stays the engine's.
-   - **Next, one per commit:** the help archive, as above; then the rest of the phase 4 row
-     below.
+   - **Step 4, the help archive, compared identical**, the trees by `compare_trees.mjs` and
+     `add-in/Resources/HELP/site.zip` by building it from this commit and from `staging`
+     into `docs/_site` (`compare_trees.mjs` builds into another `--dest`, which writes no
+     archive). The archive's tasks and its `archiveDeflate` handler stay the engine's, and
+     `_config.yml`'s **`offline_archive:`** turns it on: `name` (the summary's label,
+     default "offline archive"; the docs' is "help archive"), `dest` (relative to the source
+     tree) and `skip` (what was `HELP_ARCHIVE_SKIP`). `offlineArchiveOf(config, srcRoot)`
+     reads it. A site without the key writes none, which replaces the rule "only a `docs`
+     build"; the rule "only into the default offline tree" is now `<src>/_site-offline`, and
+     `help-archive-step.mjs` no longer imports `lib/repo-paths.mjs` or `baseline.mjs`. The
+     interface gained **`refuseArchive({ root, skip }) => why | null`**, asked by
+     `archivePlan`; the twinBASIC plug-in's is `refuseDownloads`
+     (`plugins/twinbasic/downloads.mjs`, with `downloadsKept`). `help-archive-step.mjs` and
+     `lib/help-archive.mjs` are class A, "the offline archive" among the engine's own
+     plug-ins.
+   - **Left by step 4:** the files keep their names (`help-archive-step.mjs`, the `helpArchive`
+     task and its functions, `--no-help-archive`), since renaming them changes the
+     Documentation pages that name them; a rename to "offline archive" is a step of its own.
+     The Documentation pages that describe the archive (Builder.md, Pipeline-Stages.md,
+     Tools-Build.md) still name `HELP_ARCHIVE_SKIP` and "a `docs` build", for the commit that
+     documents the interface.
+   - **Next, one per commit:** the rest of the phase 4 row below.
 
    **Where it starts** (from phase 3's work):
    - The ties it takes are the phase 4 row of
