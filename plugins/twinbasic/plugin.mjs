@@ -13,7 +13,12 @@ import pc from "picocolors";
 import { syncAddinIndex } from "../../builder/addin-index.mjs";
 import { addinProjectOf, formatAddinProject, listAddinFiles, writeAddinProject } from "../../builder/addin-project.mjs";
 import { chartProcess } from "../../builder/gantt.mjs";
-import { packageTestRels, packageTestsOf, writePackageTests } from "../../builder/package-tests.mjs";
+import {
+  formatPackageTests,
+  packageTestRels,
+  packageTestsOf,
+  writePackageTests,
+} from "../../builder/package-tests.mjs";
 import { PROJECT_ROOT } from "../../builder/project-root.mjs";
 import { checkSymbolBaseline } from "../../builder/symbol-baseline.mjs";
 import {
@@ -224,8 +229,8 @@ export default {
     },
   },
 
-  // The symbol index's and the add-in project's lines of the summary; true
-  // when the add-in project failed.
+  // The symbol index's, the add-in project's and the package tests' lines of
+  // the summary; true when the add-in project or the package tests failed.
   report({ results, config, srcRoot, opts }) {
     const symbolStats = results.get("symbolIndex");
     if (symbolStats) {
@@ -244,12 +249,20 @@ export default {
         );
       }
     }
-    const result = results.get("addinProject");
-    if (!result) return false;
-    const dir = path.resolve(srcRoot, addinProjectOf(config).src);
-    const label = `${path.relative(PROJECT_ROOT, dir).replaceAll(path.sep, "/")}/`;
-    process.stdout.write(formatAddinProject(result, label, "  "));
-    return !!result.failed;
+    let failed = false;
+    const addin = results.get("addinProject");
+    if (addin) {
+      const dir = path.resolve(srcRoot, addinProjectOf(config).src);
+      const label = `${path.relative(PROJECT_ROOT, dir).replaceAll(path.sep, "/")}/`;
+      process.stdout.write(formatAddinProject(addin, label, "  "));
+      failed ||= !!addin.failed;
+    }
+    const tests = results.get("packageTests");
+    if (tests) {
+      process.stdout.write(formatPackageTests(tests, "  "));
+      failed ||= !!tests.failed;
+    }
+    return failed;
   },
 
   // The page-count guard's twin over the URLs tB/symbols.json has published,

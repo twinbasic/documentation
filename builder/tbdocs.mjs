@@ -116,7 +116,6 @@ import { normalizeBaseurl } from "./url.mjs";
 import { deriveTreeRels } from "./check-tree.mjs";
 import { addinProjectOf } from "./addin-project.mjs";
 import { captureBuildInfo } from "./build-info.mjs";
-import { formatPackageTests } from "./package-tests.mjs";
 import {
   finishHelpArchive,
   helpArchiveOut,
@@ -900,7 +899,7 @@ const TASKS = {
       // The files a plug-in packs (packs: the twinBASIC plug-in's package test
       // projects, which its packageTests task writes), likewise. markdownInit
       // named them.
-      const packageTestFiles = state.site.packedRels;
+      const packedFiles = state.site.packedRels;
       // And each page's markdown copy, which the render lanes write beside the page
       // (markdown-copy.mjs). The publish allowlist refuses a .md file anywhere else.
       const markdownCopies = state.pages.map(markdownCopyRel).filter((rel) => rel !== null);
@@ -927,7 +926,7 @@ const TASKS = {
         stubs,
         themeAssetRels,
         excludePatterns,
-        onlineOnlyRels: [...(addin ? [addin.dest] : []), ...packageTestFiles, ...markdownCopies],
+        onlineOnlyRels: [...(addin ? [addin.dest] : []), ...packedFiles, ...markdownCopies],
       };
       const treeNames = skipOffline ? ["online"] : ["online", "offline"];
       const treeRels = new Map(treeNames.map((w) => [w, deriveTreeRels(w, common)]));
@@ -943,7 +942,7 @@ const TASKS = {
       // search-data.json) are all minted by the build, not found in docs/.
       // Runs unconditionally, not under --check: a build with checks off
       // is exactly when nothing else is watching.
-      const policy = publishPolicyFor(state.site.config, { generated: [...packageTestFiles, ...markdownCopies] });
+      const policy = publishPolicyFor(state.site.config, { generated: [...packedFiles, ...markdownCopies] });
       for (const [which, rels] of treeRels) {
         const strays = unpublishableTreePaths(rels, policy);
         if (strays.length) {
@@ -2340,11 +2339,6 @@ export async function runBuild(opts) {
   if (archive?.failed) failBuild();
   for (const plugin of plugins) {
     if (plugin.report?.({ results, config: site.config, srcRoot, opts })) failBuild();
-  }
-  const packageTestsResult = results.get("packageTests");
-  if (packageTestsResult) {
-    process.stdout.write(formatPackageTests(packageTestsResult, "  "));
-    if (packageTestsResult.failed) failBuild();
   }
   if (offlineResult) {
     console.log(`  ${pc.bold("offline:")} -> ${pc.cyan(`${destRoot}-offline`)}`);
