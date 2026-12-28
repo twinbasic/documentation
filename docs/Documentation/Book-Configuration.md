@@ -25,6 +25,11 @@ To see the effect of a change, run `build.bat`, which sets the book again. `buil
 ## Top-level structure
 
 ```yaml
+title: <text>              # optional: the book's title; default: _config.yml's title
+subtitle: <text>           # optional: the title page's subtitle, in a book of one volume
+volumes_intro: <text>      # optional: the paragraph before the list of the volumes
+creator: <text>            # optional: the PDF's creator, in its document information
+
 volumes:
   - title: <name>          # the volume's name, under the book's title
     subtitle: <text>       # optional: what the volume holds
@@ -39,6 +44,8 @@ left_out:
   - <entry>      # pages deliberately not in the book, each with a reason
   - ...
 ```
+
+**The book's texts**, `title`, `subtitle`, `volumes_intro` and `creator`, are each a string, or a link to a section of a markdown file in `docs/`: `texts.md#intro` is the text under the heading whose id is `intro`, up to the next heading of the same level or above. A link to a file or a heading that does not exist stops the build. Without `volumes_intro` the list of the volumes opens with a sentence of the build's own, and without `creator` the PDF names none.
 
 **`volumes`** divide the book into PDFs, each set as a book of its own ([PDF Generation, Volumes](PDF-Generation#volumes)). Each volume begins with a title page, which shows `Volume <n>: <title>` under the book's title, and a list of the volumes that the build makes from this file, with each volume's subtitle, file and parts. `file` is the name the build writes the volume under in `docs/_site-pdf/`, and the deploy publishes it under; a link to a place in another volume opens that file by this name. It has no space, because GitHub turns a space in a release file's name into a dot. The parts are numbered on through the volumes.
 

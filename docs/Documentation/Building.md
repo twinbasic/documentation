@@ -190,7 +190,7 @@ The link check is part of the build. `build.bat` passes `--check-audit-index`, a
 It covers the trees of pages, and the book's source where the build writes it:
 
 - `_site/`, the online tree.
-- `_site-offline/`, the `file://`-browsable mirror. It also carries `--forbid 'https://docs.twinbasic.com'`, so a live-site link is flagged, except the links the rewrite writes to the few files only the website holds, such as the help add-in's download.
+- `_site-offline/`, the `file://`-browsable mirror. It also forbids links to the site's `url:` from `_config.yml`, `https://docs.twinbasic.com`, so a live-site link is flagged, except the links the rewrite writes to the few files only the website holds, such as the help add-in's download.
 - `_site-pdf/book.html`, with `--book-html` alone, informational, listing as `OUT OF BOOK` every link that leaves the book for the website.
 
 Every tree is also checked for HTML well-formedness, duplicate `id`s, anchor resolution, accessibility hints and remote `<img src>`. The online tree adds sitemap, search-index and canonical-URL integrity. The same check runs in CI on every pull request and every run of the deploy workflow.

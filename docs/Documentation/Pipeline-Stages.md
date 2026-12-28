@@ -759,7 +759,8 @@ The link and integrity check over rendered pages, which the standalone [`scripts
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `TREES` | `object` | Per-tree configuration: `suffix`, `label`, the `checkOpts` that tree enables, and its `forbid` prefixes. `online` and `offline` always set `checkRemoteAssets: true`. |
+| `TREES` | `object` | Per-tree configuration: `suffix`, `label`, the `checkOpts` that tree enables, and `forbidsSite` on a tree that forbids links to the site's own `url:`, the offline tree and the book. `online` and `offline` always set `checkRemoteAssets: true`. |
+| `checkTreeFor` | `(which, siteUrl) → tree` | One of `TREES` with its `forbid` prefixes: `[siteUrl]` for a tree that `forbidsSite`, `null` otherwise or with no `url:`. Every check passes this, not the bare entry. |
 | `FALLBACK_EXTS` | `string[]` | Extensions appended when a target does not exist as-is (`["html"]`, mirroring Pages' extensionless URLs). |
 | `INDEX_FILES` | `string[]` | Filenames tried when a URL resolves to a directory. |
 | `checkChunk` | `(docs, env) → chunkResult` | Checks one chunk of `{ destPath, html }` against one tree. Runs inside `flush:i`; `check_links.mjs` runs it once over a whole tree. |
