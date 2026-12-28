@@ -668,6 +668,11 @@ that still holds.
 
 ## Open
 
+**The ping test is timing-bound** (2026-12-28). `test/shot-review.test.mjs`'s "sends a ping event
+as often as asked" wants two pings within 150 ms at a 40 ms interval, and under a loaded Warden it
+got one, on `staging` as on a branch; the next `test.bat` passed. Widen its window, or count pings
+over a longer read, if it fails again.
+
 **The thin-change rule's trial** (from 2026-12-22). The PNG rule keeps a change of thin lines
 alone as noise (`thinHolds`; [Why](#why)), and the queue shows each capture kept only so, as
 `thin`. **Drop the `thin` reason** (a consultant's advice, adopted with the rule) after two

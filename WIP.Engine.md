@@ -210,6 +210,27 @@ early, not after it has set.
    tB plug-in folder. A spike builds the page's content with the engine's core and its own
    templates, and lists what the core assumed that the page does not have. Gate: same bytes for
    the docs; the spike's findings change the interface before phase 5.
+
+   **Where it starts** (from phase 3's work):
+   - The ties it takes are the phase 4 row of
+     [Where the engine is tied](#where-the-engine-is-tied-to-this-repository), and the rows of
+     [WIP.EngineBoundary.md](WIP.EngineBoundary.md) marked **A, mixed** that name a B task, the
+     `addin` box, the `tb:` link, callout labels or the fence tokens. One coupling point per
+     commit, each compared with `compare_trees.mjs`, as in phase 3.
+   - The B tasks in `TASKS` (`builder/tbdocs.mjs`) are `symbolIndex`, `addinFiles`,
+     `addinProject`, the help archive's (`archivePlan`, `archiveMid`, `archiveLate`,
+     `helpArchive`, with `recheckHelpArchive` called after the Gantt injection) and
+     `packageTests`; their worker handlers (`packTests` among them) are in `cpu-worker.mjs`.
+     `checkReport` and the end of `main()` print their results.
+   - **Settings reach the lanes by a broadcast in the `config` task's `submit`**
+     (`broadcastTaskData`, read on a lane with `taskData(key)`), as `package_tests:` and
+     `highlight:` do; a plug-in's settings can travel the same way.
+   - The `.theme` reading in `highlight-theme.mjs` (its symbols, the CSS's "twinBASIC" header)
+     and the tB grammar's files are the tB plug-in's, to move here.
+   - **The page's checkout is not in `LOCAL.md`**: ask the owner where it is before the spike,
+     and add it there.
+   - Phase 3 left an empty folder, `.claude/worktrees/engine-phase3`, that Windows would not let
+     go of; git no longer knows it. Delete it if it is still there.
 5. **The docs theme out of the content tree.** `template.mjs`, the nav, the SCSS, the site
    scripts and the fonts become the docs theme, which a site can override or replace. Gate: same
    bytes.
