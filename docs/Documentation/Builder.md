@@ -517,7 +517,7 @@ One `package.json` at the repo root lists the dependencies of the site generator
     "markdown-it": "^15.2.2",
     "markdown-it-attrs": "^4.3",
     "markdown-it-deflist": "^4.0.1",
-    "markdown-it-footnote": "^4.0",
+    "markdown-it-footnote": "^4.2.0",
     "pdf-lib": "1.17.1",
     "picocolors": "^1.1.1",
     "puppeteer": "25.0.4",
