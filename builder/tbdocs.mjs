@@ -1870,7 +1870,14 @@ const TASKS = {
     runOnMain: true,
     async execute({ writeAux, writeOffline: offlineResult }, ctx, state) {
       if (!state.checkTrees) return null;
-      const { checkChunk, joinChunks, treeIndexFor, normalizeBasePath: normBase, TREES } = await import("./check.mjs");
+      const {
+        checkChunk,
+        checkTreeFor,
+        joinChunks,
+        treeIndexFor,
+        normalizeBasePath: normBase,
+        TREES,
+      } = await import("./check.mjs");
       const { sitemapIncludes } = await import("./sitemap.mjs");
       const { searchIncludes } = await import("./search.mjs");
 
@@ -1913,6 +1920,7 @@ const TASKS = {
       const results = {};
       for (const [which, { rels, baseurl }] of Object.entries(state.checkTrees)) {
         const root = ctx.destRoot + TREES[which].suffix;
+        const tree = checkTreeFor(which, state.site.config.url);
         const basePath = normBase(baseurl);
         const chunks = state.checkChunks.map((c, i) => {
           // No optional chaining here on purpose: every lane builds the
@@ -1928,7 +1936,7 @@ const TASKS = {
         if (short) chunks.push({ error: short });
 
         if (stubHtml[which]?.length) {
-          const env = { root, tree: TREES[which], basePath, index: treeIndexFor(root, rels) };
+          const env = { root, tree, basePath, index: treeIndexFor(root, rels) };
           try {
             chunks.push(checkChunk(stubHtml[which], env));
           } catch (err) {
@@ -1938,7 +1946,7 @@ const TASKS = {
 
         results[which] = joinChunks(chunks, {
           root,
-          tree: TREES[which],
+          tree,
           basePath,
           relFiles,
           stubRels,
@@ -2241,7 +2249,7 @@ async function injectBookGantt(bookPath, svgContent) {
 // findings a second time would read as a regression.
 async function recheckInjected(injected, linkResults, state, destRoot) {
   if (!injected.length || !linkResults) return { text: "", failed: false };
-  const { checkChunk, treeIndexFor, normalizeBasePath: normBase, TREES } = await import("./check.mjs");
+  const { checkChunk, checkTreeFor, treeIndexFor, normalizeBasePath: normBase, TREES } = await import("./check.mjs");
 
   const out = [];
   let failed = false;
@@ -2252,7 +2260,7 @@ async function recheckInjected(injected, linkResults, state, destRoot) {
     const root = destRoot + TREES[which].suffix;
     const env = {
       root,
-      tree: TREES[which],
+      tree: checkTreeFor(which, state.site.config.url),
       basePath: normBase(treeCfg.baseurl),
       index: treeIndexFor(root, treeCfg.rels),
       // As the render lanes check the offline tree (cpu-worker.mjs, renderEnvInit): a link

@@ -163,14 +163,20 @@ const handlers = {
     // must not pay it on sixteen lanes. Hence the dynamic import here
     // rather than a static one at module scope.
     if (checkTrees) {
-      const { checkChunk, treeIndexFor, normalizeBasePath: normBase, TREES } = await import("./check.mjs");
+      const {
+        checkChunk,
+        checkTreeFor,
+        treeIndexFor,
+        normalizeBasePath: normBase,
+        TREES,
+      } = await import("./check.mjs");
       _checkChunk = checkChunk;
       _checkEnv = {};
       for (const [which, { rels, baseurl: bu }] of Object.entries(checkTrees)) {
         const root = ctx.destRoot + TREES[which].suffix;
         _checkEnv[which] = {
           root,
-          tree: TREES[which],
+          tree: checkTreeFor(which, siteData.config.url),
           basePath: normBase(bu),
           index: treeIndexFor(root, rels),
           ...(which === "offline" && offlineBase ? { forbidExempt: (url) => isWebsiteOnlyLink(url, offlineBase) } : {}),
@@ -334,7 +340,7 @@ const handlers = {
       ctx.destRoot,
       { check: book.check },
     );
-    _bookCheck = checkBook ?? null;
+    _bookCheck = checkBook ? { ...checkBook, siteUrl: book.site.config.url } : null;
     return counters;
   },
 
@@ -392,18 +398,19 @@ const handlers = {
   // path for a single file.
   async checkBook() {
     if (!_bookCheck) return null;
-    const { html, rels } = _bookCheck;
+    const { html, rels, siteUrl } = _bookCheck;
     _bookCheck = null;
-    const { checkChunk, joinChunks, treeIndexFor, TREES } = await import("./check.mjs");
+    const { checkChunk, checkTreeFor, joinChunks, treeIndexFor, TREES } = await import("./check.mjs");
     const root = ctx.destRoot + TREES.pdf.suffix;
-    const env = { root, tree: TREES.pdf, basePath: "", index: treeIndexFor(root, rels) };
+    const tree = checkTreeFor("pdf", siteUrl);
+    const env = { root, tree, basePath: "", index: treeIndexFor(root, rels) };
     let chunk;
     try {
       chunk = checkChunk([{ destPath: "book.html", html }], env);
     } catch (err) {
       chunk = { error: `book check failed: ${err.message}` };
     }
-    return joinChunks([chunk], { root, tree: TREES.pdf, relFiles: ["book.html"] });
+    return joinChunks([chunk], { root, tree, relFiles: ["book.html"] });
   },
 
   async render(taskIdx) {
