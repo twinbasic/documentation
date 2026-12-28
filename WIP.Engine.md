@@ -5,7 +5,7 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand:** phases 1 and 2 are done; phase 3 is next.
+**Where things stand:** phases 1 to 3 are done; phase 4 is next.
 
 ## Scope
 
@@ -137,7 +137,7 @@ an engine file with a twinBASIC or site part. Each phase takes these:
 
 | Phase | The ties it removes |
 |---|---|
-| 3 | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
+| 3, done | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
 | 4 | the B tasks wired into `tbdocs.mjs`, `cpu-worker.mjs`, `command-line.mjs`, `gantt.mjs`, `counts.mjs`, `check-tree.mjs`, `publish-policy.mjs`, `search.mjs`, `llms-txt.mjs`; the `addin` box, the `tb:` link, the callout labels and the `hidden`/`probe` fence tokens in `render.mjs` and `markdown-copy.mjs`; the add-in box in `book/typeset/read.mjs`, `blocks.mjs`, `style.mjs`; the help add-in's view in `template.mjs` |
 | 5 | the docs theme's site parts: `docs/_sass/`, `nav.mjs`'s permalink rule |
 | 6 | the gates: `scripts/lib/gates.mjs`, `cli-cases.mjs`, `axe-scan.mjs`, `check_tree_fresh.mjs`, `pick_a11y_sample.mjs`, `check_links_diff.mjs`, `check_publish_policy.mjs`, `check_gate_lists.mjs`, `check_ci_workflows.mjs`, `build-speed/parts.mjs`, `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
@@ -159,7 +159,31 @@ early, not after it has set.
 2. **Draw the boundary. Done.** [WIP.EngineBoundary.md](WIP.EngineBoundary.md), with B split
    into the plug-ins the build loads and the tools it does not, and "content" as the Site class;
    `check_engine_boundary.mjs` keeps it true.
-3. **Paths and literals to config.** Each step is one commit, and each must compare identical:
+3. **Paths and literals to config. Done.** Each step is one commit, and each compared identical;
+   a last commit updated the five Documentation pages that describe what moved. What each step
+   decided, beyond the plan below:
+   - **The project root** is `builder/project-root.mjs`, `process.cwd()` when the build starts.
+   - **The forbidden host** is `checkTreeFor(which, url)` in `check.mjs`: the effective `url:`,
+     after `--url`, so on CI the Pages origin, the address the offline rewrite and the book link
+     to. A site with no `url:` forbids nothing.
+   - **The rule for an anchored link** is `builder/site-text.mjs`: the heading's id is the one
+     its page renders (`kramdownSlug`) or its `{#id}`, and the file is relative to the source
+     tree. `data.mjs` resolves `_book.yml`'s `title`, `subtitle`, `volumes_intro` and `creator`
+     when it reads the file. The book's title defaults to `_config.yml`'s `title:`, which is the
+     docs' own, so `_book.yml` does not repeat it.
+   - **`highlight:` in `_config.yml`** names `themes:` and `grammars:` (`file`, `aliases`),
+     relative to the project root. The config task broadcasts it to the lanes, as it does
+     `package_tests:`, for `warmInit`, `renderEnvInit` and the book's pieces; a tool or test
+     that renders without the build calls `siteHighlighter(srcRoot, root)`. Shiki's bundled
+     languages (`SHIKI_LANGS`) are still the engine's list. The generated CSS's header still
+     says "twinBASIC syntax-highlight palette": reading `.theme` files is the tB plug-in's part,
+     which phase 4 moves.
+   - **The VBA-Docs footer** is the `vba-docs` entry of `attributions:`, of the new `footer:`
+     form (items of `label`, `text`, `url`), and `attribution_flags:` maps the frontmatter key
+     `vba_attribution` to it, so no page changed.
+   - **`search.stop_words: false`** drops the filter; `eval/site_search.mjs` builds with the
+     docs' setting, read from `_config.yml`.
+   The plan as it stood:
    1. **The project root.** The engine takes it from where it runs (the folder `build.bat`,
       `serve.bat` and `compare_trees.mjs` already start it in), not from `lib/repo-paths.mjs`:
       `baseline.mjs`'s guarded tree, the relative names `tbdocs.mjs` prints and records, and

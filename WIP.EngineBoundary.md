@@ -91,19 +91,15 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `builder/package-tests.mjs` | B plug-in | the contributed packages' published test projects; imports `scripts/impexp.mjs`. These two are the only imports from `builder/` into `scripts/`; within the engine's own folders, A modules also import B plug-ins (`lib/callout-labels.mjs`, `symbols.mjs`, the B tasks' handlers), which the mixed rows name |
 | `builder/twinbasic.tmLanguage.json` | B plug-in | the tB grammar |
 | `builder/themes/` | B plug-in | the IDE's own colour themes, from which the tB highlighting is drawn |
-| `builder/highlight-theme.mjs` | A, mixed | turning a theme into CSS is the engine's; reading the IDE's `.theme` format is the tB plug-in's |
-| `builder/highlight.mjs` | A, mixed | loads only the tB grammar |
+| `builder/highlight-theme.mjs` | A, mixed | turning a theme into CSS is the engine's; reading the IDE's `.theme` format, its symbols (`SCOPE_TO_SYMBOL`) and the stylesheet's "twinBASIC" header are the tB plug-in's. The folder is `_config.yml`'s `highlight.themes` since phase 3 |
 | `builder/tbdocs.mjs` | A, mixed | the `TASKS` graph holds the B tasks: symbol index, add-in project, help archive, package tests; it assigns the package versions of callout labels (`lib/callout-labels.mjs`), names `PACKAGE_API_PATH` and points at `indexer/twin-index.mjs` in a message |
 | `builder/cpu-worker.mjs` | A, mixed | loads the B tasks' worker handlers |
 | `builder/command-line.mjs` | A, mixed | `--no-help-archive`, `--update-symbol-baseline`, `--symbol-gaps` |
 | `builder/counts.mjs` | A, mixed | `PACKAGE_ROOTS`, the package counts, the help add-in's download |
-| `builder/template.mjs` | A, mixed | the docs theme's page template; the VBA-Docs footer, the help add-in's `?pane=1` view and its theme, and the link to `tb-highlight.css` are the twinBASIC layer's |
-| `builder/book.mjs` | A, mixed | the book's title and introduction text |
-| `builder/check.mjs` | A, mixed | forbids `https://docs.twinbasic.com` literally |
+| `builder/template.mjs` | A, mixed | the docs theme's page template; the help add-in's `?pane=1` view and its theme, and the link to `tb-highlight.css` are the twinBASIC layer's |
 | `builder/check-tree.mjs` | A, mixed | names `tB/symbols.json`, and excepts the add-in project and the package test projects |
 | `builder/render.mjs` | A, mixed | the `addin` callout box, the `tb:` link form, the callout labels that name a twinBASIC build or a package version (`lib/callout-labels.mjs`), and the `hidden` and `probe` fence tokens of `check_examples`' markup |
 | `builder/markdown-copy.mjs` | A, mixed | the `hidden` and `probe` fence tokens of `check_examples`' markup |
-| `builder/search-index.mjs` | A, mixed | drops lunr's stop-word filter so that twinBASIC keywords (`Do`, `For`, `With`) can be found: a choice the site should make |
 | `builder/nav.mjs` | A, mixed | the docs theme's nav; its rule that every page has a permalink rests on this site's layout and the help add-in |
 | `builder/search.mjs` | A, mixed | joins the symbol index to the search entries |
 | `builder/llms-txt.mjs` | A, mixed | links the symbol index |
@@ -120,8 +116,6 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `lib/package-tests.mjs` | B plug-in | shared by the build's package-tests task and `scripts/package_tests.mjs` |
 | `book/` | A | the typesetter and its fonts. `book/typeset/volumes.mjs` imports `builder/book-typeset.mjs` and `builder/highlight-theme.mjs`, so `book/` and `builder/` depend on each other |
 | `book/typeset/read.mjs`, `blocks.mjs`, `style.mjs` | A, mixed | read and set the help add-in's `ide-addin` box |
-| `book/typeset/book.mjs` | A, mixed | `creator: "twinBASIC documentation"` in the PDF's information |
-| `book/typeset/volumes.mjs` | A, mixed | loads the highlighting theme, which defaults to the IDE's themes in `builder/themes/` |
 
 ## docs/
 
