@@ -13,9 +13,7 @@ and what still binds later work.
 Made on 2026-09-25, before the review started.
 
 1. **`perf/` is a lab notebook, and nothing moves out of it.** It is not reviewed, linted
-   or formatted. The book build loads one file from it at run time, `perf/detach-pages.js`;
-   moving that file would break five lab scripts that load it from beside themselves, so it
-   stays, and its header and `perf/README.md` say that the book build depends on it. Four
+   or formatted, and the build loads nothing from it. Four
    superseded pdf-lib shims were deleted from `book/lib/` rather than moved: pdf-lib is pinned
    at its final release, so the comparisons they served are settled, and their measurements are
    in `perf/notes/08-pdf-lib.md`.

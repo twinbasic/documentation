@@ -177,8 +177,8 @@ Those repositories' own sessions do that work (owner, 2026-12-25). What concerns
   ported to the protocol in turn, each run compared with its CDP run, until no tool uses CDP.
 - **The protocol is published only when** the implementation on the current IDE runs and our tools
   operate the IDE through it alone. Then the tbdocs sessions write its public documentation here.
-- Those repositories use SHA-256 object names, and this one SHA-1: history goes between them by
-  `git fast-export` piped into `git fast-import`, never by a fetch.
+- Those repositories use SHA-1 object names, as this one does, so history can be fetched between
+  them directly.
 - Where they are checked out is in `LOCAL.md`, which git ignores and `CLAUDE.md` imports.
 
 ## Authoring a page
