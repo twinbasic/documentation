@@ -157,7 +157,9 @@ early, not after it has set.
    are the baseline for every later step. The `npm install` waits for the owner's confirmation,
    and Builder.md's Dependencies changes in the same commit (`builder/PLAN-TOOLING-REVIEW.md`).
 2. **Draw the boundary.** Every tooling file is listed as A, B, C or content, in a committed
-   table. No code changes.
+   table. No code changes. Done: [WIP.EngineBoundary.md](WIP.EngineBoundary.md), where B is
+   split into the plug-ins the build loads and the tools it does not, and "content" is the
+   Site class.
 3. **Paths and literals to config.** The project root and source folder are passed in, not
    derived from `lib/`. The twinBASIC literals in `template.mjs`, `book.mjs`, `check.mjs` and
    `highlight.mjs` move to `_config.yml` and `_book.yml`. Gate: same bytes.
