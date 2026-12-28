@@ -63,7 +63,7 @@ import pc from "picocolors";
 
 import { inCi } from "../lib/ci.mjs";
 import { exitOnCrash, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { PROJECT_ROOT } from "./project-root.mjs";
 
 import { parseCommandLine, USAGE } from "./command-line.mjs";
 import { WorkerPool } from "./worker-pool.mjs";
@@ -1251,7 +1251,7 @@ const TASKS = {
     async execute({ flushJoin, scss }, ctx, state) {
       const offlineRoot = skipsOffline(ctx, state) ? null : `${ctx.destRoot}-offline`;
       const out = helpArchiveOut({
-        src: path.relative(REPO_ROOT, ctx.srcRoot).replaceAll(path.sep, "/"),
+        src: path.relative(PROJECT_ROOT, ctx.srcRoot).replaceAll(path.sep, "/"),
         offlineRoot,
         serve: !!ctx.opts.serve,
         dryRun: !!ctx.opts.dryRun,
@@ -2451,7 +2451,7 @@ export async function runBuild(opts) {
   const addinResult = results.get("addinProject");
   if (addinResult) {
     const addinDir = path.resolve(srcRoot, addinProjectOf(site.config).src);
-    const label = `${path.relative(REPO_ROOT, addinDir).replaceAll(path.sep, "/")}/`;
+    const label = `${path.relative(PROJECT_ROOT, addinDir).replaceAll(path.sep, "/")}/`;
     process.stdout.write(formatAddinProject(addinResult, label, "  "));
     if (addinResult.failed) failBuild();
   }
@@ -2544,10 +2544,11 @@ export async function runBuild(opts) {
   // regressed or content was deleted. It compares against a committed
   // baseline rather than a literal floor -- see page-baseline.mjs for why a
   // floor could not do the job.
-  // Repo-relative and forward-slashed, so it matches GUARDED_SRC however the
-  // build was invoked. tbdocs also runs over test/fixtures/check-src, which
-  // has no baseline and must not be measured against the site's.
-  const guardedSrc = path.relative(REPO_ROOT, path.resolve(opts.src ?? "docs")).replaceAll(path.sep, "/");
+  // Relative to the project root and forward-slashed, so it matches
+  // GUARDED_SRC however --src was spelled. tbdocs also runs over
+  // test/fixtures/check-src, which has no baseline and must not be measured
+  // against the site's.
+  const guardedSrc = path.relative(PROJECT_ROOT, path.resolve(opts.src ?? "docs")).replaceAll(path.sep, "/");
   // A build into another --dest compares and writes nothing -- see baseline.mjs.
   const { write: mayWrite, heldBack } = baselineWrites({
     destRoot,

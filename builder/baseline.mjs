@@ -41,14 +41,14 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { PROJECT_ROOT } from "./project-root.mjs";
 
-// Repo-relative, forward slashes. The documentation site is the only tree the
+// Relative to the project root, forward slashes. The documentation site is the only tree the
 // guards have figures for.
 export const GUARDED_SRC = "docs";
 
 // The online tree build.bat writes, tbdocs's default --dest for GUARDED_SRC.
-export const GUARDED_DEST = path.join(REPO_ROOT, GUARDED_SRC, "_site");
+export const GUARDED_DEST = path.join(PROJECT_ROOT, GUARDED_SRC, "_site");
 
 /**
  * May this build rewrite the committed files it compares with (the two
@@ -67,7 +67,7 @@ export function baselineWrites({ destRoot, ci = false, serve = false, dryRun = f
   if (ci || serve || dryRun) return { write: false, heldBack: "" };
   // Windows paths compare without case, which path.relative allows for.
   if (path.relative(path.resolve(destRoot), GUARDED_DEST) === "") return { write: true, heldBack: "" };
-  const rel = path.relative(REPO_ROOT, path.resolve(destRoot)).replaceAll(path.sep, "/");
+  const rel = path.relative(PROJECT_ROOT, path.resolve(destRoot)).replaceAll(path.sep, "/");
   return { write: false, heldBack: `built into ${rel}` };
 }
 
