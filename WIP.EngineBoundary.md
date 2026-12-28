@@ -14,8 +14,9 @@ this table says where each is going.
 | **C** | operates the IDE, the compiler, VB6 or Office, or takes screenshots | tbLauncher and PicoLanes, on their schedule |
 | **Site** | the twinBASIC documentation itself: its pages, pictures, config, notes, CI, and its own tools that are not twinBASIC-specific | stays |
 
-**Mixed** marks an A file with B or Site parts. The note says which parts, and phases 3 to 5
-take them out. A row ending in `/` covers the folder; a `*` stands for any characters within a
+**Mixed** marks an A file with B or Site parts. The note says which parts, and phases 3 to 6
+take them out ([WIP.Engine.md](WIP.Engine.md#where-the-engine-is-tied-to-this-repository) says
+which phase takes which). A row ending in `/` covers the folder; a `*` stands for any characters within a
 name; a name with no `/` is in the folder of the path before it in the same cell. When several
 rows match a file, the most specific row wins: a file's own path, then a pattern, then the
 deepest folder.
