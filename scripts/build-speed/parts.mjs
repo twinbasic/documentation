@@ -55,16 +55,20 @@ function time(label, fn, runs = 5) {
 
 // What markdownInit is made of (builder/tbdocs.mjs): the link tables, the
 // counts, the parser, and the scan for placeholders with the scans inside it.
-async function markdownInit({ imp, srcRoot }) {
+async function markdownInit({ imp, srcRoot, tree }) {
   const { discover } = await imp("builder/discover.mjs");
   const { deriveCounts, checkPlaceholders, deriveDownloads, findCountRefs } = await imp("builder/counts.mjs");
   const { buildLinkTables, createMarkdownIt, serializeLinkTables } = await imp("builder/render.mjs");
   const { blockRegions, maskCode } = await imp("lib/markdown.mjs");
   const { pages, staticFiles } = await quietly(() => discover(srcRoot, OUTPUT_TREES));
   const state = { pages, staticFiles };
+  // The site's own counts are its plug-ins' (counts); a tree older than the
+  // plug-ins has every count in deriveCounts.
+  const plug = await imp("builder/plugins.mjs").catch(() => null);
+  const plugins = plug ? await plug.loadPlugins(await plug.readSiteConfig(srcRoot), tree) : [];
   console.log(`${pages.length} pages, ${staticFiles.length} static files`);
   const linkTables = time("buildLinkTables", () => buildLinkTables(pages));
-  const counts = time("deriveCounts", () => deriveCounts(state, { redirectStubs: 0 }));
+  const counts = time("deriveCounts", () => deriveCounts(state, { redirectStubs: 0, plugins }));
   const md = time("createMarkdownIt", () =>
     createMarkdownIt({
       highlighter: null,

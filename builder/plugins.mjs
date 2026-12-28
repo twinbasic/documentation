@@ -19,6 +19,7 @@
 //       packs: { task: "packSome", rels({ config, srcRoot }) {...}, dest({ config, srcRoot }) {...} },
 //       async refuseArchive({ root, skip }) { return "why, ending in a newline" or null; },
 //       onlineFiles({ config, srcRoot }) { return [{ rel: "some/file.json", unsized: "why" }]; },
+//       counts({ pages, staticFiles }) { return { someName: pages.length }; },
 //       llmsNote({ config, url }) { return `For names, read ${url("/some/file.json")}.`; },
 //     };
 //
@@ -78,6 +79,13 @@
 //               the test of the files the archive leaves out. A reason fails
 //               the build, and the archive is not written.
 //
+// And the site's own named counts:
+//
+//   counts      ({ pages, staticFiles }) => { name: number }: each is
+//               `{{tbdocs:<name>}}` in prose (counts.mjs), a derivation over
+//               what discover read, called by markdownInit before any page
+//               renders. A name the engine or another plug-in has is refused.
+//
 // And the files a plug-in's tasks write into the online tree alone:
 //
 //   onlineFiles ({ config, srcRoot }) => [{ rel, unsized }]: each file's path in
@@ -124,6 +132,7 @@ import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
  *   dest: (o: { config: any, srcRoot: string }) => string }} [packs]
  * @property {(o: { root: string, skip: (name: string) => boolean }) => Promise<string | null>} [refuseArchive]
  * @property {(o: { config: any, srcRoot: string }) => { rel: string, unsized: string }[]} [onlineFiles]
+ * @property {(o: { pages: any[], staticFiles: any[] }) => Record<string, number>} [counts]
  * @property {(o: { config: any, url: (sitePath: string) => string }) => string} [llmsNote]
  */
 

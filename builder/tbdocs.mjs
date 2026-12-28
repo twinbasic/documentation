@@ -711,7 +711,7 @@ const TASKS = {
       // unrecognised inline verbatim, so the rule would publish the typo to
       // readers rather than fail. See counts.mjs. The validation masks code
       // with the site's parser, so it follows the parser's creation.
-      state.site.counts = deriveCounts(state, { redirectStubs: stubs.length });
+      state.site.counts = deriveCounts(state, { redirectStubs: stubs.length, plugins: state.plugins });
       state.site.markdown = createMarkdownIt({
         highlighter: null,
         linkTables,

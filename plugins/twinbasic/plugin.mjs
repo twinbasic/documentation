@@ -31,6 +31,7 @@ import {
   symbolPages,
 } from "../../builder/symbols.mjs";
 import { writeFileMkdirp } from "../../builder/write.mjs";
+import { referenceCounts } from "./counts.mjs";
 import { refuseDownloads } from "./downloads.mjs";
 
 const PACKAGE_API_PATH = new URL("../../builder/package-api.json", import.meta.url);
@@ -79,6 +80,9 @@ export default {
       ...(addin ? [{ rel: addin.dest, unsized: ADDIN_UNSIZED }] : []),
     ];
   },
+
+  // {{tbdocs:packages}}, {{tbdocs:enumerations}} and the rest -- see counts.mjs.
+  counts: referenceCounts,
 
   // How an agent finds the page of a name, for llms.txt.
   llmsNote({ url }) {
