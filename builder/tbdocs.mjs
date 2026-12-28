@@ -22,9 +22,10 @@
 // --check-audit-index additionally diffs the derived tree index against
 // what actually landed on disk; see builder/check.mjs.
 //
-// A build of the documentation tree writes the IDE help add-in's archive of the
-// offline tree, add-in/Resources/HELP/site.zip, once the offline tree is
-// complete and before the Gantt chart is injected (the helpArchive task,
+// A build of a site whose _config.yml has offline_archive: writes an archive of
+// the offline tree (the documentation's is the IDE help add-in's,
+// add-in/Resources/HELP/site.zip), once the offline tree is complete and before
+// the Gantt chart is injected (the helpArchive task,
 // builder/help-archive-step.mjs). --no-help-archive skips it.
 //
 // The site's plug-ins, which _config.yml's plugins: names, add tasks to the
@@ -119,6 +120,7 @@ import { captureBuildInfo } from "./build-info.mjs";
 import {
   finishHelpArchive,
   helpArchiveOut,
+  offlineArchiveOf,
   planHelpArchive,
   planLateFiles,
   planMidFiles,
@@ -1219,8 +1221,8 @@ const TASKS = {
   // searchIndex has written it (LATE_FILES).
   // Nothing else writes there before the Gantt injection, which runBuild does
   // after the graph; recheckHelpArchive checks that at the end. The Gantt chart
-  // is injected after these tasks; the archive leaves out both files it writes
-  // (HELP_ARCHIVE_SKIP), and would otherwise hold BuildInfo.html without it.
+  // is injected after these tasks; the docs' archive leaves out both files it writes
+  // (offline_archive's skip), and would otherwise hold BuildInfo.html without it.
   //
   // Declared before the index's tasks, so that the main thread plans it as
   // soon as the pages are written, and its deflating is above the index's
@@ -1231,8 +1233,9 @@ const TASKS = {
     runOnMain: true,
     async execute({ flushJoin, scss }, ctx, state) {
       const offlineRoot = skipsOffline(ctx, state) ? null : `${ctx.destRoot}-offline`;
-      const out = helpArchiveOut({
-        src: path.relative(PROJECT_ROOT, ctx.srcRoot).replaceAll(path.sep, "/"),
+      const archive = helpArchiveOut({
+        archive: offlineArchiveOf(state.site.config, ctx.srcRoot),
+        srcRoot: ctx.srcRoot,
         offlineRoot,
         serve: !!ctx.opts.serve,
         dryRun: !!ctx.opts.dryRun,
@@ -1242,7 +1245,9 @@ const TASKS = {
       // wrote, and the stylesheet. The tree is not walked, so that a file another task is
       // still writing is not taken.
       const written = [...(flushJoin.offlineFiles ?? []), ...(scss.offlineFile ? [scss.offlineFile] : [])];
-      return planHelpArchive({ out, offlineRoot, groups: ctx.workerCount, written });
+      // A plug-in may refuse the archive (builder/plugins.mjs, refuseArchive).
+      const refusals = (state.plugins ?? []).filter((p) => p.refuseArchive).map((p) => p.refuseArchive);
+      return planHelpArchive({ archive, offlineRoot, groups: ctx.workerCount, refusals, written });
     },
     submit(plan, _state, scheduler) {
       fanOutArchive(scheduler, "archivePlan", "archiveDeflate", plan.root, plan.groups, 3);

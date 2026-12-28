@@ -186,6 +186,40 @@ addin_project:
   src: ../add-in
   dest: tB/IDE/AddIns/downloads/tbDocsHelp.twinproj
 
+# The archive of the offline tree that the IDE help add-in embeds as its resource
+# HELP/site.zip (dest, relative to docs/; gitignored), which the add-in's project
+# file carries too. Only a build into docs/_site writes it, and --no-help-archive
+# skips it. `name` labels the build's summary line. See builder/help-archive-step.mjs.
+#
+# `skip` is what the archive leaves out of the offline tree: patterns in the form
+# offline_exclude takes, against each file's path in the tree. The pages left out
+# are still linked from every page's navigation, from the search and from prose;
+# the add-in's server answers a request for a file the archive lacks with a
+# redirect to the website.
+offline_archive:
+  name: help archive
+  dest: ../add-in/Resources/HELP/site.zip
+  skip:
+    # The documentation's own development: its tools, build and authoring, and
+    # BuildInfo. Its pictures are in Documentation/Images.
+    - Documentation/**
+    # BuildInfo's chart, which the build writes after the archive.
+    - assets/images/gantt.svg
+    # Links to videos, which YouTube does not let the help pane show in its
+    # frame, and their poster frames, which only these pages and the
+    # documentation's own show.
+    - Videos.html
+    - Videos/**
+    - assets/thumbnails/**
+    # Contests that are over.
+    - Challenges.html
+    - Challenges/**
+    # The files readers download: they stay on the website. Each is in a
+    # `downloads` folder beside the page that documents it, and the twinBASIC
+    # plug-in refuses an archive that holds a file the Downloads page offers
+    # (plugins/twinbasic/downloads.mjs).
+    - "**/downloads/**"
+
 # The contributed packages' test projects, which the build packs from src (one folder per
 # package, relative to docs/) with the Settings of the package's sample template in templates,
 # and writes into the online tree as <dest>/<Package>/<Package>-tests.twinproj, beside the

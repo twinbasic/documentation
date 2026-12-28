@@ -17,6 +17,7 @@
 //       lane: new URL("./lane.mjs", import.meta.url).href,
 //       broadcast(config) { return { someKey: config.some_setting ?? null }; },
 //       packs: { task: "packSome", rels({ config, srcRoot }) {...}, dest({ config, srcRoot }) {...} },
+//       async refuseArchive({ root, skip }) { return "why, ending in a newline" or null; },
 //     };
 //
 // A task is defined as the engine's own are in tbdocs.mjs's TASKS
@@ -68,6 +69,13 @@
 //               test projects' table links into (counts.mjs, packedDownloads).
 //               One plug-in at most packs.
 //
+// And the offline archive (offline_archive:, help-archive-step.mjs):
+//
+//   refuseArchive  async ({ root, skip }) => why | null, asked by archivePlan
+//               before it plans the archive: `root` the offline tree, `skip`
+//               the test of the files the archive leaves out. A reason fails
+//               the build, and the archive is not written.
+//
 // The graph is read before the scheduler starts, so the list is read from
 // _config.yml then, by readSiteConfig; the config task takes the same object
 // rather than reading the file again.
@@ -99,6 +107,7 @@ import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
  * @property {(config: any) => Record<string, unknown>} [broadcast]
  * @property {{ task: string, rels: (o: { config: any, srcRoot: string }) => string[],
  *   dest: (o: { config: any, srcRoot: string }) => string }} [packs]
+ * @property {(o: { root: string, skip: (name: string) => boolean }) => Promise<string | null>} [refuseArchive]
  */
 
 /** The source tree's _config.yml, parsed. */

@@ -1,21 +1,30 @@
-// The help add-in's documentation archive. The add-in in add-in/ embeds the
-// offline tree as a zip, add-in/Resources/HELP/site.zip, which lib/help-archive.mjs
-// writes and reads back; its format and checks are there. The archive is
-// gitignored, so a local build is what produces it. The add-in's project file,
-// the download, carries the same bytes (addin-project.mjs).
+// The offline archive: the offline tree as a zip, which lib/help-archive.mjs
+// writes and reads back; its format and checks are there. A site turns it on
+// with offline_archive: in _config.yml:
 //
-// The archive is the offline tree less HELP_ARCHIVE_SKIP: what nobody looks up
-// from the IDE, and the files readers download, which stay on the website. The
-// pages left out are still linked from every page's navigation, from the
-// search and from prose; the add-in's server answers a request for a file the
-// archive lacks with a redirect to the website.
+//     offline_archive:
+//       name: help archive                       # the summary's label; default "offline archive"
+//       dest: ../add-in/Resources/HELP/site.zip  # relative to the source tree
+//       skip:                                    # what the archive leaves out
+//         - Documentation/**
+//
+// The twinBASIC documentation's is the IDE help add-in's: the add-in embeds it,
+// the file is gitignored, so a local build is what produces it, and the
+// add-in's project file, the download, carries the same bytes (the twinBASIC
+// plug-in's addinProject waits for helpArchive and takes its `zip`).
+//
+// The archive is the offline tree less `skip`: fnmatch patterns with PATHNAME
+// semantics, as offline_exclude takes (`*` stays within one folder, `**`
+// crosses them), against each file's path in the tree. A plug-in may refuse an
+// archive (builder/plugins.mjs, refuseArchive): the twinBASIC plug-in refuses
+// one that would hold a file its Downloads page offers.
 //
 // The build makes the archive in five tasks (tbdocs.mjs), so that its deflating
 // runs on the lanes, each file as soon as the task that writes it is done:
 //
 //   - archivePlan, once the render lanes have written the pages (flushJoin) and
 //     scss the stylesheet (planHelpArchive): it decides whether this build
-//     writes the archive, refuses one that would hold a download, lists those
+//     writes the archive, asks the plug-ins whether they refuse it, lists those
 //     files and deals the deflating into one group of units per lane, which
 //     its submit fans out as archiveDeflate:i;
 //   - archiveMid, once writeOffline has written the rest (planMidFiles): every
@@ -28,8 +37,8 @@
 //     units into entries, writes the zip and reads it back.
 //
 // It all runs before the Gantt injection, which rewrites BuildInfo.html in both
-// trees after the task graph is done and writes assets/images/gantt.svg. Both
-// are left out of the archive; were they not, the archive would hold
+// trees after the task graph is done and writes assets/images/gantt.svg. The
+// docs' skip list leaves both out; were they in, the archive would hold
 // BuildInfo.html without the chart, and gantt.svg as the placeholder the
 // offline tree copied from the sources. Two builds of one tree write the same
 // archive, and the same project file with it, which the chart (it holds the
@@ -41,16 +50,15 @@
 // drifted from its archive, because some task wrote into it after the archive
 // task ran, fails the build.
 //
-// Only a build of the documentation tree into docs/_site-offline writes the
-// archive. A build of any other source tree (tbdocs also builds test fixtures),
-// or into another --dest (compare_trees, check_links_diff), leaves the add-in's
-// archive alone, as does `--serve`, `--dry-run` and a build without an offline
+// Only a build into the source tree's default offline tree, <src>/_site-offline,
+// writes the archive. A build of a tree whose config has no offline_archive (the
+// test fixtures), or into another --dest (compare_trees, check_links_diff),
+// writes none, as does `--serve`, `--dry-run` and a build without an offline
 // tree. `--no-help-archive` skips it too; CI does not pass it, because the
 // download published from CI's build holds the archive. The step does not look
 // at $CI.
 
 import { statSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 import {
   checkHelpArchive,
@@ -62,78 +70,39 @@ import {
   planUnits,
   writeArchive,
 } from "../lib/help-archive.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
-import { GUARDED_SRC } from "./baseline.mjs";
 import { offlineExcluded } from "./offline-rewrite.mjs";
+import { PROJECT_ROOT } from "./project-root.mjs";
 import { OFFLINE_SEARCH_INDEX_REL } from "./search-index.mjs";
 
-export const HELP_ARCHIVE_REL = "add-in/Resources/HELP/site.zip";
-
-// What the archive leaves out of the offline tree: fnmatch patterns with
-// PATHNAME semantics, as offline_exclude in _config.yml (`*` stays within one
-// folder, `**` crosses them), against each file's path in the tree.
-export const HELP_ARCHIVE_SKIP = [
-  // The documentation's own development: its tools, build and authoring, and
-  // BuildInfo. Its pictures are in Documentation/Images.
-  "Documentation/**",
-  // BuildInfo's chart.
-  "assets/images/gantt.svg",
-  // Links to videos, which YouTube does not let the help pane show in its
-  // frame, and their poster frames, which only these pages and the
-  // documentation's own show.
-  "Videos.html",
-  "Videos/**",
-  "assets/thumbnails/**",
-  // Contests that are over.
-  "Challenges.html",
-  "Challenges/**",
-  // The files readers download: they stay on the website. Each is in a
-  // `downloads` folder beside the page that documents it, and the step
-  // refuses an archive that holds a file the Downloads page offers.
-  "**/downloads/**",
-];
-
-/** True for a file of the offline tree (relative, forward slashes) that the archive leaves out. */
-export const helpArchiveSkips = (name) => offlineExcluded(name, HELP_ARCHIVE_SKIP);
-
-// The page that offers every file the documentation publishes for readers.
-const DOWNLOADS_PAGE = "Downloads.html";
+/** A test of a file of the offline tree (relative, forward slashes): true when `patterns` leave it out. */
+export const archiveSkips = (patterns) => (name) => offlineExcluded(name, patterns);
 
 /**
- * The files of the offline tree that the Downloads page offers (a same-site
- * link with the `download` attribute) and `skip` keeps in the archive.
+ * The site's offline_archive:, resolved, or null when the site has none.
  *
- * @param {string} offlineRoot  the offline tree
- * @param {(name: string) => boolean} skip
- * @returns {Promise<string[]>} relative, forward slashes; empty when the tree has no Downloads page
+ * @param {any} config      the site's _config.yml
+ * @param {string} srcRoot  the source tree, absolute
+ * @returns {{ name: string, out: string, label: string, skip: (name: string) => boolean } | null}
+ *   `out` the archive's path, `label` the same relative to the project root, with forward slashes
  */
-export async function downloadsKept(offlineRoot, skip) {
-  let html;
-  try {
-    html = await readFile(path.join(offlineRoot, DOWNLOADS_PAGE), "utf8");
-  } catch (err) {
-    if (err.code === "ENOENT") return [];
-    throw err;
-  }
-  const base = new URL(`file:///tree/${DOWNLOADS_PAGE}`);
-  const kept = new Set();
-  for (const [tag] of html.matchAll(/<a\s[^>]*>/g)) {
-    if (!/\sdownload(?:[\s>=]|$)/.test(tag)) continue;
-    const href = /\shref="([^"]*)"/.exec(tag)?.[1];
-    if (!href) continue;
-    const url = new URL(href.replaceAll("&amp;", "&"), base);
-    if (url.protocol !== "file:" || !url.pathname.startsWith("/tree/")) continue;
-    const name = decodeURIComponent(url.pathname.slice("/tree/".length));
-    if (!skip(name)) kept.add(name);
-  }
-  return [...kept].sort();
+export function offlineArchiveOf(config, srcRoot) {
+  const a = config?.offline_archive;
+  if (!a) return null;
+  if (typeof a.dest !== "string" || !a.dest) throw new Error("_config.yml: offline_archive: needs a dest");
+  const patterns = a.skip ?? [];
+  if (!Array.isArray(patterns)) throw new Error("_config.yml: offline_archive: skip: must be a list of patterns");
+  const out = path.resolve(srcRoot, a.dest);
+  return {
+    name: a.name ?? "offline archive",
+    out,
+    label: path.relative(PROJECT_ROOT, out).replaceAll(path.sep, "/"),
+    skip: archiveSkips(patterns),
+  };
 }
 
 const mb = (n) => (n / 1048576).toFixed(1);
 
-// The offline tree the archive is made from, and the only one: Windows paths
-// compare without case.
-const OFFLINE_TREE = path.join(REPO_ROOT, GUARDED_SRC, "_site-offline");
+// Windows paths compare without case.
 const sameDir = (a, b) => path.relative(a, b) === "";
 
 // The files of the offline tree that searchIndex writes, which neither
@@ -146,20 +115,20 @@ const isLate = (name) => LATE_FILES.includes(name);
 const NOT_WRITTEN = { text: "", failed: false, zip: null, out: null };
 
 /**
- * Where this build writes the add-in's archive, or null when it writes none.
+ * The archive this build writes (offlineArchiveOf's answer), or null when it writes none.
  *
  * @param {object} o
- * @param {string} o.src          the source tree built, repo-relative with forward slashes
+ * @param {ReturnType<typeof offlineArchiveOf>} o.archive  the site's archive, null for none
+ * @param {string} o.srcRoot      the source tree built, absolute
  * @param {string} o.offlineRoot  the offline tree this build wrote, or null when it built none
  * @param {boolean} o.serve       the build is a `--serve` session
  * @param {boolean} o.dryRun      the build wrote no trees
  * @param {boolean} o.disabled    `--no-help-archive` was given
- * @returns {string | null}
  */
-export function helpArchiveOut({ src, offlineRoot, serve, dryRun, disabled }) {
-  if (src !== GUARDED_SRC || serve || dryRun || disabled || !offlineRoot) return null;
-  if (!sameDir(path.resolve(offlineRoot), OFFLINE_TREE)) return null;
-  return path.join(REPO_ROOT, HELP_ARCHIVE_REL);
+export function helpArchiveOut({ archive, srcRoot, offlineRoot, serve, dryRun, disabled }) {
+  if (!archive || serve || dryRun || disabled || !offlineRoot) return null;
+  if (!sameDir(path.resolve(offlineRoot), path.join(srcRoot, "_site-offline"))) return null;
+  return archive;
 }
 
 /**
@@ -169,30 +138,25 @@ export function helpArchiveOut({ src, offlineRoot, serve, dryRun, disabled }) {
  * `failed` say why, when that is a fault.
  *
  * @param {object} o
- * @param {string | null} o.out   helpArchiveOut's answer
+ * @param {ReturnType<typeof offlineArchiveOf>} o.archive  helpArchiveOut's answer
  * @param {string} o.offlineRoot  the offline tree
  * @param {number} o.groups       how many groups at most: the lanes
- * @param {(name: string) => boolean} [o.skip]  the files the archive leaves out
+ * @param {((o: { root: string, skip: (name: string) => boolean }) => Promise<string | null>)[]} [o.refusals]
+ *   the plug-ins' refuseArchive: each answers why the archive is not to be
+ *   written, or null
  * @param {{ name: string, size: number }[] | null} [o.written]  the files to take,
  *   where the tree is not all written yet: those the tasks done by now wrote, as they
  *   report them, relative to the tree with forward slashes
  */
-export async function planHelpArchive({ out, offlineRoot, groups, skip = helpArchiveSkips, written = null }) {
+export async function planHelpArchive({ archive, offlineRoot, groups, refusals = [], written = null }) {
   const started = Date.now();
-  if (!out) return { ...NOT_WRITTEN, groups: [] };
+  if (!archive) return { ...NOT_WRITTEN, groups: [] };
+  const { name: label, out, skip } = archive;
   const root = path.resolve(offlineRoot);
   try {
-    const kept = await downloadsKept(root, skip);
-    if (kept.length > 0) {
-      return {
-        ...NOT_WRITTEN,
-        groups: [],
-        text:
-          `help archive: not written: it would hold ${kept.length} file(s) the Downloads page offers, ` +
-          `which stay on the website; put each in a downloads folder, or add it to HELP_ARCHIVE_SKIP:\n` +
-          kept.map((k) => `  ${k}\n`).join(""),
-        failed: true,
-      };
+    for (const refuse of refusals) {
+      const why = await refuse({ root, skip });
+      if (why) return { ...NOT_WRITTEN, groups: [], text: `${label}: not written: ${why}`, failed: true };
     }
     const files =
       written === null
@@ -202,9 +166,9 @@ export async function planHelpArchive({ out, offlineRoot, groups, skip = helpArc
             .map(({ name, size }) => ({ name, file: path.join(root, ...name.split("/")), size }))
             .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     checkZipLimits(files);
-    return { ...NOT_WRITTEN, out, root, files, groups: groupUnits(planUnits(files), groups), started };
+    return { ...NOT_WRITTEN, out, archive, root, files, groups: groupUnits(planUnits(files), groups), started };
   } catch (err) {
-    return { ...NOT_WRITTEN, groups: [], text: `help archive: not written: ${err.message}\n`, failed: true };
+    return { ...NOT_WRITTEN, groups: [], text: `${label}: not written: ${err.message}\n`, failed: true };
   }
 }
 
@@ -213,8 +177,9 @@ export async function planHelpArchive({ out, offlineRoot, groups, skip = helpArc
  * LATE_FILES, once the rest of the tree is written, dealt as planHelpArchive
  * deals its own; none when the plan writes nothing.
  */
-export function planMidFiles({ plan, groups, skip = helpArchiveSkips }) {
+export function planMidFiles({ plan, groups }) {
   if (!plan.out) return { files: [], groups: [] };
+  const { skip } = plan.archive;
   try {
     const planned = new Set(plan.files.map((f) => f.name));
     const files = listFiles(plan.root, (name) => skip(name) || isLate(name) || planned.has(name));
@@ -229,8 +194,9 @@ export function planMidFiles({ plan, groups, skip = helpArchiveSkips }) {
  * The archiveLate task: LATE_FILES, once their tasks have written them, dealt
  * as planHelpArchive deals the rest; none when the plan writes nothing.
  */
-export function planLateFiles({ plan, groups, skip = helpArchiveSkips }) {
+export function planLateFiles({ plan, groups }) {
   if (!plan.out) return { files: [], groups: [] };
+  const { skip } = plan.archive;
   try {
     const files = LATE_FILES.filter((name) => !skip(name))
       .map((name) => ({ name, file: path.join(plan.root, ...name.split("/")) }))
@@ -272,11 +238,13 @@ export function deflateGroup({ root, units }) {
  * @param {object} [o.mid]   archiveMid's result
  * @param {object} o.late    archiveLate's result
  * @param {object[]} o.groups  every deflating group's result
- * @returns {Promise<{text: string, failed: boolean, zip: Buffer | null, out: string | null}>} what to
- *   print, "" when the step did not run; the archive's bytes and path, null when this build wrote none
+ * @returns {Promise<{text: string, failed: boolean, zip: Buffer | null, out: string | null,
+ *   archive?: object}>} what to print, "" when the step did not run; the archive's bytes and
+ *   path, null when this build wrote none; and the site's archive, for the recheck
  */
 export async function finishHelpArchive({ plan, mid = { files: [] }, late, groups }) {
   if (!plan.out) return { text: plan.text, failed: plan.failed, zip: null, out: null };
+  const { name: label } = plan.archive;
   try {
     if (mid.error) throw new Error(mid.error);
     if (late.error) throw new Error(late.error);
@@ -292,10 +260,11 @@ export async function finishHelpArchive({ plan, mid = { files: [] }, late, group
     const s = await writeArchive({ out: plan.out, files, entries });
     const secs = ((Date.now() - plan.started) / 1000).toFixed(1);
     return {
-      text: `help archive: ${HELP_ARCHIVE_REL}, ${s.entries} entries, ${mb(s.zipBytes)} MB (${secs} s)\n`,
+      text: `${label}: ${plan.archive.label}, ${s.entries} entries, ${mb(s.zipBytes)} MB (${secs} s)\n`,
       failed: false,
       zip: s.zip,
       out: plan.out,
+      archive: plan.archive,
     };
   } catch (err) {
     if (err.verifyFailed) {
@@ -303,11 +272,11 @@ export async function finishHelpArchive({ plan, mid = { files: [] }, late, group
       const more = err.problems.length > 50 ? `  ... and ${err.problems.length - 50} more\n` : "";
       return {
         ...NOT_WRITTEN,
-        text: `help archive: ${HELP_ARCHIVE_REL} does not match the offline tree: ${err.problems.length} problem(s)\n${shown.join("")}${more}`,
+        text: `${label}: ${plan.archive.label} does not match the offline tree: ${err.problems.length} problem(s)\n${shown.join("")}${more}`,
         failed: true,
       };
     }
-    return { ...NOT_WRITTEN, text: `help archive: not written: ${err.message}\n`, failed: true };
+    return { ...NOT_WRITTEN, text: `${label}: not written: ${err.message}\n`, failed: true };
   }
 }
 
@@ -317,30 +286,31 @@ export async function finishHelpArchive({ plan, mid = { files: [] }, late, group
  * `mayDiffer` ones.
  *
  * @param {object} o
- * @param {{zip: Buffer | null, out: string | null}} o.archive  the task's result
+ * @param {{zip: Buffer | null, out: string | null, archive?: any}} o.archive  the task's result
  * @param {string} o.offlineRoot  the offline tree
  * @param {string[]} o.mayDiffer  the files the Gantt injection wrote, relative to the tree
  * @returns {Promise<{text: string, failed: boolean}>} "" when the archive was not written or matches
  */
 export async function recheckHelpArchive({ archive, offlineRoot, mayDiffer }) {
   if (!archive?.zip || !archive.out) return { text: "", failed: false };
+  const { name: label, skip } = archive.archive;
   let problems;
   try {
     problems = await checkHelpArchive({
       src: path.resolve(offlineRoot),
       zip: archive.out,
       mayDiffer,
-      skip: helpArchiveSkips,
+      skip,
     });
   } catch (err) {
-    return { text: `help archive: the offline tree could not be checked against it: ${err.message}\n`, failed: true };
+    return { text: `${label}: the offline tree could not be checked against it: ${err.message}\n`, failed: true };
   }
   if (problems.length === 0) return { text: "", failed: false };
   const shown = problems.slice(0, 50).map((p) => `  ${p}\n`);
   const more = problems.length > 50 ? `  ... and ${problems.length - 50} more\n` : "";
   return {
     text:
-      `help archive: the offline tree on disk differs from the archive, beyond ${mayDiffer.join(" and ")}: ` +
+      `${label}: the offline tree on disk differs from the archive, beyond ${mayDiffer.join(" and ")}: ` +
       `${problems.length} problem(s)\n${shown.join("")}${more}`,
     failed: true,
   };

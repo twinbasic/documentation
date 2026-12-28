@@ -4,8 +4,10 @@
 //
 // Its parts move here from the engine one at a time; for now it holds the
 // symbol index (builder/symbols.mjs), the IDE help add-in's project file
-// (builder/addin-project.mjs) and the contributed packages' test projects
-// (builder/package-tests.mjs), whose packing runs on a lane (lane.mjs).
+// (builder/addin-project.mjs), the contributed packages' test projects
+// (builder/package-tests.mjs), whose packing runs on a lane (lane.mjs), and
+// the offline archive's refusal of a file the Downloads page offers
+// (downloads.mjs).
 
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -29,6 +31,7 @@ import {
   symbolPages,
 } from "../../builder/symbols.mjs";
 import { writeFileMkdirp } from "../../builder/write.mjs";
+import { refuseDownloads } from "./downloads.mjs";
 
 const PACKAGE_API_PATH = new URL("../../builder/package-api.json", import.meta.url);
 
@@ -37,6 +40,10 @@ export default {
 
   // packTests runs here, on a lane.
   lane: new URL("./lane.mjs", import.meta.url).href,
+
+  // The help add-in's archive (offline_archive:) holds no file the Downloads
+  // page offers: those stay on the website -- see downloads.mjs.
+  refuseArchive: refuseDownloads,
 
   // What packTests packs, for the lane that runs it.
   broadcast(config) {

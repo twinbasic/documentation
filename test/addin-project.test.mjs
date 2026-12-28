@@ -33,7 +33,7 @@ import {
   packAddinProject,
   writeAddinProject,
 } from "../builder/addin-project.mjs";
-import { downloadsKept, helpArchiveSkips } from "../builder/help-archive-step.mjs";
+import { archiveSkips } from "../builder/help-archive-step.mjs";
 import {
   checkHelpArchive,
   collectEntries,
@@ -47,9 +47,12 @@ import {
   writeHelpArchive,
 } from "../lib/help-archive.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { downloadsKept, refuseDownloads } from "../plugins/twinbasic/downloads.mjs";
 import { importProject, packFiles, readProject } from "../scripts/impexp.mjs";
 
 const ADDIN = path.join(REPO_ROOT, "add-in");
+// A skip list of the kind docs/_config.yml's offline_archive gives, for these trees.
+const helpArchiveSkips = archiveSkips(["Documentation/**", "assets/images/gantt.svg", "Videos/**", "**/downloads/**"]);
 const tmp = mkdtempSync(path.join(tmpdir(), "addin-project-test-"));
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -431,5 +434,7 @@ describe("the help archive checked against the offline tree", () => {
     });
     assert.deepEqual(await downloadsKept(src, helpArchiveSkips), ["Features/elsewhere/tool.mjs"]);
     assert.deepEqual(await downloadsKept(path.join(tmp, "h-none"), helpArchiveSkips), []);
+    assert.match(await refuseDownloads({ root: src, skip: helpArchiveSkips }), /1 file\(s\) the Downloads page offers/);
+    assert.equal(await refuseDownloads({ root: path.join(tmp, "h-none"), skip: helpArchiveSkips }), null);
   });
 });

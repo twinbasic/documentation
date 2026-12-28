@@ -12,6 +12,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import zlib from "node:zlib";
+import yaml from "js-yaml";
 
 const OUTPUT_TREES = ["_site*/**", "_serve/**", "_pdf/**"];
 const ms = (t) => `${t.toFixed(0)} ms`;
@@ -225,7 +226,15 @@ async function deflate(ctx, { file }) {
 // The help archive's deflating on one thread, whole files and pieces apart, and
 // the end-of-build recheck of the archive the tree's last build wrote.
 async function archive(ctx) {
-  const { helpArchiveSkips } = await ctx.imp("builder/help-archive-step.mjs");
+  // The tree's skip list: its docs/_config.yml's offline_archive, or, in a
+  // checkout from before that key, the step module's own.
+  const step = await ctx.imp("builder/help-archive-step.mjs");
+  const helpArchiveSkips = step.offlineArchiveOf
+    ? step.offlineArchiveOf(
+        yaml.load(readFileSync(path.join(ctx.tree, "docs/_config.yml"), "utf8")),
+        path.join(ctx.tree, "docs"),
+      ).skip
+    : step.helpArchiveSkips;
   const lib = await ctx.imp("lib/help-archive.mjs");
   const root = path.join(ctx.tree, "docs/_site-offline");
   const units = lib.planUnits(lib.listFiles(root, helpArchiveSkips));
