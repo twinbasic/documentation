@@ -170,6 +170,11 @@ export const GATES = {
     // reported. Its gates are small scripts written in the test. No tree, no
     // browser, a few seconds.
     "--test test/run-gates.test.mjs",
+    // The client of the IDE automation protocol (scripts/lib/tb-automation.mjs):
+    // the rows and counts its compileProject gives, which must read as the CDP
+    // code's, its arguments' template, and the pipe client against a stand-in
+    // server on a pipe of its own. No IDE, no tree, under a second.
+    "--test test/tb-automation.test.mjs",
     // A regex that backtracks exponentially is a hang waiting for the
     // right input, and nothing that reads the site can see it: the corpus
     // passes until some page happens to contain the trigger, and then the

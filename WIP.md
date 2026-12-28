@@ -176,6 +176,13 @@ Those repositories' own sessions do that work (owner, 2026-12-25). What concerns
   protocol stays complete.
 - **The client our tools will use, `scripts/lib/tb-automation.mjs`, lives here.** Each tool is
   ported to the protocol in turn, each run compared with its CDP run, until no tool uses CDP.
+  Taken over from tbIDEAutomation 0.34.0 (its `port/`), not imported from that checkout.
+  **`sweep_attributes.mjs` is the first, behind `--protocol <tblaunch exe>`**; CDP stays its
+  default until the owner says otherwise. `jobs/sweep-protocol.job.json` runs a narrowed sweep
+  both ways on win32 and win64, and `compare_sweeps.mjs` compares each pair's results
+  ([Tools-Samples](docs/Documentation/Tools-Samples.md#compare-sweeps)). The protocol's
+  compile gets two limits, the opening compile's and the target switch's, as the CDP code has.
+  Code 4 (a crash) over the protocol has not yet been met in a run.
 - **The protocol is published only when** the implementation on the current IDE runs and our tools
   operate the IDE through it alone. Then the tbdocs sessions write its public documentation here.
 - Those repositories use SHA-1 object names, as this one does, so history can be fetched between

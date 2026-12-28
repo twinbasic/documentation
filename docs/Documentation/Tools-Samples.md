@@ -259,6 +259,7 @@ Exit codes: **0** the report was produced, **2** a refused command line, no inst
                                       [--batch-size <n>] [--verify <n>] [--out <file>]
                                       [--dump-results <file>] [--work <dir>] [--keep] [--preflight]
                                       [--dry-run] [--list-sites] [--show | --hide] [--timeout <secs>]
+                                      [--arch win32|win64] [--protocol <exe> [--protocol-args <JSON>]]
 
 Asks the compiler where every attribute is legal. It writes each attribute name at each declaration site --- a Module, a Class member, an API `Declare`, a Type field, a parameter, an `Implements ... Via` statement, and so on --- in each argument shape, builds the projects the way [`tbbuild.mjs`](Tools-Compiler#tbbuild) does, and compares the answers with the `Applicable to:` lines in `Reference/Attributes.md`. The report lists the documented targets the compiler refuses, the targets that hold only partly, and the sites it accepts that the page never mentions.
 
@@ -290,6 +291,11 @@ The names come from every entry in `Attributes.md`, every name in the compiler's
 | `--dry-run` | Count the probes and build nothing. |
 | `--timeout <secs>` | The compile's limit for one build. Default: `compile` in `test/harness.json`. |
 | `--show` / `--hide` | As for [`tbbuild.mjs`](Tools-Compiler#tbbuild). |
+| `--arch` | `win32` (the default) or `win64`: the target the probes are compiled for. |
+| `--protocol <exe>` | Compile over the IDE automation protocol in this IDE, `tblaunch.exe` or `tblaunch64.exe` of a tblaunch install, instead of over the DevTools protocol in `twinBASIC.exe`. `--ide` still names the install whose token table and build number are read. Not with `--show`. |
+| `--protocol-args <JSON>` | With `--protocol`: the IDE's arguments, a JSON array of strings in which `{pipe}`, `{profile}` and `{project}` are filled in. The default is tblaunch's, `["ide","{project}","--automation","{pipe}","--profile","{profile}"]`. |
+
+**`--protocol` is the sweep's port to the IDE automation protocol**, which is to replace the DevTools protocol when the IDE no longer runs in WebView2. It stays behind its flag until its runs agree with the runs without it. [`jobs/sweep-protocol.job.json`](#compare-sweeps) runs a narrowed sweep both ways on each target and compares the two.
 
 **An Enum member cannot be tested.** On a line of its own inside an Enum, a bracket group is not an attribute but a member named by its text, so that form compiles whatever it names, an attribute that applies nowhere included; written inline, every attribute is refused. The site is voided, and a target on an Enum member is reported as one the sweep could not test.
 
@@ -298,3 +304,18 @@ The names come from every entry in `Attributes.md`, every name in the compiler's
 Like [`check_examples.mjs`](#check-examples), it needs a twinBASIC install and Windows with a private desktop, so it is outside every gate and CI. **Pass `--out` and `--dump-results`:** the report is the only product, and a run piped through `tail` keeps one line of it.
 
 Exit codes: **0** the report was produced and its self-checks held; **1** a self-check found a fault --- a probe disturbed the canaries even beside nothing else, or `--verify` found a probe that answered differently the second time; **2** a refused command line, no install, canaries that do not draw what the script records, a harness failure, a run cut short (its report is written all the same, and says so at the top), or a crash.
+
+## compare_sweeps.mjs
+{: #compare-sweeps }
+
+    node scripts/compare_sweeps.mjs <a.json> <b.json>
+
+Compares the raw results of two runs of [`sweep_attributes.mjs`](#sweep-attributes), the files its `--dump-results` writes, and prints each member where they differ. The two agree when the build, the target, the forms, the voided sites, each site's control and every name's answer at every site in every form, with its codes and messages, are the same, and so are the crashes, hangs and stray rows. The lists whose order is the order the lanes finished in are compared without their order. The Markdown reports are not compared: they also count builds and splits, which depend on how the shuffled batches fell.
+
+It is how a sweep over the IDE automation protocol (`--protocol`) is held against one over the DevTools protocol. `jobs/sweep-protocol.job.json` runs both on each target, under Drover, and this on each pair:
+
+    python -m drover run jobs/sweep-protocol.job.json --param tblaunch=<tblaunch install> --param out=<folder>
+
+`tblaunch` is the folder that holds `tblaunch.exe` and `tblaunch64.exe`, and `out` the folder the reports and results go to, outside the repository. `ide` names the `twinBASIC.exe` whose token table is read (by default the newest on the Desktop), and `names` the attributes swept (by default `Description,Hidden,ComExport`).
+
+Exit codes: **0** the two agree, **1** they differ, **2** a refused command line or a file that cannot be read.
