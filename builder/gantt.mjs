@@ -47,14 +47,14 @@ const BAR_PAD = 4;
 // its own `ganttSection` is charted there instead.
 // biome-ignore format: a table, one entry per line
 export const GANTT_SECTION = {
-  config: "Seeds", buildInfo: "Seeds", addinFiles: "Seeds", scssLight: "Seeds", scssDark: "Seeds", scss: "Write", dot: "Spine",
+  config: "Seeds", buildInfo: "Seeds", scssLight: "Seeds", scssDark: "Seeds", scss: "Write", dot: "Spine",
   highlighterInit: "Seeds", loadData: "Seeds",
   discoverList: "Spine", discover: "Spine", vendorAssets: "Spine", nav: "Spine", markdownInit: "Spine", buildInit: "Spine",
   resolveBookChapters: "Spine",
   deriveRedirects: "Spine", deriveSitemap: "Spine", packTests: "Spine", downloadSizes: "Spine", packageApi: "Spine",
   dispatch: "Render", prepDest: "Render", prepPageDirs: "Render",
   renderJoin: "Render", flushJoin: "Write",
-  writeAssets: "Write", searchData: "Write", symbolIndex: "Write", addinProject: "Write", packageTests: "Write", writeAux: "Write",
+  writeAssets: "Write", searchData: "Write", symbolIndex: "Write", packageTests: "Write", writeAux: "Write",
   symbolPlace: "Index", searchEntries: "Index",
   indexSlices: "Index", indexMerge: "Index", indexTerms: "Index", searchIndex: "Index",
   archivePlan: "Write", archiveMid: "Write", archiveLate: "Write", helpArchive: "Write",
@@ -63,6 +63,17 @@ export const GANTT_SECTION = {
   typesetPlan: "Book", bookBake: "Book", bookChart: "Book",
 };
 const GANTT_SECTION_ORDER = ["Seeds", "Spine", "Render", "Write", "Index", "Check", "Book"];
+
+// A process the main thread started and does not wait for (tbdocs.mjs's
+// buildInfo task, the twinBASIC plug-in's addinFiles), as a bar of its own in
+// the chart and an entry in the timing line: the task that started it is over
+// at once, and says nothing of how long the process took. The bar ends when the
+// main thread hears the answer, which is later than the answer by whatever task
+// it was in the middle of.
+export function chartProcess(scheduler, id, pending, start) {
+  const done = () => scheduler.timings.set(id, { start, end: Date.now(), ganttSection: "Seeds" });
+  pending.then(done, done);
+}
 const CHECK_TASKS = new Set(["linkJoin", "checkBook", "checkReport"]);
 
 // The scheduler's timings, relative to the first start and grouped by

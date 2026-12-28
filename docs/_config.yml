@@ -110,6 +110,12 @@ picture_svg:
   offline: false
   book: true
 
+# The build's plug-ins (builder/plugins.mjs), each a module path relative to the
+# project root. The twinBASIC plug-in holds what the build does for this
+# documentation alone: for now, the IDE help add-in's project (addin_project:).
+plugins:
+  - plugins/twinbasic/plugin.mjs
+
 # Code highlighting (builder/highlight.mjs). The paths are relative to the
 # project root. `themes` is the folder of the twinBASIC IDE's own Light.theme
 # and Dark.theme, which colour every fence, in the site and in the book; each

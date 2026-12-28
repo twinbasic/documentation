@@ -276,7 +276,7 @@ Three self-hosted faces, one system, everywhere the docs render: **Inter** (web 
 
 ### Tooling is JavaScript
 
-Everything under `scripts/`, `builder/`, `lib/`, `book/`, `eval/`, `wisdom/` and `indexer/` is
+Everything under `scripts/`, `builder/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/` and `indexer/` is
 Node.js, and a new tool joins them there. A few files and folders are not, each for a stated reason: [WIP.Build.md](WIP.Build.md#what-is-not-javascript-and-how-each-is-rebuilt) lists them and says how each twinBASIC one is rebuilt, since no gate can build it.
 **tblaunch (the launcher repository) compiles the sources of `scripts/impexp/` and `scripts/broker/` from this checkout**: renaming or adding a module there, giving one a public name tblaunch also has, or changing the members of `ImpexpSource` or `BrokerHost`, is done with the tblaunch session.
 **No tool makes a desktop of its own**: each leases one
@@ -474,13 +474,13 @@ build.bat && check.bat
 
 On the dev box that is ~4 s of build against 33 s of check, of which the axe scan is 22 s (2026-12-25, under Drover). Since the build sets the book, a full build is some 30 to 40 s, nearly all of it the first volume's task (2026-12-27, under Drover beside other jobs); `build.bat --no-book` is the 4 s build. [builder/PLAN-checks.md](builder/PLAN-checks.md) records how the link checker sits in the build's task graph and its cost; the axe follow-ons are designed there but not implemented.
 
-**If the change touched `builder/`, `scripts/`, `lib/`, `book/`, `eval/`, `wisdom/`, `indexer/`, `test/`, `add-in/`, the site's scripts in `docs/assets/js/`, a wrapper or a workflow, run `test.bat` as well** --- another ~23 s. Most of its gates cannot be affected by an edit under `docs/` at all. **A few can.** `check_errors.mjs` compares the reference pages' Common Errors sections with the data under `errors/`, so edit the data and run `node scripts/errors.mjs write`, never the section. `check_package_tests.mjs` reads the callouts of the contributed packages' sections. `check_callout_evidence.mjs` reads every labelled callout and every marker, so a new callout labelled `BETA <n>` without its `<!-- test: ... -->` fails it. `check_lint.mjs` lints the site's scripts in `docs/assets/js/` along with the tooling. `check_gate_lists.mjs` reads `README.md` and every page under `docs/Documentation/`, so an edit to any developer page that states a gate count can fail it. `check_code_regions.mjs` reads every page too: after adding an unusual code construct (a fence whose contents include a fence marker, a 4-space indented block, an admonition wrapping a fence), run `test.bat` and read the built page ([WIP.Build.md](WIP.Build.md#the-code-region-gate)):
+**If the change touched `builder/`, `scripts/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/`, `indexer/`, `test/`, `add-in/`, the site's scripts in `docs/assets/js/`, a wrapper or a workflow, run `test.bat` as well** --- another ~23 s. Most of its gates cannot be affected by an edit under `docs/` at all. **A few can.** `check_errors.mjs` compares the reference pages' Common Errors sections with the data under `errors/`, so edit the data and run `node scripts/errors.mjs write`, never the section. `check_package_tests.mjs` reads the callouts of the contributed packages' sections. `check_callout_evidence.mjs` reads every labelled callout and every marker, so a new callout labelled `BETA <n>` without its `<!-- test: ... -->` fails it. `check_lint.mjs` lints the site's scripts in `docs/assets/js/` along with the tooling. `check_gate_lists.mjs` reads `README.md` and every page under `docs/Documentation/`, so an edit to any developer page that states a gate count can fail it. `check_code_regions.mjs` reads every page too: after adding an unusual code construct (a fence whose contents include a fence marker, a 4-space indented block, an admonition wrapping a fence), run `test.bat` and read the built page ([WIP.Build.md](WIP.Build.md#the-code-region-gate)):
 
 ```sh
 build.bat && check.bat && test.bat
 ```
 
-**If the change touched `builder/`, compare the output as well.** `node
+**If the change touched `builder/` or `plugins/`, compare the output as well.** `node
 scripts/compare_trees.mjs` builds `HEAD` and the working tree from two git
 worktrees and compares the three trees byte for byte, in about ten seconds. A
 refactor must come out identical; any other change should differ exactly where

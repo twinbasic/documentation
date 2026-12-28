@@ -27,10 +27,10 @@
 // complete and before the Gantt chart is injected (the helpArchive task,
 // builder/help-archive-step.mjs). --no-help-archive skips it.
 //
-// Every build of a tree whose _config.yml declares addin_project also packs the
-// IDE help add-in's project file into the online tree, as a download, with that
-// archive in it when this build wrote one (builder/addin-project.mjs, the
-// addinProject task, which waits for helpArchive).
+// The site's plug-ins, which _config.yml's plugins: names, add tasks to the
+// graph and lines to the summary (builder/plugins.mjs). The twinBASIC
+// plug-in's addinProject task packs the IDE help add-in's project file into the
+// online tree, with that archive in it when this build wrote one.
 //
 // A build that writes the PDF tree also sets the PDF book's volumes from it, on
 // the lanes, each a PDF in the same tree (the typesetPlan task, its pieces, and
@@ -58,7 +58,6 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import yaml from "js-yaml";
 import pc from "picocolors";
 
 import { inCi } from "../lib/ci.mjs";
@@ -68,7 +67,8 @@ import { PROJECT_ROOT } from "./project-root.mjs";
 import { parseCommandLine, USAGE } from "./command-line.mjs";
 import { WorkerPool } from "./worker-pool.mjs";
 import { Scheduler } from "./scheduler.mjs";
-import { GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
+import { chartProcess, GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
+import { composeTasks, loadPlugins, readSiteConfig } from "./plugins.mjs";
 import { machineLines } from "./machine.mjs";
 
 import { assemble, cutPieces, listSources } from "./discover.mjs";
@@ -114,7 +114,7 @@ import { normalizeBaseurl } from "./url.mjs";
 // build without --check pays nothing.
 import { deriveTreeRels } from "./check-tree.mjs";
 import { syncAddinIndex } from "./addin-index.mjs";
-import { addinProjectOf, formatAddinProject, listAddinFiles, writeAddinProject } from "./addin-project.mjs";
+import { addinProjectOf } from "./addin-project.mjs";
 import { captureBuildInfo } from "./build-info.mjs";
 import { formatPackageTests, packageTestRels, packageTestsOf, writePackageTests } from "./package-tests.mjs";
 import {
@@ -266,28 +266,18 @@ const skipsPdf = (ctx, state) => ctx.opts.skipPdf ?? state.site.config.also_buil
 const skipsBook = (ctx, state) =>
   !!ctx.opts.dryRun || skipsPdf(ctx, state) || (ctx.opts.skipBook ?? state.site.config.also_build_book === false);
 
-// A process the main thread started and does not wait for (the buildInfo and
-// addinFiles tasks), as a bar of its own in the chart and an entry in the timing
-// line: the task that started it is over at once, and says nothing of how long
-// git took. The bar ends when the main thread hears the answer, which is later
-// than the answer by whatever task it was in the middle of.
-function chartProcess(scheduler, id, pending, start) {
-  const done = () => scheduler.timings.set(id, { start, end: Date.now(), ganttSection: "Seeds" });
-  pending.then(done, done);
-}
-
 const TASKS = {
   // ── Seeds ─────────────────────────────────────────────────────────────────
 
-  // Reads and merges _config.yml + CLI overrides. Seed on main because the
-  // output object flows directly into discover (identity matters, no worker
-  // boundary crossing needed, and it's a trivial I/O read).
+  // Merges _config.yml + CLI overrides. Seed on main because the output
+  // object flows directly into discover (identity matters, no worker
+  // boundary crossing needed). runBuild read the file, for the plug-ins it
+  // names (builder/plugins.mjs), and left it in state.siteConfig.
   config: {
     expected: [],
     runOnMain: true,
-    async execute(_, ctx) {
-      const text = await fs.readFile(path.join(ctx.srcRoot, "_config.yml"), "utf8");
-      const config = yaml.load(text);
+    execute(_, ctx, state) {
+      const config = state.siteConfig;
       if (ctx.opts.baseurl != null) config.baseurl = ctx.opts.baseurl;
       if (ctx.opts.url != null) config.url = ctx.opts.url;
       // Every consumer joins these with a path that starts with "/", so a
@@ -325,29 +315,6 @@ const TASKS = {
     // The chart's "git log" bar.
     submit(out, state, scheduler) {
       if (out) chartProcess(scheduler, "git:log", state.buildInfoPending, out.started);
-    },
-  },
-
-  // Starts the git process that lists the help add-in's files, and does not
-  // wait for it: addinProject does, at the end of the build, where the listing
-  // used to take a few tenths of a second on Windows with nothing else left to
-  // run. A rejection is addinProject's to report, so it is marked as handled
-  // here.
-  addinFiles: {
-    expected: ["dispatch"],
-    runOnMain: true,
-    execute(_, ctx, state) {
-      const addin = addinProjectOf(state.site.config);
-      state.addinListing = null;
-      if (!addin || ctx.opts.dryRun) return null;
-      const started = Date.now();
-      state.addinListing = listAddinFiles(path.resolve(ctx.srcRoot, addin.src));
-      state.addinListing.catch(() => {});
-      return { started };
-    },
-    // The chart's "git ls-files" bar.
-    submit(out, state, scheduler) {
-      if (out) chartProcess(scheduler, "git:ls-files", state.addinListing, out.started);
     },
   },
 
@@ -1708,37 +1675,6 @@ const TASKS = {
     submit() {},
   },
 
-  // Write the help add-in's project file, packed from add-in/, into the online
-  // tree at the path _config.yml's addin_project names -- see
-  // builder/addin-project.mjs. After symbolIndex because the project carries the
-  // index this build wrote, and after helpArchive because it carries the archive
-  // that task wrote (none when it wrote none). dispatch put the path in the
-  // online tree's index, so checkReport waits for this task. --dry-run writes
-  // nothing, and a build of a tree whose config declares no download (the test
-  // fixtures) packs nothing. A failure is reported and fails the build; the
-  // trees are still written.
-  addinProject: {
-    expected: ["symbolIndex", "prepDest", "helpArchive", "addinFiles"],
-    runOnMain: true,
-    async execute({ symbolIndex, helpArchive }, ctx, state) {
-      const addin = addinProjectOf(state.site.config);
-      if (!addin || ctx.opts.dryRun) return null;
-      try {
-        return await writeAddinProject({
-          dir: path.resolve(ctx.srcRoot, addin.src),
-          symbols: symbolIndex.json,
-          archive: helpArchive?.zip ?? null,
-          roots: [ctx.destRoot],
-          rel: addin.dest,
-          listing: state.addinListing,
-        });
-      } catch (err) {
-        return { failed: true, rel: addin.dest, error: err.message };
-      }
-    },
-    submit() {},
-  },
-
   // Write the contributed packages' test projects, packed from test/package-tests/, into the
   // online tree beside each package's section -- see builder/package-tests.mjs. dispatch put
   // their paths in the online tree's index, so checkReport waits for this task. --dry-run
@@ -2085,10 +2021,12 @@ const TASKS = {
     // the audit failed the build over nothing.
     // symbolIndex for the same reason: tB/symbols.json is in the online tree's
     // index, and the audit must not look for it before it is written. And
-    // addinProject: the add-in's project file is in both trees' indexes. And
     // packageTests: the package test projects are in the online tree's. And
-    // searchIndex: search-index.json is in the online tree's.
-    expected: ["linkJoin", "checkBook", "scss", "symbolIndex", "searchIndex", "addinProject", "packageTests"],
+    // searchIndex: search-index.json is in the online tree's. A plug-in's task
+    // marked beforeCheck is added here by composeTasks (builder/plugins.mjs):
+    // the twinBASIC plug-in's addinProject, whose file is in both trees'
+    // indexes.
+    expected: ["linkJoin", "checkBook", "scss", "symbolIndex", "searchIndex", "packageTests"],
     runOnMain: true,
     async execute({ linkJoin: trees, checkBook: book }, ctx, state) {
       if (!state.checkTrees) return null;
@@ -2142,17 +2080,21 @@ const TASKS = {
   },
 };
 
-// bookChart waits for every task nothing else waits for, except the book's own, so that the
-// chart it draws holds the whole build but the book. Worked out from TASKS, so that a task
-// added later is waited for without a list to keep. The pieces of fan-outs are waited for
-// through their joins, which are tasks of TASKS. An on-demand task is left out: it runs on
-// each lane that asks for it, and is never done as a task of the graph.
-{
+// The build's graph: TASKS with the plug-ins' tasks (builder/plugins.mjs), and bookChart
+// waiting for every task nothing else waits for, except the book's own, so that the chart it
+// draws holds the whole build but the book. Worked out from the graph, so that a task added
+// later, a plug-in's among them, is waited for without a list to keep. The pieces of fan-outs
+// are waited for through their joins, which are tasks of the graph. An on-demand task is left
+// out: it runs on each lane that asks for it, and is never done as a task of the graph.
+function buildGraph(plugins) {
+  const tasks = composeTasks(TASKS, plugins);
   const book = new Set(["typesetPlan", "bookBake", "bookChart", "bookJoin"]);
-  const awaited = new Set(Object.values(TASKS).flatMap((t) => t.expected));
-  for (const [name, def] of Object.entries(TASKS)) {
-    if (!awaited.has(name) && !book.has(name) && !def.on_demand) TASKS.bookChart.expected.push(name);
-  }
+  const awaited = new Set(Object.values(tasks).flatMap((t) => t.expected));
+  const chartWaits = Object.entries(tasks)
+    .filter(([name, def]) => !awaited.has(name) && !book.has(name) && !def.on_demand)
+    .map(([name]) => name);
+  tasks.bookChart = { ...tasks.bookChart, expected: [...tasks.bookChart.expected, ...chartWaits] };
+  return tasks;
 }
 
 function chunkPages(pages, workers) {
@@ -2375,13 +2317,27 @@ export async function runBuild(opts) {
 
   const ctx = { srcRoot, destRoot, opts: ctxOpts, workerCount };
 
-  const { sab, views, idMapping } = allocSchedulerSAB(TASKS, workerCount, { rebuild });
-  verifySchedulerSAB(TASKS, views, idMapping);
-
+  // The lanes boot while the main thread reads the config and the plug-ins.
   const pool = externalPool ?? new WorkerPool(workerCount, CPU_WORKER_URL);
+
+  // The graph holds the plug-ins' tasks, so the config that names them is read
+  // before it is built; the config task takes the same object.
+  let siteConfig, plugins;
+  try {
+    siteConfig = await readSiteConfig(srcRoot);
+    plugins = await loadPlugins(siteConfig);
+  } catch (err) {
+    if (!externalPool) await pool.destroy();
+    throw err;
+  }
+  const tasks = buildGraph(plugins);
+
+  const { sab, views, idMapping } = allocSchedulerSAB(tasks, workerCount, { rebuild });
+  verifySchedulerSAB(tasks, views, idMapping);
+
   const scheduler = new Scheduler({
     pool,
-    tasks: TASKS,
+    tasks,
     views,
     idMapping,
     ganttSections: GANTT_SECTION,
@@ -2390,6 +2346,7 @@ export async function runBuild(opts) {
 
   // For chartTimings, which bookChart calls during the build and this function after it.
   scheduler.rebuild = rebuild;
+  scheduler.state.siteConfig = siteConfig;
 
   pool.onWorkerDone = (msg) => scheduler._onWorkerDone(msg);
   pool.onWorkerError = (msg) => scheduler._onWorkerError(msg);
@@ -2471,12 +2428,8 @@ export async function runBuild(opts) {
   const archive = results.get("helpArchive");
   if (archive?.text) process.stdout.write(archive.text);
   if (archive?.failed) failBuild();
-  const addinResult = results.get("addinProject");
-  if (addinResult) {
-    const addinDir = path.resolve(srcRoot, addinProjectOf(site.config).src);
-    const label = `${path.relative(PROJECT_ROOT, addinDir).replaceAll(path.sep, "/")}/`;
-    process.stdout.write(formatAddinProject(addinResult, label, "  "));
-    if (addinResult.failed) failBuild();
+  for (const plugin of plugins) {
+    if (plugin.report?.({ results, config: site.config, srcRoot })) failBuild();
   }
   const packageTestsResult = results.get("packageTests");
   if (packageTestsResult) {
