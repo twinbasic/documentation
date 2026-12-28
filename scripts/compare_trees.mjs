@@ -6,6 +6,13 @@
 //   node scripts/compare_trees.mjs --before <ref>       # any commit against the working tree
 //   node scripts/compare_trees.mjs --keep               # leave the trees and logs for inspection
 //   node scripts/compare_trees.mjs -- --baseurl /docs   # extra tbdocs arguments, for both builds
+//   node scripts/compare_trees.mjs --before-tree <dir>  # a tree already built against the working tree
+//
+// --before-tree is for a change that compare_trees cannot see by building both
+// sides, a dependency change above all: both sides resolve packages from the one
+// node_modules, so the before side is built (a run with --keep) and its
+// .compare-out/ copied aside before the change, and given here after it.
+// <dir> is that copy's site folder, with its -offline and -pdf siblings beside it.
 //
 // The oracle for a builder/ change that claims to change no output
 // (builder/PLAN-TOOLING-REVIEW.md, decision 3). A change that is meant to
@@ -45,7 +52,7 @@ import { spawnSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { CliError, numberOption, parseCli } from "../lib/cli.mjs";
+import { CliError, numberOption, parseCli, refuseTogether } from "../lib/cli.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 
 const WORK = path.join(REPO_ROOT, ".compare-trees");
@@ -105,19 +112,22 @@ const NORMALISERS = [
 
 const TEXT_EXT = /\.(?:html?|css|js|mjs|json|xml|svg|txt|md|map|py|yml)$/i;
 
-const USAGE = `usage: node scripts/compare_trees.mjs [--before <ref>] [--keep] [--max <n>] [-h, --help] [-- <tbdocs args>]
+const USAGE = `usage: node scripts/compare_trees.mjs [--before <ref> | --before-tree <dir>] [--keep] [--max <n>] [-h, --help] [-- <tbdocs args>]
 
 Builds <ref> (default HEAD) and the working tree, each from a git worktree
 under .compare-trees/ with tbdocs --no-fetch-assets and CI=1, and compares the
 online, offline and PDF trees byte for byte.
 
-  --before <ref>  the commit to build as the before side (default HEAD)
-  --keep          leave .compare-trees/ in place: both worktrees, their trees
-                  and both build logs
-  --max <n>       list at most n files of each kind of difference per tree
-                  (default 20)
-  -h, --help      print this text and exit
-  --              everything after it is passed to both tbdocs builds
+  --before <ref>        the commit to build as the before side (default HEAD)
+  --before-tree <dir>   build no before side: compare with this tree, kept
+                        from an earlier run (its .compare-out/site, with the
+                        site-offline and site-pdf folders beside it)
+  --keep                leave .compare-trees/ in place: the worktrees, their
+                        trees and the build logs
+  --max <n>             list at most n files of each kind of difference per
+                        tree (default 20)
+  -h, --help            print this text and exit
+  --                    everything after it is passed to the tbdocs builds
 
 Exit codes:
   0  the trees match
@@ -144,14 +154,18 @@ function parseArgs(argv) {
   try {
     cli = parseCli(head, {
       options: {
-        before: { type: "string", default: "HEAD" },
+        before: { type: "string" },
+        "before-tree": { type: "string" },
         max: { type: "string", default: "20" },
         keep: { type: "boolean", default: false },
         help: { type: "boolean", short: "h" },
       },
       stopAt: ["help"],
     });
-    if (cli.stopped !== "help") max = numberOption(cli.values.max, { option: "--max", integer: true, min: 0 });
+    if (cli.stopped !== "help") {
+      refuseTogether(cli.values, ["before", "before-tree"]);
+      max = numberOption(cli.values.max, { option: "--max", integer: true, min: 0 });
+    }
   } catch (err) {
     if (!(err instanceof CliError)) throw err;
     usageError(err.message);
@@ -161,7 +175,13 @@ function parseArgs(argv) {
     process.exit(0);
   }
 
-  return { before: cli.values.before, keep: cli.values.keep, max, tbdocs };
+  return {
+    before: cli.values.before ?? "HEAD",
+    beforeTree: cli.values.beforeTree,
+    keep: cli.values.keep,
+    max,
+    tbdocs,
+  };
 }
 
 class ToolError extends Error {}
@@ -330,7 +350,19 @@ function printList(title, items, max, render) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const before = git(["rev-parse", "--verify", `${opts.before}^{commit}`]).stdout.trim();
+  // A kept tree is read from outside .compare-trees/, which the run removes first.
+  const beforeTree = opts.beforeTree ? path.resolve(opts.beforeTree) : null;
+  if (beforeTree) {
+    for (const [, suffix] of TREES) {
+      if (!existsSync(beforeTree + suffix)) usageError(`--before-tree: ${beforeTree + suffix} does not exist`);
+    }
+    const rel = path.relative(WORK, beforeTree);
+    if (rel === "" || (rel.split(path.sep)[0] !== ".." && !path.isAbsolute(rel))) {
+      usageError("--before-tree: the tree must be outside .compare-trees/, which every run removes");
+    }
+  }
+  const before = beforeTree ? null : git(["rev-parse", "--verify", `${opts.before}^{commit}`]).stdout.trim();
+  const sides = beforeTree ? ["after"] : SIDES;
 
   await removeWorktrees();
   await fs.rm(WORK, { recursive: true, force: true });
@@ -339,19 +371,24 @@ async function main() {
   let failed = true;
   try {
     const after = await snapshotWorkingTree();
-    const unchanged = after.tree === git(["rev-parse", `${before}^{tree}`]).stdout.trim();
+    const unchanged = before !== null && after.tree === git(["rev-parse", `${before}^{tree}`]).stdout.trim();
     const commits = { before, after: after.commit };
-    const dest = {};
-    for (const side of SIDES) {
+    const dest = { before: beforeTree };
+    for (const side of sides) {
       git(["worktree", "add", "--detach", path.join(WORK, side), commits[side]]);
       dest[side] = path.join(WORK, side, ".compare-out", "site");
     }
+    const beforeName = beforeTree ? `the tree ${beforeTree}` : `${opts.before} (${before.slice(0, 9)})`;
     console.log(
-      `compare_trees: before = ${opts.before} (${before.slice(0, 9)}), after = the working tree${unchanged ? " (the same files)" : ""}`,
+      `compare_trees: before = ${beforeName}, after = the working tree${unchanged ? " (the same files)" : ""}`,
     );
-    const b = build("before", path.join(WORK, "before"), dest.before, opts.tbdocs);
+    const b = beforeTree ? null : build("before", path.join(WORK, "before"), dest.before, opts.tbdocs);
     const a = build("after", path.join(WORK, "after"), dest.after, opts.tbdocs);
-    console.log(`  builds: before ${b.seconds} s (exit ${b.status}), after ${a.seconds} s (exit ${a.status})`);
+    console.log(
+      b
+        ? `  builds: before ${b.seconds} s (exit ${b.status}), after ${a.seconds} s (exit ${a.status})`
+        : `  build: after ${a.seconds} s (exit ${a.status})`,
+    );
 
     const applied = [];
     const results = [];
@@ -359,7 +396,9 @@ async function main() {
       results.push(await compareTree(name, dest.before + suffix, dest.after + suffix, applied));
     }
 
-    let differences = b.status === a.status ? 0 : 1;
+    // A kept tree has no exit status to compare.
+    const exitsDiffer = b !== null && b.status !== a.status;
+    let differences = exitsDiffer ? 1 : 0;
     for (const r of results) {
       const same = r.total - r.differ.length - r.onlyBefore.length - r.onlyAfter.length;
       console.log(
@@ -371,7 +410,7 @@ async function main() {
       console.log("  normalised:");
       for (const line of applied.sort(byCodePoint)) console.log(`    ${line}`);
     }
-    if (b.status !== a.status) console.log(`  the builds exited differently: before ${b.status}, after ${a.status}`);
+    if (exitsDiffer) console.log(`  the builds exited differently: before ${b.status}, after ${a.status}`);
     for (const r of results) {
       if (!r.differ.length && !r.onlyBefore.length && !r.onlyAfter.length) continue;
       console.log(`  ${r.name}:`);

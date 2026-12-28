@@ -287,8 +287,11 @@ Exit codes: **0** the survey was printed, **2** a refused command line, a folder
     node scripts/compare_trees.mjs --before <ref>       # any commit against the working tree
     node scripts/compare_trees.mjs --keep               # leave both trees and both build logs
     node scripts/compare_trees.mjs -- --baseurl /docs   # extra tbdocs arguments, for both builds
+    node scripts/compare_trees.mjs --before-tree <dir>  # a tree kept from an earlier run against the working tree
 
 Builds the site twice and compares the online, offline and PDF trees byte for byte. One build is at a commit (`HEAD` unless `--before` names another), the other from the working tree as a commit would hold it, untracked files included. Use it on a change to `builder/` that should leave the output alone, or change it only where intended.
+
+Both builds load their packages from the one `node_modules`, so a change to a dependency looks the same on both sides. For one, run the tool with `--keep` before the change and copy `.compare-trees/before/.compare-out` to a folder outside `.compare-trees/`. After the change, `--before-tree <copy>/site` builds only the working tree and compares it with the copy, whose `site-offline` and `site-pdf` folders sit beside `site`.
 
 Both builds run from git worktrees under `.compare-trees/` (gitignored), without touching the index or the working tree, with `tbdocs --no-fetch-assets` and `CI=1`, so the committed baselines are never written.
 
