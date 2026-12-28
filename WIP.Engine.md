@@ -5,7 +5,7 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first four
+**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first eight
 steps are on `staging`, and the next starts from there in a worktree of its own.
 
 ## Scope
@@ -139,7 +139,7 @@ an engine file with a twinBASIC or site part. Each phase takes these:
 | Phase | The ties it removes |
 |---|---|
 | 3, done | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
-| 4 | the B tasks wired into `tbdocs.mjs`, `cpu-worker.mjs`, `command-line.mjs`, `gantt.mjs`, `counts.mjs`, `check-tree.mjs`, `publish-policy.mjs`, `search.mjs`, `llms-txt.mjs`; the `addin` box, the `tb:` link, the callout labels and the `hidden`/`probe` fence tokens in `render.mjs` and `markdown-copy.mjs`; the add-in box in `book/typeset/read.mjs`, `blocks.mjs`, `style.mjs`; the help add-in's view in `template.mjs` |
+| 4 | the B parts of `tbdocs.mjs`, `command-line.mjs`, `gantt.mjs`, `search.mjs` (done: `cpu-worker.mjs`, `counts.mjs`, `check-tree.mjs`, `publish-policy.mjs`, `llms-txt.mjs`); the `addin` box, the `tb:` link, the callout labels and the `hidden`/`probe` fence tokens in `render.mjs` and `markdown-copy.mjs`; the add-in box in `book/typeset/read.mjs`, `blocks.mjs`, `style.mjs`; the help add-in's view in `template.mjs` |
 | 5 | the docs theme's site parts: `docs/_sass/`, `nav.mjs`'s permalink rule |
 | 6 | the gates: `scripts/lib/gates.mjs`, `cli-cases.mjs`, `axe-scan.mjs`, `check_tree_fresh.mjs`, `pick_a11y_sample.mjs`, `check_links_diff.mjs`, `check_publish_policy.mjs`, `check_gate_lists.mjs`, `check_ci_workflows.mjs`, `build-speed/parts.mjs`, `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
 
@@ -303,7 +303,36 @@ early, not after it has set.
      The Documentation pages that describe the archive (Builder.md, Pipeline-Stages.md,
      Tools-Build.md) still name `HELP_ARCHIVE_SKIP` and "a `docs` build", for the commit that
      documents the interface.
-   - **Next, one per commit:** the rest of the phase 4 row below.
+   - **Step 5, the files a plug-in writes online, compared identical** (and the index audit of
+     both trees clean). The interface gained **`onlineFiles({ config, srcRoot })`**, a list of
+     `{ rel, unsized }`: the paths join the online tree's index and the publish policy's
+     generated files, and `unsized` is the reason a page cannot state the file's size. And
+     **`llmsNote({ config, url })`**, sentences for `llms.txt`'s paragraph. So
+     `tB/symbols.json` and the add-in project are the plug-in's alone, and a site without it
+     claims neither, which settles what step 2 left. `check_publish_policy.mjs` takes the
+     paths from the plug-ins, as `dispatch` does.
+   - **Step 6, the counts, compared identical.** The interface gained **`counts({ pages,
+     staticFiles })`**; the engine's own names are `pages`, `staticFiles` and
+     `redirectStubs`, and what the reference section holds is `plugins/twinbasic/counts.mjs`.
+   - **Step 7, the test projects' table, compared identical.** **`packs.texts`** replaced
+     `packs.dest`: each is the text `{{tbdocs:<name>}}` stands for, made of the packed files on
+     the main thread (`downloadSizes`), once for each page that holds it, so a lane only looks
+     it up. `packageTestRows` is `testProjectRows` in `plugins/twinbasic/downloads.mjs`. In a
+     site with no such plug-in the name is unknown and refused, where it gave an empty table.
+   - **Step 8, the symbol index's headings, compared identical.** The interface gained
+     **`render`**, the URL of a module whose `page(p)` runs on the lane that rendered the page;
+     what it returns is the page's `pluginData.<plug-in>` on the main thread. `renderEnvInit`
+     imports the modules, from the list in `dispatch`'s payload. The callout labels and the
+     `addin` box can use the same module, with a hook before the parse.
+   - **Left by steps 5 to 8:** the Documentation pages still describe `deriveCounts`,
+     `deriveDownloads`, `packedDownloads` and `publishPolicyFor` as they were (Builder.md,
+     Extending.md, Pipeline-Stages.md, Tools-Toolchain-Tests.md); they go with the commit that
+     documents the interface. The B modules are still in `builder/` and `lib/`: moving them
+     changes the pages that link to them.
+   - **Next, one per commit:** the rest of the phase 4 row above: the callout labels
+     (`render.mjs`, `assignPackageVersions` in `tbdocs.mjs`), the `addin` box (`render.mjs` and
+     the typesetter), the `tb:` link and the `hidden`/`probe` tokens, the two symbol options of
+     `command-line.mjs`, `search.mjs`'s `isPrimarySymbol`, `template.mjs`'s pane view.
 
    **Where it starts** (from phase 3's work):
    - The ties it takes are the phase 4 row of

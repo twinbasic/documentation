@@ -485,8 +485,9 @@ is one `upload-pages-artifact` away from being published.
 - **`bundle_extra` is exempt by *path*, not by extension**, with both ends spelled out in
   `_config.yml`; the same extension anywhere else still fails, or one entry would bless a
   whole type.
-- **`addin_project` is exempt by path too, and on the tree surface only**: `publishPolicyFor`
-  puts its `dest` in a set of its own, `generated`, which only `unpublishableTreePaths`
+- **The files a plug-in's tasks write (`onlineFiles`, `builder/plugins.mjs`), `addin_project`'s
+  among them, are exempt by path too, and on the tree surface only**: `publishPolicyFor` puts
+  them in a set of its own, `generated`, which only `unpublishableTreePaths`
   reads. A `.twinproj` found in `docs/`, even at that path, is refused at source, since the
   build writes the file and a copy in the source tree could only be a stale one.
 
