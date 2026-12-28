@@ -5,15 +5,20 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
+**Where things stand:** phases 1 and 2 are done; phase 3 is next.
+
 ## Scope
 
-The documentation repository's tooling is three layers:
+[WIP.EngineBoundary.md](WIP.EngineBoundary.md) puts every tracked file in a class, and
+`scripts/check_engine_boundary.mjs` keeps it true:
 
-| Layer | What is in it | In this arc |
+| Class | What it is | In this arc |
 |---|---|---|
-| A. Engine | `builder/`, `book/typeset/`, `book/fonts/`, `lib/`, the vendored just-the-docs theme, `docs/_sass/`, `docs/assets/js/`, the webfonts, `serve`, the generic gates | made to stand on its own |
-| B. twinBASIC layer | the tB grammar, the symbol index and `package-api.json`, package counts, the add-in project and help archive, package-tests bundling, the indexer, errors data, callout evidence, `check_examples` | pluggable, at several levels |
-| C. IDE and compiler harness | `tbbuild`, `tbrun`, `shoot_docs`, the broker, `ide_js`, the add-in tests, `scripts/lib/tb-*.mjs` | unchanged; goes to tbLauncher and PicoLanes later, on their schedule |
+| A | the engine: its core, its own plug-ins and its development tools | made to stand on its own as twinDocs |
+| B plug-in | twinBASIC code and data the build loads | moved behind the plug-in interface |
+| B tool | twinBASIC tools the build does not load | stay with the twinBASIC documentation |
+| C | the IDE and compiler harness, VB6, Office, the screenshots | unchanged; goes to tbLauncher and PicoLanes later, on their schedule |
+| Site | the twinBASIC documentation itself | stays |
 
 The design is sized for two sites: the twinBASIC documentation, and a simple page (the
 owner's `page` checkout, the sunderlandober.no site). It is not built for an imagined general
@@ -49,6 +54,8 @@ public.
     its port and the docs can turn on later.
 15. **History at extraction:** the engine's history is extracted for the Node.js project only;
     the Jekyll history stays in the documentation repository alone.
+16. **The boundary is a gate.** `check_engine_boundary.mjs` runs in `test.bat`, so a file added
+    without its row fails the run.
 
 ## Same bytes at every step
 
@@ -59,6 +66,10 @@ byte-identical, and `scripts/compare_trees.mjs` proves it.
   has (the build's timings, the PDF title page's commit and date).
 - **A commit that is meant to change output** does nothing else, and its message states the
   difference.
+- **A dependency change** is compared across the change with `--before-tree`: run
+  `compare_trees.mjs --keep` before it, copy `.compare-trees/before/.compare-out` outside
+  `.compare-trees/`, and after it run `compare_trees.mjs --before-tree <copy>/site`
+  ([Tools-Build](docs/Documentation/Tools-Build.md#compare-trees)).
 - **The page gets the same treatment once it is ported.** Its `dist/`, compared with its own
   generator's at the same content commit, is the gate for each step of its port.
 - **Small steps.** One coupling point is removed per commit, so a difference points at the one
@@ -72,7 +83,7 @@ Apache; its `dist/` is the second byte-for-byte oracle.
 
 | Need | twinBASIC docs | The page | Where it goes |
 |---|---|---|---|
-| Markdown with frontmatter, rendered | yes (markdown-it 15, since phase 1; js-yaml) | yes (markdown-it 15, gray-matter) | core |
+| Markdown with frontmatter, rendered | yes (markdown-it 15, js-yaml) | yes (markdown-it 15, gray-matter) | core |
 | Templates | `template.mjs`, just-the-docs look | its own `(page, site) => string` functions | the site's theme; the docs theme is a plug-in |
 | Navigation tree, breadcrumbs | yes | no | docs theme |
 | Search | lunr index | none | plug-in |
@@ -99,32 +110,6 @@ Some of these need more than a cell:
 - **CSP, leak scan, language parity.** The engine's check hook runs them.
 - **Scheduler.** A small site uses it without effort.
 
-## Where the engine is tied to this repository
-
-`_config.yml` already sets many features (`attributions`, `bundle_extra`, `addin_project`,
-`package_tests`, `llms_txt`, `search`, `picture_svg`), so the work starts from a configurable
-base. Each tie below becomes one or a few same-bytes commits.
-
-| Where | The tie | Becomes |
-|---|---|---|
-| `lib/repo-paths.mjs` | `REPO_ROOT` is the folder above `lib/`, `DOCS_DIR` is `docs/`; builder modules use them | a project root and source folder passed in |
-| `builder/addin-project.mjs`, `package-tests.mjs` | import `scripts/impexp.mjs` | tB plug-in |
-| `builder/pdf.mjs`, `book-typeset.mjs` | import `book/typeset/` | the typesetter joins the engine as a plug-in |
-| `builder/symbols.mjs` | the package folder to project table, the `/tB/` prefix | tB plug-in, its table as data |
-| `builder/counts.mjs` | `PACKAGE_ROOTS` | counts registered by plug-ins |
-| `builder/template.mjs` | the VBA-Docs CC-BY footer | one more `attributions:` entry |
-| `builder/book.mjs` | the book's title and introduction text | `_book.yml` |
-| `builder/check.mjs` | forbids `https://docs.twinbasic.com` literally | derived from `url:` |
-| `builder/highlight.mjs` | loads only `twinbasic.tmLanguage.json` | grammars listed by the site |
-| `builder/tbdocs.mjs` | the static `TASKS` graph; extending means editing it (`Extending.md`) | plug-ins add tasks to the graph |
-| `docs/_sass/`, `docs/assets/js/`, `docs/assets/fonts/` | the theme lives in the content tree | the docs theme, with site overrides |
-| `scripts/lib/gates.mjs`, `check_gate_lists.mjs`, `check_ci_workflows.mjs` | one gate list, read against this repository's `Tools.md` and workflows | engine gates plus the site's; the meta gates are given their files |
-| `docs/Documentation/`, the engine's `WIP.*.md`, `builder/PLAN*.md` | the engine's own documentation is mixed with the site's | moves with the engine when it is extracted |
-
-**Any site text in the config is a string or an anchored link to a markdown file:**
-`texts.md#title` takes what is under the `title` heading, up to the next heading of the same or
-a higher level.
-
 ## Plug-ins, by level
 
 A plug-in sits at the most general level its code allows, so that a site takes only what it
@@ -139,11 +124,27 @@ needs.
 | Any site | offline tree, PDF book, markdown copies, `llms.txt`, each turned on or off by the site | the twinBASIC docs; the page, after its port |
 | Docs sites | the docs theme: nav tree, breadcrumbs, callouts, page template | the twinBASIC docs, later any docs site |
 | Docs sites | search | docs sites |
-| twinBASIC language | the tB grammar, `check_examples` compiling `tb` fences | any site with tB code: a package's docs, a blog post |
-| twinBASIC product | the symbol index, package counts, the add-in project and help archive, package-test bundles, errors data, callout evidence | the twinBASIC documentation |
+| twinBASIC language | the tB grammar and the IDE's colour themes, `check_examples` compiling `tb` fences | any site with tB code: a package's docs, a blog post |
+| twinBASIC product | the symbol index, package counts, the add-in project and help archive, package-test bundles, callout labels, errors data, callout evidence | the twinBASIC documentation |
 
-The tB grammar is only data for the highlighting plug-in, so a site with tB samples takes the
-grammar without the rest of the twinBASIC layer.
+The tB grammar and themes are only data for the highlighting plug-in, so a site with tB samples
+takes them without the rest of the twinBASIC layer.
+
+## Where the engine is tied to this repository
+
+The rows of [WIP.EngineBoundary.md](WIP.EngineBoundary.md) marked **A, mixed** are the ties:
+an engine file with a twinBASIC or site part. Each phase takes these:
+
+| Phase | The ties it removes |
+|---|---|
+| 3 | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
+| 4 | the B tasks wired into `tbdocs.mjs`, `cpu-worker.mjs`, `command-line.mjs`, `gantt.mjs`, `counts.mjs`, `check-tree.mjs`, `publish-policy.mjs`, `search.mjs`, `llms-txt.mjs`; the `addin` box, the `tb:` link, the callout labels and the `hidden`/`probe` fence tokens in `render.mjs` and `markdown-copy.mjs`; the add-in box in `book/typeset/read.mjs`, `blocks.mjs`, `style.mjs`; the help add-in's view in `template.mjs` |
+| 5 | the docs theme's site parts: `docs/_sass/`, `nav.mjs`'s permalink rule |
+| 6 | the gates: `scripts/lib/gates.mjs`, `cli-cases.mjs`, `axe-scan.mjs`, `check_tree_fresh.mjs`, `pick_a11y_sample.mjs`, `check_links_diff.mjs`, `check_publish_policy.mjs`, `check_gate_lists.mjs`, `check_ci_workflows.mjs`, `build-speed/parts.mjs`, `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
+
+**Any site text in the config is a string or an anchored link to a markdown file:**
+`texts.md#title` takes what is under the `title` heading, up to the next heading of the same or
+a higher level.
 
 ## Phases
 
@@ -151,24 +152,40 @@ All but the last run in the documentation repository and keep its trees identica
 port starts as soon as there is an interface to try, so that its needs shape the interface
 early, not after it has set.
 
-1. **markdown-it to its latest release, before anything else.** The docs move from markdown-it
-   14 to the latest release, which the page then needs no version move for. This commit is meant
-   to change output: any difference in the three trees is stated in its message, and its trees
-   are the baseline for every later step. The `npm install` waits for the owner's confirmation,
-   and Builder.md's Dependencies changes in the same commit (`builder/PLAN-TOOLING-REVIEW.md`).
-2. **Draw the boundary.** Every tooling file is listed as A, B, C or content, in a committed
-   table. No code changes. Done: [WIP.EngineBoundary.md](WIP.EngineBoundary.md), where B is
-   split into the plug-ins the build loads and the tools it does not, and "content" is the
-   Site class.
-3. **Paths and literals to config.** The project root and source folder are passed in, not
-   derived from `lib/`. The twinBASIC literals in `template.mjs`, `book.mjs`, `check.mjs` and
-   `highlight.mjs` move to `_config.yml` and `_book.yml`. Gate: same bytes.
+1. **markdown-it to its latest release. Done.** markdown-it 15.2.2 with markdown-it-deflist
+   4.0.1, then markdown-it-footnote 4.2.0 and markdown-it-attrs 5.0.1, each its own commit.
+   Only markdown-it itself changed output: three pages whose image alt text holds a Windows path,
+   whose backslashes markdown-it 14 dropped. `compare_trees.mjs --before-tree` was added for it.
+2. **Draw the boundary. Done.** [WIP.EngineBoundary.md](WIP.EngineBoundary.md), with B split
+   into the plug-ins the build loads and the tools it does not, and "content" as the Site class;
+   `check_engine_boundary.mjs` keeps it true.
+3. **Paths and literals to config.** Each step is one commit, and each must compare identical:
+   1. **The project root.** The engine takes it from where it runs (the folder `build.bat`,
+      `serve.bat` and `compare_trees.mjs` already start it in), not from `lib/repo-paths.mjs`:
+      `baseline.mjs`'s guarded tree, the relative names `tbdocs.mjs` prints and records, and
+      `write.mjs`'s. `lib/repo-paths.mjs` stays for the tools. The B plug-ins' own uses
+      (`addin-index.mjs`, `help-archive-step.mjs`) move in phase 4.
+   2. **The site's host.** `check.mjs`'s forbidden `https://docs.twinbasic.com` is derived from
+      `url:`.
+   3. **The book's text.** The title, the default subtitle and the introduction to the volumes in
+      `book.mjs`, and the PDF's `creator` in `book/typeset/book.mjs`, come from `_book.yml`, or
+      from a markdown file it names by the rule above.
+   4. **The highlighting.** The grammars and the folder of themes are named in `_config.yml`;
+      `highlight.mjs`, `highlight-theme.mjs` and `book/typeset/volumes.mjs` read them, and the
+      defaults name nothing of twinBASIC.
+   5. **The VBA-Docs footer.** It renders three spans (licence, code licence, attribution), and
+      an `attributions:` entry renders one. So `attributions:` first gains an entry that renders
+      as the footer does now, and `vba_attribution: true` names it. Only then is the footer's
+      code removed.
+   6. **The stop words.** `search-index.mjs` drops lunr's stop-word filter because twinBASIC
+      keywords are English words; `_config.yml`'s `search:` says so, and the default keeps
+      lunr's filter.
 4. **A minimal plug-in interface, tried on the page.** A site registers markdown-it plug-ins,
    tasks in the `TASKS` graph, counts and checks. The twinBASIC product pieces (symbols, counts,
-   the add-in project, package tests, the `impexp` imports) move behind it into a tB plug-in
-   folder. A spike builds the page's content with the engine's core and its own templates, and
-   lists what the core assumed that the page does not have. Gate: same bytes for the docs; the
-   spike's findings change the interface before phase 5.
+   the add-in project, package tests, callout labels, the `impexp` imports) move behind it into a
+   tB plug-in folder. A spike builds the page's content with the engine's core and its own
+   templates, and lists what the core assumed that the page does not have. Gate: same bytes for
+   the docs; the spike's findings change the interface before phase 5.
 5. **The docs theme out of the content tree.** `template.mjs`, the nav, the SCSS, the site
    scripts and the fonts become the docs theme, which a site can override or replace. Gate: same
    bytes.
@@ -191,3 +208,11 @@ early, not after it has set.
 ## Open
 
 - **The test runner.** `node --test` here, Vitest in the page; the engine settles on one.
+- **"Workers" in the scheduler** (decision 7). The builder's code, comments, chart and notes say
+  "lanes" for the scheduler's threads (`fan-out.mjs`'s lane tasks, `gantt.mjs`, `WIP.Build.md`,
+  `WIP.md`'s "the lanes are its only threads"). The rename is a step of its own; before it, check
+  whether any built page or chart says "lane", which would make it a commit that changes output.
+- **"PicoLanes" in the prose** (decision 6). `WIP.md`'s section is still headed "Lanes", and code
+  comments cite it as "WIP.md, Lanes"; the heading's anchor is linked from other notes.
+- **`docs/book.html`'s body** is a stale comment from the Jekyll build; the book's assembler
+  needs only its frontmatter.
