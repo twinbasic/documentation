@@ -69,7 +69,7 @@ import { parseCommandLine, USAGE } from "./command-line.mjs";
 import { WorkerPool } from "./worker-pool.mjs";
 import { Scheduler } from "./scheduler.mjs";
 import { chartProcess, GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
-import { composeTasks, loadPlugins, readSiteConfig } from "./plugins.mjs";
+import { composeTasks, laneHandlers, loadPlugins, packerOf, readSiteConfig } from "./plugins.mjs";
 import { machineLines } from "./machine.mjs";
 
 import { assemble, cutPieces, listSources } from "./discover.mjs";
@@ -116,7 +116,7 @@ import { normalizeBaseurl } from "./url.mjs";
 import { deriveTreeRels } from "./check-tree.mjs";
 import { addinProjectOf } from "./addin-project.mjs";
 import { captureBuildInfo } from "./build-info.mjs";
-import { formatPackageTests, packageTestRels, packageTestsOf, writePackageTests } from "./package-tests.mjs";
+import { formatPackageTests } from "./package-tests.mjs";
 import {
   finishHelpArchive,
   helpArchiveOut,
@@ -162,6 +162,7 @@ import {
   setDepCount,
   activateDynamicTasks,
   packPayloads,
+  setPluginHandlers,
 } from "./sab-scheduler.mjs";
 
 const CPU_WORKER_URL = new URL("./cpu-worker.mjs", import.meta.url);
@@ -283,13 +284,18 @@ const TASKS = {
       config.url = String(config.url ?? "").replace(/\/+$/, "");
       return { config };
     },
-    // What packTests packs, for the lane that runs it: broadcast before this
-    // task is marked done, so it is queued on every lane before one can claim
-    // packTests.
+    // What each plug-in sends its lane handlers (builder/plugins.mjs,
+    // broadcast): sent before this task is marked done, so it is queued on
+    // every lane before one can claim a task that reads it. The twinBASIC
+    // plug-in's is what its packTests packs.
     // And the highlighting settings, which every lane's warmInit and the book's
     // pieces read (highlight.mjs, book/typeset/volumes.mjs).
-    submit({ config }, _state, scheduler) {
-      scheduler.pool.broadcastTaskData("packageTests", packShared(config.package_tests ?? null));
+    submit({ config }, state, scheduler) {
+      for (const plugin of state.plugins) {
+        for (const [key, value] of Object.entries(plugin.broadcast?.(config) ?? {})) {
+          scheduler.pool.broadcastTaskData(key, packShared(value));
+        }
+      }
       scheduler.pool.broadcastTaskData("highlight", packShared(config.highlight ?? null));
     },
   },
@@ -689,8 +695,9 @@ const TASKS = {
   markdownInit: {
     // deriveRedirects is here for the counts registry alone: {{tbdocs:redirectStubs}}
     // is derived from the stub set, and nothing else on this task needs it.
-    // packTests is not here: the files it packs are named now and sized later, by
-    // downloadSizes, for the few pages that state one.
+    // A plug-in's packing task (packs, builder/plugins.mjs) is not here: the files it
+    // packs are named now and sized later, by downloadSizes, for the few pages that
+    // state one.
     expected: ["discover", "vendorAssets", "deriveRedirects"],
     runOnMain: true,
     execute({ deriveRedirects: { stubs } }, ctx, state) {
@@ -719,14 +726,16 @@ const TASKS = {
       // The downloads' sizes, for the placeholders the pre-render rewrites expand
       // ({{tbdocs:size:...}}, {{tbdocs:packageTestRows}}). The help add-in's project is named
       // only to refuse it: it embeds the offline tree, which holds the pages that state sizes.
-      // The files packTests packs are named, by a listing of their folders, and not yet sized:
-      // a lane may still be packing them. The pages that state one of their sizes are the
-      // late pages, whose render chunks wait for downloadSizes (dispatch). The listing is
-      // kept for dispatch, which puts the same files in the online tree: it is a few dozen
+      // The files a plug-in packs (packs: the twinBASIC plug-in's package test projects) are
+      // named, by the plug-in, and not yet sized: a lane may still be packing them. The pages
+      // that state one of their sizes are the late pages, whose render chunks wait for
+      // downloadSizes (dispatch). The names are kept for dispatch, which puts the same files
+      // in the online tree. The twinBASIC plug-in lists its folders for them: a few dozen
       // synchronous file calls, on the way to the first render.
-      state.site.packageTestRels = packageTestRels(packageTestsOf(state.site.config, ctx.srcRoot));
+      const packer = packerOf(state.plugins);
+      state.site.packedRels = packer?.packs.rels({ config: state.site.config, srcRoot: ctx.srcRoot }) ?? [];
       const downloads = deriveDownloads(state, {
-        packed: state.site.packageTestRels,
+        packed: state.site.packedRels,
         addinDest: addinProjectOf(state.site.config)?.dest ?? null,
       });
       const {
@@ -753,21 +762,25 @@ const TASKS = {
     submit() {},
   },
 
-  // The sizes of the files packTests packed, for the late pages: those that state one
-  // ({{tbdocs:size:...}}) or list the test projects ({{tbdocs:packageTestRows}}), which
-  // markdownInit named. The render chunks that hold one wait for this task (dispatch), and
-  // read what it broadcasts; every other chunk renders without it. So the pack is on no
-  // page's path but theirs, and a lane does it at any time before they render.
+  // The sizes of the files a plug-in packed (packs, builder/plugins.mjs), for the late
+  // pages: those that state one ({{tbdocs:size:...}}) or list the test projects
+  // ({{tbdocs:packageTestRows}}), which markdownInit named. The render chunks that hold one
+  // wait for this task (dispatch), and read what it broadcasts; every other chunk renders
+  // without it. So the pack is on no page's path but theirs, and a lane does it at any time
+  // before they render. composeTasks adds the packing task to `expected`; with no plug-in
+  // that packs, nothing is packed.
   downloadSizes: {
-    expected: ["markdownInit", "packTests"],
+    expected: ["markdownInit"],
     runOnMain: true,
-    execute({ packTests }, ctx, state) {
-      if (packTests?.failed) throw new Error(`package tests: not packed: ${packTests.error}`);
+    execute(inputs, ctx, state) {
+      const packer = packerOf(state.plugins);
+      const pack = packer ? inputs[packer.packs.task] : null;
+      if (pack?.failed) throw new Error(`plug-in ${packer.name}: its files were not packed: ${pack.error}`);
       state.site.downloads = packedDownloads({
         sizes: state.site.downloads.sizes,
         packedArgs: state.site.packedArgs,
-        dest: packageTestsOf(state.site.config, ctx.srcRoot)?.dest ?? "",
-        packed: packTests?.packed ?? [],
+        dest: packer?.packs.dest({ config: state.site.config, srcRoot: ctx.srcRoot }) ?? "",
+        packed: pack?.packed ?? [],
       });
       state.site.markdown.downloads = state.site.downloads;
       return packShared(state.site.downloads);
@@ -884,9 +897,10 @@ const TASKS = {
       // tree holds no copy -- the project carries the offline tree's archive --
       // so a link to the file there goes to the website (computeWebsiteUrl).
       const addin = addinProjectOf(state.site.config);
-      // The package test projects, which the packageTests task writes, likewise.
-      // markdownInit listed them.
-      const packageTestFiles = state.site.packageTestRels;
+      // The files a plug-in packs (packs: the twinBASIC plug-in's package test
+      // projects, which its packageTests task writes), likewise. markdownInit
+      // named them.
+      const packageTestFiles = state.site.packedRels;
       // And each page's markdown copy, which the render lanes write beside the page
       // (markdown-copy.mjs). The publish allowlist refuses a .md file anywhere else.
       const markdownCopies = state.pages.map(markdownCopyRel).filter((rel) => rel !== null);
@@ -1614,39 +1628,6 @@ const TASKS = {
     submit() {},
   },
 
-  // Write the contributed packages' test projects, packed from test/package-tests/, into the
-  // online tree beside each package's section -- see builder/package-tests.mjs. dispatch put
-  // their paths in the online tree's index, so checkReport waits for this task. --dry-run
-  // writes nothing, and a tree whose config declares no package_tests (the test fixtures)
-  // packs nothing. A failure is reported and fails the build.
-  packageTests: {
-    expected: ["prepDest", "packTests"],
-    runOnMain: true,
-    async execute({ packTests }, ctx) {
-      if (packTests?.failed) return packTests;
-      if (!packTests?.packed || ctx.opts.dryRun) return null;
-      try {
-        return await writePackageTests(packTests, ctx.destRoot);
-      } catch (err) {
-        return { failed: true, error: err.message };
-      }
-    },
-    submit() {},
-  },
-
-  // Pack the contributed packages' test projects and published tools in memory: a page can
-  // state a download's size ({{tbdocs:size:...}}), and the packageTests task writes these bytes.
-  // A tree whose config declares no package_tests (the test fixtures) packs nothing; a failure
-  // is reported by packageTests, which fails the build.
-  //
-  // On a lane (cpu-worker.mjs), and on no page's path but the late pages': downloadSizes takes
-  // the sizes from here, and only the render chunks that hold a late page wait for it.
-  packTests: {
-    expected: ["config", "discoverList"],
-    handler: "packTests",
-    submit() {},
-  },
-
   // Write redirect stubs + sitemap/robots + llms.txt + nav.html. Waits for
   // writeAssets (theme on disk), searchData, deriveRedirects, and
   // deriveSitemap; and for renderJoin, since llms.txt takes each page's note
@@ -1958,14 +1939,14 @@ const TASKS = {
     // another few milliseconds. On the real site scss happens to finish
     // long before the check; on a three-page fixture it does not, and
     // the audit failed the build over nothing.
-    // packageTests for the same reason: the package test projects are in the
-    // online tree's index, and the audit must not look for them before they
-    // are written. And searchIndex: search-index.json is in the online tree's.
+    // searchIndex for the same reason: search-index.json is in the online
+    // tree's index, and the audit must not look for it before it is written.
     // A plug-in's task marked beforeCheck is added here by composeTasks
     // (builder/plugins.mjs): the twinBASIC plug-in's symbolIndex, since
-    // tB/symbols.json is in the online tree's index, and its addinProject,
-    // whose file is in both trees' indexes.
-    expected: ["linkJoin", "checkBook", "scss", "searchIndex", "packageTests"],
+    // tB/symbols.json is in the online tree's index, its packageTests, since
+    // the package test projects are, and its addinProject, whose file is in
+    // both trees' indexes.
+    expected: ["linkJoin", "checkBook", "scss", "searchIndex"],
     runOnMain: true,
     async execute({ linkJoin: trees, checkBook: book }, ctx, state) {
       if (!state.checkTrees) return null;
@@ -2261,14 +2242,18 @@ export async function runBuild(opts) {
 
   // The graph holds the plug-ins' tasks, so the config that names them is read
   // before it is built; the config task takes the same object.
-  let siteConfig, plugins;
+  let siteConfig, plugins, lanes;
   try {
     siteConfig = await readSiteConfig(srcRoot);
     plugins = await loadPlugins(siteConfig);
+    lanes = await laneHandlers(plugins);
   } catch (err) {
     if (!externalPool) await pool.destroy();
     throw err;
   }
+  // The plug-ins' lane handlers get their ids before the graph is written into
+  // the SAB, which looks each task's handler up (sab-scheduler.mjs).
+  setPluginHandlers(lanes.ids);
   const tasks = buildGraph(plugins);
 
   const { sab, views, idMapping } = allocSchedulerSAB(tasks, workerCount, { rebuild });
@@ -2286,13 +2271,16 @@ export async function runBuild(opts) {
   // For chartTimings, which bookChart calls during the build and this function after it.
   scheduler.rebuild = rebuild;
   scheduler.state.siteConfig = siteConfig;
+  // For the engine's tasks that read a plug-in's hooks: config's broadcast,
+  // markdownInit, dispatch and downloadSizes the packed files (packs).
+  scheduler.state.plugins = plugins;
 
   pool.onWorkerDone = (msg) => scheduler._onWorkerDone(msg);
   pool.onWorkerError = (msg) => scheduler._onWorkerError(msg);
   pool.onPerWorkerTiming = (msg) => scheduler._onPerWorkerTiming(msg);
   pool.onMainTaskReady = () => scheduler._onMainTaskReady();
 
-  pool.sendInit(sab, ctx);
+  pool.sendInit(sab, ctx, lanes.modules);
 
   let results;
   try {

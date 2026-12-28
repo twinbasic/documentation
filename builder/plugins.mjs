@@ -14,6 +14,9 @@
 //                            beforeCheck: true, execute(inputs, ctx, state) {...}, submit() {} } },
 //       report({ results, config, srcRoot, opts }) { ...; return failed; },
 //       async guard({ results, config, srcRoot, opts, baseline }) { ...; return failed; },
+//       lane: new URL("./lane.mjs", import.meta.url).href,
+//       broadcast(config) { return { someKey: config.some_setting ?? null }; },
+//       packs: { task: "packSome", rels({ config, srcRoot }) {...}, dest({ config, srcRoot }) {...} },
 //     };
 //
 // A task is defined as the engine's own are in tbdocs.mjs's TASKS
@@ -38,6 +41,33 @@
 // the source tree relative to the project root; `write`, whether a baseline may
 // be written; `heldBack`, why not), and returns true when the build is to fail.
 //
+// Work on the lanes:
+//
+//   lane        the URL of a module whose default export maps a lane handler's
+//               name to `async (taskIdx, lane) => output`; a task of the
+//               plug-in, or a fanOut of its, names one in `handler`. `lane` is
+//               `{ ctx, lane, taskData, fanOutPayload }` as the lane has them
+//               (cpu-worker.mjs). The ids follow the engine's (laneHandlers),
+//               the lanes are sent the list with each build's init, and a lane
+//               imports the module the first time it runs one of its handlers.
+//               Keep its imports lazy: a lane loads it on its own.
+//   broadcast   (config) => { key: value }: each value is sent to every lane
+//               from the config task's submit, before any lane task can start,
+//               and a handler reads it with `lane.taskData(key)` and
+//               unpackShared (sab-broadcast.mjs).
+//
+// And the files a plug-in packs in memory for the online tree, whose sizes a
+// page may state ({{tbdocs:size:...}}, counts.mjs):
+//
+//   packs       { task, rels, dest }: `task` is the plug-in's task that packs
+//               them, whose output is `{ packed: [{ rel, bytes, ... }] }`, or
+//               `{ failed: true, error }`; downloadSizes waits for it.
+//               `rels({ config, srcRoot })` names their paths in the online
+//               tree before it runs, for markdownInit's placeholders and
+//               dispatch's index; `dest({ config, srcRoot })` is the folder the
+//               test projects' table links into (counts.mjs, packedDownloads).
+//               One plug-in at most packs.
+//
 // The graph is read before the scheduler starts, so the list is read from
 // _config.yml then, by readSiteConfig; the config task takes the same object
 // rather than reading the file again.
@@ -47,6 +77,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import yaml from "js-yaml";
 import { PROJECT_ROOT } from "./project-root.mjs";
+import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
 
 /**
  * @typedef {object} PluginTask
@@ -64,6 +95,10 @@ import { PROJECT_ROOT } from "./project-root.mjs";
  * @property {(o: { results: Map<string, any>, config: any, srcRoot: string, opts: any }) => boolean | void} [report]
  * @property {(o: { results: Map<string, any>, config: any, srcRoot: string, opts: any,
  *   baseline: { src: string, write: boolean, heldBack: string } }) => Promise<boolean | void>} [guard]
+ * @property {string} [lane]
+ * @property {(config: any) => Record<string, unknown>} [broadcast]
+ * @property {{ task: string, rels: (o: { config: any, srcRoot: string }) => string[],
+ *   dest: (o: { config: any, srcRoot: string }) => string }} [packs]
  */
 
 /** The source tree's _config.yml, parsed. */
@@ -91,20 +126,61 @@ export async function loadPlugins(config, root = PROJECT_ROOT) {
     names.add(plugin.name);
     plugins.push(plugin);
   }
+  if (plugins.filter((p) => p.packs).length > 1) throw new Error("plug-ins: more than one plug-in packs files");
   return plugins;
 }
+
+/**
+ * The plug-ins' lane handlers: `ids`, each handler's name and id, from
+ * PLUGIN_HANDLER_BASE up (sab-scheduler.mjs, setPluginHandlers), and
+ * `modules`, what a lane is sent with a build's init: each lane module's URL
+ * and its handlers' ids. Each module is imported here for its names; a name the
+ * engine or another plug-in has is refused.
+ *
+ * @returns {Promise<{ ids: Record<string, number>, modules: { url: string, ids: Record<string, number> }[] }>}
+ */
+export async function laneHandlers(plugins) {
+  const ids = {};
+  const modules = [];
+  let next = PLUGIN_HANDLER_BASE;
+  for (const plugin of plugins) {
+    if (!plugin.lane) continue;
+    const handlers = (await import(plugin.lane)).default ?? {};
+    const own = {};
+    for (const [name, fn] of Object.entries(handlers)) {
+      if (typeof fn !== "function") throw new Error(`plug-in ${plugin.name}: lane handler ${name} is not a function`);
+      if (Object.hasOwn(HANDLERS, name) || Object.hasOwn(ids, name)) {
+        throw new Error(`plug-in ${plugin.name}: a lane handler named ${name} already exists`);
+      }
+      ids[name] = own[name] = next++;
+    }
+    modules.push({ url: plugin.lane, ids: own });
+  }
+  return { ids, modules };
+}
+
+/** The plug-in that packs files (packs), or null. */
+export const packerOf = (plugins) => plugins.find((p) => p.packs) ?? null;
 
 /**
  * The engine's tasks with the plug-ins' added: a task of the same name as
  * another is refused; each is declared after the engine's tasks, or just before
  * the one its declaredBefore names; checkReport waits for every task marked
- * beforeCheck, and searchEntries for every task marked searchSymbols. The
- * engine's own object is not changed.
+ * beforeCheck, searchEntries for every task marked searchSymbols, and
+ * downloadSizes for the task that packs files (packs). The engine's own object
+ * is not changed.
  */
 export function composeTasks(tasks, plugins) {
   const added = new Map();
   const before = new Map();
-  const waitsFor = { checkReport: [], searchEntries: [] };
+  const waitsFor = { checkReport: [], searchEntries: [], downloadSizes: [] };
+  const packer = packerOf(plugins);
+  if (packer) {
+    if (!Object.hasOwn(packer.tasks ?? {}, packer.packs.task)) {
+      throw new Error(`plug-in ${packer.name}: packs names ${packer.packs.task}, which is no task of its`);
+    }
+    waitsFor.downloadSizes.push(packer.packs.task);
+  }
   for (const plugin of plugins) {
     for (const [id, def] of Object.entries(plugin.tasks ?? {})) {
       if (Object.hasOwn(tasks, id) || added.has(id)) {

@@ -3,8 +3,9 @@
 // builder/plugins.mjs. docs/_config.yml's plugins: names this module.
 //
 // Its parts move here from the engine one at a time; for now it holds the
-// symbol index (builder/symbols.mjs) and the IDE help add-in's project file
-// (builder/addin-project.mjs).
+// symbol index (builder/symbols.mjs), the IDE help add-in's project file
+// (builder/addin-project.mjs) and the contributed packages' test projects
+// (builder/package-tests.mjs), whose packing runs on a lane (lane.mjs).
 
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -12,6 +13,7 @@ import pc from "picocolors";
 import { syncAddinIndex } from "../../builder/addin-index.mjs";
 import { addinProjectOf, formatAddinProject, listAddinFiles, writeAddinProject } from "../../builder/addin-project.mjs";
 import { chartProcess } from "../../builder/gantt.mjs";
+import { packageTestRels, packageTestsOf, writePackageTests } from "../../builder/package-tests.mjs";
 import { PROJECT_ROOT } from "../../builder/project-root.mjs";
 import { checkSymbolBaseline } from "../../builder/symbol-baseline.mjs";
 import {
@@ -27,6 +29,24 @@ const PACKAGE_API_PATH = new URL("../../builder/package-api.json", import.meta.u
 
 export default {
   name: "twinbasic",
+
+  // packTests runs here, on a lane.
+  lane: new URL("./lane.mjs", import.meta.url).href,
+
+  // What packTests packs, for the lane that runs it.
+  broadcast(config) {
+    return { packageTests: config.package_tests ?? null };
+  },
+
+  // The package test projects and published tools: named before packTests packs
+  // them, for the pages that state their sizes and for the online tree's index.
+  // A tree whose config declares no package_tests (the test fixtures) names none.
+  packs: {
+    task: "packTests",
+    rels: ({ config, srcRoot }) => packageTestRels(packageTestsOf(config, srcRoot)),
+    dest: ({ config, srcRoot }) => packageTestsOf(config, srcRoot)?.dest ?? "",
+  },
+
   tasks: {
     // builder/package-api.json, the package half of the symbol index: a
     // committed snapshot the build never regenerates, because regenerating it
@@ -100,6 +120,49 @@ export default {
           json,
         };
       },
+      submit() {},
+    },
+
+    // Write the contributed packages' test projects, packed from
+    // test/package-tests/, into the online tree beside each package's section --
+    // see builder/package-tests.mjs. dispatch put their paths in the online
+    // tree's index (packs), so checkReport waits for this task (beforeCheck).
+    // --dry-run writes nothing, and a tree whose config declares no
+    // package_tests (the test fixtures) packs nothing. A failure is reported and
+    // fails the build. Declared where it was among the engine's tasks, as is
+    // packTests: before writeAux.
+    packageTests: {
+      expected: ["prepDest", "packTests"],
+      runOnMain: true,
+      ganttSection: "Write",
+      beforeCheck: true,
+      declaredBefore: "writeAux",
+      async execute({ packTests }, ctx) {
+        if (packTests?.failed) return packTests;
+        if (!packTests?.packed || ctx.opts.dryRun) return null;
+        try {
+          return await writePackageTests(packTests, ctx.destRoot);
+        } catch (err) {
+          return { failed: true, error: err.message };
+        }
+      },
+      submit() {},
+    },
+
+    // Pack the contributed packages' test projects and published tools in
+    // memory: a page can state a download's size ({{tbdocs:size:...}}), and
+    // packageTests writes these bytes. A tree whose config declares no
+    // package_tests (the test fixtures) packs nothing; a failure is reported by
+    // packageTests, which fails the build.
+    //
+    // On a lane (lane.mjs), and on no page's path but the late pages':
+    // downloadSizes, which waits for it (packs), takes the sizes from here, and
+    // only the render chunks that hold a late page wait for that.
+    packTests: {
+      expected: ["config", "discoverList"],
+      handler: "packTests",
+      ganttSection: "Spine",
+      declaredBefore: "writeAux",
       submit() {},
     },
 

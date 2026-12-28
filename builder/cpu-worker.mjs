@@ -64,6 +64,7 @@ import {
   F_RUN_WHEN_IDLE,
   F_UNIQUE_PER_WORKER,
   MAX_LANES,
+  PLUGIN_HANDLER_BASE,
 } from "./sab-scheduler.mjs";
 
 if (workerData?.spawnTime) parentPort.postMessage({ coldBoot: { start: workerData.spawnTime, end: Date.now() } });
@@ -260,23 +261,6 @@ const handlers = {
   async dot() {
     const dotStats = await regenerateDot(ctx.srcRoot);
     return { dotStats };
-  },
-
-  // The contributed packages' test projects and published tools, packed in
-  // memory (package-tests.mjs) from the package_tests entry that config
-  // broadcast. The bytes go back to the main thread, where downloadSizes reads
-  // their sizes and packageTests writes them. A failure goes back too, for
-  // packageTests to report: it fails the build without stopping it. The
-  // module is imported here, by the one lane that packs.
-  async packTests() {
-    const { packAllPackageTests, packageTestsOf } = await import("./package-tests.mjs");
-    const cfg = packageTestsOf({ package_tests: unpackShared(await taskData("packageTests")) }, ctx.srcRoot);
-    if (!cfg) return {};
-    try {
-      return await packAllPackageTests(cfg);
-    } catch (err) {
-      return { failed: true, error: err.message };
-    }
   },
 
   // One slice of the search index (search-index.mjs, step 1): its entries
@@ -539,6 +523,27 @@ const handlers = {
 const handlerById = [];
 for (const [name, id] of Object.entries(HANDLERS)) handlerById[id] = handlers[name];
 
+// The plug-ins' lane handlers (builder/plugins.mjs, lane), from the list each
+// build's init carries: every id from PLUGIN_HANDLER_BASE up is the last
+// build's, and is replaced. The module is imported when one of its handlers
+// first runs on this lane, so a lane that never runs one never loads it.
+const pluginLane = {
+  get ctx() {
+    return ctx;
+  },
+  lane: myLane,
+  taskData: (key) => taskData(key),
+  fanOutPayload: (taskIdx) => fanOutPayload(taskIdx),
+};
+function setPluginHandlers(modules) {
+  handlerById.length = Math.min(handlerById.length, PLUGIN_HANDLER_BASE);
+  for (const { url, ids } of modules ?? []) {
+    for (const [name, id] of Object.entries(ids)) {
+      handlerById[id] = async (taskIdx) => (await import(url)).default[name](taskIdx, pluginLane);
+    }
+  }
+}
+
 let _renderEnv = null;
 let _pendingFlush = [];
 let _taskData = new Map(); // key → SAB a main-thread task broadcast (broadcastTaskData)
@@ -651,6 +656,7 @@ parentPort.on("message", (msg) => {
     _taskData = new Map();
     _bookCheck = null;
     _indexSlices = new Map();
+    setPluginHandlers(msg.pluginHandlers);
     pullLoop();
     return;
   }
