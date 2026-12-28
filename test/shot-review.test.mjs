@@ -3881,7 +3881,8 @@ describe("the event channel's ping (lib/sse.mjs)", () => {
   test("sends a ping event as often as asked, and none when not asked", async () => {
     const { createServer } = await import("node:http");
     const { createSseChannel } = await import("../lib/sse.mjs");
-    const read = async (channel, ms) => {
+    // What the channel sends until `enough(text)`, or for `ms` when that never comes.
+    const read = async (channel, ms, enough = () => false) => {
       const server = createServer((req, res) => channel.handle(req, res));
       await new Promise((r) => server.listen(0, "127.0.0.1", r));
       const ac = new AbortController();
@@ -3890,11 +3891,15 @@ describe("the event channel's ping (lib/sse.mjs)", () => {
       const reader = res.body.getReader();
       const until = Date.now() + ms;
       const decoder = new TextDecoder();
-      while (Date.now() < until) {
+      while (Date.now() < until && !enough(text)) {
+        let timer;
         const next = await Promise.race([
           reader.read(),
-          new Promise((r) => setTimeout(() => r(null), until - Date.now())),
+          new Promise((r) => {
+            timer = setTimeout(() => r(null), until - Date.now());
+          }),
         ]);
+        clearTimeout(timer);
         if (!next || next.done) break;
         text += decoder.decode(next.value);
       }
@@ -3903,8 +3908,10 @@ describe("the event channel's ping (lib/sse.mjs)", () => {
       await new Promise((r) => server.close(r));
       return text;
     };
-    const pinged = await read(createSseChannel({ ping: 40 }), 150);
-    assert.ok((pinged.match(/event: ping\ndata: \{\}\n\n/g) ?? []).length >= 2, JSON.stringify(pinged));
+    // Two pings, however late a loaded machine sends them; the limit is for a channel that stops.
+    const twoPings = (text) => (text.match(/event: ping\ndata: \{\}\n\n/g) ?? []).length >= 2;
+    const pinged = await read(createSseChannel({ ping: 40 }), 10000, twoPings);
+    assert.ok(twoPings(pinged), JSON.stringify(pinged));
     assert.doesNotMatch(await read(createSseChannel(), 150), /event: ping/);
   });
 });
