@@ -16,7 +16,14 @@ this table says where each is going.
 
 **Mixed** marks an A file with B or Site parts. The note says which parts, and phases 3 to 5
 take them out. A row ending in `/` covers the folder; a `*` stands for any characters within a
-name. When several rows match a file, the most specific row wins.
+name; a name with no `/` is in the folder of the path before it in the same cell. When several
+rows match a file, the most specific row wins: a file's own path, then a pattern, then the
+deepest folder.
+
+**`scripts/check_engine_boundary.mjs` keeps the table true**, in `test.bat`: it fails on a
+tracked file no row covers, a row that matches no file, two equally specific rows that give one
+file different classes, and a class not in the table above. A new file gets its row in the
+commit that adds it.
 
 ## Top level
 
@@ -35,7 +42,8 @@ name. When several rows match a file, the most specific row wins.
 | `.github/` | Site | `actions/run-gates` and `actions/cpu-max` are generic and may serve twinDocs' own CI |
 | `.githooks/pre-commit` | A | runs the lint gate |
 | `.githooks/reference-transaction` | C | guards `staging` for the screenshot ledger |
-| `jobs/` | mixed | see [jobs](#jobs) |
+
+The job files under `jobs/` are of several classes: see [jobs](#jobs).
 
 ### The notes
 
@@ -114,6 +122,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `scripts/check_links.mjs`, `check_links_diff.mjs`, `crawl_check.mjs` | A | |
 | `scripts/check_book_coverage.mjs`, `check_code_regions.mjs`, `check_dot_fit.mjs`, `check_page_baseline.mjs`, `check_publish_policy.mjs`, `check_regex_safety.mjs`, `check_tree_fresh.mjs` | A | |
 | `scripts/check_lint.mjs`, `check_cli.mjs`, `run_gates.mjs`, `compare_trees.mjs`, `build_speed.mjs`, `scripts/build-speed/`, `survey_tooling.mjs`, `drover_one.mjs` | A | the engine's development tools |
+| `scripts/check_engine_boundary.mjs` | A | keeps this table true |
 | `scripts/check_gate_lists.mjs`, `check_ci_workflows.mjs` | A, mixed | read this repository's `Tools.md`, `README.md` and workflows |
 | `scripts/convert_em_dash_separators.mjs` | A | |
 | `scripts/build_dot_metrics.mjs`, `build_fonts.py`, `build_book_fonts.py` | A | the font and diagram generators |

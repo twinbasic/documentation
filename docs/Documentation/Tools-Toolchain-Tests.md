@@ -705,3 +705,14 @@ It is the companion to the [fingerprint gate](Tools-Site-Checks#check-a11y-finge
 Run this gate before adopting a new `SOURCE_PATCHES` entry and after **every** axe-core upgrade. The patches are pinned to the bundle's current text, so an upgrade needs this gate *and* the fingerprint gate, never one of the two. See [Upgrading axe-core](Tools-Site-Checks#upgrading-axe-core) for the sequence.
 
 Exit codes: **0** the patched bundle gives the same colour values as stock axe, **1** at least one colour value differs, **2** the check could not run: a refused command line, or a crash.
+
+## check_engine_boundary.mjs
+{: #check-engine-boundary }
+
+    node scripts/check_engine_boundary.mjs
+
+Verifies that `WIP.EngineBoundary.md`, the table that puts each file of the repository in the build engine, a twinBASIC plug-in or tool, the IDE harness or the site, still covers every file git tracks. It fails on a tracked file that no row covers, on a row that matches no file, on two equally specific rows that give one file different classes, and on a class the table does not define. A new file gets its row in the commit that adds it. No browser, no built tree.
+
+A row names files, folders (ending in `/`) or patterns (with `*`), and when several rows match a file the most specific wins. The gate's probes plant tables of their own to show that it still reads them that way, and that each kind of finding is still reported.
+
+Exit codes: **0** the probes pass and the table covers every tracked file, **1** a probe failed or the table has a finding, **2** the gate could not run: a refused command line, git failed, or a crash.

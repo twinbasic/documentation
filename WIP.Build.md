@@ -73,6 +73,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/typeset.test.mjs` | the book's typesetter (`book/typeset/`, which the build runs on its lanes): the font reader shapes text on the committed static fonts as it should, values are PDF syntax, the PDF writer's file is found whole by its own cross-reference table, is the same bytes from the same input, and holds what pdf-lib reads back, the reader of `book.html` gives each construct of the book and refuses, with its place, what it has no rule for, and the layout sets lines no wider than asked, places rows on pages by their spaces and their keeps, gives each block its rows, and sets a small book whole with its links and bookmarks |
 | `test.bat` | `check_impexp_parity` | the Node and Python editions of `impexp` (and, with `IMPEXP_EXE`, the twinBASIC one) behave alike |
 | `test.bat` | `check_publish_policy`, `check_gate_lists`, `check_page_baseline`, `check_book_coverage`, `check_axe_patch_equiv` | the gates on the gates |
+| `test.bat` | `check_engine_boundary` | `WIP.EngineBoundary.md` puts every tracked file in exactly one class ([WIP.Engine.md](WIP.Engine.md), phase 2) |
 
 What each gate checks in full is in its entry on its `Tools-<Group>.md` page. Which
 wrapper a new gate goes in, and how CI runs them: [What belongs in test.bat rather than

@@ -141,7 +141,8 @@ digraph tools_groups {
         t31 [label="discover.test"]             t32 [label="build-speed.test"]
         t33 [label="wisdom-merge.test"]         t34 [label="webp.test"]
         t35 [label="run_gates"]                 t36 [label="run-gates.test"]
-        t1 -> t5 -> t9  -> t13 -> t17 -> t21 -> t25 -> t29 -> t33
+        t37 [label="check_engine_boundary"]
+        t1 -> t5 -> t9  -> t13 -> t17 -> t21 -> t25 -> t29 -> t33 -> t37
         t2 -> t6 -> t10 -> t14 -> t18 -> t22 -> t26 -> t30 -> t34
         t3 -> t7 -> t11 -> t15 -> t19 -> t23 -> t27 -> t31 -> t35
         t4 -> t8 -> t12 -> t16 -> t20 -> t24 -> t28 -> t32 -> t36
@@ -390,6 +391,8 @@ digraph tools_groups {
          tooltip="Runs the gates of test.bat and check.bat several at a time, under Drover where it is available and on every logical CPU on CI, and prints each gate's output whole when it ends."]
     t36 [URL="Tools-Toolchain-Tests#run-gates-test"
          tooltip="Runs unit tests for the gate runner: the gates read from their list, the order they start in, and running them several at a time with each gate's output handed over whole."]
+    t37 [URL="Tools-Toolchain-Tests#check-engine-boundary"
+         tooltip="Verifies that the table of the engine's boundary puts every file git tracks in exactly one class."]
     t30 [URL="Tools-Toolchain-Tests#check-callout-evidence"
          tooltip="Verifies that every callout labelled with a twinBASIC build names what checks it, and that every marker names a reproducer, lane, sample, error data file or LLVM probe mode that exists."]
 

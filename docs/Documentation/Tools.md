@@ -111,7 +111,7 @@ A local pass of [`check_a11y.mjs`](Tools-Site-Checks#check-a11y) does not predic
 
     test.bat
 
-The tests the toolchain has to pass. Thirty-eight steps, the test set of `scripts/lib/gates.mjs`, which [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) runs several at a time, each to its end:
+The tests the toolchain has to pass. Thirty-nine steps, the test set of `scripts/lib/gates.mjs`, which [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) runs several at a time, each to its end:
 
 1. [`scripts/check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy) --- verifies the publish allowlist still refuses the types it should. Needs neither a browser nor a built tree.
 2. [`scripts/check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) --- verifies the two gate lists on this page still match the wrappers that run them.
@@ -151,6 +151,7 @@ The tests the toolchain has to pass. Thirty-eight steps, the test set of `script
 36. [`scripts/check_cli.mjs`](Tools-Toolchain-Tests#check-cli) --- verifies `lib/cli.mjs`, the command-line parser, and each tool's recorded command-line errors.
 37. [`scripts/check_impexp_parity.mjs`](Tools-Toolchain-Tests#check-impexp-parity) --- verifies the editions of the impexp tool pass the same built-in tests, and exit, print and write the same for one sequence of commands. Without Python it reports itself skipped and passes, except in CI. It compares the twinBASIC edition too, when `IMPEXP_EXE` names its built exe.
 38. [`scripts/check_axe_patch_equiv.mjs`](Tools-Toolchain-Tests#check-axe-patch-equiv) --- verifies the vendored axe source patch still produces identical colour values.
+39. [`scripts/check_engine_boundary.mjs`](Tools-Toolchain-Tests#check-engine-boundary) --- verifies the table of the engine's boundary puts every file git tracks in exactly one class.
 
 POSIX:
 
