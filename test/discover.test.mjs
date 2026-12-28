@@ -1,7 +1,9 @@
 // Unit tests for builder/discover.mjs and builder/discover-read.mjs: the
 // source tree's inventory, which the build reads in pieces on its lanes, and
 // for builder/fnmatch.mjs, the patterns the output trees' inventories leave
-// files out by, and for builder/nav.mjs, the nav the pages' frontmatter gives.
+// files out by, and for builder/nav.mjs, the nav the pages' frontmatter gives;
+// and for builder/site-text.mjs and builder/data.mjs, the texts a site's
+// config gives as strings or as anchored links to its markdown files.
 //
 // The build compares its output with the last commit's, so a fault that the
 // site's own tree and its piece count do not reach passes it: an inventory
@@ -21,6 +23,8 @@ import { packPageText, pageText, readPiece } from "../builder/discover-read.mjs"
 import { deriveTreeRels } from "../builder/check-tree.mjs";
 import { fnmatchPathname, matchesAny } from "../builder/fnmatch.mjs";
 import { computeNav } from "../builder/nav.mjs";
+import { sectionText, siteText } from "../builder/site-text.mjs";
+import { loadData } from "../builder/data.mjs";
 
 // A PNG's first 24 bytes, which is all the build reads of one.
 function pngHeader(width, height) {
@@ -343,5 +347,68 @@ describe("the patterns a tree's inventory leaves files out by", () => {
     const online = deriveTreeRels("online", common);
     assert.equal(online.includes("Images/x.svg"), true);
     assert.equal(online.includes("book/b.html"), true);
+  });
+});
+
+describe("a config text", () => {
+  // A tree of its own, apart from the one the inventory tests read.
+  const textRoot = path.join(top, "texts");
+  const texts = [
+    "# Texts",
+    "",
+    "## Title",
+    "",
+    "The Book",
+    "",
+    "## Introduction {#intro}",
+    "",
+    "Two lines",
+    "of it.",
+    "",
+    "### A subheading stays in",
+    "",
+    "```md",
+    "## Not a heading",
+    "```",
+    "",
+    "## Next",
+    "",
+    "Not this.",
+  ].join("\n");
+  mkdirSync(textRoot, { recursive: true });
+  writeFileSync(path.join(textRoot, "texts.md"), `\u{FEFF}${texts}\n`);
+
+  test("a string is itself, and a value that is no string is returned as it is", () => {
+    assert.equal(siteText("Reference Manual & Tutorials", textRoot, "k"), "Reference Manual & Tutorials");
+    assert.equal(siteText("see a.md, not a link", textRoot, "k"), "see a.md, not a link");
+    assert.equal(siteText(null, textRoot, "k"), null);
+  });
+
+  test("an anchored link takes the section under the heading of that id", () => {
+    assert.equal(siteText("texts.md#title", textRoot, "k"), "The Book");
+    assert.equal(
+      siteText("texts.md#intro", textRoot, "k"),
+      "Two lines\nof it.\n\n### A subheading stays in\n\n```md\n## Not a heading\n```",
+    );
+    assert.equal(sectionText(texts, "next"), "Not this.");
+  });
+
+  test("a link to no file or no heading fails, naming the key", () => {
+    assert.throws(
+      () => siteText("none.md#title", textRoot, "_book.yml title"),
+      /^Error: _book.yml title: none\.md#title/,
+    );
+    assert.throws(() => siteText("texts.md#absent", textRoot, "k"), /has no heading with the id absent/);
+  });
+
+  test("_book.yml's texts are resolved when it is read, and its other keys are not", async () => {
+    writeFileSync(
+      path.join(textRoot, "_book.yml"),
+      "title: texts.md#title\nsubtitle: Plain\nleft_out:\n  - page: texts.md#title\n",
+    );
+    const { book } = await loadData(textRoot);
+    assert.equal(book.title, "The Book");
+    assert.equal(book.subtitle, "Plain");
+    assert.equal(book.left_out[0].page, "texts.md#title");
   });
 });

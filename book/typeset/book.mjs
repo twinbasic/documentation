@@ -38,7 +38,9 @@ const EPS = 0.01;
 const ABOVE = 6;
 // An id that can name a destination (pdf.mjs's setDestinations).
 const NAMEABLE = /^[ -~]+$/;
-const INFO = { creator: "twinBASIC documentation", producer: "tbdocs book typesetter" };
+// The PDF's producer. Its creator is the site's (joinChunks' `creator`), and a book whose
+// site names none has none.
+const PRODUCER = "tbdocs book typesetter";
 
 // The bookmarks as a tree, from the listed headings in the book's order: a heading is
 // under the nearest one before it of a higher level.
@@ -95,6 +97,7 @@ export function bookVolumes(book) {
  *   that has the id, or null: a link to it opens that file at the destination the id
  *   names there
  * @param {string} [options.title] the file's title, where not the book's
+ * @param {string | null} [options.creator] the PDF's creator, the site's name for itself
  * @param {typeof STYLE} [options.style]
  * @param {Faces} [options.faces]
  * @param {{ objectsPerStream?: number }} [options.writer] how the file is written (pdf.mjs's PdfWriter)
@@ -113,6 +116,7 @@ export function typesetBook(book, options) {
     partial = sections != null,
     elsewhere = () => null,
     title = book.title,
+    creator = null,
     style = STYLE,
     faces = new Faces(),
     writer = {},
@@ -124,7 +128,7 @@ export function typesetBook(book, options) {
   let startPart = "";
   for (const section of book.sections.slice(0, from - 1)) if (section.type === "part") startPart = section.running;
   const chunk = setChunk(book, { ...options, style, faces, from, to, firstSection: from });
-  return joinChunks([chunk], { title, lang: book.lang, style, faces, writer, elsewhere, partial, startPart });
+  return joinChunks([chunk], { title, creator, lang: book.lang, style, faces, writer, elsewhere, partial, startPart });
 }
 
 /**
@@ -401,6 +405,7 @@ export function setChunk(
  * @param {object} options
  * @param {string} options.title the file's title
  * @param {string} [options.lang] the book's language
+ * @param {string | null} [options.creator] as typesetBook's
  * @param {typeof STYLE} [options.style]
  * @param {Faces} [options.faces]
  * @param {{ objectsPerStream?: number }} [options.writer] how the file is written
@@ -415,6 +420,7 @@ export function joinChunks(
   {
     title,
     lang = "",
+    creator = null,
     style = STYLE,
     faces = new Faces(),
     writer = {},
@@ -428,7 +434,9 @@ export function joinChunks(
   const report = (message) => problems.push(where ? `${message} (${where})` : message);
   const text = new TextSetter(faces, style, report);
   // The pieces name their fonts F1, F2 and on; the join's own, for the furniture, are JF1.
-  const doc = new PdfDocument({ title, lang, ...INFO }, writer, { prefix: "J" });
+  const doc = new PdfDocument({ title, lang, creator: creator ?? undefined, producer: PRODUCER }, writer, {
+    prefix: "J",
+  });
   const P = style.page;
   const F = style.furniture;
   const noPicture = () => null;

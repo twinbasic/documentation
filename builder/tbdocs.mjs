@@ -1340,11 +1340,16 @@ const TASKS = {
       if (!source?.plan || skipsBook(ctx, state)) return null;
       return { ...source.plan, dir: await fs.mkdtemp(path.join(os.tmpdir(), "tbdocs-book-")) };
     },
-    submit(plan, _state, scheduler) {
+    submit(plan, state, scheduler) {
       if (!plan) return;
-      // Where the pieces read book.html, and what the joins need of the plan.
+      // Where the pieces read book.html, and what the joins need of the plan: each
+      // volume's first part, and the PDF's creator (_book.yml's creator:).
       const where = { headEnd: plan.headEnd, tailStart: plan.tailStart };
-      const joinPlan = { ...where, volumes: plan.volumes.map((v) => ({ startPart: v.startPart })) };
+      const joinPlan = {
+        ...where,
+        creator: state.site.bookData?.creator ?? null,
+        volumes: plan.volumes.map((v) => ({ startPart: v.startPart })),
+      };
       const pieces = plan.volumes.flatMap((volume, v) =>
         volume.chunks.map((chunk, c) => ({
           v,

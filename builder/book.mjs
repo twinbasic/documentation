@@ -694,7 +694,8 @@ export function assembleBook(site, pages, staticFiles = null) {
   }
 
   const lang = site.config?.lang ?? "en-US";
-  const siteTitle = String(site.config?.title ?? "");
+  // _book.yml's title, or the site's.
+  const siteTitle = escapeMarkup(bookData.title ?? site.config?.title ?? "");
   const baseurl = String(site.config?.baseurl ?? "");
 
   // The book names each animation as its still, and one that shows the pictures' PNGs
@@ -720,8 +721,8 @@ export function assembleBook(site, pages, staticFiles = null) {
     const volumes = bookVolumes(bookData);
     let partIdx = 0;
     volumes.forEach((volume, v) => {
-      out.push(renderTitlePage(site, volume, v));
-      if (volumes.length > 1) out.push(renderVolumesPage(volumes, v));
+      out.push(renderTitlePage(site, siteTitle, volume, v));
+      if (volumes.length > 1) out.push(renderVolumesPage(volumes, v, bookData.volumes_intro));
       emitFrontMatter(out, volume.frontMatter, baseurl, imagePaths);
       for (const part of volume.parts) emitPart(out, part, partIdx++, site, baseurl, imagePaths);
     });
@@ -759,8 +760,9 @@ function renderBookHead(lang, siteTitle) {
 //
 // A volume's title page has an id of its own, names the volume under the book's title,
 // and carries the file the volume is set as in `data-file`. A book of one volume with no
-// file has the page as it always was.
-function renderTitlePage(site, volume = { title: null, file: null }, v = 0) {
+// file has the page as it always was. `title` is the book's, escaped; the subtitle of a
+// book of one volume is _book.yml's `subtitle:`, and with none the page has no subtitle.
+function renderTitlePage(site, title, volume = { title: null, file: null }, v = 0) {
   const commit = site.buildInfo?.commit ?? "unknown";
   const commitDate = site.buildInfo?.commitDate ?? "unknown";
   const buildDate = formatBuildDateNow();
@@ -783,11 +785,11 @@ function renderTitlePage(site, volume = { title: null, file: null }, v = 0) {
   // whitespace-eaters around it).
   const id = volume.title ? titlePageId(v) : "title-page";
   const file = volume.file ? ` data-file="${escapeMarkupAndQuotes(volume.file)}"` : "";
-  const subtitle = volume.title ? escapeMarkup(volumeName(volume, v)) : "Reference Manual &amp; Tutorials";
+  const subtitle = volume.title ? volumeName(volume, v) : site.bookData?.subtitle;
+  const subtitleLine = subtitle == null ? "" : `\n    <p class="book-subtitle">${escapeMarkup(subtitle)}</p>`;
   return `<section class="title-page" id="${id}"${file}>
   <div class="title-block">
-    <h1 class="book-title">twinBASIC Documentation</h1>
-    <p class="book-subtitle">${subtitle}</p>
+    <h1 class="book-title">${title}</h1>${subtitleLine}
   </div>
   <div class="title-footer"><p class="build-info">${buildLine}</p>
     <p class="copyright-line">${copyright}</p>
@@ -808,8 +810,13 @@ function volumeName(volume, v) {
 // The list of the volumes, the first page of each volume after its title page: each
 // volume's name links to its title page, so from any volume a reader can open another,
 // and says what it holds. It is made from _book.yml, so it stays in step with the
-// manifest. The heading is a page's title after the book's heading shift.
-function renderVolumesPage(volumes, v) {
+// manifest. The heading is a page's title after the book's heading shift. The paragraph
+// before the list is _book.yml's `volumes_intro:`, or VOLUMES_INTRO.
+const VOLUMES_INTRO =
+  "The book is printed in volumes, each a PDF file of its own. A link to a page in another " +
+  "volume opens that volume's file, so keep the files together in one folder.";
+
+function renderVolumesPage(volumes, v, intro) {
   const anchor = `ch-volumes-${v + 1}`;
   const entries = volumes.map((volume, i) => {
     const holds = [volume.subtitle, `In the file ${volume.file}.`]
@@ -826,8 +833,7 @@ function renderVolumesPage(volumes, v) {
     `<article class="front-matter" id="${anchor}">\n` +
     `<span class="header-string">The Volumes</span>\n` +
     `<h2 id="${anchor}-title">The Volumes</h2>\n` +
-    `<p>The twinBASIC documentation is printed in volumes, each a PDF file of its own. A link to a page ` +
-    `in another volume opens that volume's file, so keep the files together in one folder.</p>\n` +
+    `<p>${escapeMarkup(intro ?? VOLUMES_INTRO)}</p>\n` +
     `<dl>\n${entries.join("\n")}\n</dl>\n</article>`
   );
 }

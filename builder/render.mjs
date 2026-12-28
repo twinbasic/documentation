@@ -1520,8 +1520,8 @@ function headingText(children) {
 // Notably this does NOT collapse runs of `-` and does NOT strip
 // leading/trailing `-`. Emoji and punctuation drop out; the surrounding
 // spaces still become hyphens, which is why headings like "🎮 X" emit
-// id="-x" (leading dash).
-function kramdownSlug(text) {
+// id="-x" (leading dash). site-text.mjs matches a config text's anchor with it.
+export function kramdownSlug(text) {
   const lower = text.toLowerCase();
   const filtered = [...lower].filter((c) => GFM_HEADER_CHAR_RE.test(c)).join("");
   return filtered.replaceAll(" ", "-") || "section";

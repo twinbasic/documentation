@@ -117,7 +117,8 @@ export async function setPiece({ source, plan, chunk, out, edit = null, baked = 
  * @param {object} o
  * @param {import("./book-source.mjs").BookSource} o.source the book
  * @param {string} o.pdfRoot the PDF tree, which the volume is written into
- * @param {{ headEnd: number, tailStart: number, volumes: object[] }} o.plan bookChunks's plan
+ * @param {{ headEnd: number, tailStart: number, creator?: string | null, volumes: object[] }} o.plan
+ *   bookChunks's plan, with the PDF's creator (the site's book config)
  * @param {number} o.v the volume, counted from 0
  * @param {string[]} o.pieces the files its pieces wrote (setPiece), in their order
  * @returns {Promise<object>} `{ volume, refused }` where the reader refused the book;
@@ -152,6 +153,7 @@ export async function joinVolume({ source, pdfRoot, plan, v, pieces }) {
   const result = joinChunks(chunks, {
     title: volume.title,
     lang: first.lang,
+    creator: plan.creator ?? null,
     faces,
     elsewhere: (id) => {
       const other = ids.volumeOf.get(id);
