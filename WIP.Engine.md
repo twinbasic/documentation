@@ -232,6 +232,24 @@ early, not after it has set.
      where the add-in project's were, and returns true to fail the build. `chartProcess` is
      exported from `gantt.mjs` for a plug-in's bar of a process.
    - **Step 1, compared identical:** `addinFiles` and `addinProject` are the plug-in's.
+   - **Step 2, compared identical:** the symbol index's tasks, `packageApi`, `symbolPlace` and
+     `symbolIndex`, are the plug-in's, with its summary lines (`report`) and the symbol
+     baseline and the add-in's copy of the index (`guard`). The interface gained:
+     `searchSymbols: true`, by which `searchEntries` waits for a task and joins its output's
+     `symbols`; `declaredBefore: <engine task>`, since the main thread takes the first ready
+     task in declaration order and `packageApi` and `symbolPlace` must still come before
+     `searchEntries` (`symbolIndex` keeps its place before `archiveMid`); `opts` in
+     `report`'s argument; and `guard({ results, config, srcRoot, opts, baseline })`, run
+     after the page-count guard with its `src`, `write` and `heldBack`. The summary's
+     `symbols:` lines now come after the help archive's line, not before it.
+   - **Left by step 2:** a site without the plug-in still claims `tB/symbols.json` in its
+     online index (`check-tree.mjs`'s `ONLINE_AUX`), and its `llms.txt` still names it
+     (`llms-txt.mjs`), so `--check-audit-index` on such a site would report the file as
+     indexed but not on disk; the plug-in should add the files it writes to the index, as
+     the add-in project's needs too. `--update-symbol-baseline` and `--symbol-gaps` are still
+     the engine's options (`command-line.mjs`), read by the plug-in from `opts`. The lane
+     side, `headingsOf` and `isSymbolPage` from `symbols.mjs` in `cpu-worker.mjs`'s render,
+     waits for the lane handlers.
    - **Not yet done:** lane handlers. `HANDLERS` (`sab-scheduler.mjs`) is a static map, and a
      lane imports its handlers when it boots, before any config is read: a plug-in's handlers
      need the pool to know the plug-ins (`createWorkerPool(srcRoot)`, the list in
@@ -239,10 +257,8 @@ early, not after it has set.
      deflate pieces need it. A unit test of `plugins.mjs` waits for the commit that documents
      the interface (Extending.md, Pipeline-Stages.md, Tools.md's list), since a new gate needs
      its line on those pages, which changes output.
-   - **Next, one per commit:** the symbol index's tasks (`packageApi`, `symbolPlace`,
-     `symbolIndex`; `searchEntries` joins its symbols, so the engine needs a hook for extra
-     search entries); the help archive's; the package tests' (with the lane handlers); then the
-     rest of the phase 4 row below.
+   - **Next, one per commit:** the help archive's tasks; the package tests' (with the lane
+     handlers); then the rest of the phase 4 row below.
 
    **Where it starts** (from phase 3's work):
    - The ties it takes are the phase 4 row of
