@@ -90,12 +90,13 @@ async function sharedData() {
 }
 
 // What each plug-in's render module reads of a page (builder/plugins.mjs,
-// render), by the plug-in's name; undefined when none has anything to say.
+// render), by the plug-in's name, added to what its pageData stamped on the page;
+// undefined when none has anything to say.
 function pluginDataOf(p, pagePlugins) {
-  let data;
+  let data = p.pluginData;
   for (const { name, page } of pagePlugins) {
     const own = page(p);
-    if (own !== undefined) data = { ...data, [name]: own };
+    if (own !== undefined) data = { ...data, [name]: { ...data?.[name], ...own } };
   }
   return data;
 }
@@ -147,6 +148,17 @@ const handlers = {
     const svgContents = new Map(Object.entries(svgContentsMap ?? {}));
     const vendoredVideos = new Map(Object.entries(vendoredVideosObj ?? {}));
     const vendoredImages = new Map(Object.entries(vendoredImagesObj ?? {}));
+    // The plug-ins' part of a page's render (builder/plugins.mjs, render).
+    const pagePlugins = [];
+    let calloutLabel = null;
+    for (const { name, url } of renderModules ?? []) {
+      const module = (await import(url)).default ?? {};
+      if (module.page) pagePlugins.push({ name, page: module.page });
+      if (module.calloutLabel) {
+        if (calloutLabel) throw new Error(`plug-in ${name}: another plug-in already reads the callouts' labels`);
+        calloutLabel = module.calloutLabel;
+      }
+    }
     const markdown = createMarkdownIt({
       highlighter,
       linkTables,
@@ -158,6 +170,7 @@ const handlers = {
       vendoredImages,
       counts,
       downloads,
+      calloutLabel,
       termPrefixes: siteData.config.search?.term_entries ?? [],
     });
     const site = { ...siteData, markdown };
@@ -200,12 +213,6 @@ const handlers = {
     // each picture's SVG named back as its PNG; the others get it as rendered.
     const svgOutputs = pictureSvgOutputs(siteData.config);
     const asPng = (html) => pngPictures(html, staticFiles, baseurl || "");
-    // The plug-ins' part of a page's render (builder/plugins.mjs, render).
-    const pagePlugins = [];
-    for (const { name, url } of renderModules ?? []) {
-      const { page } = (await import(url)).default ?? {};
-      if (page) pagePlugins.push({ name, page });
-    }
     _renderEnv = { site, initData, offlineBase, svgOutputs, asPng, latePages: new Set(latePages ?? []), pagePlugins };
     return {};
   },

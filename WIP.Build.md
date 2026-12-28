@@ -564,11 +564,11 @@ the gate (one `html_block` token).
 `rewriteAdmonitions` deliberately runs **outside** the mask: it finds an admonition's lines by
 their `>` markers and strips them, and a masked fence inside an admonition takes its markers
 with it into the stash. It asks `blockRegions`, with the same parser, which lines are code. It
-also reads the label (`lib/callout-labels.mjs`) and throws on one it cannot parse, so a typo
-in a label cannot vanish. A package version in a label is checked against
-`page.packageVersion`, the section's `indexed_from`, which the main thread stamps on every page
-before the render chunks go out; the code-region gate passes none, which skips that check
-("" means a page in no section).
+also has the twinBASIC plug-in read the label (`calloutLabel` in `plugins/twinbasic/render.mjs`,
+over `lib/callout-labels.mjs`) and throws on one that does not parse, so a typo in a label
+cannot vanish. A package version in a label is checked against the section's `indexed_from`,
+which the plug-in's `pageData` stamps on each page on the main thread before the render chunks go
+out. The code-region gate's parser has no plug-in, so a label there is drawn as written.
 
 ### Whitespace inside inline code is content
 

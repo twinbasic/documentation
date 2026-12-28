@@ -16,6 +16,7 @@
 //       async guard({ results, config, srcRoot, opts, baseline }) { ...; return failed; },
 //       lane: new URL("./lane.mjs", import.meta.url).href,
 //       render: new URL("./render.mjs", import.meta.url).href,
+//       pageData({ pages }) { return new Map(pages.map((p) => [p, { some: "value" }])); },
 //       broadcast(config) { return { someKey: config.some_setting ?? null }; },
 //       packs: { task: "packSome", rels({ config, srcRoot }) {...},
 //                texts: { someRows({ packed, config, srcRoot, link, size }) { return "| a | b |"; } } },
@@ -64,8 +65,19 @@
 //               thread, `pluginData[<the plug-in's name>]` of the page, from
 //               the page's render on, so for every task that waits for
 //               renderJoin. Work that reads each page's HTML belongs here, not
-//               on the main thread. Every lane imports the module before its
+//               on the main thread. Its `calloutLabel(text, page) =>
+//               { tags, error }` reads the rest of a callout's `> [!NOTE]` line,
+//               "" when it has none: `tags` are the texts drawn beside the
+//               callout's title, and an `error` stops the build and names the
+//               callout; `page` is undefined for a caller that renders no page
+//               (a tool or a test). One plug-in at most has it (render.mjs,
+//               rewriteAdmonitions). Every lane imports the module before its
 //               first page.
+//   pageData    ({ pages }) => Map<page, object>: what a page's render needs
+//               that its own source does not hold, called on the main thread
+//               before the pages go to the lanes; each object is the page's
+//               `pluginData[<the plug-in's name>]` there, and what `page`
+//               returns is added to it.
 //   broadcast   (config) => { key: value }: each value is sent to every lane
 //               from the config task's submit, before any lane task can start,
 //               and a handler reads it with `lane.taskData(key)` and
@@ -142,6 +154,7 @@ import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
  *   baseline: { src: string, write: boolean, heldBack: string } }) => Promise<boolean | void>} [guard]
  * @property {string} [lane]
  * @property {string} [render]
+ * @property {(o: { pages: any[] }) => Map<any, object>} [pageData]
  * @property {(config: any) => Record<string, unknown>} [broadcast]
  * @property {{ task: string, rels: (o: { config: any, srcRoot: string }) => string[],
  *   texts?: Record<string, (o: { packed: any[], config: any, srcRoot: string,

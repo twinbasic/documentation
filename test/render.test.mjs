@@ -6,7 +6,8 @@
 // builder/theme-pictures.mjs); and for a diagram's SVG as it is inlined, its
 // boxes linking or not (builder/inline-diagram.mjs), on what Graphviz itself
 // writes; and for a callout's label, `> [!WARNING] BETA 1005`
-// (lib/callout-labels.mjs); and for a page shortcut, `tb:Errors#error-5`
+// (lib/callout-labels.mjs, read by the twinBASIC plug-in's render module);
+// and for a page shortcut, `tb:Errors#error-5`
 // (relativeLinksPlugin, buildLinkTables); and for the links in a page's markdown
 // copy, which go to the copies of the pages the HTML's links reach
 // (builder/markdown-copy.mjs, copyHref); and for the source and licence a page
@@ -33,7 +34,8 @@ import { readPiece } from "../builder/discover-read.mjs";
 import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-rewrite.mjs";
 import { permalinkToDestPath } from "../builder/paths.mjs";
 import { attributionOf, attributionsOf } from "../builder/template.mjs";
-import { assignPackageVersions, calloutLabelsOf, parseCalloutLabel } from "../lib/callout-labels.mjs";
+import { calloutLabelsOf, packageVersionsOf, parseCalloutLabel } from "../lib/callout-labels.mjs";
+import twinbasicRender from "../plugins/twinbasic/render.mjs";
 import { applyPreRenderRewrites, buildLinkTables, createMarkdownIt, serializeLinkTables } from "../builder/render.mjs";
 import { siteHighlighter } from "../builder/highlight.mjs";
 import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
@@ -697,7 +699,17 @@ describe("themePairPlugin with pictures drawn as SVG", () => {
 });
 
 describe("callout labels", () => {
-  const title = (src, options) => {
+  const plain = md;
+  const labelled = createMarkdownIt({
+    highlighter: null,
+    linkTables: { byPath: new Map() },
+    baseurl: "",
+    staticFiles: new Set(),
+    calloutLabel: twinbasicRender.calloutLabel,
+  });
+  // A page of a section that documents `packageVersion` ("" for one in no such section).
+  const pageOf = (packageVersion) => ({ page: { pluginData: { twinbasic: { packageVersion } } } });
+  const title = (src, options, md = labelled) => {
     const out = applyPreRenderRewrites(src, md, options);
     return /<p class="markdown-alert-title">.*?<\/svg> (.*?)<\/p>/.exec(out)?.[1];
   };
@@ -708,11 +720,19 @@ describe("callout labels", () => {
     assert.equal(title("> [!NOTE]   \n> body\n"), "Note");
   });
 
+  test("with no plug-in to read it, a label is one tag, as written", () => {
+    assert.equal(
+      title("> [!NOTE] any <text>, even two\n> body\n", {}, plain),
+      `Note ${tag("any &lt;text&gt;, even two")}`,
+    );
+    assert.equal(title("> [!NOTE]  \n> body\n", {}, plain), "Note");
+  });
+
   test("each item is a tag, the package version first", () => {
     assert.equal(title("> [!WARNING] BETA 1005\n> body\n"), `Warning ${tag("BETA 1005")}`);
     assert.equal(title("> [!NOTE] since BETA 984\n> body\n"), `Note ${tag("since BETA 984")}`);
     assert.equal(
-      title("> [!WARNING] BETA 1005, 1.6.151.1\n> body\n", { packageVersion: "1.6.151.1" }),
+      title("> [!WARNING] BETA 1005, 1.6.151.1\n> body\n", pageOf("1.6.151.1")),
       `Warning ${tag("1.6.151.1")} ${tag("BETA 1005")}`,
     );
   });
@@ -723,7 +743,7 @@ describe("callout labels", () => {
 
   test("a label in a code sample is left as written", () => {
     const src = "```md\n> [!NOTE] whatever\n> body\n```\n";
-    assert.equal(applyPreRenderRewrites(src, md), src);
+    assert.equal(applyPreRenderRewrites(src, labelled), src);
   });
 
   for (const [name, label, why] of [
@@ -742,20 +762,21 @@ describe("callout labels", () => {
 
   test("a package version must be the section's", () => {
     const src = "> [!WARNING] 1.0.0.4\n> body\n";
-    assert.equal(title(src, { packageVersion: "1.0.0.4" }), `Warning ${tag("1.0.0.4")}`);
-    assert.throws(() => title(src, { packageVersion: "1.0.0.5" }), /section documents 1\.0\.0\.5/);
-    assert.throws(() => title(src, { packageVersion: "" }), /no section/);
+    assert.equal(title(src, pageOf("1.0.0.4")), `Warning ${tag("1.0.0.4")}`);
+    assert.throws(() => title(src, pageOf("1.0.0.5")), /section documents 1\.0\.0\.5/);
+    assert.throws(() => title(src, pageOf("")), /no section/);
     // In a package section a callout has a label, and a build alone is one.
-    assert.throws(() => title("> [!NOTE]\n> body\n", { packageVersion: "1.0.0.4" }), /has a label: 1\.0\.0\.4/);
-    assert.equal(title("> [!NOTE] BETA 1005\n> body\n", { packageVersion: "1.0.0.4" }), `Note ${tag("BETA 1005")}`);
-    assert.equal(title("> [!NOTE]\n> body\n", { packageVersion: "" }), "Note");
+    assert.throws(() => title("> [!NOTE]\n> body\n", pageOf("1.0.0.4")), /has a label: 1\.0\.0\.4/);
+    assert.equal(title("> [!NOTE] BETA 1005\n> body\n", pageOf("1.0.0.4")), `Note ${tag("BETA 1005")}`);
+    assert.equal(title("> [!NOTE]\n> body\n", pageOf("")), "Note");
+    assert.throws(() => title(src, { page: {} }), /no section/);
     // timeless is a label, drawn as nothing, in a package section or out of one.
-    for (const packageVersion of ["1.0.0.4", "", undefined])
+    for (const options of [pageOf("1.0.0.4"), pageOf(""), {}])
       assert.equal(
-        applyPreRenderRewrites("> [!WARNING] timeless\n> body\n", md, { packageVersion }),
-        applyPreRenderRewrites("> [!WARNING]\n> body\n", md),
+        applyPreRenderRewrites("> [!WARNING] timeless\n> body\n", labelled, options),
+        applyPreRenderRewrites("> [!WARNING]\n> body\n", labelled),
       );
-    // Left out, as the code-region gate's sweep leaves it, it is not checked.
+    // With no page, it is not checked.
     assert.equal(title(src), `Warning ${tag("1.0.0.4")}`);
   });
 
@@ -800,7 +821,7 @@ describe("callout labels", () => {
     );
   });
 
-  test("assignPackageVersions takes the nearest section with a four-part indexed_from", () => {
+  test("packageVersionsOf takes the nearest section with a four-part indexed_from", () => {
     const pages = [
       { srcRel: "Reference/Contributed/Pkg/index.md", frontmatter: { indexed_from: "1.2.3.4" } },
       { srcRel: "Reference/Contributed/Pkg/Cls/index.md", frontmatter: {} },
@@ -809,9 +830,9 @@ describe("callout labels", () => {
       { srcRel: "Reference/Default/VBA/Strings/Left.md", frontmatter: {} },
       { srcRel: "Reference/Contributed.md", frontmatter: {} },
     ];
-    assignPackageVersions(pages);
+    const versions = packageVersionsOf(pages);
     assert.deepEqual(
-      pages.map((p) => p.packageVersion),
+      pages.map((p) => versions.get(p)),
       ["1.2.3.4", "1.2.3.4", "1.2.3.4", undefined, undefined, undefined],
     );
   });

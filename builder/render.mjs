@@ -23,7 +23,6 @@ import { splitFragment } from "./url.mjs";
 import { isHiddenFence, markdownCopyUrl } from "./markdown-copy.mjs";
 import { escapeMarkup, escapeMarkupAndQuotes, escapeRegExp } from "./escape.mjs";
 import { inlineDiagram } from "./inline-diagram.mjs";
-import { checkCalloutLabel, parseCalloutLabel } from "../lib/callout-labels.mjs";
 import {
   isLightPicture,
   isPictureSvg,
@@ -86,8 +85,8 @@ function renderPage(page, md) {
   let source;
   try {
     source = applyPreRenderRewrites(page.rawContent, md, {
-      packageVersion: page.packageVersion ?? "",
       permalink: page.permalink,
+      page,
     });
   } catch (e) {
     throw new Error(`${page.srcRel}: ${e.message}`);
@@ -128,8 +127,8 @@ function padEmptyCells(html) {
 // parser reads as a paragraph. Without it the mask would silently differ from
 // the build's, so a call without one throws.
 //
-// `options.packageVersion` is the version the page's package section
-// documents, which a callout label's package version must be. `options.permalink`
+// `options.page` is the page, for a plug-in that reads callout labels
+// (rewriteAdmonitions). `options.permalink`
 // is the page's URL, whose texts the download placeholders stand for (counts.mjs).
 export function applyPreRenderRewrites(rawContent, md, options = {}) {
   if (!md) throw new TypeError("applyPreRenderRewrites: pass the site's markdown-it instance");
@@ -494,6 +493,8 @@ export function createMarkdownIt(ctx) {
   // What the pre-render rewrites expand {{tbdocs:size:...}} and a plug-in's texts
   // from (counts.mjs); none in a caller that has no downloads, which leaves them unexpanded.
   md.downloads = ctx.downloads ?? null;
+  // How a callout's label is read (rewriteAdmonitions): a plug-in's calloutLabel, or none.
+  md.calloutLabel = ctx.calloutLabel ?? null;
   // What a page's markdown copy (markdown-copy.mjs) needs to read its source as this instance
   // renders it: the counts countPlugin substitutes, the links relativeLinksPlugin resolves, and
   // the pages a browser reaches at the links it leaves as written.
@@ -2033,7 +2034,7 @@ const ADMONITION_TYPES = {
 // admonitions inside a list item or blockquote share the parent's
 // indentation; the gem's regex captures that into \1 and uses it as a
 // per-line anchor on the body lines.
-// The rest of the `[!TYPE]` line is the callout's label (lib/callout-labels.mjs).
+// The rest of the `[!TYPE]` line is the callout's label (rewriteAdmonitions).
 const ADMONITION_RE =
   /(^|\n)([ \t]*)>[ \t]*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION|ADDIN)\]([^\n]*)\n((?:\2[ \t]*>[ \t]*[^\n]*(?:\n|$))(?:(?![ \t]*>[ \t]*\[!)\2[ \t]*>[ \t]*[^\n]*(?:\n|$))*)?/g;
 // An admonition written inside a code region is a sample of the syntax, and is
@@ -2050,12 +2051,12 @@ const ADMONITION_RE =
 // A private scan can also disagree with the parser without anyone noticing;
 // check_code_regions.mjs probes each shape through the whole chain.
 //
-// A label that does not parse, or names a package version other than the one
-// the page's section documents (`packageVersion`), throws: the build stops and
-// names the callout. So does a callout with no label in such a section.
-// `packageVersion` is "" for a page in no package section;
-// left out, as the code-region gate's sweep leaves it, versions go unchecked.
-export function rewriteAdmonitions(src, md, { packageVersion } = {}) {
+// The label is a plug-in's to read (`calloutLabel` in its render module,
+// builder/plugins.mjs), with the `page` it is on, for every callout, one with no
+// label too. What it reports as wrong throws: the build stops and names the
+// callout. With no such plug-in the label is drawn as written, in one tag, so
+// that no text of the line is lost.
+export function rewriteAdmonitions(src, md, { page } = {}) {
   if (!md) throw new TypeError("rewriteAdmonitions: pass the site's markdown-it instance");
   // CommonMark's normalisation pass converts CRLF/CR to LF before block
   // parsing. We do it up-front so our regexes operate on LF-only input.
@@ -2076,9 +2077,9 @@ export function rewriteAdmonitions(src, md, { packageVersion } = {}) {
     const stripRe = indent ? new RegExp(`^${escapeRegExp(indent)}[ \\t]*>[ \\t]?`, "gm") : /^[ \t]*>[ \t]?/gm;
     if (type === "addin") return `${leading}${addinBox(labelRaw, bodyRaw, stripRe)}`;
     const meta = ADMONITION_TYPES[type];
-    const label = parseCalloutLabel(labelRaw);
-    const problem =
-      label.error ?? (packageVersion === undefined ? undefined : checkCalloutLabel(label.items, packageVersion));
+    const { tags: labels, error: problem } = md.calloutLabel
+      ? md.calloutLabel(labelRaw, page)
+      : { tags: labelRaw.trim() ? [labelRaw.trim()] : [] };
     if (problem) {
       const opening = (bodyRaw ?? "")
         .split("\n")[0]
@@ -2086,13 +2087,9 @@ export function rewriteAdmonitions(src, md, { packageVersion } = {}) {
         .slice(0, 60);
       throw new Error(`callout "[!${typeRaw}]${labelRaw}" (${opening}...): ${problem}`);
     }
-    // One tag per item, a space between them so that the title reads as words
-    // to a screen reader; the title is a flex box, which does not draw it.
-    // `timeless` is for the tooling only and draws nothing.
-    const tags = label.items
-      .filter((i) => i.kind !== "timeless")
-      .map((i) => ` <span class="markdown-alert-label">${escapeMarkup(i.text)}</span>`)
-      .join("");
+    // A space between the tags so that the title reads as words to a screen
+    // reader; the title is a flex box, which does not draw it.
+    const tags = labels.map((text) => ` <span class="markdown-alert-label">${escapeMarkup(text)}</span>`).join("");
     // The body lines all share the same leading indent; strip it plus the
     // `>` marker and AT MOST ONE following space, which is what blockquote
     // unwrapping means.
@@ -2123,7 +2120,7 @@ export function rewriteAdmonitions(src, md, { packageVersion } = {}) {
 //   > The add-in replaces this pane with a table of every command...
 //
 // It is written as a callout is, but it is none: no label, no icon, and the tools that read
-// callouts (lib/callout-labels.mjs) do not see it. The rest of the `[!ADDIN]` line is its
+// callouts' labels do not see it. The rest of the `[!ADDIN]` line is its
 // title, as plain text, and is required. It renders as a grey box (`.ide-addin`, admonitions.scss;
 // in the book, `addin` in book/typeset/style.mjs) holding a <details> that is open, so that a
 // reader who does not use the add-in can fold it away. The book unwraps <details> and <summary> (book.mjs, bookChapterTransform),

@@ -82,7 +82,6 @@ import { prerenderPartText, resolveBookChapters } from "./book.mjs";
 import { packBookPayload } from "./book-payload.mjs";
 import { loadData } from "./data.mjs";
 import { createMarkdownIt, buildLinkTables, diagramIsTall, serializeLinkTables } from "./render.mjs";
-import { assignPackageVersions } from "../lib/callout-labels.mjs";
 import { isPictureSvg, pictureSvgOutputs, unpairedLightPictures } from "./theme-pictures.mjs";
 import { loadHighlightTheme, themesDirOf } from "./highlight-theme.mjs";
 import {
@@ -886,9 +885,13 @@ const TASKS = {
     ) {
       void _dotSignal; // dependency signal only -- static files already appended in dot.submit
       void _markdownInitSignal; // dependency signal only -- markdown + linkTablesSerialized + seoSiteTitle/seoLogoUrl already on state.site
-      // A callout label's package version is checked against its section's
-      // indexed_from, which a worker's chunk may not hold: stamp it here.
-      assignPackageVersions(state.pages);
+      // What a plug-in's part of a page's render needs of the other pages, which a
+      // worker's chunk may not hold: stamp it here (pageData, builder/plugins.mjs).
+      for (const plugin of state.plugins) {
+        for (const [page, data] of plugin.pageData?.({ pages: state.pages }) ?? []) {
+          page.pluginData = { ...page.pluginData, [plugin.name]: data };
+        }
+      }
       const chunks = chunkPages(state.pages, ctx.workerCount);
       // An offline tree that shows the pictures' PNGs (picture_svg.offline false) holds no
       // picture SVG either: each is added to offline_exclude, on the config every consumer of
@@ -1136,7 +1139,7 @@ const TASKS = {
               }
               p.renderedContent = r.renderedContent;
               if (r.offlineMisses !== undefined) p.offlineMisses = r.offlineMisses;
-              // What the plug-ins' render modules read of the page.
+              // What the plug-ins' render modules read of the page, with what pageData stamped.
               if (r.pluginData !== undefined) p.pluginData = r.pluginData;
             }
             state.searchChunks[i] = renderOut.searchEntries;

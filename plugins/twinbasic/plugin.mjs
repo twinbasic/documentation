@@ -31,6 +31,7 @@ import {
   symbolPages,
 } from "../../builder/symbols.mjs";
 import { writeFileMkdirp } from "../../builder/write.mjs";
+import { packageVersionsOf } from "../../lib/callout-labels.mjs";
 import { referenceCounts } from "./counts.mjs";
 import { refuseDownloads, testProjectRows } from "./downloads.mjs";
 
@@ -47,8 +48,15 @@ export default {
   // packTests runs here, on a lane.
   lane: new URL("./lane.mjs", import.meta.url).href,
 
-  // The headings of the symbol index's pages, read on the lanes.
+  // The headings of the symbol index's pages and the callouts' labels, read on
+  // the lanes.
   render: new URL("./render.mjs", import.meta.url).href,
+
+  // The version of the package section a page is in, which its callouts' labels
+  // are checked against: the section's landing page may be in another lane's chunk.
+  pageData({ pages }) {
+    return new Map([...packageVersionsOf(pages)].map(([page, packageVersion]) => [page, { packageVersion }]));
+  },
 
   // The help add-in's archive (offline_archive:) holds no file the Downloads
   // page offers: those stay on the website -- see downloads.mjs.
