@@ -5,7 +5,7 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first nine
+**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first ten
 steps are on `staging`, and the next starts from there in a worktree of its own.
 
 ## Scope
@@ -139,7 +139,7 @@ an engine file with a twinBASIC or site part. Each phase takes these:
 | Phase | The ties it removes |
 |---|---|
 | 3, done | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
-| 4 | the B parts of `tbdocs.mjs`, `command-line.mjs`, `gantt.mjs`, `search.mjs` (done: `cpu-worker.mjs`, `counts.mjs`, `check-tree.mjs`, `publish-policy.mjs`, `llms-txt.mjs`); the `addin` box, the `tb:` link and the `hidden`/`probe` fence tokens in `render.mjs` and `markdown-copy.mjs`; the add-in box in `book/typeset/read.mjs`, `blocks.mjs`, `style.mjs`; the help add-in's view in `template.mjs` |
+| 4 | the B parts of `tbdocs.mjs`, `command-line.mjs`, `gantt.mjs`, `search.mjs` (done: `cpu-worker.mjs`, `counts.mjs`, `check-tree.mjs`, `publish-policy.mjs`, `llms-txt.mjs`); the `tb:` link and the `hidden`/`probe` fence tokens in `render.mjs` and `markdown-copy.mjs`; the help add-in's view in `template.mjs` |
 | 5 | the docs theme's site parts: `docs/_sass/`, `nav.mjs`'s permalink rule |
 | 6 | the gates: `scripts/lib/gates.mjs`, `cli-cases.mjs`, `axe-scan.mjs`, `check_tree_fresh.mjs`, `pick_a11y_sample.mjs`, `check_links_diff.mjs`, `check_publish_policy.mjs`, `check_gate_lists.mjs`, `check_ci_workflows.mjs`, `build-speed/parts.mjs`, `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
 
@@ -322,8 +322,8 @@ early, not after it has set.
    - **Step 8, the symbol index's headings, compared identical.** The interface gained
      **`render`**, the URL of a module whose `page(p)` runs on the lane that rendered the page;
      what it returns is the page's `pluginData.<plug-in>` on the main thread. `renderEnvInit`
-     imports the modules, from the list in `dispatch`'s payload. The callout labels use the same
-     module (step 9), and the `addin` box can.
+     imports the modules, from the list in `dispatch`'s payload. The callout labels and the
+     `addin` box use the same module (steps 9 and 10).
    - **Step 9, the callout labels, compared identical.** The `render` module gained
      **`calloutLabel(text, page)`**, which gives the tags to draw or an error that stops the
      build, and the interface **`pageData({ pages })`**, what a page's render needs of the other
@@ -331,13 +331,21 @@ early, not after it has set.
      version of the page's package section. With no plug-in to read it, a label is drawn as
      written, in one tag; so the tools that make a parser without the plug-ins
      (`check_code_regions.mjs`) no longer refuse a label, and the build does.
-   - **Left by steps 5 to 9:** the Documentation pages still describe `deriveCounts`,
+   - **Step 10, the `addin` box, compared identical**, the book's volumes too, by building
+     them before and after: `compare_trees.mjs` does not compare volumes, and only the Build
+     Info page's chart differed. The `render` module gained **`boxes`**, `{ name: "css-class" }`:
+     a box with a title, written `> [!NAME] title`. The typesetter needs no plug-in: it knows a
+     box by its shape, a `<div>` of one class that begins with a `<span>` of that class with
+     `-title` added, and sets every box alike (`box` in `style.mjs`). `ADMONITION_RE` matches any
+     name in capitals and leaves an unknown one as written, rather than being built from the
+     names: `check_regex_safety.mjs` could not resolve a built one. The box's stylesheet
+     (`.ide-addin` in `admonitions.scss`) is phase 5's, and `pick_a11y_sample.mjs`'s trait phase 6's.
+   - **Left by steps 5 to 10:** the Documentation pages still describe `deriveCounts`,
      `deriveDownloads`, `packedDownloads` and `publishPolicyFor` as they were (Builder.md,
      Extending.md, Pipeline-Stages.md, Tools-Toolchain-Tests.md); they go with the commit that
      documents the interface. The B modules are still in `builder/` and `lib/`: moving them
      changes the pages that link to them.
-   - **Next, one per commit:** the rest of the phase 4 row above: the `addin` box (`render.mjs`
-     and the typesetter), the `tb:` link and the `hidden`/`probe` tokens, the two symbol options of
+   - **Next, one per commit:** the rest of the phase 4 row above: the `tb:` link and the `hidden`/`probe` tokens, the two symbol options of
      `command-line.mjs`, `search.mjs`'s `isPrimarySymbol`, `template.mjs`'s pane view.
 
    **Where it starts** (from phase 3's work):

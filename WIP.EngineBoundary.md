@@ -98,7 +98,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `builder/tbdocs.mjs` | A, mixed | the `TASKS` graph holds the offline archive's tasks under the help archive's names |
 | `builder/command-line.mjs` | A, mixed | `--no-help-archive`, `--update-symbol-baseline`, `--symbol-gaps` |
 | `builder/template.mjs` | A, mixed | the docs theme's page template; the help add-in's `?pane=1` view and its theme, and the link to `tb-highlight.css` are the twinBASIC layer's |
-| `builder/render.mjs` | A, mixed | the `addin` callout box, the `tb:` link form, and the `hidden` and `probe` fence tokens of `check_examples`' markup |
+| `builder/render.mjs` | A, mixed | the `tb:` link form, and the `hidden` and `probe` fence tokens of `check_examples`' markup |
 | `builder/markdown-copy.mjs` | A, mixed | the `hidden` and `probe` fence tokens of `check_examples`' markup |
 | `builder/nav.mjs` | A, mixed | the docs theme's nav; its rule that every page has a permalink rests on this site's layout and the help add-in |
 | `builder/search.mjs` | A, mixed | joins the symbol index to the search entries |
@@ -113,7 +113,6 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `lib/help-archive.mjs` | A | the offline archive's zip writer and its check; its format is the help add-in's contract, and the add-in test lanes write an archive with it |
 | `lib/package-tests.mjs` | B plug-in | shared by the build's package-tests task and `scripts/package_tests.mjs` |
 | `book/` | A | the typesetter and its fonts. `book/typeset/volumes.mjs` imports `builder/book-typeset.mjs` and `builder/highlight-theme.mjs`, so `book/` and `builder/` depend on each other |
-| `book/typeset/read.mjs`, `blocks.mjs`, `style.mjs` | A, mixed | read and set the help add-in's `ide-addin` box |
 
 ## docs/
 
@@ -190,7 +189,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 |---|---|---|
 | `test/README.md` | A, mixed | describes every test folder |
 | `test/discover.test.mjs`, `search-index.test.mjs`, `strftime.test.mjs`, `typeset.test.mjs`, `run-gates.test.mjs`, `build-speed.test.mjs` | A | |
-| `test/render.test.mjs` | A, mixed | imports `lib/callout-labels.mjs` and the twinBASIC plug-in's render module, for the callout labels |
+| `test/render.test.mjs` | A, mixed | imports `lib/callout-labels.mjs` and the twinBASIC plug-in's render module, for the callout labels and the `[!ADDIN]` box |
 | `test/search.test.mjs` | A, mixed | imports `eval/site_search.mjs`, the site's evaluation harness, and reads its source |
 | `test/fixtures/check-src/`, `test/fixtures/typeset/` | A | |
 | `test/addin-project.test.mjs` | B plug-in | |
