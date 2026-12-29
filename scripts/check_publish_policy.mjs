@@ -182,6 +182,32 @@ for (const ext of BUILD_EXTENSIONS) {
 }
 if (!failures) console.log(`  ok    build-only types (${[...BUILD_EXTENSIONS].join(", ")}) are refused at source`);
 
+// ── 4b. publish_types adds what it names, and nothing else ──────────
+{
+  const before = failures;
+  if (config.publish_types !== undefined) {
+    fail(`${SRC}/_config.yml sets publish_types, which publishes every file of those types; use bundle_extra`);
+  }
+  const wider = publishPolicyFor({ publish_types: [".pdf"] });
+  if (unpublishableSourceFiles(asSource(["assets/a.PDF"]), wider).length)
+    fail(".pdf in publish_types is refused at source");
+  if (unpublishableTreePaths(["assets/a.pdf"], wider).length) fail(".pdf in publish_types is refused in a tree");
+  if (!unpublishableSourceFiles(asSource(["assets/a.pdf"]), policy).length)
+    fail(".pdf publishes though no config names it");
+  const still = unpublishableSourceFiles(asSource(MUST_REFUSE.map((p) => p[0])), wider);
+  if (still.length !== MUST_REFUSE.length) fail("publish_types: [.pdf] lets another type through");
+  for (const bad of [".pdf", ["pdf"], [".PDF"], [".*"], [7], [".md"]]) {
+    let threw = false;
+    try {
+      publishPolicyFor({ publish_types: bad });
+    } catch {
+      threw = true;
+    }
+    if (!threw) fail(`publish_types: ${JSON.stringify(bad)} is accepted`);
+  }
+  if (failures === before) console.log("  ok    publish_types adds only the types it names, and the site names none");
+}
+
 // ── 5. The .md refusal names a cause that can actually happen ───────
 // The message for a `.md` tells the reader the opening `---` must be the
 // first line. That is the right advice only while the two faults which

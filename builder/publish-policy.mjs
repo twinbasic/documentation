@@ -82,6 +82,11 @@ export const EXTENSIONLESS_FILENAMES = new Set(["CNAME"]);
 // even at such a path, because the build writes the file there and a copy in
 // the source tree could only be a stale one. And they are exempt by path, so a
 // .md file anywhere else in a tree is still refused.
+//
+// `types` are the site's own additions to SOURCE_EXTENSIONS, _config.yml's
+// `publish_types:`, for a site whose assets are of other types than those every
+// site has. Like a line in SOURCE_EXTENSIONS, one publishes every file of that
+// type, so the twinBASIC documentation names none.
 export function publishPolicyFor(config, { generated: rels = [] } = {}) {
   const declared = new Set();
   for (const entry of config?.bundle_extra ?? []) {
@@ -89,7 +94,21 @@ export function publishPolicyFor(config, { generated: rels = [] } = {}) {
   }
   const generated = new Set();
   for (const rel of rels) generated.add(posix(String(rel)).replace(/^\/+/, ""));
-  return { declared, generated };
+  return { declared, generated, types: publishTypes(config) };
+}
+
+const TYPE = /^\.[a-z0-9]+$/;
+function publishTypes(config) {
+  const types = config?.publish_types ?? [];
+  if (!Array.isArray(types)) throw new Error("_config.yml: publish_types: must be a list of file extensions");
+  for (const type of types) {
+    if (typeof type !== "string" || !TYPE.test(type)) {
+      throw new Error(`_config.yml: publish_types: ${JSON.stringify(type)} is not an extension, such as ".pdf"`);
+    }
+    // Every .md that reaches the allowlist is a page the build could not read as one.
+    if (type === ".md") throw new Error("_config.yml: publish_types: .md would publish a broken page as raw markdown");
+  }
+  return new Set(types);
 }
 
 // Returns null when `rel` may be published, or a short reason when it may
@@ -129,9 +148,10 @@ function refuse(rel, extensions, declared) {
 // SOURCE sweep. `staticFiles` is discover()'s inventory, after
 // bundle_extra and the dot / vendorAssets appends.
 export function unpublishableSourceFiles(staticFiles, policy) {
+  const extensions = new Set([...SOURCE_EXTENSIONS, ...(policy.types ?? [])]);
   const out = [];
   for (const f of staticFiles) {
-    const why = refuse(f.destRel, SOURCE_EXTENSIONS, policy.declared);
+    const why = refuse(f.destRel, extensions, policy.declared);
     if (why) out.push({ rel: posix(f.destRel), from: f.srcPath, why });
   }
   return out.sort(byRel);
@@ -141,7 +161,7 @@ export function unpublishableSourceFiles(staticFiles, policy) {
 // is every path the tree will hold: pages, redirect stubs, static files,
 // vendored theme assets and generated auxiliaries.
 export function unpublishableTreePaths(rels, policy) {
-  const extensions = new Set([...SOURCE_EXTENSIONS, ...BUILD_EXTENSIONS]);
+  const extensions = new Set([...SOURCE_EXTENSIONS, ...BUILD_EXTENSIONS, ...(policy.types ?? [])]);
   const declared = new Set([...policy.declared, ...(policy.generated ?? [])]);
   const out = [];
   for (const rel of rels) {
