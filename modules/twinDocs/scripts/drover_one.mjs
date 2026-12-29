@@ -2,10 +2,11 @@
 // tool's --drover covers. The job is named by the tool and its one unit by the command line, so that
 // Warden's history has the command's own times (lib/drover-one.mjs, commandNames).
 //
-//     node scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>] | --timing] -- <program> [<arg> ...]
+//     node scripts/drover_one.mjs [--limit <minutes>] [--wide [--jobs-option <opt>] [--jobs-default <n>] | --timing] -- <program> [<arg> ...]
 //
 // It prints what the command prints, and exits with the command's own exit code; 2 when Drover
 // could not run it (no Lanes clone, a fault of the job or its Warden), or when it was stopped.
+// A command still running after --limit minutes (LIMIT_MINUTES) is ended, with exit code 2.
 // --wide is for a command that runs several IDEs at once: its option that says how many
 // (--jobs-option, default --jobs) is set to at most the width Warden gives. --timing is for a
 // command whose result is a time (WIP.md, Lanes): Warden's priority timing, with lanes held idle
@@ -32,16 +33,19 @@ import {
   EXIT_VARIABLE,
   innerCommand,
   JOBS_VARIABLE,
+  LIMIT_MINUTES,
   runUnderDrover,
 } from "./lib/drover-one.mjs";
 import { lanesRefusal } from "./lib/lanes.mjs";
 
-const USAGE = `usage: node ${engineRel("scripts/drover_one.mjs")} [--wide [--jobs-option <opt>] [--jobs-default <n>] | --timing] -- <program> [<arg> ...]
+const USAGE = `usage: node ${engineRel("scripts/drover_one.mjs")} [--limit <minutes>] [--wide [--jobs-option <opt>] [--jobs-default <n>] | --timing] -- <program> [<arg> ...]
        node ${engineRel("scripts/drover_one.mjs")} --available
 
 Runs one command under Drover, as a job named by its tool, prints what it
 prints and exits with its exit code (2 when Drover could not run it).
 
+  --limit <minutes>      end the command when it has run this long, with exit
+                         code 2 (default ${LIMIT_MINUTES})
   --wide                 the command runs several IDEs at once, and its --jobs is
                          set to at most the width Warden gives
   --timing               the command's result is a time, so it runs at Warden's
@@ -93,17 +97,20 @@ if (process.env.DROVER_SPEC && process.env[ARGS_VARIABLE] !== undefined) {
   }
   let wide = false;
   let timing = false;
+  let limit = LIMIT_MINUTES;
   const jobs = { option: "--jobs", default: 1 };
   for (let i = 0; i < own.length; i++) {
     if (own[i] === "--wide") wide = true;
     else if (own[i] === "--timing") timing = true;
+    else if (own[i] === "--limit" && i + 1 < own.length) limit = Number(own[++i]);
     else if (own[i] === "--jobs-option" && i + 1 < own.length) jobs.option = own[++i];
     else if (own[i] === "--jobs-default" && i + 1 < own.length) jobs.default = Number(own[++i]);
     else die(2, `unknown argument ${own[i]}\n${USAGE}`);
   }
   if (!command.length) die(2, `no command: give it after --\n${USAGE}`);
+  if (!Number.isFinite(limit) || limit <= 0) die(2, `--limit takes a number of minutes above 0\n${USAGE}`);
   if (!Number.isInteger(jobs.default) || jobs.default < 1)
     die(2, `--jobs-default takes a whole number above 0\n${USAGE}`);
   if (wide && timing) die(2, `--wide and --timing exclude each other\n${USAGE}`);
-  await runUnderDrover(command, wide ? { jobs } : { timing });
+  await runUnderDrover(command, wide ? { jobs, limit } : { timing, limit });
 }

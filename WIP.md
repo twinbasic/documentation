@@ -405,7 +405,8 @@ checkout is `D:\wc\test-resources`.
   used to provide sensible estimates of how long a job may take"). `drover_one.mjs` and a tool's
   `--drover` write the job file for the run: the job is named by the tool, its unit by the command
   line, a path in it by its last part (`commandNames` in `modules/twinDocs/scripts/lib/drover-one.mjs`).
-  There is no generic job, so give a probe script a name that says what it does, not `probe.mjs`.
+  **One that runs for more than 30 minutes is ended** (owner, the same day); `drover_one.mjs --limit
+  <minutes>` gives another limit. There is no generic job, so give a probe script a name that says what it does, not `probe.mjs`.
 - **The jobs in `jobs/`:** `jobs/shots.job.json` runs `shoot_docs.mjs --drover`
   ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)). It is not started by hand:
   `node scripts/shoot_docs.mjs --drover ...`, or a retake of the review tool with its Drover box

@@ -53,6 +53,7 @@ import {
   commandNames,
   exitOf as droverOneExit,
   innerCommand,
+  LIMIT_MINUTES,
 } from "../modules/twinDocs/scripts/lib/drover-one.mjs";
 import { laneUnits, SETTINGS_RESOURCE } from "../scripts/lib/lane-runner.mjs";
 import { relayRun } from "../modules/twinDocs/scripts/lib/lanes.mjs";
@@ -797,6 +798,8 @@ test("one command under Drover: its job file, with a width or as a timing job", 
   const [p] = plain.processes;
   assert.equal(p.plain, true);
   assert.equal(p.width, undefined);
+  assert.equal(p.defaults.wall, LIMIT_MINUTES * 60, "a command that hangs is ended");
+  assert.equal(commandJob(cmd, { limit: 90 }).processes[0].defaults.wall, 5400, "or later, when asked");
   assert.ok(existsSync(p.run[1]), "the process is drover_one.mjs");
 
   const wide = commandJob(cmd, { jobs: { option: "--jobs", default: 4 } });

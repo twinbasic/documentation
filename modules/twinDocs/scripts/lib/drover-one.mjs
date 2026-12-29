@@ -27,6 +27,12 @@ import { lanesRefusal, relayRun, startDroverRun } from "./lanes.mjs";
 // The project in Warden's history: the one the repository's own job file of the gates names.
 const projectName = () => JSON.parse(readFileSync(path.join(REPO_ROOT, "jobs", "gates.job.json"), "utf8")).project;
 
+/**
+ * How long a command may run, in minutes, unless the caller says otherwise (owner, 2026-12-29): one
+ * that hangs holds its lanes until then. The longest that passed before that day took under 14.
+ */
+export const LIMIT_MINUTES = 30;
+
 /** The command, a JSON array: the program and its arguments. */
 export const ARGS_VARIABLE = "DROVER_ONE_ARGS";
 /** The folder the command runs in. */
@@ -117,9 +123,9 @@ export function commandNames(command, { jobs, timing } = {}) {
 /**
  * The job file of `command`: one plain process, drover_one.mjs. `jobs` gives it a width;
  * `timing` is for a command whose result is a time: Warden's priority timing, and lanes held idle
- * beside it (job-file.md sections 6e and 6f).
+ * beside it (job-file.md sections 6e and 6f). `limit`, in minutes, is when Drover ends it.
  */
-export function commandJob(command, { jobs, timing } = {}) {
+export function commandJob(command, { jobs, timing, limit = LIMIT_MINUTES } = {}) {
   const { job, unit } = commandNames(command, { jobs, timing });
   return {
     project: projectName(),
@@ -132,6 +138,7 @@ export function commandJob(command, { jobs, timing } = {}) {
         cwd: REPO_ROOT,
         run: ["node", fileURLToPath(new URL("../drover_one.mjs", import.meta.url))],
         plain: true,
+        defaults: { wall: limit * 60 },
         ...(jobs ? { width: [1, 8] } : {}),
         ...(timing ? { backstop: 7 } : {}),
       },
@@ -152,12 +159,15 @@ export function exitOf(code, own) {
 /**
  * Runs `command` (program and arguments) under Drover and exits with its exit code: the stand-in.
  * `jobs`, for a command that runs several IDEs at once: `{option, default}`, which claims a width.
- * `timing`, for a command whose result is a time. `job`, for a tool with a job file of its own,
+ * `timing`, for a command whose result is a time. `limit`, in minutes, when not LIMIT_MINUTES. `job`, for a tool with a job file of its own,
  * names the file and the variable its process finds `command` in: `{file, variable}`; that process
  * writes its exit code itself. Refused (exit 2, on stderr) without a usable Lanes clone. Never
  * returns.
  */
-export async function runUnderDrover(command, { jobs, job, timing, cwd = process.cwd(), print = console.log } = {}) {
+export async function runUnderDrover(
+  command,
+  { jobs, job, timing, limit, cwd = process.cwd(), print = console.log } = {},
+) {
   const refusal = lanesRefusal();
   if (refusal) {
     console.error(`--drover: ${refusal}`);
@@ -169,7 +179,7 @@ export async function runUnderDrover(command, { jobs, job, timing, cwd = process
   let jobFile;
   if (job) jobFile = path.join(REPO_ROOT, "jobs", job.file);
   else {
-    const own = commandJob(command, { jobs, timing });
+    const own = commandJob(command, { jobs, timing, limit });
     jobFile = path.join(logs, `${own.job}.job.json`);
     writeFileSync(jobFile, `${JSON.stringify(own, null, 2)}\n`, "utf8");
   }

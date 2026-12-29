@@ -354,12 +354,14 @@ Exit codes: **0** done --- it runs (`start`), answered (`status`) or has stopped
 ## drover_one.mjs
 {: #drover-one }
 
-    node modules/twinDocs/scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>] | --timing] -- <program> [<arg> ...]
+    node modules/twinDocs/scripts/drover_one.mjs [--limit <minutes>] [--wide [--jobs-option <opt>] [--jobs-default <n>] | --timing] -- <program> [<arg> ...]
     node modules/twinDocs/scripts/drover_one.mjs --available
 
 Runs one command under Drover, the job runner of Lanes ([PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes), the submodule in `modules/PicoLanes`; `git submodule update --init modules/PicoLanes` checks it out), which shares the machine's processors among several projects' builds and tests. It is for a probe that no tool's own `--drover` covers. The tool prints what the command prints, and exits with the command's own exit code. A `stop` line on its standard input stops the job, as Drover's own standard input does.
 
 **Each command is a job of its own,** so that the runner's history says how long it takes. The tool writes the job file beside the run's logs. The job has the tool's name, and its one unit has the command line, with each path cut to its last part: `node modules/twinDocs/builder/tbdocs.mjs --src docs --no-book` is the unit `tbdocs --src docs --no-book` of the job `tbdocs`. The history keeps times by these names, so give a probe script a name that says what it does.
+
+**A command that runs for more than 30 minutes is ended,** so that one that hangs does not hold its processors. `--limit <minutes>` gives another limit. The time a job waits to start does not count. A tool's own `--drover` has the 30 minutes: to give such a tool longer, run it through `drover_one.mjs --limit` instead, with `--wide` if it takes `--jobs`.
 
 `--wide` is for a command that runs several IDEs at once. Its job asks for a width of the processors, and the command's option for how many it runs at once is set to at most the width given: `--jobs` unless `--jobs-option` names another, with `--jobs-default` as its value when the command gives none (default 1). That option is left out of the unit's name.
 
@@ -369,4 +371,4 @@ Runs one command under Drover, the job runner of Lanes ([PicoLanes](https://gith
 
 `--available` runs nothing. It prints `--drover` when a tool started now can run under Drover, and nothing when it cannot: there is no usable Lanes clone, or a Drover job started the tool. [`addin-test.bat`](Tools#addin-testbat) and [`ide-test.bat`](Tools#ide-testbat) pass on what it prints.
 
-Exit codes: the command's own; **2** when Drover could not run it (no Lanes clone, a fault of the job or of the runner), when it was stopped, or a refused command line.
+Exit codes: the command's own; **2** when Drover could not run it (no Lanes clone, a fault of the job or of the runner), when it was stopped or reached its limit, or a refused command line.
