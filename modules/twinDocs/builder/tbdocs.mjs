@@ -83,7 +83,14 @@ import {
 import { loadTheme, onlineOnlyAssets, themeAssets, themeStyles } from "./theme.mjs";
 import { machineLines } from "./machine.mjs";
 
-import { assemble, cutPieces, listSources } from "./discover.mjs";
+import {
+  assemble,
+  assertOneSourceEach,
+  cutPieces,
+  listSourceFolders,
+  listSources,
+  sourceFoldersOf,
+} from "./discover.mjs";
 import { checkPlaceholders, deriveCounts, deriveDownloads, packedDownloads } from "./counts.mjs";
 import { computeNav } from "./nav.mjs";
 import { vendorAssets } from "./vendor-assets.mjs";
@@ -586,8 +593,10 @@ const TASKS = {
     expected: ["config"],
     runOnMain: true,
     async execute({ config: { config } }, ctx) {
-      const listing = await listSources(ctx.srcRoot, config.exclude ?? []);
-      return cutPieces(listing, discoverPieces(ctx.workerCount), config.bundle_extra ?? []);
+      const ignore = config.exclude ?? [];
+      const listing = await listSources(ctx.srcRoot, ignore);
+      const inFolders = await listSourceFolders(ctx.srcRoot, sourceFoldersOf(config), ignore);
+      return cutPieces(listing, discoverPieces(ctx.workerCount), [...(config.bundle_extra ?? []), ...inFolders]);
     },
     submit(out, _state, scheduler) {
       fanOut(scheduler, {
@@ -618,6 +627,7 @@ const TASKS = {
       });
       const { pages: found, staticFiles, pictureSizes } = assemble(ctx.srcRoot, plan, results);
       const pages = givePageUrls(state.plugins, found, config);
+      assertOneSourceEach(staticFiles);
       // Everything discover() could not parse frontmatter from is about to
       // be copied verbatim into a public tree. `exclude:` is a denylist and
       // only refuses what someone named in advance, so the allowlist runs
@@ -1030,7 +1040,7 @@ const TASKS = {
       for (const f of state.staticFiles) {
         if (f.srcRel.endsWith(".svg") && !isPictureSvg(f.srcRel, staticSrcRels)) {
           try {
-            svgContentsMap[f.srcRel] = await fs.readFile(path.join(ctx.srcRoot, f.srcRel), "utf8");
+            svgContentsMap[f.srcRel] = await fs.readFile(f.srcPath, "utf8");
           } catch {}
         }
       }

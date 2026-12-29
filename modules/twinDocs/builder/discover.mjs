@@ -9,6 +9,7 @@
 // want the inventory and have no lanes.
 
 import fg from "fast-glob";
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { PAGE_EXT, readPiece, toPosix } from "./discover-read.mjs";
@@ -35,10 +36,61 @@ export async function listSources(srcRoot, ignore = []) {
 }
 
 /**
+ * _config.yml's `source_folders:`, the folders outside the source tree whose files the
+ * site has too, for a site that keeps its assets beside its pages and not among them:
+ *
+ *     source_folders:
+ *       - src: ../assets       # relative to the source tree
+ *         dest: assets         # the folder of the site its files are in, "" for the root
+ *
+ * Their files are static files, .md and .html ones included. `exclude:` applies to each
+ * file's path in its folder, and the publish allowlist to them all (publish-policy.mjs).
+ *
+ * @returns {{ src: string, dest: string }[]}  `dest` with no slash at either end
+ */
+export function sourceFoldersOf(config) {
+  const list = config?.source_folders ?? [];
+  if (!Array.isArray(list)) throw new Error("_config.yml: source_folders: must be a list of { src, dest }");
+  return list.map((entry) => {
+    const { src, dest } = entry ?? {};
+    if (typeof src !== "string" || !src || typeof dest !== "string") {
+      throw new Error(`_config.yml: source_folders: ${JSON.stringify(entry)} is not { src, dest }, two paths`);
+    }
+    const parts = toPosix(dest).split("/").filter(Boolean);
+    if (parts.includes("..")) throw new Error(`_config.yml: source_folders: dest: ${dest} is outside the site`);
+    return { src: toPosix(src), dest: parts.join("/") };
+  });
+}
+
+/** The files of `folders` (sourceFoldersOf), as cutPieces takes its `extra`. */
+export async function listSourceFolders(srcRoot, folders, ignore = []) {
+  const files = [];
+  for (const { src, dest } of folders) {
+    const cwd = path.resolve(srcRoot, src);
+    if (!existsSync(cwd)) throw new Error(`_config.yml: source_folders: there is no folder ${cwd}`);
+    const { pageRels, otherRels } = await listSources(cwd, ignore);
+    for (const rel of [...pageRels, ...otherRels].sort()) {
+      files.push({ src: `${src}/${rel}`, dest: dest ? `${dest}/${rel}` : rel });
+    }
+  }
+  return files;
+}
+
+/** Throws when two of `staticFiles` have one path in the site: which is published would be chance. */
+export function assertOneSourceEach(staticFiles) {
+  const by = new Map();
+  for (const { destRel, srcPath } of staticFiles) {
+    const rel = toPosix(destRel);
+    if (by.has(rel)) throw new Error(`two files would be published as ${rel}: ${by.get(rel)} and ${srcPath}`);
+    by.set(rel, srcPath);
+  }
+}
+
+/**
  * A listing cut into `count` pieces for readPiece, and what assemble needs to
  * put their results together. `extra` is the static files from outside the
  * tree ({ src, dest }, `src` relative to the source root: _config.yml's
- * bundle_extra), which are sized and paired with the others.
+ * bundle_extra, and the files of its source_folders), which are sized and paired with the others.
  *
  * Piece i holds every count-th page file, static file and picture pair from
  * the i-th on, so that each piece has its share of every folder: the listing
