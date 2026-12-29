@@ -625,9 +625,30 @@ early, not after it has set.
      domain is stated once, in its own config. A change to the engine is checked on it with its
      `npm run compare`.
 
-   **Left for the second half:** markdown copies, `llms.txt`, the offline tree and the PDFs. Of the spike's
-   list below, the offline tree's rewrite of a site's own CSS and `data-zoom-base`, its refusal of
-   `canonical` and `hreflang`, and one book for each language are still to do.
+   **The second half** (planned with the owner, 2026-12-29): what the engine lacks for a second site to
+   have markdown copies, `llms.txt`, an offline tree and PDFs. Only the engine's steps are here: what the
+   page does with them is planned in the page's own repository, and nothing particular to it is written
+   in this one (owner). Each step compares identical for the docs, and for the page until the page turns
+   the output on.
+
+   - **Step 6, a plug-in's rule in a markdown copy.** Without it, a site's own markup goes into the copy as
+     its source. A plug-in's `markdown` module may export `copy`, which changes the text outside code,
+     before the links are resolved. `llms.txt` needs nothing: a plug-in can already give the file.
+   - **Step 7, a site's own CSS and head in the offline tree.** `url(/...)` is rewritten in every
+     stylesheet the site has, not the theme's alone, and the link check reads it. `canonical` and
+     `hreflang` links, which name the website on purpose, are not refused; an `<a>` to the website is.
+   - **Step 8, the archive of any site.** It is written from the offline tree of whatever `--dest` the site
+     builds to, not from `<src>/_site-offline` alone, and may go into the online tree as a file a page
+     links to. A build of the docs to another folder must still not write the add-in's archive.
+   - **Step 9, several books in one site**, for a site in several languages: each with its language,
+     title, file and pages. One book reads as it does now. The `layout: book-combined` page is no longer
+     required, and the book's own words (the volumes page, `Built ... from commit`, the months) come from
+     the manifest, with today's as the default.
+   - **Step 10, a picture's stand-in in the book.** The typesetter reads PNG, GIF and JPEG, and gets no
+     WebP decoder (owner): a site names the file that stands for a picture the book cannot read.
+   - **Step 11, the notes and the Documentation pages**: Extending, Pipeline-Stages, Tools.
+
+   Phase 8 needs none of these.
 8. **Extract.** The engine moves to its own repository, MIT with this repository's notice, and
    both sites take it as a submodule pinned at a tag, as they do PicoLanes. Its documentation and
    WIP files go with it.
