@@ -145,6 +145,9 @@
 //               (publish-policy.mjs). A task that writes one is beforeCheck.
 //               `unsized` is why a page cannot state the file's size
 //               ({{tbdocs:size:...}}): the file is written after the pages render.
+//               Naming sitemap.xml, robots.txt or llms.txt puts the plug-in's file
+//               in place of the engine's, which is then not written; the link
+//               check does not read a plug-in's sitemap.xml.
 //   llmsNote    ({ config, url }) => string: sentences for the paragraph of
 //               llms.txt above its lists (llms-txt.mjs), on one line; `url`
 //               makes a site path absolute.

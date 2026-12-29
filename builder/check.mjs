@@ -341,13 +341,13 @@ export function joinChunks(chunks, { root, tree, basePath = "", relFiles = [], s
   if (!tree.crossFile.sitemap) {
     // Not a skip: this tree's definition does not include the check.
   } else if (aux.sitemapXml == null) {
-    skipped.push("sitemap: sitemap.xml was not generated, skipping");
+    skipped.push("sitemap: the build did not write sitemap.xml, or a plug-in did, skipping");
   } else {
     sitemapIssues = checkSitemap(aux.sitemapXml, contentRels, basePath, aux.sitemapOptOut).sort();
   }
 
-  if (!tree.crossFile.search) {
-    // As above.
+  if (!tree.crossFile.search || aux.searchOff) {
+    // As above, or the site has no search (search_enabled: false).
   } else if (aux.searchJson == null) {
     skipped.push("search: search-data.json was not generated, skipping");
   } else {

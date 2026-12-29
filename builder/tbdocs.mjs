@@ -118,7 +118,7 @@ import {
 } from "./write.mjs";
 import { writeRedirects, deriveRedirectStubs } from "./redirects.mjs";
 import { writeSitemap, deriveSitemapUrls } from "./sitemap.mjs";
-import { writeLlmsTxt } from "./llms-txt.mjs";
+import { LLMS_TXT_REL, writeLlmsTxt } from "./llms-txt.mjs";
 import { markdownCopyRel } from "./markdown-copy.mjs";
 import { outputsOf } from "./outputs.mjs";
 import { consolidateSearchEntries, writeSearchData } from "./search.mjs";
@@ -1690,10 +1690,12 @@ const TASKS = {
         return { redirectStats: null, sitemapStats: null, llmsStats: null, navTree: null, searchStats };
       }
       const navTree = renderNavTreePage(state.site, renderFullNav(state.site));
+      // A plug-in that names one of these files in its onlineFiles writes it in the engine's place.
+      const given = new Set(state.site.onlineFiles.map((f) => f.rel));
       const [redirectStats, sitemapStats, llmsStats] = await Promise.all([
         writeRedirects(state.pages, state.site, ctx.destRoot, stubs),
-        writeSitemap(state.pages, state.site, ctx.destRoot, urls),
-        outputsOf(state.site.config).llmsTxt
+        writeSitemap(state.pages, state.site, ctx.destRoot, urls, given),
+        outputsOf(state.site.config).llmsTxt && !given.has(LLMS_TXT_REL)
           ? writeLlmsTxt(state.pages, state.site, ctx.destRoot, state.plugins)
           : null,
         writeFileMkdirp(path.join(ctx.destRoot, NAV_TREE_REL), navTree),
@@ -1877,6 +1879,7 @@ const TASKS = {
               ? {
                   sitemapXml: writeAux?.sitemapStats?.xml ?? null,
                   searchJson: writeAux?.searchStats?.json ?? null,
+                  searchOff: !outputsOf(state.site.config).search,
                   sitemapOptOut,
                   searchOptOut,
                 }
