@@ -32,8 +32,8 @@ digraph scheduler {
 
     CF  [label=<config<BR/><FONT POINT-SIZE="10">[M]</FONT>>,             fillcolor="#fef7e0", color="#f9ab00"]
     BI  [label=<buildInfo<BR/><FONT POINT-SIZE="10">[W]</FONT>>,          fillcolor="#e8f0fe", color="#4285f4"]
-    SL  [label=<scssLight<BR/><FONT POINT-SIZE="10">[W]</FONT>>,          fillcolor="#e8f0fe", color="#4285f4"]
-    SD  [label=<scssDark<BR/><FONT POINT-SIZE="10">[W]</FONT>>,           fillcolor="#e8f0fe", color="#4285f4"]
+    SPl [label=<scssPlan<BR/><FONT POINT-SIZE="10">[M]</FONT>>,           fillcolor="#fef7e0", color="#f9ab00"]
+    SSi [label=<scssSource:i<BR/><FONT POINT-SIZE="10">[W]</FONT>>,       fillcolor="#e8f0fe", color="#4285f4"]
     HI  [label=<highlighterInit<BR/><FONT POINT-SIZE="10">[M]</FONT>>,    fillcolor="#fef7e0", color="#f9ab00"]
     LD  [label=<loadData<BR/><FONT POINT-SIZE="10">[M]</FONT>>,           fillcolor="#fef7e0", color="#f9ab00"]
     WI  [label=<warmInit<BR/><FONT POINT-SIZE="10">[W] per-lane<BR/>on_demand, idle</FONT>>, fillcolor="#e8f0fe", color="#4285f4"]
@@ -92,16 +92,16 @@ digraph scheduler {
     CF -> DL
     DL -> DRi
     DRi -> DI
-    // The lane tasks that wait for the listing, so that the first lanes up
-    // are free for the pieces.
-    DL -> SL
-    DL -> SD
+    // The lane tasks, and the one that fans out the stylesheet's, wait for the
+    // listing, so that the first lanes up are free for the pieces.
+    DL -> SPl
+    SPl -> SSi
     DL -> DT
     DL -> WI
     CF -> HI
     HI -> LD
     DI -> NV
-    DI -> BU
+    NV -> BU
     DI -> MI
     DI -> DR
     DI -> VA
@@ -121,8 +121,8 @@ digraph scheduler {
 
     PD -> PPD
     PD -> SCSS
-    SL -> SCSS
-    SD -> SCSS
+    SPl -> SCSS
+    SSi -> SCSS
 
     DSi -> RBC
     LD  -> RBC [style=dashed]

@@ -191,7 +191,7 @@ Exit codes: **0** Biome found nothing (with `--staged`, also when no script is s
 
 Unit tests for the site search, run by Node's own test runner. The first group builds search entries from small synthetic pages through `builder/search.mjs` and checks what each entry holds: the split at headings, the folding of generic sections such as See Also into the member they belong to, index marks, the join with the symbol index, and identical output from one build to the next. The build's own check sees only which URLs the index covers. A render worker packs its entries' text once, for `search-data.json` and for the workers that build the search index, so the group also checks that the file assembled from the packed text is each entry as `renderEntryString` writes it, that a worker reads back the fields it packed, and that the labels settle the same with the keys a worker worked out.
 
-The rest guard that the search page agrees with the build. The build writes the index (`builder/search-index.mjs`), and the page under `builder/themes/docs/vendor/just-the-docs/` and its offline copy in `builder/offline.mjs` only load and query it. So the tests check:
+The rest guard that the search page agrees with the build. The build writes the index (`builder/search-index.mjs`), and the page under `builder/themes/docs/vendor/just-the-docs/` and its offline copy, which `builder/themes/docs/offline-js.mjs` makes, only load and query it. So the tests check:
 
 - the page splits text into words as the build does, and writes a name or an index term as the build does;
 - the page's query code and the replica in `eval/site_search.mjs` still agree;
@@ -249,6 +249,26 @@ They give it small plug-ins of their own, and check:
 One test loads the plug-ins that `docs/_config.yml` names.
 
 No browser, no built tree, well under a second.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
+## theme.test.mjs
+{: #theme-test }
+
+    node --test test/theme.test.mjs
+
+Unit tests for `builder/theme.mjs`, the interface to the site's theme (see [Writing a theme](Extending#writing-a-theme)), and for the bare theme, which draws the pages of a site that names none. This site uses the docs theme, so its build reaches neither the refusals nor the bare page.
+
+They check:
+
+- what `theme:` may be, and the refusal of an unknown name and of a module that is no theme;
+- that a file of the site's own is used in place of the theme's asset at the same path;
+- that the site's `_sass/` comes before the theme's own folders, and that a partial there replaces the theme's;
+- the folders `serve.bat` watches, and the assets the offline tree does not have;
+- the bare page, and its canonical link, which only the online tree states;
+- that no Copy button and no figure bar are written for a theme that cannot run them.
+
+No browser, no built tree, about a second.
 
 Exit codes: **0** every test passed, **1** a test failed.
 

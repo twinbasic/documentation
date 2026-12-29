@@ -172,7 +172,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | Path | Class | Notes |
 |---|---|---|
 | `test/README.md` | A, mixed | describes every test folder |
-| `test/discover.test.mjs`, `plugins.test.mjs`, `search-index.test.mjs`, `strftime.test.mjs`, `typeset.test.mjs`, `run-gates.test.mjs`, `build-speed.test.mjs` | A | |
+| `test/discover.test.mjs`, `plugins.test.mjs`, `theme.test.mjs`, `search-index.test.mjs`, `strftime.test.mjs`, `typeset.test.mjs`, `run-gates.test.mjs`, `build-speed.test.mjs` | A | |
 | `test/render.test.mjs` | A, mixed | imports `plugins/twinbasic/callout-labels.mjs` and the twinBASIC plug-in's render module, for the callout labels and the `[!ADDIN]` box |
 | `test/search.test.mjs` | A, mixed | imports `eval/site_search.mjs`, the site's evaluation harness, and reads its source; and the twinBASIC plug-in's `search.mjs` |
 | `test/fixtures/check-src/`, `test/fixtures/typeset/` | A | |

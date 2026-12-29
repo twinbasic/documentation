@@ -37,7 +37,7 @@ The inventory creates one page object per `.md` or `.html` source file with pars
 | `layoutDefault` | `discover` | `boolean` | `true` when frontmatter has no explicit `layout:` key. |
 | `imageScope` | `discover` | `boolean` | `true` when `srcRel` contains an `Images/` segment. Phase 3 uses this to validate image paths. |
 | `navPath` | `nav` | `string` | Slash-joined nav chain: `grand_parent / parent / title`. Set only on pages with a non-empty title. |
-| `navLevels` | `nav` | `object` | Positional indices in the sidebar tree. `templatePhase` uses this to generate per-page activation CSS, and `withPartialNav` to choose the part of the nav tree an offline page holds. |
+| `navLevels` | `nav` | `object` | Positional indices in the sidebar tree. The docs theme's `templatePage` uses this to generate per-page activation CSS, and `withPartialNav` to choose the part of the nav tree an offline page holds. |
 | `breadcrumbs` | `nav` | `Page[]` | Ancestor chain from the root to the current page, nearest-first. |
 | `children` | `nav` | `Page[]` | Immediate child pages in nav order. |
 | `renderedContent` | `render:i` | `string` | HTML body produced by markdown-it. Set on the worker, merged back into the master page via the render delta. |
@@ -48,9 +48,9 @@ The inventory creates one page object per `.md` or `.html` source file with pars
 | `seoCanonical` | `render:i` (`computeChunkSeo`) | `string` | Absolute canonical URL. |
 | `seoDescription` | `render:i` (`computeChunkSeo`) | `string` | The page's summary (`pageSummary`), its `<meta name="description">`; `""` writes none. |
 | `seoIsHome` | `render:i` (`computeChunkSeo`) | `boolean` | `true` when the page's permalink is a known home-page URL. |
-| `html` | `render:i` (`templatePhase`) | `string` | Complete HTML document, ready to write to disk. Absent on `layout: book-combined` pages, which `bookAssemble` owns. |
-| `offlineHtml` | `render:i` (`deriveOfflinePage`) | `string\|undefined` | Pre-computed offline HTML for the page, with every absolute URL rewritten to a page-relative path. Set after `templatePhase` when `!skipOffline`. |
-| `hasFigure` | `render:i` (`figurePlugin`, in the `figure_open` renderer) | `boolean\|undefined` | `true` when the page contains at least one figure. `templatePhase` uses this to write the figure sprite into the page and to conditionally include the `figure.js` script. |
+| `html` | `render:i` (the theme's `html`, then its `online`) | `string` | Complete HTML document, ready to write to disk. Absent on `layout: book-combined` pages, which `bookAssemble` owns. |
+| `offlineHtml` | `render:i` (`deriveOfflinePage`) | `string\|undefined` | Pre-computed offline HTML for the page, with every absolute URL rewritten to a page-relative path. Set after the theme made `html`, when `!skipOffline`. |
+| `hasFigure` | `render:i` (`figurePlugin`, in the `figure_open` renderer) | `boolean\|undefined` | `true` when the page contains at least one figure. The docs theme's `templatePage` uses this to write the figure sprite into the page and to conditionally include the `figure.js` script. |
 | `offlineMisses` | `render:i` (`deriveOfflinePage`) | `number\|undefined` | Count of URLs that could not be resolved during the per-page offline rewrite. Aggregated by `flushJoin`. |
 
 ### Site object (`site`)
@@ -124,7 +124,7 @@ Every task is an entry in the static `TASKS` object in [`tbdocs.mjs`](https://gi
 ```js
 export const HANDLERS = {
   warmInit: 0, renderEnvInit: 1, flush: 2,
-  scssLight: 3, scssDark: 4, dot: 5,
+  scssSource: 3, dot: 5,
   render: 7,
   writePdf: 9, checkBook: 10,
   indexAdd: 12, indexVectors: 13, archiveDeflate: 14,
@@ -149,7 +149,7 @@ A task therefore never starts a worker thread or a process for its work, and nev
 
 ## Section 1 --- Seed tasks
 
-The tasks that start the build. `config` has no predecessor and is claimable as soon as the build starts; `highlighterInit` waits for `config`, and `loadData` for `highlighterInit`. `scssLight` and `scssDark` wait for [`discoverList`](#discoverlist-main), as `dot`, `packTests` and `warmInit` do. `buildInfo` and `addinFiles` wait for [`dispatch`](#dispatch-main), and each only starts a `git` process.
+The tasks that start the build. `config` has no predecessor and is claimable as soon as the build starts; `highlighterInit` waits for `config`, and `loadData` for `highlighterInit`. `scssPlan` waits for [`discoverList`](#discoverlist-main), as `dot`, `packTests` and `warmInit` do. `buildInfo` and `addinFiles` wait for [`dispatch`](#dispatch-main), and each only starts a `git` process.
 
 ### `config` (main)
 
@@ -171,14 +171,23 @@ Starts `listAddinFiles()` from `addin-project.mjs` on the help add-in's folder, 
 
 Neither task's own time says how long `git` took, so each task's `submit` passes its promise to `chartProcess` in `tbdocs.mjs`, which adds a timing to `scheduler.timings` when the promise settles: `git:log` for `buildInfo` and `git:ls-files` for `addinFiles`. The Gantt chart draws each as a bar in the Seeds band, and the build's timing line states each. The timing ends when the main thread receives the answer, which is later than the process's end when the main thread is in the middle of another task.
 
-### `scssLight` (worker), `scssDark` (worker)
+### `scssPlan` (main)
 
 ```js
-scssLight.expected = ["discoverList"]
-scssDark.expected  = ["discoverList"]
+scssPlan.expected = ["discoverList"]
+scssPlan.execute() → { rel, sources, loadPaths } | null
 ```
 
-Handlers call `compileLightScss(srcRoot)` and `compileDarkScss(srcRoot)`. Each compiles the vendored just-the-docs SCSS plus customisations against one palette. The CSS strings go to the `scss` task.
+Asks the theme for its stylesheet with `themeStyles(state.theme, srcRoot)` from `theme.mjs`: its path in the site, the SCSS sources it is joined from, and the folders their partials are in, the site's own `_sass/` first. `submit` calls [`fanOut`](#fan-outmjs) with one piece for each source, handler `scssSource` and join `scss`. A theme with no styles returns `null` and gets no piece.
+
+### `scssSource:i` (worker, dynamic)
+
+```js
+scssSource:i.expected = ["scssPlan"]
+scssSource:i → { css } | { failed: true }
+```
+
+Handler calls `compileScss({ source, loadPaths })` from `scss.mjs` with its `fanOutPayload`. The docs theme has two sources, one for each palette, so they compile on two lanes at once. A source with a syntax error prints a warning and returns `failed`. The CSS goes to the `scss` task.
 
 ### `highlighterInit` (main)
 
@@ -216,7 +225,7 @@ Calls `listSources(srcRoot, config.exclude ?? [])` and then `cutPieces(listing, 
 
 `submit()` calls `fanOut` with the pieces as payloads, handler `discoverRead`, join `discover` and the highest priority of any lane task.
 
-The lane tasks that would otherwise be claimable before the pieces exist list `discoverList` in their `expected`: `scssLight`, `scssDark`, `dot`, `packTests` and `warmInit`. The first lanes to start therefore find the pieces and nothing else.
+The lane tasks that would otherwise be claimable before the pieces exist list `discoverList` in their `expected`: `dot`, `packTests` and `warmInit`. `scssPlan` lists it too, so that the `scssSource:i` pieces come after it. The first lanes to start therefore find the pieces and nothing else.
 
 ### `discoverRead:i` (worker)
 
@@ -261,10 +270,10 @@ Calls `vendorAssets(srcRoot, pages, { baseurl, allowFetch })` from `vendor-asset
 
 ```js
 nav.expected = ["discover"]
-nav.execute() → { sidebar }
+nav.execute() → {}
 ```
 
-Calls `computeNav(state.pages, state.site.config)` from `nav.mjs`, then `renderSidebar(state.site)` from `template.mjs`. The nav-integrity check runs inside `computeNav` and throws on orphan or ambiguous `parent:` declarations. Returns the sidebar HTML for `dispatch` to add to the shared payload.
+Calls `computeNav(state.pages, state.site.config)` from `nav.mjs` and puts the tree on `state.site.navTree`. The nav-integrity check runs inside `computeNav` and throws on orphan or ambiguous `parent:` declarations. The tree is the builder's, not the theme's: `llms.txt` and the book read it too.
 
 ### `dot` (worker)
 
@@ -277,11 +286,11 @@ Handler calls `regenerateDot(srcRoot)`. It finds `*.dot` files at any depth unde
 ### `buildInit` (main)
 
 ```js
-buildInit.expected = ["discover"]
-buildInit.execute() → { initData }
+buildInit.expected = ["nav"]
+buildInit.execute() → { themeData }
 ```
 
-Calls `buildInitConfig(state.site)` from `template.mjs` to pre-render the config-only chrome (SVG sprites, header, search footer, favicon, GA). Runs in parallel with `nav`; `dispatch` merges the two outputs.
+Calls the theme's `prepare({ site: state.site })`, which makes once what every page's HTML has in common. The docs theme's (`buildInit` in its `template.mjs`) renders the SVG sprites, the header, the search footer, the favicon link, the analytics snippet and the sidebar with the whole nav tree. `dispatch` puts `themeData` in the shared payload. It is `{}` for a theme with no `prepare`.
 
 ### `markdownInit` (main)
 
@@ -293,7 +302,7 @@ Builds the link tables (`buildLinkTables(state.pages)`) and derives the `{{tbdoc
 
 It also checks the downloads that `{{tbdocs:size:<site path>}}` and `{{tbdocs:packageTestRows}}` state (`deriveDownloads`, then `checkPlaceholders`, which throws on a path the build does not publish or cannot size). A static file's size is known here. The contributed packages' test projects and published tools are not packed yet: [`packTests`](#packtests-worker) packs them on a lane, and this task does not wait for it. It takes their paths from the twinBASIC plug-in (`packs.rels`, a listing of their folders), accepts a placeholder that names one, and records each page that states such a size or lists the test projects as a **late page**, in `state.site.latePages`. Only the sizes the pages ask for travel to the workers, as `state.site.downloads`; [`downloadSizes`](#downloadsizes-main) adds the packed files' sizes for the late pages.
 
-It then instantiates the shared markdown-it (`createMarkdownIt({ highlighter: null, linkTables, baseurl, staticFiles, vendoredVideos, vendoredImages, counts, ...markdownSettings(config) })`), puts the plug-ins' own rules on it (`useMarkdownModules`), serializes the link tables (`serializeLinkTables(linkTables)`) for the workers, and computes site-level SEO (`computeSiteSeo(state.site.config, state.site.markdown)`). It writes `counts`, `markdown`, `linkTablesSerialized`, `seoSiteTitle` and `seoLogoUrl` to `state.site`. Per-page SEO is **not** computed here; each render worker does it via `computeChunkSeo`.
+It then instantiates the shared markdown-it (`createMarkdownIt({ highlighter: null, linkTables, baseurl, staticFiles, vendoredVideos, vendoredImages, counts, ...markdownSettings(config), controls })`, where `controls` is the theme's), puts the plug-ins' own rules on it (`useMarkdownModules`), serializes the link tables (`serializeLinkTables(linkTables)`) for the workers, and computes site-level SEO (`computeSiteSeo(state.site.config, state.site.markdown)`). It writes `counts`, `markdown`, `linkTablesSerialized`, `seoSiteTitle` and `seoLogoUrl` to `state.site`. Per-page SEO is **not** computed here; each render worker does it via `computeChunkSeo`.
 
 ### `deriveRedirects` (main)
 
@@ -359,9 +368,9 @@ dispatch.execute() → { chunks, sharedSAB, lateChunks }
 `execute`:
 
 1. Slices `state.pages` into `workerCount × SLICES_PER_WORKER` chunks (one chunk per worker at most, for small page counts).
-2. Computes the `sitePaths` set via `buildSitePathsSync` from `offline-rewrite.mjs`, using the vendored theme asset list from `enumerateVendoredThemeAssets()` rather than reading `_site/assets/`. The list also holds the files the plug-ins say they write (`onlineFiles`), such as the help add-in's project file, which [`addinProject`](#addinproject-main) writes only after the render.
-3. Derives each output tree's inventory with `deriveTreeRels` and runs `unpublishableTreePaths` from `publish-policy.mjs` over it, **throwing** on anything that is not a publishable type. This sweep sees what `discover`'s cannot: redirect stubs, vendored theme assets, and the generated `sitemap.xml` and `search-data.json`. The inventory is shared with `checkTrees` below.
-4. Builds the shared payload and packs it into one SAB via `packShared` from `sab-broadcast.mjs`: config, site-level SEO, pre-rendered chrome + sidebar, serialized link tables, static-file relative-path set, baseurl, site-paths array, offline-exclude patterns, skip-offline flag, the inlined `svgContents`, the `vendoredVideos` / `vendoredImages` maps from `vendorAssets`, and `checkTrees` (per-tree `rels` + `baseurl`, or absent when `--check` is off).
+2. Computes the `sitePaths` set via `buildSitePathsSync` from `offline-rewrite.mjs`, using the theme's asset list (`themeAssets` in `theme.mjs`, kept as `state.themeAssets` for `writeAssets`) rather than reading `_site/assets/`. The assets the theme leaves out of the offline tree join `offline_exclude` first. The set also holds the paths of the theme's and the highlighting's stylesheets, and of the files the theme adds to the offline tree. The online tree's own set also holds the files the plug-ins say they write (`onlineFiles`), such as the help add-in's project file, which [`addinProject`](#addinproject-main) writes only after the render.
+3. Derives each output tree's inventory with `deriveTreeRels` and runs `unpublishableTreePaths` from `publish-policy.mjs` over it, **throwing** on anything that is not a publishable type. This sweep sees what `discover`'s cannot: redirect stubs, the theme's assets and files, and the generated `sitemap.xml` and `search-data.json`. The inventory is shared with `checkTrees` below.
+4. Builds the shared payload and packs it into one SAB via `packShared` from `sab-broadcast.mjs`: config, site-level SEO, the nav tree, the URL of the theme's page module (`themePage`) with its `controls` and `themeData`, serialized link tables, static-file relative-path set, baseurl, site-paths array, offline-exclude patterns, skip-offline flag, the inlined `svgContents`, the `vendoredVideos` / `vendoredImages` maps from `vendorAssets`, and `checkTrees` (per-tree `rels` + `baseurl`, or absent when `--check` is off).
 
 `lateChunks` holds the index of each chunk that contains a late page (see [`markdownInit`](#markdowninit-main)). The chunks are cut as for any other page, so a late page stays in the chunk its position gives it.
 
@@ -410,7 +419,7 @@ Per-lane render environment setup. Handler:
 3. Awaits `initHighlighter()`.
 4. Rebuilds the link-table `Map`s from the serialized pair arrays, and the `svgContents`, `vendoredVideos` and `vendoredImages` `Map`s from their serialized objects.
 5. Builds the worker's own markdown-it via `createMarkdownIt({...})`, passing those maps in, and puts the plug-ins' own rules on it (`useMarkdownModules`). They let `figurePlugin`, `videoLinkPlugin` and `remoteImagePlugin` resolve a reference without touching the filesystem.
-6. Builds the offline base state (site-paths set, normalised baseurl) when `!skipOffline`.
+6. Imports the theme's page module (`loadThemePage` in `theme.mjs`), and builds the offline base state (site-paths set, normalised baseurl) when `!skipOffline`.
 7. When `checkTrees` is set, imports `check.mjs` dynamically (`htmlparser2` costs ~23 ms, which a build without `--check` should not pay on every lane) and builds this lane's per-tree check environment (`root`, `tree`, `basePath`, and a `treeIndexFor` index per tree) into `_checkEnv`.
 8. Stores the result in the worker's module-scope `_renderEnv`.
 
@@ -421,8 +430,8 @@ Handler (`render` in `cpu-worker.mjs`):
 1. Reads the chunk JSON from `_payloadSAB` using `payloadOffset[taskIdx]` / `payloadLength[taskIdx]`, and gives each page its `rawContent` with `pageText`, from the `"pageText:<piece>"` task data its place names. When the chunk holds a late page, it waits for the `"downloads"` task data from `downloadSizes` and gives it to the lane's markdown-it, which then has the packed files' sizes.
 2. `await renderPhase(chunk, env.site)` --- markdown-it body render.
 3. `computeChunkSeo(chunk, env.site.seoSiteTitle, env.site.config, env.site.markdown)` --- per-page SEO fields.
-4. `await templatePhase(chunk, env.site, env.initData)` --- just-the-docs layout wrap.
-5. When `env.offlineBase` is set: for each writable page, call `withPartialNav` to cut the page's nav down to its part of the tree, then `deriveOfflinePage`. Then, for each writable page, `withOnlineNav` cuts the online page's nav down to its part, with the "Contents" link and `nav-tree.js` after it.
+4. `env.theme.html(page, env.site, env.themeData)` for each page but a `layout: book-combined` one --- the theme's document around the rendered content.
+5. When `env.offlineBase` is set: for each writable page, the theme's `offline(html, page, site, { root })`, then `deriveOfflinePage`. The docs theme's cuts the page's nav down to its part of the tree (`withPartialNav`), removes the SEO block and the font preloads, and adds the way to the tree's root. Then, for each writable page, the theme's `online(html, page, site)`: the docs theme's cuts the online page's nav down to its part, with the "Contents" link and `nav-tree.js` after it (`withOnlineNav`). A theme without one of these two functions leaves that tree's page as `html` made it.
 6. Store `{ destPath, html, offlineHtml, offlineMisses, markdown }` on the worker's `_pendingFlush` FIFO for the matching `flush:i`, `markdown` being the page's markdown copy and its path.
 7. `deriveSearchEntries(chunk, env.site)` --- per-section search entries, with any [index entries](Authoring#index-entries-for-the-site-search) the page's frontmatter or headings name. Remove `sourcePage` and the chunk-local `i` before returning (main assigns global indices).
 8. For the tasks that follow the last chunk, which every lane waits for, the part of their work that one page or one entry decides:
@@ -463,15 +472,15 @@ Barrier over every `render:i`. Unblocks `symbolPlace`, `searchEntries` and `book
 
 ## Section 4 --- Write and post-write
 
-The tasks that write the output. `scss` joins the two stylesheets after `prepDest`; each `flush:i` writes its chunk's pages after its `render:i` and `prepPageDirs`; the rest are produced by the main-thread writers, which run one at a time in the order `TASKS` declares them, and by worker tasks: `bookAssemble`, `writePdf` with `--book-html`, and the pieces of the search index and of the help archive, which their main-thread tasks add to the graph. All but `writeAssets` wait behind `renderJoin` or `flushJoin`.
+The tasks that write the output. `scss` joins the compiled sources of the stylesheet after `prepDest`; each `flush:i` writes its chunk's pages after its `render:i` and `prepPageDirs`; the rest are produced by the main-thread writers, which run one at a time in the order `TASKS` declares them, and by worker tasks: `bookAssemble`, `writePdf` with `--book-html`, and the pieces of the search index and of the help archive, which their main-thread tasks add to the graph. All but `writeAssets` wait behind `renderJoin` or `flushJoin`.
 
 ### `scss` (main)
 
 ```js
-scss.expected = ["scssLight", "scssDark", "prepDest"]
+scss.expected = ["scssPlan", "prepDest", "scssSource:0", ...]   // the pieces, added by fanOut
 ```
 
-Joins the two CSS strings and writes `assets/css/just-the-docs-combined.css` to both `_site/` and `_site-offline/` (the offline copy gets the page-relative URL rewrite via `deriveOfflineCss`). It waits for `prepDest` so the destination directories exist.
+Joins the compiled sources in order and writes the stylesheet at the path the theme gives, `assets/css/just-the-docs-combined.css` for the docs theme, to both `_site/` and `_site-offline/` (the offline copy gets the page-relative URL rewrite via `deriveOfflineCss`). It waits for `prepDest` so the destination directories exist. A theme with no styles gets no stylesheet, and when a source failed the build writes none and exits 1.
 
 ### `flush:i` (worker, dynamic, `pin_to_predecessor`)
 
@@ -503,7 +512,7 @@ Aggregates per-chunk write stats. Unblocks `writeAux`, `archivePlan`, `bookPaylo
 writeAssets.expected = ["dot", "vendorAssets", "prepPageDirs", "highlighterInit"]
 ```
 
-Calls `writePhase(state.pages, state.staticFiles, { destRoot, dryRun, generatedAssets, baseurl, skipPages: true })` from `write.mjs`. Copies vendored theme JS and project static files, and writes generated CSS (`tb-highlight.css` from `state.site.highlightCss`). **Does not** write page HTML; the `flush:i` tasks do. The CSS baseurl rewrite (`url("/path")` → `url("<baseurl>/path")`) applies to copied files and generated assets.
+Calls `writePhase(state.pages, state.staticFiles, { destRoot, dryRun, themeAssets, generatedAssets, baseurl, skipPages: true })` from `write.mjs`. Copies the theme's assets and the project's static files, and writes the generated CSS (`state.site.highlightCss`, at the path `highlight.stylesheet` gives: `tb-highlight.css` here). **Does not** write page HTML; the `flush:i` tasks do. The CSS baseurl rewrite (`url("/path")` → `url("<baseurl>/path")`) applies to copied files and generated assets.
 
 ### From the last chunk to the search index: `packageApi`, `symbolPlace`, `searchEntries`
 {: #symbolplace-main }
@@ -591,10 +600,10 @@ In parallel:
 
 - `writeRedirects(state.pages, state.site, destRoot, stubs)` from `redirects.mjs` --- one HTML stub per `redirect_from:` entry, each with `<script>location=…</script>`, `<meta http-equiv="refresh">`, `<link rel="canonical">` and a noscript `<a>` fallback.
 - `writeSitemap(state.pages, state.site, destRoot, urls, given)` from `sitemap.mjs` --- `sitemap.xml` and `robots.txt` with a `Sitemap:` reference, less one that a plug-in writes (`given`).
-- `writeLlmsTxt(state.pages, state.site, destRoot)` from `llms-txt.mjs` --- `llms.txt`, from the nav tree and each listed page's `renderedContent`, unless the site turns it off or a plug-in writes it.
-- `renderNavTreePage(state.site, renderFullNav(state.site))` from `template.mjs`, written as `nav.html` --- the whole nav tree, which an online page's `nav-tree.js` grafts in and its "Contents" link opens.
+- `writeLlmsTxt(state.pages, state.site, destRoot, [...state.plugins, state.theme])` from `llms-txt.mjs` --- `llms.txt`, from the nav tree and each listed page's `renderedContent`, unless the site turns it off or a plug-in writes it.
+- the files the theme adds to the online tree (`files.online`). The docs theme's is `nav.html` (`renderNavTreePage`) --- the whole nav tree, which an online page's `nav-tree.js` grafts in and its "Contents" link opens.
 
-Returns `{ redirectStats, sitemapStats, llmsStats, navTree, searchStats }` (the search stats come from the `searchData` input; `navTree` is `nav.html`'s text, which `linkJoin` checks with the online tree's redirect stubs).
+Returns `{ redirectStats, sitemapStats, llmsStats, themePages, searchStats }` (the search stats come from the `searchData` input; `themePages` holds the path and text of each HTML file the theme added, which `linkJoin` checks with the online tree's redirect stubs).
 
 ### `writeOffline` (main)
 
@@ -602,7 +611,7 @@ Returns `{ redirectStats, sitemapStats, llmsStats, navTree, searchStats }` (the 
 writeOffline.expected = ["writeAux", "writeAssets"]
 ```
 
-Calls `writeOffline(state.staticFiles, state.site, destRoot, { auxStats, sitePaths, profileOffline })` from `offline.mjs`. `render:i` / `flush:i` have already rewritten and written the per-page HTML. This task does the rest: CSS `url()` rewriting, the `just-the-docs.js` AST patch (`deriveOfflineJtdJs`), the offline `nav.js` (the whole nav tree with its links relative to the site's root), theme assets and redirect stubs. `sitePaths` comes from `state.sitePaths`.
+Calls `writeOffline(state.staticFiles, state.site, destRoot, { theme, stylesheet, auxStats, sitePaths, onlineSitePaths, profileOffline, check })` from `offline.mjs`. `render:i` / `flush:i` have already rewritten and written the per-page HTML. This task does the rest: CSS `url()` rewriting, the theme's assets, those of them that differ offline (`offlineAssets`), the files the theme adds to the offline tree (`files.offline`), static files and redirect stubs. The docs theme changes `just-the-docs.js` (`deriveOfflineJtdJs`), leaves out `nav-tree.js`, and adds `nav.js`, the whole nav tree with its links relative to the site's root. `sitePaths` comes from `state.sitePaths`.
 
 ### The help archive: `archivePlan` to `offlineArchive`
 {: #helparchive-worker }
@@ -869,7 +878,7 @@ Runs two build-aborting integrity checks before building the tree: `validatePerm
 | Symbol | Signature | Description |
 |---|---|---|
 | `computeSiteSeo` | `(config, markdown) → { seoSiteTitle, seoLogoUrl }` | Site-level SEO constants. Called by `markdownInit` on main; needs a built markdown-it instance. |
-| `computeChunkSeo` | `(pages, seoSiteTitle, config, markdown) → void` | Per-page SEO (`seoTitle` / `seoFullTitle` / `seoCanonical` / `seoIsHome` / `seoDescription`), set in place. Called by each render worker between `renderPhase` and `templatePhase`. |
+| `computeChunkSeo` | `(pages, seoSiteTitle, config, markdown) → void` | Per-page SEO (`seoTitle` / `seoFullTitle` / `seoCanonical` / `seoIsHome` / `seoDescription`), set in place. Called by each render worker between `renderPhase` and the theme's `html`. |
 | `pageSummary` | `(page) → string` | The first sentence of the page's introduction (above its first `<h2>`), as plain text, cut at 240 characters; `""` when there is none. A paragraph inside a callout, one that opens with a bold label ending in a colon (a contributed package's `**Author:**` line) and one that only repeats the title are passed over. A page's `<meta name="description">` and its note in `llms.txt`. |
 | `renderTitle` | `(text, markdown) → string` | Runs one title through `markdownify → strip_html → normalize_whitespace → escape_once`. |
 | `stripHtml` | `(s) → string` | Drops `<script>` / `<style>` / HTML comments, then strips remaining tag delimiters. Re-exported for `search.mjs`. |
@@ -945,8 +954,7 @@ Both HTML escapers convert a value that is not a string with `String` first.
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `compileLightScss` | `(srcRoot) → Promise<{ css? , failed? }>` | Compiles the SCSS entry against the light palette. |
-| `compileDarkScss` | `(srcRoot) → Promise<{ css? , failed? }>` | Compiles against the dark palette. Run in parallel with `compileLightScss`. |
+| `compileScss` | `({ source, loadPaths }) → Promise<{ css } \| { failed: true }>` | Compiles one source of the theme's stylesheet, looking for its partials in `loadPaths` in order. A syntax error prints a warning and returns `failed`; a missing `sass` package throws. |
 
 ### `render.mjs`
 
@@ -955,7 +963,7 @@ Both HTML escapers convert a value that is not a string with `String` first.
 | `renderPhase` | `(pages, site, staticFiles?) → Promise<void>` | Renders each page's `rawContent` to `renderedContent` via the supplied site's markdown-it. Skips `layout: book-combined`. |
 | `applyPreRenderRewrites` | `(rawContent, md) → string` | The pre-render source rewrite chain the render stage applies to each page before parsing: normalises line endings to LF, masks code with `maskCode` from `lib/markdown.mjs` using the site's markdown-it instance `md`, runs the four kramdown-parity rewrites, restores the code, then runs `rewriteAdmonitions` with the same instance. Throws a `TypeError` when `md` is omitted. Exported so `check_code_regions.mjs` and `check_examples.mjs` test the real chain. |
 | `applyPostRenderRewrites` | `(html) → string` | The rewrites over a page's rendered HTML after parsing: `normaliseVoidTags` writes each void tag self-closed and in lower case (`<BR>` becomes `<br />`), then `padEmptyCells` puts a no-break space in each empty table cell. Both go through `replaceOutsideCode`. Exported for `scripts/check_code_regions.mjs`. |
-| `createMarkdownIt` | `({ highlighter, linkTables, baseurl, staticFiles, svgContents?, vendoredVideos?, vendoredImages?, counts?, shortcutScheme?, hiddenFences?, dialect?, headingIds?, calloutLabel?, boxes? }) → MarkdownIt` | Builds the configured markdown-it instance: the plugins tabulated below, in their fixed order, plus renderer-rule overrides. `svgContents` is a `Map<srcRel, string>` of pre-read SVG file contents; when present, `figurePlugin` replaces a diagram (a lone `.svg` image) with a figure holding the inline SVG. `vendoredVideos` and `vendoredImages` are the maps `videoLinkPlugin` and `remoteImagePlugin` resolve against, and `counts` is the registry `countPlugin` substitutes from. See [Extending](Extending#adding-a-markdown-it-plugin) for how to add a plugin. |
+| `createMarkdownIt` | `({ highlighter, linkTables, baseurl, staticFiles, svgContents?, vendoredVideos?, vendoredImages?, counts?, shortcutScheme?, hiddenFences?, dialect?, headingIds?, controls?, calloutLabel?, boxes? }) → MarkdownIt` | Builds the configured markdown-it instance: the plugins tabulated below, in their fixed order, plus renderer-rule overrides. `svgContents` is a `Map<srcRel, string>` of pre-read SVG file contents; when present, `figurePlugin` replaces a diagram (a lone `.svg` image) with a figure holding the inline SVG. `vendoredVideos` and `vendoredImages` are the maps `videoLinkPlugin` and `remoteImagePlugin` resolve against, and `counts` is the registry `countPlugin` substitutes from. See [Extending](Extending#adding-a-markdown-it-plugin) for how to add a plugin. |
 | `useMarkdownModules` | `(md, modules, config) → Promise<MarkdownIt>` | Puts the plug-ins' own markdown-it rules (`markdown`, [Writing a plug-in](Extending#writing-a-plug-in)) on an instance, after the builder's. |
 | `markdownSettings` | `(config) → { shortcutScheme, hiddenFences, dialect, headingIds }` | What `_config.yml`'s `markdown:` says of the site's own markup, for `createMarkdownIt`: the scheme of a [page shortcut](Authoring#page-shortcuts), the words that leave a fence out of the page, the `dialect` (`kramdown`, the default, or `commonmark`, which turns off everything that only matches kramdown), and whether a heading gets an id from its text (`heading_ids`). A tool that renders this site's pages passes them too. |
 | `initHighlighter` | (re-export from `highlight.mjs`) | See [`highlight.mjs`](#highlightmjs). |
@@ -1048,14 +1056,27 @@ For **renderer rules**, order inverts. Both image plugins capture the current `m
 |---|---|---|
 | `loadHighlightTheme` | `(highlight, root?) → Promise<{ classForScope, css, lightPalette }>` | Has the module `highlight.theme_reader` names read the colours in the folder `highlight.themes`, groups the kinds of code by their (light-props, dark-props) pair, assigns one CSS class per unique pair, and returns the scope-to-class lookup, the generated CSS and the light palette for the book. A token colour below 4.5:1 against the code-block background is raised to meet WCAG AA (lightness moved away from the background, hue and saturation preserved), and the emitted rule has a `raised to 4.5:1` comment naming the original colour. |
 
-### `template.mjs`
+### `theme.mjs`
+
+The interface to the site's theme. [Writing a theme](Extending#writing-a-theme) describes what a theme exports.
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `templatePhase` | `(pages, site, initData) → Promise<void>` | Wraps each page's `renderedContent` in the just-the-docs layout, runs `compressHtml`, stores the result in `page.html`. Skips `layout: book-combined`. |
-| `buildInitConfig` | `(site) → object` | Pre-renders the config-only chrome (SVG sprites, header, search footer, favicon, GA). Called by the `buildInit` task. |
-| `buildInitFn` | (alias of internal `buildInit`) | Available for harnesses; combines `buildInitConfig` + `renderSidebar` in one call. |
-| `renderSidebar` | `(site) → string` | Pre-renders the sidebar HTML. Called by the `nav` task; `dispatch` adds the output to the shared payload. |
+| `loadTheme` | `(config, root?) → Promise<Theme>` | Imports the theme `theme:` names, one of the builder's own (`docs`, `bare`) or a module path, and checks its name and page module. With no `theme:` it is `bare`. |
+| `themeStyles` | `(theme, srcRoot) → { rel, sources, loadPaths }\|null` | The theme's stylesheet as `scssPlan` fans it out, with the site's `_sass/` first in `loadPaths`. |
+| `themeAssets` | `(theme, staticFiles) → { rel, srcPath, destRel }[]` | The files of the theme's asset folders, less those the site has a file of its own for. |
+| `onlineOnlyAssets` | `(theme) → string[]` | The assets the offline tree does not have. |
+| `themeFolders` | `(theme, srcRoot) → string[]` | The folders the stylesheet and the assets are read from, which `serve.mjs` watches. |
+| `loadThemePage` | `(url) → Promise<{ html, online?, offline? }>` | The functions of the theme's page module, on the lane that calls it. |
+
+### `themes/docs/template.mjs`
+
+The docs theme's templates. Its `page.mjs`, which the render lanes import, calls them.
+
+| Symbol | Signature | Description |
+|---|---|---|
+| `templatePage` | `(page, site, init) → string` | A page's whole document: its `renderedContent` in the just-the-docs layout, through `compressHtml`. The theme's `html`. |
+| `buildInit` | `(site) → object` | What every page's document has in common: the SVG sprites, header, search footer, favicon link, analytics snippet and sidebar. The theme's `prepare`, which the `buildInit` task calls. |
 | `renderFullNav` | `(site) → string` | The whole nav tree's list, compressed as a page is. |
 | `withPartialNav` | `(html, page, site, fullNav) → string` | An offline page's HTML before its rewrite: the whole nav tree swapped for the page's part of it, and `nav.js` loaded after the nav. |
 | `withOnlineNav` | `(html, page, site, fullNav, version) → string` | An online page's HTML: the whole nav tree swapped for the page's part of it, a "Contents" link to `nav.html` after the part, and `nav-tree.js` loaded after the nav, which grafts the rest of the tree in from `nav.html`. |
@@ -1075,7 +1096,7 @@ For **renderer rules**, order inverts. Both image plugins capture the current `m
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `writePhase` | `(pages, staticFiles, { destRoot, dryRun?, generatedAssets?, baseurl?, skipPages? }) → Promise<stats>` | Writes the page set, vendored theme, project static files and generated CSS. `writeAssets` passes `skipPages: true`, since `flush:i` writes the pages. |
+| `writePhase` | `(pages, staticFiles, { destRoot, dryRun?, themeAssets?, generatedAssets?, baseurl?, skipPages? }) → Promise<stats>` | Writes the page set, the theme's assets, project static files and generated CSS. `writeAssets` passes `skipPages: true`, since `flush:i` writes the pages. |
 | `destinationTrees` | `(destRoot, { skipOffline, skipPdf, serve? }) → { roots, gone }` | The trees `prepDest` prepares. `roots` is `destRoot`, with `destRoot+"-offline"` and `destRoot+"-pdf"` when their passes run; `gone` is the siblings whose passes are skipped, empty in serve mode. Probed by `scripts/check_cli.mjs`. |
 | `prepareDestinations` | `(roots, dryRun, gone?) → Promise<void>` | Deletes and recreates each path in `roots`, and deletes each path in `gone`. Refuses any path outside the project before deleting anything. |
 | `preparePageDirs` | `(pages, staticFiles, destRoot, offlineRoot) → Promise<void>` | Pre-creates every page output directory on both trees. Called by `prepPageDirs`. |
@@ -1171,26 +1192,28 @@ The one definition of the site search's lunr index: its fields and boosts (`FIEL
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `writeOffline` | `(staticFiles, site, destRoot, { auxStats?, profileOffline?, sitePaths }) → Promise<stats>` | Offline tree writer. Render workers have already written the per-page HTML from `page.offlineHtml`; `sitePaths` is the set `dispatch` built with `buildSitePathsSync`. |
-| `enumerateVendoredThemeAssets` | `() → string[]` | Lists the relative paths under `builder/themes/docs/vendor/just-the-docs/assets/`. `dispatch` uses it to build the site-paths set without reading `_site/`. |
-| `deriveOfflineJtdJs` | `(src) → string` | AST-based patcher: uses `acorn` to replace `navLink` and `initSearch` in `just-the-docs.js` with offline-compatible implementations. A parse failure means the re-extracted file is something acorn cannot read. |
-| `deriveOfflinePage`, `deriveOfflineRedirect`, `deriveOfflineCss` | (re-exported from `offline-rewrite.mjs`) | Pure-compute helpers used by both the offline writer and the worker render handler. |
+| `writeOffline` | `(staticFiles, site, destRoot, { theme, stylesheet?, auxStats?, profileOffline?, sitePaths, onlineSitePaths?, check? }) → Promise<stats>` | Offline tree writer. Render workers have already written the per-page HTML from `page.offlineHtml`; `sitePaths` is the set `dispatch` built with `buildSitePathsSync`. |
+
+### `themes/docs/offline-js.mjs`
+
+| Symbol | Signature | Description |
+|---|---|---|
+| `deriveOfflineJtdJs` | `(src) → { text, patches, warnings }` | AST-based patcher: uses `acorn` to replace `navLink` and `initSearch` in `just-the-docs.js` with offline-compatible implementations. A parse failure means the re-extracted file is something acorn cannot read. |
 
 ### `offline-rewrite.mjs`
 
-Pure-compute rewrite helpers, split from `offline.mjs` so `cpu-worker.mjs` can import them without `node:fs` or `acorn`.
+Pure-compute rewrite helpers, split from `offline.mjs` so `cpu-worker.mjs` can import them without `node:fs`.
 
 | Symbol | Signature | Description |
 |---|---|---|
 | `buildSitePathsSync` | `(pages, staticFiles, excludePatterns, stubs, themeAssetRels) → Set<string>` | Builds the URL resolver's site-paths Set synchronously, from an explicit theme-asset list rather than reading `_site/assets/`. Used by `dispatch`. |
-| `deriveOfflinePage` | `(page, state) → { html, misses }` | Rewrites one page's HTML for offline use: strips SEO metadata, rewrites every absolute URL to a page-relative path, injects the offline search setup script. |
+| `deriveOfflinePage` | `(page, state) → { html, misses }` | Rewrites every absolute URL of one page's offline HTML, as the theme's `offline` gave it, to a page-relative path. |
 | `deriveOfflineCss` | `(cssIn, themeRel, state) → { css, misses }` | Rewrites `url()` references in a CSS file to page-relative paths. |
 | `deriveOfflineRedirect` | `(stub, state) → string` | Rewrites a redirect stub's HTML for offline use. |
 | `offlineExcluded` | `(rel, patterns) → boolean` | Returns `true` when a site-relative path matches any `offline_exclude` glob from `_config.yml`. It is `matchesAny` of `fnmatch.mjs`. |
-| `stripFontPreloads` | `(html) → string` | Removes the `<link rel="preload" as="font">` tags from the offline tree only. A font preload is a CORS-mode fetch; under `file://` there is no origin to match, so Chrome fails it with `ERR_FAILED` while the `@font-face` fetch succeeds. The preload gains nothing offline and adds two red lines to the console. |
 | `posixDirname` | `(rel) → string` | POSIX directory component of a relative path. |
 | `fileDirSegsFromRel` | `(rel) → string[]` | Splits a destination path into directory segments. |
-| `computeRelative`, `resolveRaw`, `computeRelUrl`, `buildSegs`, `decode`, `getPageCache`, `stripSeo`, `rewriteHtml`, `rewriteCss`, `injectSearchSetup` | various | Internal helpers; see [`offline-rewrite.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/offline-rewrite.mjs) for the per-symbol descriptions. |
+| `computeRelative`, `resolveRaw`, `computeRelUrl`, `buildSegs`, `decode`, `getPageCache`, `rewriteHtml`, `rewriteCss` | various | Internal helpers; see [`offline-rewrite.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/offline-rewrite.mjs) for the per-symbol descriptions. |
 
 ### `pdf.mjs`
 
@@ -1232,12 +1255,12 @@ The handler table is built from the imported `HANDLERS` constant:
 |---|---|---|
 | `discoverRead` | `discover-read.mjs` | `readPiece` over the piece in its `fanOutPayload`, then `packPageText` over its pages. Runs after the first boot stage alone. |
 | `warmInit` | inline | Awaits `initHighlighter()`. |
-| `renderEnvInit` | inline | Unpacks shared SAB, awaits highlighter, reconstructs link tables, builds markdown-it, stores `_renderEnv`. |
+| `renderEnvInit` | inline | Unpacks shared SAB, awaits highlighter, reconstructs link tables, builds markdown-it, imports the theme's page module, stores `_renderEnv`. |
 | `flush` | inline | Drains the next `_pendingFlush` batch to disk. |
-| `scssLight` / `scssDark` | `scss.mjs` | Light/dark palette compile. |
+| `scssSource` | `scss.mjs` | `compileScss` over the source in its `fanOutPayload`. |
 | `dot` | `dot.mjs` | `regenerateDot` over `srcRoot`. |
 | `packTests` | the twinBASIC plug-in's `lane.mjs` | `packAllPackageTests` over the `"packageTests"` task data. A plug-in's handlers come from its own lane module, which a lane imports when it first runs one. |
-| `render` | inline | Five-stage chunk render: `renderPhase` → `computeChunkSeo` → `templatePhase` → offline → `deriveSearchEntries`. |
+| `render` | inline | Five-stage chunk render: `renderPhase` → `computeChunkSeo` → the theme's `html` → its `offline` and `online` → `deriveSearchEntries`. |
 | `indexAdd` | `search-index.mjs` | `addSlice` over its slice's entries, which `sliceDocs` reads from the `"indexEntries"` task data as the plan in its `fanOutPayload` says; keeps the builder in `_indexSlices` for `indexVectors`. |
 | `indexVectors` | `search-index.mjs` | `sliceVectors` over the builder `indexAdd` kept on this lane, with the `"indexTotals"` task data. |
 | `archiveDeflate` | `offline-archive-step.mjs` | `deflateGroup` over the units in its `fanOutPayload`. Runs `archiveDeflate:i`, `archiveMidDeflate:i` and `archiveLateDeflate:i`. |
@@ -1284,7 +1307,7 @@ The handler table is built from the imported `HANDLERS` constant:
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `runServe` | `(opts) → Promise<void>` | Long-lived dev server: an initial build, then HTTP, a recursive watcher and SSE reload. The worker pool is created once and reused across rebuilds. Writes to `<srcRoot>/_serve/`. Skips the offline and PDF passes by default. |
+| `runServe` | `(opts) → Promise<void>` | Long-lived dev server: an initial build, then HTTP, a recursive watcher over the source tree and the theme's folders, and SSE reload. The worker pool is created once and reused across rebuilds. Writes to `<srcRoot>/_serve/`. Skips the offline and PDF passes by default. |
 
 ### `static-files.mjs`
 
@@ -1319,7 +1342,8 @@ The handler table is built from the imported `HANDLERS` constant:
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `outputsOf` | `(config) → { markdownCopies, llmsTxt, search }` | Whether the site has each output: `markdown_copies`, `llms_txt` and `search_enabled` in `_config.yml`, each on unless it is `false`. `llms.txt` lists the markdown copies, so a site without them has none. |
+| `outputsOf` | `(config) → { markdownCopies, llmsTxt, search }` | Whether the site has each output: `markdown_copies`, `llms_txt` and `search_enabled` in `_config.yml`, each on unless it is `false`. `llms.txt` lists the markdown copies, so a site without them has none. The search is also off, unless the config turns it on, where the theme has no search box. |
+| `highlightCssRel` | `(config) → string\|null` | The path of the highlighting's stylesheet: `highlight.stylesheet`, or `assets/css/highlight.css`. `null` on a site with no `highlight.themes`. |
 
 ### The twinBASIC plug-in's modules
 

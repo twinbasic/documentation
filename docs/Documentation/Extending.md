@@ -9,7 +9,7 @@ permalink: /Documentation/Development/Extending
 # Extending the Builder
 {: .no_toc }
 
-How to extend `tbdocs` --- a new pipeline task, a markdown-it plugin, a render-worker sub-stage, a plug-in, a verification gate or a build-time count --- and how to change one that already exists. Read [tbdocs Builder](Builder) first for the architecture and [Pipeline Stages](Pipeline-Stages) for the data contracts each task uses.
+How to extend `tbdocs` --- a new pipeline task, a markdown-it plugin, a render-worker sub-stage, a plug-in, a theme, a verification gate or a build-time count --- and how to change one that already exists. Read [tbdocs Builder](Builder) first for the architecture and [Pipeline Stages](Pipeline-Stages) for the data contracts each task uses.
 
 * TOC goes here
 {:toc}
@@ -20,15 +20,17 @@ How to extend `tbdocs` --- a new pipeline task, a markdown-it plugin, a render-w
 
 **Markdown-it plugin** --- a function that configures the shared markdown-it instance, registered in `createMarkdownIt` in [`render.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/render.mjs). Each render worker builds its own markdown-it from that factory, so the plugin runs on every page.
 
-**Render-worker sub-stage** --- a transformation slotted into the per-chunk render handler in [`cpu-worker.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/cpu-worker.mjs), between two existing sub-stages (`renderPhase` → `computeChunkSeo` → `templatePhase` → offline → `deriveSearchEntries`). Use it for per-page CPU work that should run in parallel with the page render.
+**Render-worker sub-stage** --- a transformation slotted into the per-chunk render handler in [`cpu-worker.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/cpu-worker.mjs), between two existing sub-stages (`renderPhase` → `computeChunkSeo` → the theme's document → offline → `deriveSearchEntries`). Use it for per-page CPU work that should run in parallel with the page render.
 
 **Plug-in** --- a module that `_config.yml` names, which adds a site's own tasks, options, counts, checks and page markup to the build without a change to `builder/`. What this documentation adds for twinBASIC is one, in `plugins/twinbasic/`. See [Writing a plug-in](#writing-a-plug-in). A markdown-it plugin, above, is a different thing: it is part of the builder.
+
+**Theme** --- a module that `_config.yml` names, which makes each page's HTML document of its rendered content. This site uses the builder's own docs theme, in `builder/themes/docs/`. See [Writing a theme](#writing-a-theme).
 
 **Verification gate** --- a script under `scripts/`, run after the build by `check.bat` or `test.bat`, that decides whether what the build produced is acceptable. It changes nothing in `TASKS` or the plugin chain; see [Adding a verification gate](#adding-a-verification-gate), which also says which wrapper it belongs in.
 
 **Build-time count** --- a named number the build derives and substitutes into prose, written `{{tbdocs:<name>}}` on a page. A new one is an entry in the plug-in's [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/plugins/twinbasic/counts.mjs), or, for a count any site could use, in `deriveCounts` in [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/counts.mjs) plus a row in the table on [Authoring Pages](Authoring#counts); see [Adding a build-time count](#adding-a-build-time-count).
 
-**Styling is not an extension point.** Style rules live under `docs/_sass/` and need no change to the task graph or the plugin chain. See [Project styling](Builder#project-styling) for where each rule belongs, the two-compilation model, and the dark-mode specificity trap: a rule that loses it applies in light mode and silently does not in dark.
+**Styling is not an extension point.** This documentation's style rules are in `docs/_sass/custom/custom.scss`, the docs theme's under `builder/themes/docs/sass/`, and neither needs a change to the task graph or the plugin chain. See [Project styling](Builder#project-styling) for where each rule belongs, the two-compilation model, and the dark-mode specificity trap: a rule that loses it applies in light mode and silently does not in dark.
 
 ---
 
@@ -36,15 +38,15 @@ How to extend `tbdocs` --- a new pipeline task, a markdown-it plugin, a render-w
 {: #serve-does-not-reload }
 
 > [!NOTE]
-> Changes to task definitions, worker handlers, or markdown-it plugins are not hot-reloaded by serve mode. The worker pool is persistent: after editing any of these, stop `serve.bat` (Ctrl+C) and re-run to load the new code. SCSS and page content *are* watched and rebuilt.
+> Changes to task definitions, worker handlers, or markdown-it plugins are not hot-reloaded by serve mode. The worker pool is persistent: after editing any of these, stop `serve.bat` (Ctrl+C) and re-run to load the new code. SCSS, the theme's scripts and page content *are* watched and rebuilt.
 
 Two things produce the same symptom, and neither reports anything.
 
-**The watcher never sees the edit.** `serve.bat` watches `docs/`. `builder/` and `plugins/` are at the repository root, so editing a module there fires no rebuild.
+**The watcher never sees the edit.** `serve.bat` watches `docs/`, and the folders the theme's stylesheet and assets are read from. The modules in `builder/` and `plugins/` are in neither, so editing one fires no rebuild. A theme's own modules, such as `builder/themes/docs/template.mjs`, are not watched either.
 
 **A forced rebuild still runs the old code.** If you touch a page to provoke a rebuild, the workers still have the previous module imported. A new task does not appear; a *changed* task goes on running its old body, which looks like the change having no effect.
 
-So: **Ctrl+C and re-run after every builder edit.** There is no partial reload. Page content and `docs/_sass/` are watched, so styling work needs no restart.
+So: **Ctrl+C and re-run after every builder edit.** There is no partial reload. Page content, `docs/_sass/` and the theme's `.scss` files are watched, so styling work needs no restart.
 
 ---
 
@@ -219,9 +221,9 @@ Worker handlers live in `cpu-worker.mjs`. Two edits:
 // builder/sab-scheduler.mjs
 export const HANDLERS = {
   warmInit: 0, renderEnvInit: 1, flush: 2,
-  scssLight: 3, scssDark: 4, dot: 5,
+  scssSource: 3, dot: 5,
   render: 7,
-  writePdf: 9, checkBook: 10, packTests: 11,
+  writePdf: 9, checkBook: 10,
   indexAdd: 12, indexVectors: 13, archiveDeflate: 14, discoverRead: 15,
   typesetPiece: 16, bakePictures: 17, joinVolume: 18, assembleBook: 19,
   myHandler: 20,                         // ← new
@@ -368,12 +370,12 @@ No other edits are needed. The task appears under "Write" in the Gantt chart on 
 
 A per-page word count, computed inside the render fan-out (so it scales with cores), with the consolidated result written by a main-thread task. `searchData` and per-page SEO work the same way.
 
-**Step 6a.** Compute the word count per page on the worker, inside the existing `render` handler in `cpu-worker.mjs`, between `templatePhase` and the offline rewrite:
+**Step 6a.** Compute the word count per page on the worker, inside the existing `render` handler in `cpu-worker.mjs`, after `renderPhase`:
 
 ```js
 // builder/cpu-worker.mjs, inside the render handler
 
-await templatePhase(chunk, env.site, env.initData);
+await renderPhase(chunk, env.site);
 
 // ── New: per-page word count over the rendered body ──
 for (const p of chunk) {
@@ -597,8 +599,9 @@ The handler in `cpu-worker.mjs` runs five sub-stages in order:
 chunk = parseFromPayloadSAB(taskIdx)
 await renderPhase(chunk, env.site)              // markdown-it body render
 computeChunkSeo(chunk, ...)                     // per-page SEO fields
-await templatePhase(chunk, env.site, ...)       // layout wrap
-if (env.offlineBase) { … deriveOfflinePage per page … }
+for (const p of chunk) p.html = env.theme.html(p, ...)   // the theme's document
+if (env.offlineBase) { … theme.offline, deriveOfflinePage per page … }
+… theme.online per page …
 searchEntries = deriveSearchEntries(chunk, env.site)
 return { pages: chunk.map(…), searchEntries }
 ```
@@ -608,19 +611,18 @@ A new transformation goes between two existing sub-stages, depending on what it 
 | Insertion point | Use when… |
 |---|---|
 | Between `renderPhase` and `computeChunkSeo` | The transformation needs `renderedContent` but not `seoTitle`. |
-| Between `computeChunkSeo` and `templatePhase` | The transformation needs SEO fields but should run before the layout wrap. |
-| Between `templatePhase` and the offline pass | The transformation needs the final `html` (e.g. extracting outbound links from the wrapped page). |
+| Between `computeChunkSeo` and the theme's `html` | The transformation needs SEO fields but should run before the page's document is made. |
+| Between the theme's `html` and the offline pass | The transformation needs the final `html` (e.g. extracting outbound links from the whole page). |
 | After the offline pass | The transformation needs both `html` and `offlineHtml`. |
 | Inside the chunk-mapping `return` | Per-page output to thread back to main (extend the `pages.map(…)` projection). |
 
 ### Worked example: per-page outbound link count
 
-After `templatePhase` has run, count outbound links per page and emit them in the delta:
+After the theme has made each page's document, count outbound links per page and emit them in the delta:
 
 ```js
-// builder/cpu-worker.mjs, inside the render handler
-
-await templatePhase(chunk, env.site, env.initData);
+// builder/cpu-worker.mjs, inside the render handler, after the loop
+// that calls env.theme.html
 
 for (const p of chunk) {
   if (p.html) {
@@ -743,6 +745,91 @@ The opening comment of [`plugins.mjs`](https://github.com/twinbasic/documentatio
 The build refuses a plug-in whose name, task, handler, option or count already exists, and the message names the plug-in. [`test/plugins.test.mjs`](Tools-Toolchain-Tests#plugins-test) tests those refusals and how the tasks join the graph.
 
 Then run `build.bat`, look for the new tasks in the chart on the [Build Info](BuildInfo) page, and work through [What a change obliges in the documentation](#what-a-change-obliges-in-the-documentation): a plug-in's tasks are documented as the builder's own are.
+
+---
+
+## Writing a theme
+
+A theme makes each page's HTML document of its rendered content, and brings the stylesheet, the scripts and the fonts that document uses. `theme:` in `_config.yml` names it. A site has one theme:
+
+| `theme:` | What draws the pages |
+|---|---|
+| `docs` | The builder's docs theme, in `builder/themes/docs/`, which draws this site: the look of just-the-docs, with a nav tree, breadcrumbs, a search box and two palettes. |
+| a path, such as `theme/theme.mjs` | The site's own theme, a module path relative to the project root. |
+| no `theme:` | The bare theme, in `builder/themes/bare/`: each page's content in a plain document. |
+
+A change to this documentation's pages is a change to the docs theme, or to `docs/_sass/` for a style rule ([Project styling](Builder#project-styling)). Write a theme for a site that must look different.
+
+### 1. Export the object
+
+The module default-exports one object. `name` and `page` are required. This theme links one stylesheet, which is in its `assets` folder at `css/site.css`:
+
+```js
+// theme/theme.mjs
+import { fileURLToPath } from "node:url";
+
+export default {
+  name: "plain",
+  page: new URL("./page.mjs", import.meta.url).href,
+  assets: [fileURLToPath(new URL("./assets", import.meta.url))],
+};
+```
+
+`page` is the URL of a second module, which every lane imports. It default-exports the functions that make a page's HTML:
+
+```js
+// theme/page.mjs
+export default {
+  html: (page, site) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>${page.seoFullTitle}</title>
+<link rel="stylesheet" href="${site.config.baseurl}/assets/css/site.css">
+</head>
+<body>
+<main>${page.renderedContent}</main>
+</body>
+</html>
+`,
+};
+```
+
+| Function | What it returns |
+|---|---|
+| `html(page, site, data)` | The page's whole document. `site` holds the config and the nav tree, and `data` is what `prepare` returned. The only one required. |
+| `online(html, page, site)` | That document as the online tree has it. |
+| `offline(html, page, site, { root })` | That document as the offline tree has it. `root` is the way from the page to the tree's root, such as `../`. The builder then makes every URL in it relative. |
+
+Write each URL from the site's root, with the config's `baseurl` before it, as the example does.
+
+### 2. Use the other keys
+
+| Key | Form | What it does |
+|---|---|---|
+| `search` | `true` | The theme's pages have a search box. The build then writes the search entries and their index, unless `search_enabled: false` turns them off. |
+| `controls` | `true` | The theme has the scripts and icons that a code block's Copy button and a figure's bar of buttons need. Without it the builder writes neither. |
+| `prepare` | `({ site }) => object` | Makes once, on the main thread, what every page's document has in common. It reaches the lanes as JSON. |
+| `styles` | `({ srcRoot }) => { rel, sources, loadPaths }` | A stylesheet compiled from SCSS. `rel` is its path in the site, `sources` are the files it is joined from, each compiled on its own, and `loadPaths` are the folders of their partials. |
+| `assets` | a list of folders | Their files are at the same paths under `/assets/`. |
+| `files` | `{ online, offline }` | The files a tree has besides its pages and assets, by path, each a function that returns the text. |
+| `offlineAssets` | `{ "<path>": change }` | The assets that differ in the offline tree. `change(text)` returns `{ text, warnings }`; `null` leaves the asset out of that tree. |
+| `llmsNote` | `({ config, url }) => string` | Sentences for the opening paragraph of `llms.txt`, after the plug-ins'. |
+
+The opening comment of [`theme.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/theme.mjs) is the full contract.
+
+### 3. Override part of a theme
+
+A site can change part of a theme without a copy of it:
+
+- **An asset.** A file of the site's own at the same path is used in place of the theme's.
+- **A partial of the stylesheet.** The site's `_sass/` comes before the theme's `loadPaths`, so a partial of the same name there replaces the theme's. Sass looks first in the folder of the file that names the partial. A partial can therefore be replaced only where the file that loads it is in another folder.
+
+### 4. Verify
+
+The build refuses an unknown name, and a module without a `name` or a `page`. [`test/theme.test.mjs`](Tools-Toolchain-Tests#theme-test) tests those refusals, the overrides and the bare theme.
+
+Then build the site with `--check`, and read a page of each tree. A change to the docs theme is a change to every page of this site: run `build.bat && check.bat`, and look at the pages in both palettes with `serve.bat`.
 
 ---
 

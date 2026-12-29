@@ -66,6 +66,10 @@ export const GATES = {
     // plug-ins. The build loads one that is in order, so it never reaches a
     // refusal. No tree, no browser, well under a second.
     "--test test/plugins.test.mjs",
+    // Unit tests for builder/theme.mjs, the interface to the site's theme, and
+    // for the bare theme. The site uses the docs theme, so its build reaches
+    // neither the refusals nor the bare page. No tree, no browser, about a second.
+    "--test test/theme.test.mjs",
     // Unit tests for builder/strftime.mjs, the footer's date formatter,
     // which no build calls today because no page sets a date for it.
     // No tree, no browser, well under a second.
