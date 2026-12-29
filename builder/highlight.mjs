@@ -64,9 +64,10 @@ const SHIKI_LANGS = [
 // Phase 11 (B5) server-side copy-button: emitted inside the wrapper
 // before the <div class="highlight"> child so it absolutely-positions
 // over the top-right corner per the chrome's existing CSS rules. The
-// matching click handler in builder/assets/js/just-the-docs.js binds
+// matching click handler in the docs theme's just-the-docs.js binds
 // to these pre-rendered buttons on DOM-ready -- the runtime DOM
 // injection path (the upstream `processCodeBlocks` step) is gone.
+// A site whose theme has no `controls` (theme.mjs) gets no button.
 const COPY_BUTTON_HTML =
   `<button type="button" class="copy-code" aria-label="Copy code to clipboard">` +
   `<svg viewBox="0 0 24 24" class="copy-icon"><use xlink:href="#svg-copy"></use></svg>` +
@@ -135,14 +136,15 @@ export async function initHighlighter({ highlight = null, root = PROJECT_ROOT } 
   };
 
   const highlighter = {
-    render: (code, lang) => renderCodeBlock(shiki, theme, aliases, code, lang, warn),
+    render: (code, lang, { copyButton = true } = {}) =>
+      renderCodeBlock(shiki, theme, aliases, code, lang, warn, copyButton),
     themeCss: theme.css,
   };
   cache.set(key, highlighter);
   return highlighter;
 }
 
-function renderCodeBlock(shiki, theme, aliases, code, lang, warn) {
+function renderCodeBlock(shiki, theme, aliases, code, lang, warn, copyButton) {
   const lower = (lang || "").toLowerCase();
   const aliased = aliases.get(lower);
   // The wrapper class is `language-<as-typed>`; keep `vb` / `vba` /
@@ -181,7 +183,7 @@ function renderCodeBlock(shiki, theme, aliases, code, lang, warn) {
     tokenizedHtml = escapeMarkup(codeBody);
   }
 
-  return `<div class="language-${wrapperLang} highlighter-rouge">${COPY_BUTTON_HTML}<div class="highlight" tabindex="0"><pre class="highlight"><code>${tokenizedHtml}</code></pre></div></div>`;
+  return `<div class="language-${wrapperLang} highlighter-rouge">${copyButton ? COPY_BUTTON_HTML : ""}<div class="highlight" tabindex="0"><pre class="highlight"><code>${tokenizedHtml}</code></pre></div></div>`;
 }
 
 // Shiki's `codeToTokensBase` with `includeExplanation` returns

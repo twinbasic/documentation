@@ -288,6 +288,8 @@ const TASKS = {
       // trailing slash or a missing leading one would double or lose a separator.
       config.baseurl = normalizeBaseurl(config.baseurl);
       config.url = String(config.url ?? "").replace(/\/+$/, "");
+      // A site has the search only where its theme has a search box, or where it asks for it.
+      config.search_enabled ??= !!state.theme.search;
       // Read here so that a value that is none of theirs fails before any work.
       outputsOf(config);
       // A site with no _book.yml has no book, so no PDF tree unless it asks for one.
@@ -741,6 +743,7 @@ const TASKS = {
         vendoredImages: state.site.vendoredImages,
         counts: state.site.counts,
         ...markdownSettings(state.site.config),
+        controls: !!state.theme.controls,
         termPrefixes: state.site.config.search?.term_entries ?? [],
       });
       await useMarkdownModules(state.site.markdown, markdownModulesOf(state.plugins), state.site.config);
@@ -1034,6 +1037,7 @@ const TASKS = {
         },
         // The theme's page module (builder/theme.mjs), and what its prepare made.
         themePage: state.theme.page,
+        controls: !!state.theme.controls,
         themeData,
         linkTablesData: state.site.linkTablesSerialized,
         staticFilesArr: state.staticFiles.map((f) => f.srcRel),

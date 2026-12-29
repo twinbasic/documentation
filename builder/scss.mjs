@@ -10,6 +10,7 @@
 //
 // A partial is looked for in the site's own `_sass/` first, then in the theme's
 // load paths, so a site replaces a partial of the theme by having one of its name.
+// Sass looks first in the folder of the file that names the partial.
 //
 // Failure modes:
 //   SETUP   -- sass not installed: throw. There is no pre-compiled fallback;

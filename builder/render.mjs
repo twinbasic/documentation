@@ -391,6 +391,10 @@ export async function useMarkdownModules(md, modules, config) {
   return md;
 }
 
+/**
+ * The parser of a site's pages. `ctx.controls: false` leaves out the buttons that only a
+ * theme's scripts run (theme.mjs, controls): a code block's Copy, and a figure's bar.
+ */
 export function createMarkdownIt(ctx) {
   // What only makes the output kramdown's (markdownSettings, `dialect`).
   const kramdown = ctx.dialect !== "commonmark";
@@ -413,7 +417,9 @@ export function createMarkdownIt(ctx) {
     // beside spaces, << and >>, a possessive after punctuation).
     typographer: kramdown,
     quotes: "“”‘’",
-    highlight: ctx.highlighter ? (code, lang) => ctx.highlighter.render(code, lang) : undefined,
+    highlight: ctx.highlighter
+      ? (code, lang) => ctx.highlighter.render(code, lang, { copyButton: ctx.controls !== false })
+      : undefined,
   });
 
   // Override the fence renderer so our highlight callback's wrapper HTML
@@ -2634,6 +2640,7 @@ function shrinkSecondary(kids) {
 function figurePlugin(md, ctx) {
   const orig = md.renderer.rules.image;
   const prefix = `${ctx.baseurl || ""}/`;
+  const controls = ctx.controls !== false;
 
   // The site-relative path of the SVG to inline for this image, or null: only a site .svg
   // that is no picture's SVG (a picture's SVG has its PNG beside it) and whose text the
@@ -2677,7 +2684,7 @@ function figurePlugin(md, ctx) {
 
   md.renderer.rules.figure_open = (tokens, idx, options, env, self) => {
     const images = tokens[idx].meta.images;
-    if (env?.page) env.page.hasFigure = true;
+    if (controls && env?.page) env.page.hasFigure = true;
     const first = images[0];
     if (first.meta?.figureInline) {
       const srcRel = inlinableSvgRel(first);
@@ -2686,7 +2693,7 @@ function figurePlugin(md, ctx) {
         .split("/")
         .pop()
         .replace(/\.svg$/, "");
-      return diagramFigureOpen(ctx.svgContents.get(srcRel), alt, stem, srcRel);
+      return diagramFigureOpen(ctx.svgContents.get(srcRel), alt, stem, srcRel, controls);
     }
     // The dark picture of a pair is the last; any image of the pair names the same formats,
     // and the page's width and height are the dark one's.
@@ -2697,6 +2704,7 @@ function figurePlugin(md, ctx) {
       dark.attrGet("width"),
       dark.attrGet("height"),
       tokens[idx].meta.secondary,
+      controls,
     );
   };
   md.renderer.rules.figure_close = () => `</div></div>`;
@@ -2776,8 +2784,11 @@ function svgPixelSize(svgContent) {
   return [px("width"), px("height")];
 }
 
+// A figure's controls bar, or nothing where the theme has no script to run it.
+const figureBar = (groups, controls) => (controls ? `<div class="fig-controls">${groups.join("")}</div>` : "");
+
 // The opening of a diagram's figure, its SVG included.
-function diagramFigureOpen(svgContent, alt, stem, srcRel) {
+function diagramFigureOpen(svgContent, alt, stem, srcRel, controls) {
   const esc = escapeMarkupAndQuotes;
 
   // `role="img"` with an empty `aria-label` is worse than no role at all: it
@@ -2804,17 +2815,20 @@ function diagramFigureOpen(svgContent, alt, stem, srcRel) {
 
   return (
     `<div class="fig-wrap" data-kind="diagram"${tall}>` +
-    `<div class="fig-controls">` +
-    figureGroup("vector", [
-      figureButton("download-svg", "Download SVG", "download", name),
-      figureButton("copy-svg", "Copy SVG", "copy"),
-    ]) +
-    figureGroup("raster", [
-      figureButton("download-png", "Download PNG", "download", name),
-      figureButton("copy-png", "Copy PNG", "copy", name),
-    ]) +
-    zoomGroup() +
-    `</div>` +
+    figureBar(
+      [
+        figureGroup("vector", [
+          figureButton("download-svg", "Download SVG", "download", name),
+          figureButton("copy-svg", "Copy SVG", "copy"),
+        ]),
+        figureGroup("raster", [
+          figureButton("download-png", "Download PNG", "download", name),
+          figureButton("copy-png", "Copy PNG", "copy", name),
+        ]),
+        zoomGroup(),
+      ],
+      controls,
+    ) +
     `<div class="fig-container" data-svg-src="${esc(srcRel)}"${imgRole}>` +
     svgContent
   );
@@ -2823,7 +2837,7 @@ function diagramFigureOpen(svgContent, alt, stem, srcRel) {
 // The opening of a picture's or an image's figure. A picture drawn as SVG offers both
 // formats, its PNG being beside it; a raster image offers its own format, copied as PNG,
 // the one image format a clipboard takes. An image of any other kind gets Zoom alone.
-function pictureFigureOpen(src, width, height, secondary = null) {
+function pictureFigureOpen(src, width, height, secondary, controls) {
   const ext = /\.([a-z0-9]+)(?:[?#]|$)/i.exec(src)?.[1]?.toLowerCase() ?? "";
   const raster = ext === "svg" ? "PNG" : RASTER_FORMATS[ext];
   const groups = [];
@@ -2849,9 +2863,7 @@ function pictureFigureOpen(src, width, height, secondary = null) {
   groups.push(zoomGroup());
   return (
     `<div class="fig-wrap" data-kind="picture"${tallAttr(width, height, shape)}${secondary ? ` data-scale="${secondary}"` : ""}>` +
-    `<div class="fig-controls">` +
-    groups.join("") +
-    `</div>` +
+    figureBar(groups, controls) +
     `<div class="fig-container">`
   );
 }

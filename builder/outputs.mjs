@@ -7,7 +7,9 @@
 //   llms_txt: false          llms.txt alone (llms-txt.mjs); any other value is
 //                            its settings
 //   search_enabled: false    the search box, and the search entries and their
-//                            index (search.mjs, search-index.mjs)
+//                            index (search.mjs, search-index.mjs); the build sets
+//                            it false for a theme with no search box, unless the
+//                            site says otherwise (theme.mjs, search)
 //
 // The offline tree and the PDF tree have also_build_offline and also_build_pdf
 // (tbdocs.mjs, skipsOffline and skipsPdf), which the command line overrides.

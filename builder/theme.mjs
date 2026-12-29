@@ -5,10 +5,15 @@
 //     theme: theme/theme.mjs       the site's own, a module path relative to the
 //                                  project root, as plugins: takes them
 //
+// A site that names none gets the bare theme (themes/bare/): each page's content
+// in a plain document.
+//
 // A theme's module default-exports an object:
 //
 //     export default {
 //       name: "docs",
+//       search: true,
+//       controls: true,
 //       page: new URL("./page.mjs", import.meta.url).href,
 //       prepare({ site }) { return { sidebar: "..." }; },
 //       files: { online: { "nav.html": ({ site }) => "..." },
@@ -19,6 +24,13 @@
 //       llmsNote({ config, url }) { return `${url("/nav.html")} lists every page.`; },
 //     };
 //
+//   search      true for a theme whose pages have a search box. The search entries
+//               and their index are written for such a theme, unless _config.yml's
+//               `search_enabled: false` turns them off; with any other theme a site
+//               gets them only by `search_enabled: true`.
+//   controls    true for a theme whose scripts and icons run the buttons the
+//               renderer writes: a code block's Copy, and the bar of a figure
+//               (render.mjs). Without it neither is written.
 //   page        the URL of a module the render lanes import. Its default export's
 //               functions make each page's HTML, `page` being the page with its
 //               renderedContent, `site` the site with its config and navTree, and
@@ -39,7 +51,10 @@
 //               compiled from SCSS (scss.mjs). `rel` is its path in the site,
 //               `sources` the .scss files it is joined from, in order, each
 //               compiled on its own, and `loadPaths` the folders their partials are
-//               in; the site's own `_sass/` comes before them. Absolute paths.
+//               in; the site's own `_sass/` comes before them, so a site replaces a
+//               partial by having one of its name. Sass looks in the folder of the
+//               file that names a partial first, though, so keep a source out of the
+//               folder of its partials. Absolute paths.
 //   assets      the folders, absolute, whose files the site has under /assets/. A
 //               file the site itself has at the same path is used instead.
 //   files       the files a tree has besides its pages and assets, by path, each
@@ -60,6 +75,7 @@ import { PROJECT_ROOT } from "./project-root.mjs";
 
 /** The themes that ship with the engine, by the name `theme:` gives them. */
 const OWN_THEMES = {
+  bare: new URL("./themes/bare/theme.mjs", import.meta.url).href,
   docs: new URL("./themes/docs/theme.mjs", import.meta.url).href,
 };
 
@@ -67,6 +83,8 @@ const OWN_THEMES = {
  * @typedef {object} Theme
  * @property {string} name
  * @property {string} page
+ * @property {boolean} [search]
+ * @property {boolean} [controls]
  * @property {(o: { site: any }) => object} [prepare]
  * @property {(o: { srcRoot: string }) => { rel: string, sources: string[], loadPaths?: string[] }} [styles]
  * @property {string[]} [assets]
@@ -77,11 +95,11 @@ const OWN_THEMES = {
  */
 
 /**
- * The theme `config.theme` names.
+ * The theme `config.theme` names, or the bare one.
  * @returns {Promise<Theme>}
  */
 export async function loadTheme(config, root = PROJECT_ROOT) {
-  const named = config?.theme ?? "docs";
+  const named = config?.theme ?? "bare";
   if (typeof named !== "string" || !named) {
     throw new Error(`_config.yml: theme: ${JSON.stringify(named)} is not a theme's name or a module path`);
   }

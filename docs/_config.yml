@@ -118,7 +118,8 @@ picture_svg:
 
 # What draws the pages (builder/theme.mjs): `docs` is the engine's own docs theme,
 # with the nav tree, the search box and the two palettes; a module path, relative to
-# the project root, is a site's own.
+# the project root, is a site's own; without the key a page is its content in a plain
+# document.
 theme: docs
 
 # The build's plug-ins (builder/plugins.mjs), each a module path relative to the

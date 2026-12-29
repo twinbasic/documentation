@@ -18,6 +18,8 @@ const VENDOR = fileURLToPath(new URL("../../vendor/just-the-docs", import.meta.u
 
 export default {
   name: "docs",
+  search: true,
+  controls: true,
   page: new URL("./page.mjs", import.meta.url).href,
   // The chrome every page has: the sidebar with the whole nav tree, the
   // header, the icons.

@@ -125,6 +125,7 @@ const handlers = {
     const {
       siteData,
       themePage,
+      controls,
       themeData,
       linkTablesData,
       staticFilesArr,
@@ -190,6 +191,7 @@ const handlers = {
       calloutLabel,
       boxes,
       ...markdownSettings(siteData.config),
+      controls,
       termPrefixes: siteData.config.search?.term_entries ?? [],
     });
     await useMarkdownModules(markdown, markdownModules, siteData.config);
