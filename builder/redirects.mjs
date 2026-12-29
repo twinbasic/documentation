@@ -43,7 +43,7 @@ export function deriveRedirectStubs(pages, site) {
   // redirect_from entry that would overwrite a page surfaces with a
   // clear error rather than silently clobbering.
   // Filter uses frontmatter.layout rather than p.html so deriveRedirectStubs
-  // can run before templatePhase under the scheduler.
+  // can run before the pages are templated, under the scheduler.
   const pageDestPaths = new Map();
   for (const p of pages) {
     if (p.frontmatter.layout !== "book-combined") pageDestPaths.set(p.destPath, p);

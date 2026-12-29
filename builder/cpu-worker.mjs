@@ -22,7 +22,6 @@ import { unpackShared } from "./sab-broadcast.mjs";
 // biome-ignore format: one module per line
 let compileLightScss, compileDarkScss, regenerateDot, deflateGroup, assembleBookSource, writeBookTree, unpackBookPayload,
   ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules, markdownCopy, markdownCopyRel,
-  navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav,
   deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries,
   addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals,
   computeChunkSeo, pictureSvgOutputs, pngPictures,
@@ -40,7 +39,6 @@ const loadRest = () =>
       "./render.mjs"
     ));
     ({ markdownCopy, markdownCopyRel } = await import("./markdown-copy.mjs"));
-    ({ navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav } = await import("./template.mjs"));
     ({ deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries } = await import("./search.mjs"));
     ({ addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals } = await import("./search-index.mjs"));
     ({ computeChunkSeo } = await import("./seo.mjs"));
@@ -126,7 +124,8 @@ const handlers = {
   async renderEnvInit() {
     const {
       siteData,
-      initData,
+      themePage,
+      themeData,
       linkTablesData,
       staticFilesArr,
       baseurl,
@@ -145,6 +144,8 @@ const handlers = {
       markdownModules,
     } = await sharedData();
 
+    const { loadThemePage } = await import("./theme.mjs");
+    const theme = await loadThemePage(themePage);
     const { initHighlighter } = await import("./highlight.mjs");
     const highlighter = await initHighlighter({ highlight: await highlightConfig() });
     const linkTables = reconstructLinkTables(linkTablesData);
@@ -234,7 +235,8 @@ const handlers = {
     const asPng = (html) => pngPictures(html, staticFiles, baseurl || "");
     _renderEnv = {
       site,
-      initData,
+      theme,
+      themeData,
       offlineBase,
       svgOutputs,
       asPng,
@@ -471,12 +473,11 @@ const handlers = {
 
     await renderPhase(chunk, env.site);
     computeChunkSeo(chunk, env.site.seoSiteTitle, env.site.config, env.site.markdown);
-    await templatePhase(chunk, env.site, env.initData);
-
-    // A page in either tree holds only its part of the nav tree, which each
-    // tree's own way fills in (template.mjs: withPartialNav, withOnlineNav).
-    env.fullNav ??= renderFullNav(env.site);
-    env.navVersion ??= navTreeVersion(env.fullNav);
+    // The theme's document for each page (builder/theme.mjs), but the book's own page,
+    // which its assembler fills.
+    for (const p of chunk) {
+      if (p.frontmatter.layout !== "book-combined") p.html = env.theme.html(p, env.site, env.themeData);
+    }
 
     if (env.offlineBase) {
       const offlineState = {
@@ -487,7 +488,8 @@ const handlers = {
       const writable = chunk.filter((p) => p.html !== undefined);
       for (const p of writable) {
         const source = env.svgOutputs.offline ? p.html : env.asPng(p.html);
-        const offlinePage = { ...p, html: withPartialNav(source, p, env.site, env.fullNav) };
+        const root = "../".repeat(p.destPath.replaceAll("\\", "/").split("/").length - 1);
+        const offlinePage = { ...p, html: env.theme.offline?.(source, p, env.site, { root }) ?? source };
         const { html, misses } = deriveOfflinePage(offlinePage, offlineState);
         p.offlineHtml = html;
         p.offlineMisses = misses;
@@ -497,7 +499,7 @@ const handlers = {
     // The online page, once the offline one is taken from the HTML as rendered.
     for (const p of chunk) {
       if (p.html === undefined) continue;
-      p.html = withOnlineNav(p.html, p, env.site, env.fullNav, env.navVersion);
+      p.html = env.theme.online?.(p.html, p, env.site) ?? p.html;
       if (!env.svgOutputs.online) p.html = env.asPng(p.html);
     }
 

@@ -5,9 +5,8 @@
 // Inputs: each page's Phase 1/2/3 fields (frontmatter, permalink, srcRel,
 // renderedContent, navPath, breadcrumbs, children, navLevels, seoTitle,
 // seoFullTitle, seoCanonical, seoIsHome) plus site.{config, navTree,
-// seoSiteTitle, seoLogoUrl}. Mutates each page in place, adding page.html
-// (a complete HTML document) -- except book.html, which Phase 8 handles
-// directly from page.renderedContent.
+// seoSiteTitle, seoLogoUrl}. The docs theme's page module (themes/docs/page.mjs)
+// calls it for each page but book.html, which the book's assembler fills.
 //
 // Ports the project shadows under docs/_includes (head, head_seo, head_custom,
 // title, components/{breadcrumbs,children_nav,footer,site_nav,nav/links},
@@ -26,29 +25,11 @@ import { markdownCopyUrl } from "./markdown-copy.mjs";
 import { outputsOf } from "./outputs.mjs";
 import { formatDate } from "./strftime.mjs";
 
-export async function templatePhase(pages, site, initData) {
+// What every page's document has the same, once a build (theme.mjs, prepare).
+export function buildInit(site) {
   if (site.config.just_the_docs?.collections) {
-    throw new Error(
-      "site.config.just_the_docs.collections is set; Phase 4 (and Phase 2) " +
-        "do not support collections. Update _config.yml or extend the port.",
-    );
+    throw new Error("_config.yml: just_the_docs.collections is set, and the docs theme has no collections");
   }
-
-  const init = initData ?? buildInit(site);
-
-  await Promise.all(
-    pages.map(async (page) => {
-      if (page.frontmatter.layout === "book-combined") return;
-      page.html = templatePage(page, site, init);
-    }),
-  );
-}
-
-// Config-only chrome fields -- no nav-tree dependency. Exported for the
-// scheduler's buildInit task so it can run after discover, in parallel
-// with nav. Does not include sidebar; that is rendered by nav and merged
-// by dispatch.
-export function buildInitConfig(site) {
   return {
     svgSprites: buildSvgSprites(site.config),
     header: renderHeader(site),
@@ -56,18 +37,14 @@ export function buildInitConfig(site) {
     faviconLink: buildFaviconLink(site.config),
     gaSnippet: buildGaSnippet(site.config),
     searchEnabled: site.config.search_enabled !== false,
+    sidebar: renderSidebar(site),
   };
-}
-
-// Full init -- used by the templatePhase fallback (no scheduler) and tools.
-export { buildInit as buildInitFn, renderSidebar };
-function buildInit(site) {
-  return { ...buildInitConfig(site), sidebar: renderSidebar(site) };
 }
 
 // ---------- §5.1 templatePage --------------------------------------------
 
-function templatePage(page, site, init) {
+/** A page's whole document. `init` is what `buildInit` made. */
+export function templatePage(page, site, init) {
   const supportedLayouts = new Set(["default", "home", "page", undefined, null]);
   const layout = page.frontmatter.layout;
   if (!supportedLayouts.has(layout) && layout !== "book-combined") {

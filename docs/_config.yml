@@ -116,6 +116,11 @@ picture_svg:
   offline: false
   book: true
 
+# What draws the pages (builder/theme.mjs): `docs` is the engine's own docs theme,
+# with the nav tree, the search box and the two palettes; a module path, relative to
+# the project root, is a site's own.
+theme: docs
+
 # The build's plug-ins (builder/plugins.mjs), each a module path relative to the
 # project root. The twinBASIC plug-in holds what the build does for this
 # documentation alone: for now, the symbol index (tB/symbols.json), the IDE help

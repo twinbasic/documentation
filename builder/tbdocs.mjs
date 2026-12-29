@@ -80,6 +80,7 @@ import {
   packerOf,
   readSiteConfig,
 } from "./plugins.mjs";
+import { loadTheme } from "./theme.mjs";
 import { machineLines } from "./machine.mjs";
 
 import { assemble, cutPieces, listSources } from "./discover.mjs";
@@ -100,14 +101,7 @@ import {
 } from "./render.mjs";
 import { isPictureSvg, pictureSvgOutputs, unpairedLightPictures } from "./theme-pictures.mjs";
 import { loadHighlightTheme } from "./highlight-theme.mjs";
-import {
-  NAV_SCRIPT_REL,
-  NAV_TREE_REL,
-  buildInitConfig,
-  renderFullNav,
-  renderNavTreePage,
-  renderSidebar,
-} from "./template.mjs";
+import { NAV_SCRIPT_REL, NAV_TREE_REL, renderFullNav, renderNavTreePage } from "./template.mjs";
 import {
   writePhase,
   destinationTrees,
@@ -691,20 +685,18 @@ const TASKS = {
     execute(_, _ctx, state) {
       const { navTree } = computeNav(state.pages, state.site.config);
       state.site.navTree = navTree;
-      return { sidebar: renderSidebar(state.site) };
+      return {};
     },
     submit() {},
   },
 
-  // Pre-renders the config-only chrome (SVG sprites, header, search footer,
-  // favicon, GA). No nav-tree dependency -- runs after
-  // discover in parallel with nav. dispatch assembles the final initData
-  // by merging this with the sidebar from nav.
+  // What the theme's pages have in common (builder/theme.mjs, prepare), made
+  // once: the docs theme's sidebar, header and icons.
   buildInit: {
-    expected: ["discover"],
+    expected: ["nav"],
     runOnMain: true,
     execute(_, _ctx, state) {
-      return { initData: buildInitConfig(state.site) };
+      return { themeData: state.theme.prepare?.({ site: state.site }) ?? {} };
     },
     submit() {},
   },
@@ -712,7 +704,7 @@ const TASKS = {
   // Link-table build + markdown-it assembly + site-level SEO constants
   // (seoSiteTitle / seoLogoUrl). Only needs discover (pages + config +
   // staticFiles). Per-page SEO fields are computed on render workers in
-  // computeChunkSeo between renderPhase and templatePhase.
+  // computeChunkSeo, between renderPhase and the theme's page.
   markdownInit: {
     // deriveRedirects is here for the counts registry alone: {{tbdocs:redirectStubs}}
     // is derived from the stub set, and nothing else on this task needs it.
@@ -857,7 +849,7 @@ const TASKS = {
 
   // Can run in parallel with nav/markdownInit -- only needs pages + config,
   // both available after discover. The layout-based filter (not p.html)
-  // lets this run before templatePhase.
+  // lets this run before the pages are templated.
   deriveRedirects: {
     expected: ["discover"],
     runOnMain: true,
@@ -887,8 +879,7 @@ const TASKS = {
   // ── Render fan-out ─────────────────────────────────────────────────────────
 
   // Slices state.pages into chunks and dynamically registers render:0..N
-  // worker tasks plus a renderJoin barrier. Assembles initData from the
-  // two parallel halves: nav (sidebar) + buildInit (config-only chrome).
+  // worker tasks plus a renderJoin barrier.
   dispatch: {
     // buildInfo is not here: the book's title page alone states the commit, so
     // bookPayload waits for it. Its git process takes up to 0.6 s in a
@@ -897,13 +888,7 @@ const TASKS = {
     expected: ["nav", "buildInit", "dot", "deriveRedirects", "markdownInit"],
     runOnMain: true,
     async execute(
-      {
-        nav: { sidebar },
-        buildInit: { initData },
-        dot: _dotSignal,
-        markdownInit: _markdownInitSignal,
-        deriveRedirects: { stubs },
-      },
+      { buildInit: { themeData }, dot: _dotSignal, markdownInit: _markdownInitSignal, deriveRedirects: { stubs } },
       ctx,
       state,
     ) {
@@ -1035,7 +1020,9 @@ const TASKS = {
           // Each page's part of the nav tree is cut from it, in both trees.
           navTree: state.site.navTree,
         },
-        initData: { ...initData, sidebar },
+        // The theme's page module (builder/theme.mjs), and what its prepare made.
+        themePage: state.theme.page,
+        themeData,
         linkTablesData: state.site.linkTablesSerialized,
         staticFilesArr: state.staticFiles.map((f) => f.srcRel),
         baseurl: String(state.site.config.baseurl || ""),
@@ -2297,10 +2284,11 @@ export async function runBuild(opts) {
 
   // The graph holds the plug-ins' tasks, so the config that names them is read
   // before it is built; the config task takes the same object.
-  let siteConfig, plugins, lanes;
+  let siteConfig, plugins, theme, lanes;
   try {
     siteConfig = await readSiteConfig(srcRoot);
     plugins = await loadPlugins(siteConfig);
+    theme = await loadTheme(siteConfig);
     lanes = await laneHandlers(plugins);
   } catch (err) {
     if (!externalPool) await pool.destroy();
@@ -2329,6 +2317,8 @@ export async function runBuild(opts) {
   // For the engine's tasks that read a plug-in's hooks: config's broadcast,
   // markdownInit, dispatch and downloadSizes the packed files (packs).
   scheduler.state.plugins = plugins;
+  // And the theme's (builder/theme.mjs).
+  scheduler.state.theme = theme;
 
   pool.onWorkerDone = (msg) => scheduler._onWorkerDone(msg);
   pool.onWorkerError = (msg) => scheduler._onWorkerError(msg);
