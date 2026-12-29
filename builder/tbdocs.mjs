@@ -946,7 +946,8 @@ const TASKS = {
         : [];
       const themeAssetRels = [
         ...enumerateVendoredThemeAssets(),
-        "assets/css/tb-highlight.css",
+        // Written, and linked to, only by a site with highlighting colours.
+        ...(state.site.config.highlight?.themes ? ["assets/css/tb-highlight.css"] : []),
         "assets/css/just-the-docs-combined.css",
       ];
       // sitePaths is what the offline tree holds, and only it has nav.js.

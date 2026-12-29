@@ -59,7 +59,7 @@ unconditionally. Each content page deliberately provokes faults:
 
 | File | Provokes |
 |---|---|
-| `index.md` | a link to a page that does not exist (`/Nope`), an existing page with a nonexistent fragment (`Kitchen#no-such-section`), and a `https://docs.twinbasic.com/...` link --- which is legitimate on the online tree and **forbidden** on the offline one, so it exercises `--forbid` on exactly one side. One valid link is there as a control. |
+| `index.md` | a link to a page that does not exist (`/Nope`), an existing page with a nonexistent fragment (`Kitchen#no-such-section`), and a link to the fixture's own website (`https://probe.invalid/...`, its `url:`) --- which is legitimate on the online tree and **forbidden** on the offline one, so it exercises `--forbid` on exactly one side. One valid link is there as a control. |
 | `Kitchen.md` | every integrity category in one page: two elements sharing an `id`; a remote `<img>` with no `alt` (one a11y finding *and* one remote-asset finding); an `<a href="#">` with no accessible name; an empty `href`; a `<div>` inside a `<p>`; and a second `<link rel="canonical">` later in the document than the template's own --- which breaks twice, once as a wrong canonical and once as a link to a page that does not exist. |
 | `Weird.md` | `permalink: /Weird-index.html` --- a permalink ending in the literal text `index.html` with no preceding slash. It holds the sitemap and search cross-checks to their claim that both sides normalise such a URL identically, so this page must **not** be reported missing from either index. |
 

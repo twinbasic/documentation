@@ -422,6 +422,11 @@ early, not after it has set.
      `node scripts/run_gates.mjs --set test --except check_axe_patch_equiv.mjs`, the one test gate
      that reads the built tree. After the build, `check.bat` and that gate (`--only`). Change no
      file of the worktree while they run. From Git Bash the wrappers are `cmd //c '.\check.bat'`.
+     - And the link checker's own check, which CI runs on a pull request and no gate does:
+       `node scripts/drover_one.mjs -- node scripts/check_links_diff.mjs --case fixture-built
+       --case fixture-built-offline --a script --b fused`, a few seconds. Phases 3 and 4 went to
+       CI without it, and failed there: the build forbids a site its own `url:`, which the fixture
+       did not link to, and it claimed a highlight stylesheet the fixture does not have.
      - A new file is staged first: `check_engine_boundary.mjs` reads what git tracks.
      - A step that touches `book/typeset/` also compares the PDF volumes of a build before and
        after, which `compare_trees.mjs` leaves out, by each page's decoded content, not by the
