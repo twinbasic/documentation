@@ -3,7 +3,7 @@
 // and emits both the renderer's scope -> class lookup and the matching
 // CSS stylesheet. Phase 3's highlight.mjs consumes classForScope to
 // translate Shiki's per-token scope chains to palette class names;
-// the same palette drives the build-time-generated tb-highlight.css
+// the same palette drives the build-time-generated stylesheet (outputs.mjs, highlightCssRel)
 // that styles those classes in light and dark mode.
 //
 // _config.yml's `highlight:` names the two, relative to the project root; a site

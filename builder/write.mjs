@@ -5,27 +5,18 @@
 // Three write surfaces in parallel after a clean-then-write prepare:
 //
 //   * writePages       -- page.destPath ← page.html (book.html skipped).
-//   * copyTheme        -- builder/vendor/just-the-docs/assets/ → <destRoot>/assets/.
-//                          Project-owned theme assets (head-nav.css,
-//                          theme-toggle.js) live under docs/assets/ and ride
-//                          the static-file copy path instead.
-//   * copyStaticFiles  -- each staticFile.srcPath → <destRoot>/<destRel>.
+//   * copyStaticFiles  -- each staticFile.srcPath → <destRoot>/<destRel>, and
+//                          each of the theme's assets likewise (theme.mjs,
+//                          themeAssets).
 //
 // No URL rewriting, no auxiliaries (sitemap / robots / search index),
 // no redirect stubs, no offline / PDF tree -- those are Phases 6-8.
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { isOutputTree, OUTPUT_TREES } from "../lib/markdown-files.mjs";
 import { PROJECT_ROOT } from "./project-root.mjs";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-// Vendored just-the-docs runtime JS (just-the-docs.js + vendor/lunr.min.js).
-// Everything else the site serves under /assets/ now comes from docs/assets/
-// (handled by the static-file copy in copyStaticFiles).
-const BUILDER_ASSETS = path.join(__dirname, "vendor", "just-the-docs", "assets");
 const LIMIT = 64;
 
 export const WRITE_LIMIT = LIMIT;
@@ -38,7 +29,7 @@ const mkdirInflight = new Map();
 export async function writePhase(
   pages,
   staticFiles,
-  { destRoot, dryRun = false, generatedAssets = [], baseurl = "", skipPages = false } = {},
+  { destRoot, dryRun = false, themeAssets = [], generatedAssets = [], baseurl = "", skipPages = false } = {},
 ) {
   if (!destRoot) {
     throw new Error("writePhase requires a destRoot");
@@ -52,7 +43,7 @@ export async function writePhase(
     const skipped = pages.length - pagesToWrite;
     console.log(
       `[dry-run] would write ${pagesToWrite} pages (${skipped} skipped), ` +
-        `theme assets from ${BUILDER_ASSETS}, ${generatedAssets.length} generated assets, ` +
+        `${themeAssets.length} theme assets, ${generatedAssets.length} generated assets, ` +
         `${staticFiles.length} static files to ${destRoot}`,
     );
     return {
@@ -63,12 +54,12 @@ export async function writePhase(
   }
 
   // Pages, theme assets, and static files run in parallel.
-  // Generated assets run after copyTheme as a defensive sequence: should a
-  // generated asset ever land at the same rel as a vendored file, the
+  // Generated assets run after them as a defensive sequence: should a
+  // generated asset ever land at the same rel as a theme's file, the
   // generated content wins. No such collision exists today.
   const [pagesStats, themeStats, staticStats] = await Promise.all([
     skipPages ? { written: 0, skipped: 0 } : writePages(pages, destRoot, LIMIT),
-    copyTheme(BUILDER_ASSETS, destRoot, LIMIT, baseurl),
+    copyStaticFiles(themeAssets, destRoot, LIMIT, baseurl),
     copyStaticFiles(staticFiles, destRoot, LIMIT, baseurl),
   ]);
   await writeGeneratedAssets(generatedAssets, destRoot, LIMIT, baseurl);
@@ -82,8 +73,8 @@ export async function writePhase(
 
 // ---------- Generated assets (Phase 11 B2) ------------------------------
 
-// Build-time-generated files (`tb-highlight.css` from highlight-theme.mjs
-// and `just-the-docs-combined.css` from scss.mjs) written under <destRoot>/.
+// Build-time-generated files (the highlight stylesheet, highlight-theme.mjs)
+// written under <destRoot>/.
 // Generated CSS goes through the same baseurl rewrite the theme-asset copy
 // applies, so `url("/favicon.png")` (from the SCSS `$logo` setting) resolves
 // correctly on sub-path deployments.
@@ -196,22 +187,6 @@ async function writePages(pages, destRoot, limit) {
   return { written, skipped };
 }
 
-// ---------- §5.3 copyTheme ----------------------------------------------
-
-async function copyTheme(builderAssetsRoot, destRoot, limit, baseurl) {
-  const destAssets = path.join(destRoot, "assets");
-  // README.md and other meta-docs in the vendor tree are not deployable
-  // assets; the name filter keeps them out of <destRoot>/assets/ should one
-  // ever appear under builder/vendor/just-the-docs/assets/.
-  return copyTree(
-    builderAssetsRoot,
-    destAssets,
-    limit,
-    (name) => name !== "README.md",
-    baseurl ? { transform: cssBaseurlTransformer(baseurl), extensions: [".css"] } : null,
-  );
-}
-
 // Build-time CSS rewriter for non-empty baseurl deployments. Root-
 // absolute `url("/path")` references (e.g. the .site-logo background-
 // image's `url("/favicon.png")` in just-the-docs-combined.css) resolve
@@ -290,52 +265,6 @@ export async function runLimited(items, limit, fn) {
 export async function writeFileMkdirp(filePath, content) {
   await mkdirRec(path.dirname(filePath));
   await safeWrite(filePath, () => fs.writeFile(filePath, content));
-}
-
-// ---------- §6.3 copyTree -----------------------------------------------
-
-async function copyTree(src, dest, limit, filter = null, transformSpec = null) {
-  const entries = await collectTreeEntries(src, dest, filter);
-  // Directories first, sorted shallow-to-deep, so all mkdir lands before
-  // any copyFile.
-  const dirs = entries.filter((e) => e.isDir).sort((a, b) => a.destAbs.length - b.destAbs.length);
-  for (const d of dirs) {
-    await mkdirRec(d.destAbs);
-  }
-  const files = entries.filter((e) => e.isFile);
-  const transformExts = transformSpec ? new Set(transformSpec.extensions) : null;
-  await runLimited(files, limit, async (f) => {
-    if (transformExts && transformExts.has(path.extname(f.srcAbs))) {
-      const raw = await fs.readFile(f.srcAbs, "utf8");
-      const out = transformSpec.transform(raw);
-      await safeWrite(f.destAbs, () => fs.writeFile(f.destAbs, out, "utf8"));
-    } else {
-      await safeWrite(f.destAbs, () => fs.copyFile(f.srcAbs, f.destAbs));
-    }
-  });
-  return { copied: files.length };
-}
-
-async function collectTreeEntries(src, dest, filter) {
-  const out = [];
-  async function walk(relPath) {
-    const dirents = await fs.readdir(path.join(src, relPath), { withFileTypes: true });
-    for (const d of dirents) {
-      if (filter && !filter(d.name)) continue;
-      const childRel = relPath === "" ? d.name : path.join(relPath, d.name);
-      const srcAbs = path.join(src, childRel);
-      const destAbs = path.join(dest, childRel);
-      if (d.isDirectory()) {
-        out.push({ srcAbs, destAbs, isDir: true });
-        await walk(childRel);
-      } else if (d.isFile()) {
-        out.push({ srcAbs, destAbs, isFile: true });
-      }
-      // Skip sockets, FIFOs, devices, symlinks (defensive).
-    }
-  }
-  await walk("");
-  return out;
 }
 
 // ---------- §5.6 safeWrite ----------------------------------------------

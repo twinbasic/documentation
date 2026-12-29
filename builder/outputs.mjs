@@ -16,6 +16,16 @@
 // read it.
 
 /**
+ * The path of the stylesheet that colours the highlighted code (highlight-theme.mjs), or null
+ * on a site with no `highlight.themes`, which has no colours to give. `highlight.stylesheet`
+ * names it.
+ */
+export function highlightCssRel(config) {
+  if (!config?.highlight?.themes) return null;
+  return config.highlight.stylesheet ?? "assets/css/highlight.css";
+}
+
+/**
  * @returns {{ markdownCopies: boolean, llmsTxt: boolean, search: boolean }}
  */
 export function outputsOf(config) {

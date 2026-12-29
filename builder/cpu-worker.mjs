@@ -20,7 +20,7 @@ import { unpackShared } from "./sab-broadcast.mjs";
 // second boot bar. The names are module-level bindings that loadRest fills, so
 // that the handlers read as they would with static imports.
 // biome-ignore format: one module per line
-let compileLightScss, compileDarkScss, regenerateDot, deflateGroup, assembleBookSource, writeBookTree, unpackBookPayload,
+let compileScss, regenerateDot, deflateGroup, assembleBookSource, writeBookTree, unpackBookPayload,
   ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules, markdownCopy, markdownCopyRel,
   deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries,
   addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals,
@@ -30,7 +30,7 @@ let _rest = null;
 const loadRest = () =>
   (_rest ??= (async () => {
     const start = Date.now();
-    ({ compileLightScss, compileDarkScss } = await import("./scss.mjs"));
+    ({ compileScss } = await import("./scss.mjs"));
     ({ regenerateDot } = await import("./dot.mjs"));
     ({ deflateGroup } = await import("./offline-archive-step.mjs"));
     ({ assembleBookSource, writeBookTree } = await import("./pdf.mjs"));
@@ -302,14 +302,9 @@ const handlers = {
     return { written, offlineWritten, offlineMisses, markdownWritten, offlineFiles, check };
   },
 
-  async scssLight() {
-    const scssLightResult = await compileLightScss(ctx.srcRoot);
-    return { scssLightResult };
-  },
-
-  async scssDark() {
-    const scssDarkResult = await compileDarkScss(ctx.srcRoot);
-    return { scssDarkResult };
+  // One source of the theme's stylesheet (scss.mjs), in the order scss joins them.
+  async scssSource(taskIdx) {
+    return compileScss(await fanOutPayload(taskIdx));
   },
 
   async dot() {

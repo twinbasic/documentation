@@ -22,7 +22,7 @@ import { stripHtml } from "./seo.mjs";
 import { absoluteUrl, relativeUrl } from "./url.mjs";
 import { escapeMarkup, escapeMarkupAndQuotes } from "./escape.mjs";
 import { markdownCopyUrl } from "./markdown-copy.mjs";
-import { outputsOf } from "./outputs.mjs";
+import { highlightCssRel, outputsOf } from "./outputs.mjs";
 import { formatDate } from "./strftime.mjs";
 
 // What every page's document has the same, once a build (theme.mjs, prepare).
@@ -178,6 +178,7 @@ function renderHead(page, site, init) {
   // The page's markdown copy (markdown-copy.mjs) is named right after the charset, where an
   // agent that reads only the start of the file finds it.
   const bu = String(site.config.baseurl ?? "");
+  const highlightCss = highlightCssRel(site.config);
   const markdownUrl = outputsOf(site.config).markdownCopies ? markdownCopyUrl(page) : null;
   return (
     `<head>\n` +
@@ -191,8 +192,8 @@ function renderHead(page, site, init) {
     `  <script type="text/javascript" src="${escapeMarkupAndQuotes(relativeUrl("/assets/js/theme-toggle.js", bu))}" defer></script>\n` +
     fontPreloads(bu) +
     `  <link rel="stylesheet" href="${escapeMarkupAndQuotes(relativeUrl("/assets/css/just-the-docs-combined.css", bu))}">\n` +
-    (site.config.highlight?.themes
-      ? `  <link rel="stylesheet" href="${escapeMarkupAndQuotes(relativeUrl("/assets/css/tb-highlight.css", bu))}">\n`
+    (highlightCss
+      ? `  <link rel="stylesheet" href="${escapeMarkupAndQuotes(relativeUrl(`/${highlightCss}`, bu))}">\n`
       : "") +
     `  <link rel="stylesheet" href="${escapeMarkupAndQuotes(relativeUrl("/assets/css/just-the-docs-head-nav.css", bu))}" id="jtd-head-nav-stylesheet">\n` +
     `  <style id="jtd-nav-activation">\n` +

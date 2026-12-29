@@ -14,6 +14,8 @@
 //       files: { online: { "nav.html": ({ site }) => "..." },
 //                offline: { "assets/js/nav.js": ({ site, relativeLinks }) => "..." } },
 //       offlineAssets: { "assets/js/site.js": (text) => ({ text, warnings: [] }) },
+//       styles: ({ srcRoot }) => ({ rel: "assets/css/site.css", sources: [...], loadPaths: [...] }),
+//       assets: [fileURLToPath(new URL("./assets", import.meta.url))],
 //       llmsNote({ config, url }) { return `${url("/nav.html")} lists every page.`; },
 //     };
 //
@@ -33,6 +35,13 @@
 //   prepare     ({ site }) => object: what `html` needs that is the same for
 //               every page, made once on the main thread, after the nav tree. It
 //               goes to the lanes as JSON.
+//   styles      ({ srcRoot }) => { rel, sources, loadPaths }: the stylesheet
+//               compiled from SCSS (scss.mjs). `rel` is its path in the site,
+//               `sources` the .scss files it is joined from, in order, each
+//               compiled on its own, and `loadPaths` the folders their partials are
+//               in; the site's own `_sass/` comes before them. Absolute paths.
+//   assets      the folders, absolute, whose files the site has under /assets/. A
+//               file the site itself has at the same path is used instead.
 //   files       the files a tree has besides its pages and assets, by path, each
 //               a function that gives its text, called on the main thread after
 //               the pages are written. `relativeLinks(html)` gives HTML the
@@ -43,8 +52,10 @@
 //               the online file's text to { text, warnings }.
 //   llmsNote    as a plug-in's (plugins.mjs), after the plug-ins' own.
 
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { posix } from "./paths.mjs";
 import { PROJECT_ROOT } from "./project-root.mjs";
 
 /** The themes that ship with the engine, by the name `theme:` gives them. */
@@ -57,6 +68,8 @@ const OWN_THEMES = {
  * @property {string} name
  * @property {string} page
  * @property {(o: { site: any }) => object} [prepare]
+ * @property {(o: { srcRoot: string }) => { rel: string, sources: string[], loadPaths?: string[] }} [styles]
+ * @property {string[]} [assets]
  * @property {{ online?: Record<string, (o: { site: any }) => string>,
  *   offline?: Record<string, (o: { site: any, relativeLinks: (html: string) => string }) => string> }} [files]
  * @property {Record<string, (text: string) => { text: string, warnings: string[] }>} [offlineAssets]
@@ -84,6 +97,31 @@ export async function loadTheme(config, root = PROJECT_ROOT) {
   }
   if (typeof theme.page !== "string") throw new Error(`theme ${named}: it names no page module`);
   return theme;
+}
+
+/** The theme's stylesheet, as scss.mjs compiles it, or null: the site's own partials come first. */
+export function themeStyles(theme, srcRoot) {
+  const styles = theme.styles?.({ srcRoot });
+  if (!styles) return null;
+  return { ...styles, loadPaths: [path.join(srcRoot, "_sass"), ...(styles.loadPaths ?? [])] };
+}
+
+/**
+ * The files of the theme's asset folders, but those the site has a file of its
+ * own for among `staticFiles`: { rel, srcPath, destRel }.
+ */
+export function themeAssets(theme, staticFiles) {
+  const own = new Set(staticFiles.map((f) => posix(f.destRel)));
+  const out = [];
+  for (const root of theme.assets ?? []) {
+    for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || entry.name === "README.md") continue;
+      const srcPath = path.join(entry.parentPath, entry.name);
+      const rel = `assets/${posix(path.relative(root, srcPath))}`;
+      if (!own.has(rel)) out.push({ rel, srcPath, destRel: rel });
+    }
+  }
+  return out;
 }
 
 /** The functions of a theme's page module, on the lane that calls it. */

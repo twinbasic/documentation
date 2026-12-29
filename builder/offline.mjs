@@ -15,14 +15,12 @@
 // Internal sections:
 //
 //   §A  Top-level orchestration
-//   §B  Site-paths set (enumerateVendoredThemeAssets)
 //   §G  The theme's own files
 //   §H  Static-file pass + theme-asset pass
 
 import { promises as fs } from "node:fs";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { WRITE_LIMIT, mkdirRec, runLimited, safeWrite, writeFileMkdirp } from "./write.mjs";
 
@@ -41,8 +39,6 @@ import { posix } from "./paths.mjs";
 
 const OFFLINE_SUFFIX = "-offline";
 const LIMIT = WRITE_LIMIT;
-
-const _builderDir = path.dirname(fileURLToPath(import.meta.url));
 
 // Minimal lap timer, used only when --profile-offline is set. A
 // private copy rather than an import from tbdocs.mjs, which would be
@@ -70,7 +66,7 @@ export async function writeOffline(
   staticFiles,
   site,
   destRoot,
-  { theme, auxStats, profileOffline = false, sitePaths, onlineSitePaths = null, check = false } = {},
+  { theme, stylesheet = null, auxStats, profileOffline = false, sitePaths, onlineSitePaths = null, check = false } = {},
 ) {
   if (!destRoot) {
     throw new Error("writeOffline requires a destRoot");
@@ -89,7 +85,8 @@ export async function writeOffline(
   const deps = {
     ...state,
     staticDestRels,
-    changedAssets: new Set(Object.keys(theme.offlineAssets ?? {})),
+    // Those written already: by writeOfflineThemeAssets, and the stylesheet by scss.
+    writtenAssets: new Set([...Object.keys(theme.offlineAssets ?? {}), ...(stylesheet ? [stylesheet] : [])]),
     checkStubs: check ? [] : null,
     offlineRoot: destRoot + OFFLINE_SUFFIX,
     counters: {
@@ -207,7 +204,7 @@ async function copyOfflineStatics(staticFiles, deps) {
 }
 
 // §5.5  copyOfflineThemeAssets -- mirror _site/assets/, rewrite CSS,
-// skip those the theme changes for this tree (writeOfflineThemeAssets wrote them).
+// skip those already written (writtenAssets).
 async function copyOfflineThemeAssets(deps) {
   const { destRoot, offlineRoot, counters, staticDestRels } = deps;
   const themeRoot = path.join(destRoot, "assets");
@@ -216,9 +213,8 @@ async function copyOfflineThemeAssets(deps) {
   const themeEntries = await collectThemeFiles(themeRoot);
 
   await runLimited(themeEntries, LIMIT, async (e) => {
-    if (e.isCombinedCss) return;
     const relAsset = "assets/" + e.relUnderAssets;
-    if (deps.changedAssets.has(relAsset)) return;
+    if (deps.writtenAssets.has(relAsset)) return;
     // Already written by copyOfflineStatics -- see staticDestRels above.
     if (staticDestRels?.has(relAsset)) return;
     if (offlineExcluded(relAsset, deps.excludePatterns)) return;
@@ -236,32 +232,6 @@ async function copyOfflineThemeAssets(deps) {
       counters.assets += 1;
     }
   });
-}
-
-// ---------------------------------------------------------------------------
-// §B  Site-paths set
-// ---------------------------------------------------------------------------
-
-// Synchronous walk of builder/vendor/just-the-docs/assets/. Returns
-// paths like ["assets/js/just-the-docs.js",
-// "assets/js/vendor/lunr.min.js"] for use as the themeAssetRels
-// argument to buildSitePathsSync. Lives here (not offline-rewrite.mjs)
-// to keep the worker-imported module free of node:fs dependencies.
-export function enumerateVendoredThemeAssets() {
-  const assetsRoot = path.join(_builderDir, "vendor/just-the-docs/assets");
-  const out = [];
-  function walk(rel) {
-    for (const entry of readdirSync(path.join(assetsRoot, rel), { withFileTypes: true })) {
-      const childRel = rel === "" ? entry.name : path.posix.join(rel, entry.name);
-      if (entry.isDirectory()) {
-        walk(childRel);
-      } else {
-        out.push("assets/" + childRel);
-      }
-    }
-  }
-  walk("");
-  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -325,7 +295,6 @@ async function collectThemeFiles(themeRoot) {
           relUnderAssets: childRel,
           srcAbs: path.join(themeRoot, childRel),
           isCss: childRel.endsWith(".css"),
-          isCombinedCss: childRel === "css/just-the-docs-combined.css",
         });
       }
     }

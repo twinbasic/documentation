@@ -80,7 +80,7 @@ import {
   packerOf,
   readSiteConfig,
 } from "./plugins.mjs";
-import { loadTheme } from "./theme.mjs";
+import { loadTheme, themeAssets, themeStyles } from "./theme.mjs";
 import { machineLines } from "./machine.mjs";
 
 import { assemble, cutPieces, listSources } from "./discover.mjs";
@@ -113,9 +113,9 @@ import { writeRedirects, deriveRedirectStubs } from "./redirects.mjs";
 import { writeSitemap, deriveSitemapUrls } from "./sitemap.mjs";
 import { LLMS_TXT_REL, writeLlmsTxt } from "./llms-txt.mjs";
 import { markdownCopyRel } from "./markdown-copy.mjs";
-import { outputsOf } from "./outputs.mjs";
+import { highlightCssRel, outputsOf } from "./outputs.mjs";
 import { consolidateSearchEntries, writeSearchData } from "./search.mjs";
-import { writeOffline, enumerateVendoredThemeAssets } from "./offline.mjs";
+import { writeOffline } from "./offline.mjs";
 import { buildSitePathsSync, deriveOfflineCss, isWebsiteOnlyLink, websiteOf } from "./offline-rewrite.mjs";
 import { normalizeBaseurl } from "./url.mjs";
 // Only the index derivation is a static import: it runs inside dispatch,
@@ -245,9 +245,6 @@ function registerBarrier(scheduler, views, join, joinIdx, prefix, n) {
 
 // The offline archive's groups of units (offline-archive-step.mjs) as lane tasks
 // `${prefix}:i`, which offlineArchive joins.
-// The site's stylesheet, which scss writes into both trees.
-const COMBINED_CSS_REL = "assets/css/just-the-docs-combined.css";
-
 function fanOutArchive(scheduler, from, prefix, root, groups, priority = 1) {
   fanOut(scheduler, {
     from,
@@ -334,36 +331,46 @@ const TASKS = {
     },
   },
 
-  // Sass compilation split across two workers so light + dark run in parallel.
-  // Each half is ~700 ms total serially; running concurrently saves ~200 ms.
-  scssLight: {
-    expected: ["discoverList"],
-    handler: "scssLight",
-    submit() {},
-  },
-
-  scssDark: {
-    expected: ["discoverList"],
-    handler: "scssDark",
-    submit() {},
-  },
-
-  // Joins the two parallel SCSS results and writes the combined CSS to
-  // _site/ and _site-offline/. Depends on prepDest so the output dirs
-  // exist (prepDest cleans them first).
-  scss: {
-    expected: ["scssLight", "scssDark", "prepDest"],
+  // The theme's stylesheet (builder/theme.mjs, styles): each of its sources is
+  // compiled in a lane task of its own, scssSource:i. The docs theme's two, light
+  // and dark, take some 700 ms one after the other.
+  scssPlan: {
+    expected: ["config"],
     runOnMain: true,
-    async execute({ scssLight: { scssLightResult }, scssDark: { scssDarkResult } }, ctx, state) {
-      if (scssLightResult.failed || scssDarkResult.failed) {
+    execute(_, ctx, state) {
+      return themeStyles(state.theme, ctx.srcRoot);
+    },
+    submit(styles, _state, scheduler) {
+      fanOut(scheduler, {
+        from: "scssPlan",
+        prefix: "scssSource",
+        handler: "scssSource",
+        payloads: styles?.sources.map((source) => ({ source, loadPaths: styles.loadPaths })) ?? [],
+        joins: ["scss"],
+        ganttSection: "Seeds",
+        describe: (p) => [p.source],
+      });
+    },
+  },
+
+  // Joins the compiled sources and writes the stylesheet to _site/ and
+  // _site-offline/. Depends on prepDest so the output dirs exist (prepDest
+  // cleans them first). A theme with no styles has none.
+  scss: {
+    expected: ["scssPlan", "prepDest"],
+    runOnMain: true,
+    async execute({ scssPlan: styles, ...inputs }, ctx, state) {
+      if (!styles) return { scssResult: { compiled: false } };
+      const parts = styles.sources.map((_, i) => inputs[`scssSource:${i}`]);
+      if (parts.some((p) => p.failed)) {
         return { scssResult: { compiled: false, failed: true } };
       }
-      const combined = scssLightResult.css + "\n" + scssDarkResult.css;
+      const combined = parts.map((p) => p.css).join("\n");
       if (ctx.opts.dryRun) {
         return { scssResult: { compiled: true, css: combined } };
       }
 
-      const rel = COMBINED_CSS_REL;
+      const { rel } = styles;
       const baseurl = String(state.site.config.baseurl || "");
       const online = baseurl
         ? combined.replace(/url\((["']?)\/(?!\/)([^)"']*)\1\)/g, (_, q, rest) => `url(${q}${baseurl}/${rest}${q})`)
@@ -445,7 +452,7 @@ const TASKS = {
   },
 
   // Theme CSS load. Reads the site's highlighting themes and generates the
-  // tb-highlight.css palette; does NOT init Shiki WASM (unneeded on main
+  // highlight stylesheet; does NOT init Shiki WASM (unneeded on main
   // since no code blocks are rendered here). Workers init their own full
   // highlighter instances independently. Runs after config so it sits in
   // the discover I/O window; chains to loadData for the same reason.
@@ -928,11 +935,11 @@ const TASKS = {
       const markdownCopies = outputs.markdownCopies
         ? state.pages.map(markdownCopyRel).filter((rel) => rel !== null)
         : [];
+      // The theme's assets, its stylesheet, and the highlighting's.
+      state.themeAssets = themeAssets(state.theme, state.staticFiles);
       const themeAssetRels = [
-        ...enumerateVendoredThemeAssets(),
-        // Written, and linked to, only by a site with highlighting colours.
-        ...(state.site.config.highlight?.themes ? ["assets/css/tb-highlight.css"] : []),
-        "assets/css/just-the-docs-combined.css",
+        ...state.themeAssets.map((a) => a.rel),
+        ...[highlightCssRel(state.site.config), themeStyles(state.theme, ctx.srcRoot)?.rel].filter(Boolean),
       ];
       // What the theme adds to each tree (builder/theme.mjs, files).
       const themeFiles = {
@@ -1225,12 +1232,12 @@ const TASKS = {
       void _dotSignal; // dependency signal only; append already happened in dot.submit
       void _highlightSignal; // dependency signal only; highlightCss already written to state.site
       const generatedAssets = [];
-      if (state.site.highlightCss) {
-        generatedAssets.push({ rel: "assets/css/tb-highlight.css", content: state.site.highlightCss });
-      }
+      const highlightRel = highlightCssRel(state.site.config);
+      if (highlightRel) generatedAssets.push({ rel: highlightRel, content: state.site.highlightCss });
       return writePhase(state.pages, state.staticFiles, {
         destRoot: ctx.destRoot,
         dryRun: ctx.opts.dryRun,
+        themeAssets: state.themeAssets,
         generatedAssets,
         baseurl: String(state.site.config.baseurl || ""),
         skipPages: true,
@@ -1717,6 +1724,8 @@ const TASKS = {
       const auxStats = { redirects: redirectStats, sitemap: sitemapStats };
       return writeOffline(state.staticFiles, state.site, ctx.destRoot, {
         theme: state.theme,
+        // Written by the scss task, in this tree's own form.
+        stylesheet: themeStyles(state.theme, ctx.srcRoot)?.rel ?? null,
         auxStats,
         sitePaths: state.sitePaths,
         onlineSitePaths: state.onlineSitePaths,

@@ -2,6 +2,8 @@
 // search box and a light and a dark palette. builder/theme.mjs says what each
 // key is.
 
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   buildInit,
   NAV_SCRIPT_REL,
@@ -12,12 +14,23 @@ import {
 } from "../../template.mjs";
 import { deriveOfflineJtdJs } from "./offline-js.mjs";
 
+const VENDOR = fileURLToPath(new URL("../../vendor/just-the-docs", import.meta.url));
+
 export default {
   name: "docs",
   page: new URL("./page.mjs", import.meta.url).href,
   // The chrome every page has: the sidebar with the whole nav tree, the
   // header, the icons.
   prepare: ({ site }) => buildInit(site),
+  // The light palette with everything the two share, then the dark one.
+  styles: ({ srcRoot }) => ({
+    rel: "assets/css/just-the-docs-combined.css",
+    sources: ["just-the-docs-combined.scss", "just-the-docs-dark.scss"].map((f) =>
+      path.join(srcRoot, "assets", "css", f),
+    ),
+    loadPaths: [path.join(VENDOR, "_sass")],
+  }),
+  assets: [path.join(VENDOR, "assets")],
   // The whole nav tree, which each tree has in a file of its own
   // (template.mjs, "The nav").
   files: {

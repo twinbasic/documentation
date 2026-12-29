@@ -130,14 +130,16 @@ plugins:
 
 # Code highlighting (builder/highlight.mjs). The paths are relative to the
 # project root. `themes` is the folder of the twinBASIC IDE's own Light.theme
-# and Dark.theme, which colour every fence, in the site and in the book, and
-# `theme_reader` the module that reads them (builder/highlight-theme.mjs); each
+# and Dark.theme, which colour every fence, in the site and in the book,
+# `theme_reader` the module that reads them (builder/highlight-theme.mjs), and
+# `stylesheet` the file in the site that holds the colours; each
 # grammar is a TextMate grammar, and its `aliases` are the fence labels that
 # select it. Without this block a fence is highlighted only by Shiki's bundled
 # grammars, and without colours.
 highlight:
   themes: plugins/twinbasic/themes
   theme_reader: plugins/twinbasic/ide-theme.mjs
+  stylesheet: assets/css/tb-highlight.css
   grammars:
     - file: plugins/twinbasic/twinbasic.tmLanguage.json
       aliases: [tb, twinbasic, vb, vba]

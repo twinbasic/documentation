@@ -24,8 +24,7 @@ import { matchesAny } from "./fnmatch.mjs";
 // ---------------------------------------------------------------------------
 
 // Builds the URL resolver's "is the target real" Set. Takes an
-// explicit themeAssetRels array (from enumerateVendoredThemeAssets in
-// offline.mjs) instead of walking _site/assets/ --- so it can run
+// explicit themeAssetRels array (theme.mjs, themeAssets) instead of walking _site/assets/ --- so it can run
 // before the output tree exists.
 export function buildSitePathsSync(pages, staticFiles, excludePatterns, stubs, themeAssetRels) {
   const paths = new Set();
