@@ -435,6 +435,25 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
   Its `HandleSearchSelectAll` is the likely place. Not yet tried by hand. **Page affected**:
   GlobalSearch.md says nothing of Ctrl+A.
 
+### Add-in lanes that fail on BETA 1064
+
+Seen on 2026-12-29: each of the three passes on BETA 1063 and failed twice on BETA 1064, the same
+way. Not narrowed. Start them with
+`node scripts/addin_test.mjs --drover --only "^(designers|integration|ico-cur)$"`, and
+`--ide <install>\twinBASIC.exe` for another build.
+
+- **`integration` only has the build in it**: `test/addin/integration.test.mjs` expects
+  `loaded 0.15.1063`. Move the pin, as each earlier BETA did.
+- **`designers`: the Project Explorer's menu of a file with a custom designer has *File storage*
+  where *Add* was**, third, after *Open* and *Open with*. The five tests that fail may all follow
+  from that: later ones find no *Probe Other* in the submenu, or a menu left open over the page
+  (`#appOverlay`). Probably a new entry of the IDE's, which the pages under `docs/IDE/` would then
+  have to name; check them.
+- **`ico-cur`: `Pic.cur` opens in the ICO Designer with no status line** within the test's time,
+  where BETA 1063's said the icon is unsupported or corrupt. The add-in may have changed: the
+  test's opening comment says what to update (`ico-designer-cur-unreadable`, the NOTE on
+  `docs/IDE/AddIns/IcoEditor.md`).
+
 ### The IDE's tooltips
 
 - **A tooltip shows by itself, with the text of the last hover, 1.5 s after an element got

@@ -274,6 +274,8 @@ Three self-hosted faces, one system, everywhere the docs render: **Inter** (web 
 
 **Anything that participates in rendering the online site, the offline site, or the PDF book is handled by [tbdocs](builder/), the in-tree Node.js static site generator.** Module-level documentation lives next to the code under `builder/`; the user-facing summary is on the [tbdocs Internals](docs/Documentation/Builder.md) page.
 
+**What the build does for twinBASIC alone goes in `plugins/twinbasic/`**, the plug-in that `docs/_config.yml`'s `plugins:` names, never in `builder/`, which imports nothing from `plugins/`; what any site could use goes in `builder/`, with a setting in `_config.yml` where sites differ. The interface is in [builder/plugins.mjs](builder/plugins.mjs)'s opening comment and [Writing a plug-in](docs/Documentation/Extending.md#writing-a-plug-in).
+
 ### Tooling is JavaScript
 
 Everything under `scripts/`, `builder/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/` and `indexer/` is

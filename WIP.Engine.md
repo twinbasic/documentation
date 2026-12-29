@@ -5,10 +5,18 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first nineteen
-steps are done, and the spike on the page's content is left. The worktree they were made in,
-`.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), is still there, built,
-and can take the next.
+**Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
+steps, all on `staging`. **Next is the last piece of phase 4, [the spike on the page's
+content](#the-spike-on-the-pages-content)**; it is not started. The owner was asked whether to
+start it or to look first into three add-in lanes that fail on BETA 1064
+([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)), which the engine did not
+cause, and has not answered.
+
+- **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`, level
+  with `staging`), built, with its `node_modules` junction. The owner has the finished steps
+  fast-forwarded to `staging` as they are done (2026-12-29); pushing is the owner's.
+- **The add-in lanes ran before step 18 moved the modules**, and not since: the help add-in's
+  passed on BETA 1064. Run them again before a step that touches what the add-in reads.
 
 ## Scope
 
@@ -388,34 +396,22 @@ early, not after it has set.
      steps 2 to 18; and `test/plugins.test.mjs`, a gate.
    - **Left:** `nav-tree.js`'s comment and `theme-toggle.js`'s still name the help add-in; they go
      with phase 5, which moves those files.
-   - **Next: the spike on the page's content**, whose findings change the interface before phase 5.
-     Found already, on a fixture: a site with no `highlight:` still has `assets/css/tb-highlight.css`
-     in its index and in each page's head, and writes none.
-   - **How a step is checked**, all at once where the machine allows:
-     `node scripts/drover_one.mjs -- node scripts/compare_trees.mjs` before the commit (it
-     compares with `HEAD`; not `--wide`, whose `--jobs` it does not take), `test.bat`, and a
-     build with `--check-audit-index` followed by `check.bat`. A step that touches
-     `book/typeset/` also compares the PDF volumes of a build before and after, which
-     `compare_trees.mjs` leaves out: only the last page of volume 4, the build's chart, and the
-     commit on each title page may differ. Compare the pages' decoded content, not the bytes. A step that moves a check also plants a fault and sees the build refuse it. In a
-     worktree with no build yet, `check_axe_patch_equiv.mjs` fails.
+   - **Next: [the spike on the page's content](#the-spike-on-the-pages-content)**, whose findings
+     change the interface before phase 5.
+   - **How a step is checked.** Before the commit, three runs at the same time:
+     `node scripts/drover_one.mjs -- node scripts/compare_trees.mjs` (it compares with `HEAD`; not
+     `--wide`, whose `--jobs` it does not take); a build,
+     `node scripts/drover_one.mjs -- node builder/tbdocs.mjs --src docs --check-audit-index`; and
+     `node scripts/run_gates.mjs --set test --except check_axe_patch_equiv.mjs`, the one test gate
+     that reads the built tree. After the build, `check.bat` and that gate (`--only`). Change no
+     file of the worktree while they run. From Git Bash the wrappers are `cmd //c '.\check.bat'`.
+     - A new file is staged first: `check_engine_boundary.mjs` reads what git tracks.
+     - A step that touches `book/typeset/` also compares the PDF volumes of a build before and
+       after, which `compare_trees.mjs` leaves out, by each page's decoded content, not by the
+       bytes: only the commit on each title page and the last page of volume 4, the build's
+       chart, may differ.
+     - A step that moves a check also plants a fault and sees the build refuse it.
 
-   **Where it starts** (from phase 3's work):
-   - The ties it takes are the phase 4 row of
-     [Where the engine is tied](#where-the-engine-is-tied-to-this-repository), and the rows of
-     [WIP.EngineBoundary.md](WIP.EngineBoundary.md) marked **A, mixed** that name a B task, the
-     `addin` box, the `tb:` link, callout labels or the fence tokens. One coupling point per
-     commit, each compared with `compare_trees.mjs`, as in phase 3.
-   - The B tasks in `TASKS` (`builder/tbdocs.mjs`) are `symbolIndex`, `addinFiles`,
-     `addinProject`, the help archive's (`archivePlan`, `archiveMid`, `archiveLate`,
-     `offlineArchive`, with `recheckOfflineArchive` called after the Gantt injection) and
-     `packageTests`; their worker handlers (`packTests` among them) are in `cpu-worker.mjs`.
-     `checkReport` and the end of `main()` print their results.
-   - **Settings reach the lanes by a broadcast in the `config` task's `submit`**
-     (`broadcastTaskData`, read on a lane with `taskData(key)`), as `package_tests:` and
-     `highlight:` do; a plug-in's settings can travel the same way.
-   - The `.theme` reading in `highlight-theme.mjs` (its symbols, the CSS's "twinBASIC" header)
-     and the tB grammar's files are the tB plug-in's, to move here.
 5. **The docs theme out of the content tree.** `template.mjs`, the nav, the SCSS, the site
    scripts and the fonts become the docs theme, which a site can override or replace. Gate: same
    bytes.
@@ -434,6 +430,46 @@ early, not after it has set.
 8. **Extract.** The engine moves to its own repository, MIT with this repository's notice, and
    both sites take it as a submodule pinned at a tag, as they do PicoLanes. Its documentation and
    WIP files go with it.
+
+## The spike on the page's content
+
+**What it is for:** to build the page's content with the engine's core and the page's own
+templates, and list what the core assumes that the page does not have. The list is the result; the
+trial site is thrown away. Its findings change the plug-in interface before phase 5 sets the docs
+theme apart.
+
+**Where:** a folder under `%TEMP%`, with a copy of the page's `content/`, `config/` and
+`templates/`. The page's checkout (`LOCAL.md`) is only read. The engine runs from this worktree,
+`node <worktree>/builder/tbdocs.mjs --src <src>`, started in the trial's folder, which is then the
+project root (`builder/project-root.mjs`) that `plugins:` is relative to. Change the engine for a
+finding only in a step of its own, checked as above.
+
+**What the page is** (read 2026-12-29):
+
+- Its generator is `src/` (`build.js` and `lib/`), about 130 lines of build over its libraries;
+  `npm run build` writes `dist/`, the oracle of phase 7.
+- `content/<lang>/<slug>.md` in `en`, `no` and `pl`. A page's frontmatter is `key`, `lang`,
+  `title`, `description`, `slug` and `nav: { order, label }`: no `permalink:`, `parent:` or
+  `nav_order:`. The same `key` pairs a page across the languages. Norwegian is at `/`, the others
+  under their prefix.
+- `config/` is JSON (`site.json`, `languages.json`, `ui-strings.json`, `directive-labels.json`,
+  `not-found.json`), not `_config.yml`.
+- `templates/` is JavaScript, `(page, site) => string`; its markdown has `:::` directives; its
+  `static/` is copied as it is.
+
+**What to try, in order:** the content with a minimal `_config.yml` and nothing else, noting each
+refusal and each file the output should not have; then the page's templates in place of
+`template.mjs`, for which there is no hook yet; then a plug-in for the URLs from `lang` and `slug`,
+and one for a `:::` directive, for which there is no hook either.
+
+**Found already:**
+
+- A site with no `highlight:` still has `assets/css/tb-highlight.css` in its index and in each
+  page's head, and writes none (met on `test/fixtures/check-src`).
+- `nav.mjs` refuses a page with no permalink (its row in
+  [WIP.EngineBoundary.md](WIP.EngineBoundary.md)).
+- A plug-in cannot register a markdown-it plug-in, which phase 4 set out to allow: `render` has
+  `page`, `calloutLabel` and `boxes` alone. Nothing of the twinBASIC layer needed it.
 
 ## Open
 
