@@ -13,6 +13,7 @@ is to become a repository of its own ([WIP.Engine.md](WIP.Engine.md)). The maint
 | [lib/](lib/README.md) | modules the other folders share, and the site's own tools |
 | `scripts/` | the gates, and the tools that build, compare and measure |
 | `test/` | the unit tests, run with `node --test`, and their fixtures |
+| `jobs/` | the job files of the gates and of a timing run, read where the engine is a repository of its own |
 | [perf/](perf/README.md) | the lab notebook: rigs that measured one thing once |
 
 [package.json](package.json) lists what it depends on, and the site's own names this folder

@@ -414,6 +414,7 @@ checkout is `D:\wc\test-resources`.
   `sweep-protocol` and `axe-parallel-timing` alone, which take minutes: the tools that list units
   (`addin-test`, `ide-test`, `shots`, `package-tests`, `gates`) give each its own. A new job file
   names a limit, `"defaults": {"wall": <seconds>}` on its process.
+- **The engine has job files of its own in `modules/twinDocs/jobs/`**, for when it is a repository of its own; nothing here reads them. `jobs/gates.job.json` and `jobs/axe-parallel-timing.job.json` are this site's, so a change to one is made to the other.
 - **The jobs in `jobs/`:** `jobs/shots.job.json` runs `shoot_docs.mjs --drover`
   ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)). It is not started by hand:
   `node scripts/shoot_docs.mjs --drover ...`, or a retake of the review tool with its Drover box

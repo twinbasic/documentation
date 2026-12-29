@@ -10,8 +10,8 @@ steps, a trial build of the page and the steps it added to phase 4, so phase 4 i
 phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. **Phase 7 is
 done too**: the page is built, served and checked with the engine, and has markdown copies, an offline
 tree and a PDF in each of its languages. **Phase 8, the engine's own repository, has begun**: the
-engine passes its own gates alone, over a site of its own that holds its public pages, and its steps 1 to 9 are done. **The next
-one is step 10**, the jobs: "Next, in this order" at the end of [Phases](#phases) plans it. Three add-in lanes fail on BETA 1064
+engine passes its own gates alone, over a site of its own that holds its public pages, and its steps 1 to 10 are done. **The next
+one is step 11**, the history: "Next, in this order" at the end of [Phases](#phases) plans it. Three add-in lanes fail on BETA 1064
 (the twinBASIC documentation's `WIP.BugHunt.md`); the engine did not cause it,
 and nobody has looked into it yet.
 
@@ -766,17 +766,25 @@ early, not after it has set.
        `REVIEW-USECASES-*.md` reports are about this documentation, so they moved to `eval/reviews/`.
      - `eval/build_corpus.mjs` withholds the notes in the engine's folder too: they are the answer key.
 
+   - **Step 10, the jobs**, compared with nothing, since no build reads them: `modules/twinDocs/jobs/` has the
+     engine's own `gates.job.json` and `axe-parallel-timing.job.json`, of the project `twinDocs` in Warden's
+     history, and `modules/twinDocs/.gitmodules` names PicoLanes. Neither is read while the engine is a folder
+     here: the tools take the job files of the repository's root, and git the root's `.gitmodules`.
+     - **This repository keeps its two**, whose runs are of its own site and its own project.
+     - A site that has the engine as a submodule needs PicoLanes in its own `modules/`, and the engine's stays
+       empty there: `lanesRoot` in `scripts/lib/lanes.mjs` looks in the site's repository alone.
+
    **Next, in this order:**
    - **To try the engine as a repository of its own**: copy what `git ls-files` lists in
      `modules/twinDocs` to a scratch folder, take `"root": false` out of its `biome.jsonc`, give it a
-     `node_modules` junction, `git init` and commit. Then, there: `node builder/tbdocs.mjs --src docs
+     `node_modules` junction, clone PicoLanes into its `modules/PicoLanes` at this repository's pin, `git init`
+     and commit. Then, there: `node builder/tbdocs.mjs --src docs
      --no-fetch-assets --check-audit-index`, and `node scripts/run_gates.mjs` with `--set test` and with
      `--set check`. Take the junction away on its own before the folder.
-   - **Step 10, the jobs** of class A (`gates.job.json`, `axe-parallel-timing.job.json`) get copies of the engine's
-     own, with its own project name, and its repository PicoLanes as a submodule.
-   - **The history**: the engine's paths, the ones its files had before phase 6, and the engine's files
+   - **Step 11, the history**: the engine's paths, the ones its files had before phase 6, and the engine's files
      deleted since, rewritten to the engine's root. `git filter-repo` is not installed here.
-   - **The cut**: `"root": false` goes, a lock file comes, and `modules/twinDocs` here becomes the
+   - **The cut**: the engine's repository gets the submodule `modules/PicoLanes`, at the tag this repository
+     pins (its `.gitmodules` is there, and says nothing until then), `"root": false` goes, a lock file comes, and `modules/twinDocs` here becomes the
      submodule, with CI checking it out.
 
 ## Open
