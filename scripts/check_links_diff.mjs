@@ -89,6 +89,9 @@ const BASE_PATH = "/twinBASIC-docs";
 const DEFAULT_BASEPATH_TREE = "docs/_site-basepath";
 const FIXTURE_SRC = "test/fixtures/check-src";
 const FIXTURE_TREE = "test/fixtures/_out";
+// The fixture's own website, its _config.yml's url:, which its offline tree may not link to:
+// the build forbids each site its own (check.mjs, checkTreeFor), so the script is told the same.
+const FIXTURE_URL = "https://probe.invalid";
 
 // What each fixture case expects to find. Asserted after the run, so a
 // fixture that stopped provoking a category fails loudly instead of
@@ -280,7 +283,7 @@ const CASES = {
     fused: { tree: "offline", baseurl: "", src: FIXTURE_SRC, dest: FIXTURE_TREE, offline: true },
     expect: FIXTURE_BUILT_OFFLINE,
     root: () => `${FIXTURE_TREE}-offline`,
-    argv: (root) => CASES.offline.argv(root),
+    argv: (root) => CASES.offline.argv(root).map((a) => (a === "https://docs.twinbasic.com" ? FIXTURE_URL : a)),
   },
 };
 

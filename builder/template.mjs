@@ -214,7 +214,9 @@ function renderHead(page, site, init) {
     `  <script type="text/javascript" src="${escapeMarkupAndQuotes(relativeUrl("/assets/js/theme-toggle.js", bu))}" defer></script>\n` +
     fontPreloads(bu) +
     `  <link rel="stylesheet" href="${escapeMarkupAndQuotes(relativeUrl("/assets/css/just-the-docs-combined.css", bu))}">\n` +
-    `  <link rel="stylesheet" href="${escapeMarkupAndQuotes(relativeUrl("/assets/css/tb-highlight.css", bu))}">\n` +
+    (site.config.highlight?.themes
+      ? `  <link rel="stylesheet" href="${escapeMarkupAndQuotes(relativeUrl("/assets/css/tb-highlight.css", bu))}">\n`
+      : "") +
     `  <link rel="stylesheet" href="${escapeMarkupAndQuotes(relativeUrl("/assets/css/just-the-docs-head-nav.css", bu))}" id="jtd-head-nav-stylesheet">\n` +
     `  <style id="jtd-nav-activation">\n` +
     navActivationCss(page) +
