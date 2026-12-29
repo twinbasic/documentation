@@ -21,7 +21,7 @@ import { unpackShared } from "./sab-broadcast.mjs";
 // that the handlers read as they would with static imports.
 // biome-ignore format: one module per line
 let compileLightScss, compileDarkScss, regenerateDot, deflateGroup, assembleBookSource, writeBookTree, unpackBookPayload,
-  ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, markdownCopy, markdownCopyRel,
+  ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules, markdownCopy, markdownCopyRel,
   navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav,
   deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries,
   addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals,
@@ -36,7 +36,9 @@ const loadRest = () =>
     ({ deflateGroup } = await import("./offline-archive-step.mjs"));
     ({ assembleBookSource, writeBookTree } = await import("./pdf.mjs"));
     ({ unpackBookPayload } = await import("./book-payload.mjs"));
-    ({ ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase } = await import("./render.mjs"));
+    ({ ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules } = await import(
+      "./render.mjs"
+    ));
     ({ markdownCopy, markdownCopyRel } = await import("./markdown-copy.mjs"));
     ({ navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav } = await import("./template.mjs"));
     ({ deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries } = await import("./search.mjs"));
@@ -139,6 +141,7 @@ const handlers = {
       downloads,
       latePages,
       renderModules,
+      markdownModules,
     } = await sharedData();
 
     const { initHighlighter } = await import("./highlight.mjs");
@@ -187,6 +190,7 @@ const handlers = {
       ...markdownSettings(siteData.config),
       termPrefixes: siteData.config.search?.term_entries ?? [],
     });
+    await useMarkdownModules(markdown, markdownModules, siteData.config);
     const site = { ...siteData, markdown };
 
     let offlineBase = null;

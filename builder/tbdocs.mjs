@@ -75,6 +75,7 @@ import {
   givePageUrls,
   laneHandlers,
   loadPlugins,
+  markdownModulesOf,
   onlineFilesOf,
   packerOf,
   readSiteConfig,
@@ -89,7 +90,14 @@ import { computeSiteSeo } from "./seo.mjs";
 import { prerenderPartText, resolveBookChapters } from "./book.mjs";
 import { packBookPayload } from "./book-payload.mjs";
 import { loadData } from "./data.mjs";
-import { createMarkdownIt, buildLinkTables, diagramIsTall, markdownSettings, serializeLinkTables } from "./render.mjs";
+import {
+  createMarkdownIt,
+  buildLinkTables,
+  diagramIsTall,
+  markdownSettings,
+  serializeLinkTables,
+  useMarkdownModules,
+} from "./render.mjs";
 import { isPictureSvg, pictureSvgOutputs, unpairedLightPictures } from "./theme-pictures.mjs";
 import { loadHighlightTheme } from "./highlight-theme.mjs";
 import {
@@ -708,7 +716,7 @@ const TASKS = {
     // state one.
     expected: ["discover", "vendorAssets", "deriveRedirects"],
     runOnMain: true,
-    execute({ deriveRedirects: { stubs } }, ctx, state) {
+    async execute({ deriveRedirects: { stubs } }, ctx, state) {
       const linkTables = buildLinkTables(state.pages);
       const baseurl = String(state.site.config.baseurl || "");
       const staticFileSet = new Set(state.staticFiles.map((s) => s.srcRel));
@@ -732,6 +740,7 @@ const TASKS = {
         ...markdownSettings(state.site.config),
         termPrefixes: state.site.config.search?.term_entries ?? [],
       });
+      await useMarkdownModules(state.site.markdown, markdownModulesOf(state.plugins), state.site.config);
       // The downloads' sizes, for the placeholders the pre-render rewrites expand
       // ({{tbdocs:size:...}}, and the packing plug-in's texts). The files a plug-in's tasks write
       // into the online tree (onlineFiles) are named only to refuse them, each with the
@@ -1036,6 +1045,8 @@ const TASKS = {
         latePages: state.site.latePages,
         // The plug-ins' render modules (builder/plugins.mjs, render), which renderEnvInit imports.
         renderModules: state.plugins.filter((p) => p.render).map((p) => ({ name: p.name, url: p.render })),
+        // And their markdown-it rules (markdown), which it puts on its parser, as markdownInit did.
+        markdownModules: markdownModulesOf(state.plugins),
       };
       const sharedSAB = packShared(shared);
       // The chunks that hold a late page (markdownInit), which wait for downloadSizes.

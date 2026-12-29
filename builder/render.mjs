@@ -96,7 +96,7 @@ function renderPage(page, md) {
   // Lifted off the headings by searchIndexMarksPlugin; search.mjs reads
   // them when it splits this page into entries.
   if (env.searchIndexMarks) page.searchIndexMarks = env.searchIndexMarks;
-  return applyPostRenderRewrites(html);
+  return md.kramdown ? applyPostRenderRewrites(html) : html;
 }
 
 // The rewrites over a page's whole rendered HTML, exactly as renderPage
@@ -156,10 +156,12 @@ export function applyPreRenderRewrites(rawContent, md, options = {}) {
   // read. They are in prose or in a raw HTML block, where the inline substitution (counts.mjs)
   // cannot reach them; a placeholder in code is masked and stays as written.
   if (md.downloads) work = expandDownloadPlaceholders(work, md.downloads, options.permalink);
-  work = rewriteTripleAsteriskEmphasis(work);
-  work = encodeSpacesInMediaUrls(work);
-  work = rewriteListItemSetextHeadings(work);
-  work = absorbTrailingHtmlComments(work);
+  if (md.kramdown !== false) {
+    work = rewriteTripleAsteriskEmphasis(work);
+    work = encodeSpacesInMediaUrls(work);
+    work = rewriteListItemSetextHeadings(work);
+    work = absorbTrailingHtmlComments(work);
+  }
 
   // rewriteAdmonitions runs OUTSIDE the mask, and must: it finds an
   // admonition's lines by their `> ` markers and strips them, and a masked
@@ -336,7 +338,15 @@ const FENCE_WORD = /^[A-Za-z][A-Za-z0-9_-]*$/;
  * its markdown copy when one stands after the fence's language (isHiddenFence); without the key
  * every fence is published.
  *
- * @returns {{ shortcutScheme: string | null, hiddenFences: string[] }}
+ * `dialect` is `kramdown`, the default, or `commonmark`. In `kramdown` a page reads and renders
+ * as Jekyll's kramdown had it: typographic quotes and dashes, its rules for loose lists, line
+ * breaks and raw HTML, and the classes just-the-docs draws tables and inline code by. In
+ * `commonmark` none of that applies, and the text is as markdown-it's own rules have it. The
+ * rest of the site's markup (attribute lists, callouts, links, pictures) is the same in both.
+ * `heading_ids: false` leaves out the id each heading gets from its text; an id written on a
+ * heading stays.
+ *
+ * @returns {{ shortcutScheme: string | null, hiddenFences: string[], dialect: string, headingIds: boolean }}
  */
 export function markdownSettings(config) {
   const scheme = config?.markdown?.shortcut_scheme ?? null;
@@ -347,10 +357,43 @@ export function markdownSettings(config) {
   if (!Array.isArray(words) || !words.every((w) => typeof w === "string" && FENCE_WORD.test(w))) {
     throw new Error(`_config.yml: markdown: hidden_fences: ${JSON.stringify(words)} is not a list of single words`);
   }
-  return { shortcutScheme: scheme === null ? null : scheme.toLowerCase(), hiddenFences: words };
+  const dialect = config?.markdown?.dialect ?? "kramdown";
+  if (dialect !== "kramdown" && dialect !== "commonmark") {
+    throw new Error(`_config.yml: markdown: dialect: ${JSON.stringify(dialect)} is not kramdown or commonmark`);
+  }
+  const headingIds = config?.markdown?.heading_ids ?? true;
+  if (typeof headingIds !== "boolean") {
+    throw new Error(`_config.yml: markdown: heading_ids: ${JSON.stringify(headingIds)} is not true or false`);
+  }
+  return {
+    shortcutScheme: scheme === null ? null : scheme.toLowerCase(),
+    hiddenFences: words,
+    dialect,
+    headingIds,
+  };
+}
+
+/**
+ * Gives a parser of createMarkdownIt the plug-ins' own markdown-it rules
+ * (`markdown`, builder/plugins.mjs): the default export of each module, called
+ * with the parser, after the engine's rules are on it.
+ *
+ * @param {{ name: string, url: string }[]} modules
+ */
+export async function useMarkdownModules(md, modules, config) {
+  for (const { name, url } of modules) {
+    const use = (await import(url)).default;
+    if (typeof use !== "function") {
+      throw new Error(`plug-in ${name}: its markdown module must default-export a function`);
+    }
+    use(md, { config });
+  }
+  return md;
 }
 
 export function createMarkdownIt(ctx) {
+  // What only makes the output kramdown's (markdownSettings, `dialect`).
+  const kramdown = ctx.dialect !== "commonmark";
   const md = new MarkdownIt({
     // kramdown parse_block_html + parse_span_html; recursion handled by
     // blockHtmlRecursionPlugin: a body set off by blank lines is already
@@ -358,7 +401,7 @@ export function createMarkdownIt(ctx) {
     html: true,
     // kramdown emits self-closing <br /> / <hr /> (XHTML form); CommonMark
     // default is HTML5 <br>. Match kramdown.
-    xhtmlOut: true,
+    xhtmlOut: kramdown,
     // kramdown hard_wrap is OFF on this site -- single newlines are not
     // <br>. Two-space line breaks still produce <br> via CommonMark.
     breaks: false,
@@ -368,7 +411,7 @@ export function createMarkdownIt(ctx) {
     // -- -> en-dash, --- -> em-dash, ASCII quotes -> curly. Matches
     // kramdown smart_quotes; kramdownDashesPlugin closes the gaps (dashes
     // beside spaces, << and >>, a possessive after punctuation).
-    typographer: true,
+    typographer: kramdown,
     quotes: "“”‘’",
     highlight: ctx.highlighter ? (code, lang) => ctx.highlighter.render(code, lang) : undefined,
   });
@@ -416,11 +459,77 @@ export function createMarkdownIt(ctx) {
   // inline ones. Match that, and escape only `& < >` (matching kramdown's
   // code-span escape) -- leaving `"` and `'` literal so embedded HTML
   // attribute syntax stays readable.
-  md.renderer.rules.code_inline = (tokens, idx, _opts, _env, slf) => {
-    const tok = tokens[idx];
-    return `<code class="language-plaintext highlighter-rouge"${slf.renderAttrs(tok)}>${escapeMarkup(tok.content)}</code>`;
+  if (kramdown) {
+    md.renderer.rules.code_inline = (tokens, idx, _opts, _env, slf) => {
+      const tok = tokens[idx];
+      return `<code class="language-plaintext highlighter-rouge"${slf.renderAttrs(tok)}>${escapeMarkup(tok.content)}</code>`;
+    };
+  }
+
+  if (kramdown) kramdownTablesAndLists(md);
+
+  // kramdown's `{: ... }` attribute syntax. Default plugin delimiters
+  // are `{` / `}`; we override both to require the colon.
+  md.use(attrs, {
+    leftDelimiter: "{:",
+    rightDelimiter: "}",
+  });
+  md.use(standaloneIalForwardPlugin);
+  if (kramdown) md.use(tightLooseListPlugin);
+  md.use(deflist);
+  if (kramdown) md.use(looseDeflistPlugin);
+  md.use(footnote);
+  configureFootnotes(md);
+  md.use(headerIdPlugin);
+  // Turned off, not left out: other rules are placed by its name.
+  if (ctx.headingIds === false) md.core.ruler.disable("header-id");
+  md.use(searchIndexMarksPlugin);
+  md.use(termAnchorPlugin, ctx);
+  if (kramdown) md.use(headingLevelNormalizePlugin);
+  md.use(tocPlugin);
+  md.use(relativeLinksPlugin, ctx);
+  md.use(themePairPlugin, ctx);
+  md.use(blockHtmlRecursionPlugin, { kramdown });
+  if (kramdown) {
+    md.use(kramdownDashesPlugin);
+    md.use(kramdownEllipsisPlugin);
+    md.use(flattenAdjacentStrongPlugin);
+  }
+  md.use(figurePlugin, ctx);
+  md.use(videoLinkPlugin, ctx);
+  md.use(remoteImagePlugin, ctx);
+  md.use(stripHtmlCommentsPlugin);
+  // Substitutes {{tbdocs:<name>}} in prose. Registered last so it runs after
+  // `replacements` has done the dash and quote transforms -- see counts.mjs
+  // for why the layer matters and what it deliberately cannot reach.
+  md.use(countPlugin, ctx);
+  // What the pre-render rewrites expand {{tbdocs:size:...}} and a plug-in's texts
+  // from (counts.mjs); none in a caller that has no downloads, which leaves them unexpanded.
+  md.downloads = ctx.downloads ?? null;
+  // How a callout's label is read (rewriteAdmonitions): a plug-in's calloutLabel, or none.
+  md.calloutLabel = ctx.calloutLabel ?? null;
+  // Whether the rewrites around the parse that make a page kramdown's apply to it.
+  md.kramdown = kramdown;
+  // The words that leave a fence out of the page (markdownSettings, isHiddenFence).
+  md.hiddenFences = ctx.hiddenFences ?? [];
+  // The plug-ins' boxes, each name in lower case with its class (titledBox).
+  md.boxes = ctx.boxes ?? {};
+  // What a page's markdown copy (markdown-copy.mjs) needs to read its source as this instance
+  // renders it: the counts countPlugin substitutes, the links relativeLinksPlugin resolves, and
+  // the pages a browser reaches at the links it leaves as written.
+  md.counts = ctx.counts ?? null;
+  md.links = {
+    baseurl: String(ctx.baseurl ?? ""),
+    target: (value, page) => resolveTarget(value, page, ctx),
+    pageAt: (path) => pageAtSitePath(path, ctx.linkTables),
   };
 
+  return md;
+}
+
+// The rendering of tables, ordered lists and line breaks as kramdown and
+// just-the-docs have it (createMarkdownIt).
+function kramdownTablesAndLists(md) {
   // just-the-docs wraps every <table> in <div class="table-wrapper"> via
   // its `_includes/table_wrappers.html` Liquid pass. Mirror that here so
   // CSS rules keyed on `.table-wrapper > table` keep working. Use the
@@ -480,58 +589,6 @@ export function createMarkdownIt(ctx) {
   // divergence shows up with 3+ trailing spaces, where Jekyll renders
   // `text <br />` (one trailing space) and we render `text<br />`.
   md.inline.ruler.at("newline", kramdownHardBreakNewline);
-
-  // kramdown's `{: ... }` attribute syntax. Default plugin delimiters
-  // are `{` / `}`; we override both to require the colon.
-  md.use(attrs, {
-    leftDelimiter: "{:",
-    rightDelimiter: "}",
-  });
-  md.use(standaloneIalForwardPlugin);
-  md.use(tightLooseListPlugin);
-  md.use(deflist);
-  md.use(looseDeflistPlugin);
-  md.use(footnote);
-  configureFootnotes(md);
-  md.use(headerIdPlugin);
-  md.use(searchIndexMarksPlugin);
-  md.use(termAnchorPlugin, ctx);
-  md.use(headingLevelNormalizePlugin);
-  md.use(tocPlugin);
-  md.use(relativeLinksPlugin, ctx);
-  md.use(themePairPlugin, ctx);
-  md.use(blockHtmlRecursionPlugin);
-  md.use(kramdownDashesPlugin);
-  md.use(kramdownEllipsisPlugin);
-  md.use(flattenAdjacentStrongPlugin);
-  md.use(figurePlugin, ctx);
-  md.use(videoLinkPlugin, ctx);
-  md.use(remoteImagePlugin, ctx);
-  md.use(stripHtmlCommentsPlugin);
-  // Substitutes {{tbdocs:<name>}} in prose. Registered last so it runs after
-  // `replacements` has done the dash and quote transforms -- see counts.mjs
-  // for why the layer matters and what it deliberately cannot reach.
-  md.use(countPlugin, ctx);
-  // What the pre-render rewrites expand {{tbdocs:size:...}} and a plug-in's texts
-  // from (counts.mjs); none in a caller that has no downloads, which leaves them unexpanded.
-  md.downloads = ctx.downloads ?? null;
-  // How a callout's label is read (rewriteAdmonitions): a plug-in's calloutLabel, or none.
-  md.calloutLabel = ctx.calloutLabel ?? null;
-  // The words that leave a fence out of the page (markdownSettings, isHiddenFence).
-  md.hiddenFences = ctx.hiddenFences ?? [];
-  // The plug-ins' boxes, each name in lower case with its class (titledBox).
-  md.boxes = ctx.boxes ?? {};
-  // What a page's markdown copy (markdown-copy.mjs) needs to read its source as this instance
-  // renders it: the counts countPlugin substitutes, the links relativeLinksPlugin resolves, and
-  // the pages a browser reaches at the links it leaves as written.
-  md.counts = ctx.counts ?? null;
-  md.links = {
-    baseurl: String(ctx.baseurl ?? ""),
-    target: (value, page) => resolveTarget(value, page, ctx),
-    pageAt: (path) => pageAtSitePath(path, ctx.linkTables),
-  };
-
-  return md;
 }
 
 // Author comments (`<!-- ... -->`: SHOT markers, test-region markers, notes)
@@ -2182,7 +2239,7 @@ function titledBox(name, className, titleRaw, bodyRaw, stripRe) {
 // do is strip the `markdown="1"` attribute kramdown would strip itself
 // once it had recursed.
 
-function blockHtmlRecursionPlugin(md) {
+function blockHtmlRecursionPlugin(md, { kramdown = true } = {}) {
   md.core.ruler.push("strip-markdown-attr", (state) => {
     for (const t of state.tokens) {
       if (t.type !== "html_block") continue;
@@ -2226,6 +2283,8 @@ function blockHtmlRecursionPlugin(md) {
       }
     }
   });
+
+  if (!kramdown) return;
 
   // kramdown wraps a standalone inline HTML element (e.g. <br />,
   // <img ...>) in a <p> -- which markdown-it doesn't, because it

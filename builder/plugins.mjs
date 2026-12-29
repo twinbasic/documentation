@@ -16,6 +16,7 @@
 //       async guard({ results, config, srcRoot, opts, baseline }) { ...; return failed; },
 //       lane: new URL("./lane.mjs", import.meta.url).href,
 //       render: new URL("./render.mjs", import.meta.url).href,
+//       markdown: new URL("./markdown.mjs", import.meta.url).href,
 //       pageUrls({ pages, config }) { return new Map(pages.map((p) => [p, `/${p.frontmatter.slug}/`])); },
 //       pageData({ pages }) { return new Map(pages.map((p) => [p, { some: "value" }])); },
 //       broadcast(config) { return { someKey: config.some_setting ?? null }; },
@@ -81,6 +82,12 @@
 //               is (render.mjs, titledBox); the site's stylesheet draws the
 //               class, and the book sets every box alike. Every lane imports
 //               the module before its first page.
+//   markdown    the URL of a module whose default export is `(md, { config }) => void`:
+//               it puts the site's own markdown-it rules on a parser that has
+//               every rule of the engine's (render.mjs, useMarkdownModules). A
+//               rule finds its page in `env.page`. Each lane calls it for the
+//               parser it renders with, and markdownInit for the main thread's,
+//               which decides what is code and renders the book's own texts.
 //   pageData    ({ pages }) => Map<page, object>: what a page's render needs
 //               that its own source does not hold, called on the main thread
 //               before the pages go to the lanes; each object is the page's
@@ -181,6 +188,7 @@ import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
  *   baseline: { src: string, write: boolean, heldBack: string } }) => Promise<boolean | void>} [guard]
  * @property {string} [lane]
  * @property {string} [render]
+ * @property {string} [markdown]
  * @property {(o: { pages: any[], config: any }) => Map<any, string | null>} [pageUrls]
  * @property {(o: { pages: any[] }) => Map<any, object>} [pageData]
  * @property {(config: any) => Record<string, unknown>} [broadcast]
@@ -305,6 +313,10 @@ export function givePageUrls(plugins, pages, config) {
   }
   return kept;
 }
+
+/** The plug-ins' markdown modules (markdown), as render.mjs's useMarkdownModules takes them. */
+export const markdownModulesOf = (plugins) =>
+  plugins.filter((p) => p.markdown).map((p) => ({ name: p.name, url: p.markdown }));
 
 /** The plug-in that packs files (packs), or null. */
 export const packerOf = (plugins) => plugins.find((p) => p.packs) ?? null;

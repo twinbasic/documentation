@@ -25,6 +25,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { Graphviz } from "@hpcc-js/wasm-graphviz";
@@ -42,7 +43,9 @@ import {
   buildLinkTables,
   createMarkdownIt,
   markdownSettings,
+  renderPhase,
   serializeLinkTables,
+  useMarkdownModules,
 } from "../builder/render.mjs";
 import { siteHighlighter } from "../builder/highlight.mjs";
 import { loadHighlightTheme } from "../builder/highlight-theme.mjs";
@@ -492,6 +495,86 @@ describe("hidden fences (markdown.hidden_fences)", () => {
   test("a list that is not of single words is refused", () => {
     for (const bad of ["hidden", ["a b"], [1]]) {
       assert.throws(() => markdownSettings({ markdown: { hidden_fences: bad } }), /is not a list of single words/);
+    }
+  });
+});
+
+// markdown.dialect and markdown.heading_ids: what a site turns off whose pages were not
+// written for kramdown. Rendered as a page is, with the rewrites around the parse.
+describe("the markdown dialect", () => {
+  const instance = (markdown) =>
+    createMarkdownIt({
+      highlighter: { render: (code) => `<pre>${code}</pre>` },
+      linkTables: null,
+      baseurl: "",
+      staticFiles: new Set(),
+      ...markdownSettings({ markdown }),
+    });
+  const render = async (rawContent, md) => {
+    const page = { srcRel: "P.md", ext: ".md", permalink: "/P", frontmatter: {}, rawContent };
+    await renderPhase([page], { markdown: md, config: {} });
+    return page.renderedContent;
+  };
+  const plain = instance({ dialect: "commonmark", heading_ids: false });
+
+  // Each source, and what it is in CommonMark; in the kramdown dialect each is something else.
+  // biome-ignore format: a table, one entry per line
+  const CASES = [
+    ["quotes and dashes", "it's \"a\" -- b --- c....", "<p>it's &quot;a&quot; -- b --- c....</p>\n"],
+    ["inline code", "`a`", "<p><code>a</code></p>\n"],
+    ["three stars", "***a***", "<p><em><strong>a</strong></em></p>\n"],
+    ["a line break", "a  \nb", "<p>a<br>\nb</p>\n"],
+    ["a raw void tag", "a <br> b", "<p>a <br> b</p>\n"],
+    ["a rule after a list", "- a\n---\n", "<ul>\n<li>a</li>\n</ul>\n<hr>\n"],
+    ["a list's own first number", "3. a", '<ol start="3">\n<li>a</li>\n</ol>\n'],
+    ["a table", "|a|\n|-|\n|b|", "<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>b</td>\n</tr>\n</tbody>\n</table>\n"],
+    ["a heading", "## A b", "<h2>A b</h2>\n"],
+    ["a block of HTML", "<img src=\"/a.png\">\n", "<img src=\"/a.png\">\n"],
+  ];
+  for (const [name, src, want] of CASES) {
+    test(`${name} is CommonMark's`, async () => {
+      assert.equal(await render(src, plain), want);
+      assert.notEqual(await render(src, instance(undefined)), want, "the kramdown dialect gives the same");
+    });
+  }
+
+  test("the site's own markup is read in both", async () => {
+    assert.match(await render("> [!NOTE]\n> a", plain), /class="markdown-alert markdown-alert-note"/);
+    assert.equal(await render("## A\n{: #x }", plain), '<h2 id="x">A</h2>\n');
+    assert.equal(await render("a<!-- b -->", plain), "<p>a</p>\n");
+  });
+
+  test("heading_ids is a setting of its own", async () => {
+    assert.equal(await render("## A b", instance({ dialect: "commonmark" })), '<h2 id="a-b">A b</h2>\n');
+    assert.equal(await render("## A b", instance({ heading_ids: false })), "<h2>A b</h2>\n");
+  });
+
+  test("another dialect, and heading_ids that is not true or false, are refused", () => {
+    assert.throws(() => markdownSettings({ markdown: { dialect: "gfm" } }), /"gfm" is not kramdown or commonmark/);
+    assert.throws(() => markdownSettings({ markdown: { heading_ids: "no" } }), /"no" is not true or false/);
+  });
+
+  test("a plug-in's module puts its rules on the parser, and finds the page in env", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "tb-markdown-"));
+    try {
+      const module = (name, source) => {
+        writeFileSync(path.join(dir, name), source);
+        return { name: "p", url: pathToFileURL(path.join(dir, name)).href };
+      };
+      const own = module(
+        "own.mjs",
+        `export default (md, { config }) => {
+          md.renderer.rules.hr = (t, i, o, env) => config.mark + env.page.srcRel + "\\n";
+        };`,
+      );
+      const md = await useMarkdownModules(instance({ dialect: "commonmark" }), [own], { mark: "at " });
+      assert.equal(await render("a\n\n---\n", md), "<p>a</p>\nat P.md\n");
+      await assert.rejects(
+        useMarkdownModules(md, [module("bad.mjs", "export default 1;")], {}),
+        /plug-in p: its markdown/,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
