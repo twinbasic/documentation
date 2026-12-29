@@ -16,6 +16,8 @@
 //     for the documentation's maintainers, test markers above all;
 //   * a fence marked with one of the site's `hidden_fences` words goes, as the render's fence
 //     rule leaves it out of the HTML (isHiddenFence);
+//   * what a plug-in's `copy` changes (plugins.mjs, markdown), such as a directive of the site's
+//     own, which its rules make HTML of and which no other reader of markdown knows;
 //   * a link to a page goes to that page's copy, `/tB/Core/Dim.md#syntax`, so a reader of the
 //     copies stays in markdown (copyHref). Which page a link goes to is the page's HTML's
 //     answer: the build's (render.mjs, resolveTarget) for a page's shortcut or a path from the
@@ -68,7 +70,8 @@ export function markdownCopy(page, md, { href = (value) => copyHref(value, page,
     if (md.downloads) work = expandDownloadPlaceholders(work, md.downloads, page.permalink);
     if (md.counts) work = substituteCounts(work, md.counts);
   }
-  work = withoutComments(work);
+  work = withoutComments(webText(work));
+  for (const copy of md.copyRewrites ?? []) work = copy(work, page);
   work = withLinksResolved(work, (value) => {
     // A destination the scan finds where markdown-it sees no link (inside a raw HTML block) may
     // name no shortcut, and the HTML shows it as text; the copy leaves it as written, as the
@@ -116,6 +119,84 @@ function copyLink(entry, fragment, baseurl) {
   const url = entry.markdownUrl !== undefined ? entry.markdownUrl : markdownCopyUrl(entry);
   if (!url) return null;
   return `${baseurl}${encodeSpaces(url)}${fragment ? `#${fragment}` : ""}`;
+}
+
+// A page break of the book, on a line of its own. It is a comment, so the page and its copy
+// have nothing of it.
+const PAGE_BREAK = /^ {0,3}<!-- page-break -->[ \t]*$/gm;
+const BREAK_BLOCK = '<div class="page-break"></div>';
+
+// Text for one output alone: `<!-- web -->text<!-- /web -->` is left out of the book, and
+// `<!-- pdf: text -->` is in the book alone. Each is a comment to any other reader of markdown,
+// which so shows the page as the website does. One on lines of its own goes with its lines, so
+// that it leaves no blank line in a paragraph.
+const WEB_MARK = /<!-- \/?web -->/g;
+const WEB_MARK_LINE = /^[ \t]*<!-- \/?web -->[ \t]*\n/gm;
+const WEB_TEXT = /<!-- web -->[\s\S]*?<!-- \/web -->/g;
+const WEB_TEXT_LINES = /^[ \t]*<!-- web -->[\s\S]*?<!-- \/web -->[ \t]*\n/gm;
+const PDF_TEXT = /<!-- pdf:[ \n]?([\s\S]*?)[ \n]?-->/g;
+const PDF_TEXT_LINES = /^[ \t]*<!-- pdf:[\s\S]*?-->[ \t]*\n/gm;
+// A comment that begins as one of the markers, whether or not it is written as one.
+const MARKER = /<!--\s*(\/?web|pdf|page-break)\b[\s\S]*?(?:-->|$)/g;
+const EXACT_MARKER = /^<!-- (?:\/?web|page-break|pdf:[\s\S]*) ?-->$/;
+
+/**
+ * `text` as every output but the book has it: without the book's own text, and without the
+ * markers. The caller has masked `text` of code. It runs before the parse, since a comment that
+ * begins a line makes raw HTML of the whole line. Markers that do not pair, or are misspelt,
+ * throw.
+ */
+export function webText(text) {
+  if (!text.includes("<!--")) return text;
+  let open = false;
+  for (const [marker, name] of text.matchAll(MARKER)) {
+    if (!EXACT_MARKER.test(marker)) {
+      throw new Error(
+        `${marker.split("\n")[0]} is no marker: write <!-- web -->, <!-- /web -->, <!-- pdf: text --> or <!-- page-break -->`,
+      );
+    }
+    if (name !== "web" && name !== "/web") continue;
+    if (open === (name === "web")) {
+      throw new Error(
+        open ? "<!-- web --> comes twice with no <!-- /web --> between" : "<!-- /web --> has no <!-- web --> before it",
+      );
+    }
+    open = !open;
+  }
+  if (open) throw new Error("<!-- web --> has no <!-- /web --> after it");
+  return text.replace(PDF_TEXT_LINES, "").replace(PDF_TEXT, "").replace(WEB_MARK_LINE, "").replace(WEB_MARK, "");
+}
+
+// `text` as the book has it: without the website's own text, and with the book's.
+const pdfText = (text) =>
+  text
+    .replace(WEB_TEXT_LINES, "")
+    .replace(WEB_TEXT, "")
+    .replace(PDF_TEXT, (_, own) => own);
+
+/** Whether the book sets `page` from a text of its own (bookPageSource), not from its HTML. */
+export const hasBookSource = (page, md) =>
+  page.ext === ".md" &&
+  (md.copyRewrites.length > 0 ||
+    page.rawContent.search(PAGE_BREAK) >= 0 ||
+    /<!-- (?:web -->|pdf:)/.test(page.rawContent));
+
+/**
+ * A page's source as the book sets it (cpu-worker.mjs, render): the book's own text in place of
+ * the website's (webText), each page break as a block the typesetter's reader knows, and the
+ * plug-ins' `copy` applied, since the reader has no rule for a site's own markup. A page of a
+ * site with a `copy` gets a level-1 heading from its title when it has none, after a page break
+ * that begins it.
+ */
+export function bookPageSource(page, md) {
+  const code = maskCode(page.rawContent.replace(/\r\n?/g, "\n"), { md, indented: true });
+  let work = pdfText(code.masked).replace(PAGE_BREAK, `\n${BREAK_BLOCK}\n`);
+  for (const copy of md.copyRewrites) work = copy(work, page);
+  let body = code.restore(work).replace(/^\s*\n/, "");
+  if (!md.copyRewrites.length) return body;
+  const first = body.startsWith(BREAK_BLOCK) ? `${BREAK_BLOCK}\n\n` : "";
+  if (first) body = body.slice(BREAK_BLOCK.length).trimStart();
+  return first + (startsWithTitle(body) ? body : `# ${page.frontmatter?.title ?? ""}\n\n${body}`);
 }
 
 // ── hidden fences ───────────────────────────────────────────────────────

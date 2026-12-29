@@ -12,7 +12,15 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { composeTasks, givePageUrls, laneHandlers, loadPlugins, onlineFilesOf, packerOf } from "../builder/plugins.mjs";
+import {
+  checkByPlugins,
+  composeTasks,
+  givePageUrls,
+  laneHandlers,
+  loadPlugins,
+  onlineFilesOf,
+  packerOf,
+} from "../builder/plugins.mjs";
 import { computeNav } from "../builder/nav.mjs";
 import { HANDLERS, PLUGIN_HANDLER_BASE } from "../builder/sab-scheduler.mjs";
 
@@ -200,5 +208,25 @@ describe("the files a plug-in says it writes", () => {
     const packer = { name: "b", packs: { task: "t" } };
     assert.equal(packerOf([{ name: "a" }, packer]), packer);
     assert.equal(packerOf([{ name: "a" }]), null);
+  });
+});
+
+describe("the plug-ins' own checks", () => {
+  test("each runs to its end over the same tree, and one that fails fails them all", async () => {
+    const seen = [];
+    const plugin = (name, failed) => ({
+      name,
+      async check(tree) {
+        seen.push([name, tree]);
+        return failed;
+      },
+    });
+    const tree = { root: "/site", config: {}, srcRoot: root, opts: {} };
+    assert.equal(await checkByPlugins([plugin("a", true), { name: "none" }, plugin("b", undefined)], tree), true);
+    assert.deepEqual(seen, [
+      ["a", tree],
+      ["b", tree],
+    ]);
+    assert.equal(await checkByPlugins([plugin("a", false)], tree), false);
   });
 });

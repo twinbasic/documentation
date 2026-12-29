@@ -18,7 +18,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
-import { assemble, cutPieces, discover, listSources } from "../builder/discover.mjs";
+import {
+  assemble,
+  assertOneSourceEach,
+  cutPieces,
+  discover,
+  listSourceFolders,
+  listSources,
+  sourceFoldersOf,
+} from "../builder/discover.mjs";
 import { packPageText, pageText, readPiece } from "../builder/discover-read.mjs";
 import { deriveTreeRels } from "../builder/check-tree.mjs";
 import { outputsOf } from "../builder/outputs.mjs";
@@ -135,6 +143,36 @@ describe("the source tree's inventory", () => {
     const tool = staticFiles.at(-2);
     assert.equal(tool.srcPath, path.join(top, "extra", "tool.mjs"));
     assert.equal(tool.size, 11);
+  });
+
+  test("the files of a source folder are static files under its dest, but the excluded ones", async () => {
+    for (const rel of ["css/site.css", "_draft/x.css", "page.html", ".hidden"]) put(`assets/${rel}`, "x");
+    const folders = (...source_folders) => sourceFoldersOf({ source_folders });
+    const list = (dest) => listSourceFolders(srcRoot, folders({ src: "../assets", dest }), IGNORE);
+    assert.deepEqual(await list("/assets/"), [
+      { src: "../assets/css/site.css", dest: "assets/css/site.css" },
+      { src: "../assets/page.html", dest: "assets/page.html" },
+    ]);
+    const { pages, staticFiles } = await inventory(2, await list(""));
+    const css = staticFiles.find((s) => s.destRel === "css/site.css");
+    assert.equal(css.srcPath, path.join(top, "assets", "css", "site.css"));
+    assert.equal(css.size, 1);
+    assert.ok(!pages.some((p) => p.srcRel === "page.html"));
+    assert.deepEqual(sourceFoldersOf({}), []);
+    assert.throws(() => sourceFoldersOf({ source_folders: "../assets" }), /must be a list/);
+    assert.throws(() => folders({ src: "../assets" }), /is not \{ src, dest \}/);
+    assert.throws(() => folders({ src: "../assets", dest: "a/../.." }), /outside the site/);
+    await assert.rejects(listSourceFolders(srcRoot, folders({ src: "../absent", dest: "" })), /there is no folder/);
+  });
+
+  test("two files with one path in the site are refused, both named", async () => {
+    const { staticFiles } = await inventory(1);
+    assertOneSourceEach(staticFiles);
+    const again = await inventory(1, [{ src: "../extra/tool.mjs", dest: "A/notes.txt" }]);
+    assert.throws(
+      () => assertOneSourceEach(again.staticFiles),
+      /published as A\/notes\.txt: .*notes\.txt and .*tool\.mjs/,
+    );
   });
 
   test("a pair's sizes are read, one with its dark picture outside the tree too", async () => {

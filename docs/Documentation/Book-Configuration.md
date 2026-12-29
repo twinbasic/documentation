@@ -57,6 +57,36 @@ Front-matter entries, parts and chapters share the [selector schema](#selector-s
 
 **`left_out`** entries name pages that are not in the book. They use the selector schema and a `reason:`, and emit nothing; see [Pages left out of the book](#pages-left-out-of-the-book).
 
+## Several books
+{: #several-books }
+
+A site in several languages can have a book in each. `books:` takes the place of `volumes`, `front_matter` and `parts`:
+
+```yaml
+site_folder: files          # optional: a folder of the site that gets a copy of each PDF
+stand_ins: ../media/print   # optional: PNGs for the pictures the typesetter cannot read
+
+books:
+  - lang: en-GB             # the language, for the PDF and for the date
+    title: <text>
+    subtitle: <text>        # optional
+    file: <name>.pdf
+    build_line: Built {date} from commit {commit} ({commit_date}).   # optional
+    copyright: <text>       # optional: in place of _config.yml's footer_content
+    chapters: [/en/, /en/services/]
+  - ...
+```
+
+Each book is a PDF of its own, with a title page and no list of volumes. `chapters` names its pages by their URLs, each matched exactly, in the order they are set. A page begins with its own heading, and no divider page comes before it. A link to a page of another book opens that page on the website.
+
+`{date}` in `build_line` is written as the book's language writes a date. Without `build_line`, the title page says `Built <date>.`
+
+**`site_folder`** also applies to a book in volumes. The files are then part of the online tree, so a page can link to them; the offline tree holds no copy, and its links to them open the website.
+
+**`stand_ins`** names a folder, relative to the source tree. The typesetter reads PNG and SVG. For a picture of another type, such as `img/a.webp`, it takes `img/a.png` from this folder. The PNG's density, when it states one, sets how large the picture is on paper.
+
+A page whose markup comes from a plug-in is set from the text the plug-in's `copy` gives; see [Writing a plug-in](Extending#writing-a-plug-in).
+
 ## Selector schema
 
 An entry may combine any of these keys to select its pages. Matches are `contains` by default: the page's URL or nav-path must contain the prefix string. Set `no_descent: true` on the entry to make all its matches exact equality.
@@ -198,6 +228,41 @@ The PDF assembler shifts heading levels so that source H1s do not compete with p
 - **Chapters inside a part:** every page is shifted +2 (+1 for the part, +1 for the chapter) --- source H1 renders as H3. `no_heading_shift: true` on the chapter skips only the chapter's +1, so source H1 renders as H2.
 
 Typical pattern: pair `no_outline_entry: true` with `no_heading_shift: true` when a single-page part or chapter should use the landing's own H1 as the bookmark target, with no silent divider above it.
+
+## Page breaks
+{: #page-breaks }
+
+The typesetter decides where a page ends. To make it begin a new page at one place, put this comment on a line of its own in the page's markdown:
+
+```markdown
+<!-- page-break -->
+```
+
+What follows the comment begins a page of the PDF. Use it where a line that introduces something is left alone at the end of a page. A comment that is the first line of a page puts the page's own title on a new page.
+
+The comment has no effect outside the PDF: the website, the offline copy and the markdown copies leave it out. In `book.html` it is `<div class="page-break"></div>`. A later edit can move the text around the break, so look at the PDF again after one.
+
+A picture stays on one page with its caption, and needs no break for it. The caption is the paragraph after the picture, all in italics.
+
+## Text for the website or the PDF alone
+{: #web-or-pdf }
+
+Some text makes sense in one place only: a click means nothing on paper. Two comments in a page's markdown mark such text:
+
+```markdown
+The drawing is below<!-- web -->; click it to zoom<!-- /web -->.
+
+Write to us<!-- pdf:  at the address on the title page -->.
+```
+
+- **`<!-- web -->` to `<!-- /web -->`** is left out of the PDF.
+- **`<!-- pdf: text -->`** is in the PDF alone. One space after `pdf:` and one before `-->` are not part of the text, so the example has two spaces to keep one.
+
+The text can be part of a sentence or whole paragraphs, and is markdown like the rest of the page. The text of a `pdf:` comment cannot contain another comment.
+
+The offline copy, the markdown copies and the search index have what the website has. The browser's own Print command prints the website's text.
+
+A `<!-- web -->` with no `<!-- /web -->`, or a misspelt marker, stops the build and names the page.
 
 ## Sort order
 

@@ -21,7 +21,7 @@ import { unpackShared } from "./sab-broadcast.mjs";
 // that the handlers read as they would with static imports.
 // biome-ignore format: one module per line
 let compileScss, regenerateDot, deflateGroup, assembleBookSource, writeBookTree, unpackBookPayload,
-  ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules, markdownCopy, markdownCopyRel,
+  ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules, markdownCopy, markdownCopyRel, hasBookSource, bookPageSource,
   deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries,
   addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals,
   computeChunkSeo, pictureSvgOutputs, pngPictures,
@@ -38,7 +38,7 @@ const loadRest = () =>
     ({ ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules } = await import(
       "./render.mjs"
     ));
-    ({ markdownCopy, markdownCopyRel } = await import("./markdown-copy.mjs"));
+    ({ markdownCopy, markdownCopyRel, hasBookSource, bookPageSource } = await import("./markdown-copy.mjs"));
     ({ deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries } = await import("./search.mjs"));
     ({ addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals } = await import("./search-index.mjs"));
     ({ computeChunkSeo } = await import("./seo.mjs"));
@@ -353,6 +353,7 @@ const handlers = {
     if (!book) return null;
     const out = assembleBookSource(book.pages, book.staticFiles, book.site, {
       tolerateMissingImages: ctx.opts.tolerateMissingImages,
+      srcRoot: ctx.srcRoot,
     });
     const { writeBakeShare } = await import("./book-typeset.mjs");
     writeBakeShare(await taskData("bakeShare"), { pictures: out.plan.pictures, files: out.files });
@@ -407,7 +408,14 @@ const handlers = {
   async joinVolume(taskIdx) {
     const { plan, v, pieces } = await fanOutPayload(taskIdx);
     const { joinVolume } = await import("../book/typeset/volumes.mjs");
-    return joinVolume({ source: await bookSource(), pdfRoot: `${ctx.destRoot}-pdf`, plan, v, pieces });
+    return joinVolume({
+      source: await bookSource(),
+      pdfRoot: `${ctx.destRoot}-pdf`,
+      siteFolder: plan.siteFolder === null ? null : path.join(ctx.destRoot, plan.siteFolder),
+      plan,
+      v,
+      pieces,
+    });
   },
 
   // A share of the book's pictures, drawn ahead to record their slowest work
@@ -469,6 +477,15 @@ const handlers = {
     }
 
     await renderPhase(chunk, env.site);
+    // The book sets a page with a page break or a site's own markup from a text of its own.
+    if (!(ctx.opts.skipPdf ?? env.site.config.also_build_pdf === false)) {
+      for (const p of chunk) {
+        if (!hasBookSource(p, env.site.markdown)) continue;
+        const plain = { ...p, rawContent: bookPageSource(p, env.site.markdown) };
+        await renderPhase([plain], env.site);
+        p.bookContent = plain.renderedContent;
+      }
+    }
     computeChunkSeo(chunk, env.site.seoSiteTitle, env.site.config, env.site.markdown);
     // The theme's document for each page (builder/theme.mjs), but the book's own page,
     // which its assembler fills.
@@ -556,6 +573,7 @@ const handlers = {
       pages: chunk.map((p) => ({
         destPath: p.destPath,
         renderedContent: p.renderedContent,
+        bookContent: p.bookContent,
         offlineMisses: p.offlineMisses,
         pluginData: pluginDataOf(p, env.pagePlugins),
       })),

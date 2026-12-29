@@ -20,7 +20,7 @@ import { countPlugin, expandDownloadPlaceholders, findSurvivingPlaceholder } fro
 import { replaceOutsideCode } from "./code-guard.mjs";
 import { TERM_ID_PREFIX } from "./search.mjs";
 import { splitFragment } from "./url.mjs";
-import { isHiddenFence, markdownCopyUrl } from "./markdown-copy.mjs";
+import { isHiddenFence, markdownCopyUrl, webText } from "./markdown-copy.mjs";
 import { escapeMarkup, escapeMarkupAndQuotes, escapeRegExp } from "./escape.mjs";
 import { inlineDiagram } from "./inline-diagram.mjs";
 import {
@@ -151,8 +151,9 @@ export function applyPreRenderRewrites(rawContent, md, options = {}) {
   // so absorbTrailingHtmlComments, which will not join a comment to a line that
   // starts with one, never joins a comment to a fence.
   const code = maskCode(source, { md });
-  let work = code.masked;
-  // The download placeholders expand first, so the rewrites below see the page as it will be
+  // The page's text without what is the book's alone, and without the markers that say so.
+  let work = webText(code.masked);
+  // The download placeholders expand next, so the rewrites below see the page as it will be
   // read. They are in prose or in a raw HTML block, where the inline substitution (counts.mjs)
   // cannot reach them; a placeholder in code is masked and stays as written.
   if (md.downloads) work = expandDownloadPlaceholders(work, md.downloads, options.permalink);
@@ -376,17 +377,22 @@ export function markdownSettings(config) {
 /**
  * Gives a parser of createMarkdownIt the plug-ins' own markdown-it rules
  * (`markdown`, builder/plugins.mjs): the default export of each module, called
- * with the parser, after the engine's rules are on it.
+ * with the parser, after the engine's rules are on it. Its `copy`, when it has one, is kept
+ * on the parser for the pages' markdown copies (markdown-copy.mjs).
  *
  * @param {{ name: string, url: string }[]} modules
  */
 export async function useMarkdownModules(md, modules, config) {
   for (const { name, url } of modules) {
-    const use = (await import(url)).default;
+    const { default: use, copy } = await import(url);
     if (typeof use !== "function") {
       throw new Error(`plug-in ${name}: its markdown module must default-export a function`);
     }
+    if (copy !== undefined && typeof copy !== "function") {
+      throw new Error(`plug-in ${name}: its markdown module's copy is not a function`);
+    }
     use(md, { config });
+    if (copy) md.copyRewrites.push(copy);
   }
   return md;
 }
@@ -524,6 +530,8 @@ export function createMarkdownIt(ctx) {
   // renders it: the counts countPlugin substitutes, the links relativeLinksPlugin resolves, and
   // the pages a browser reaches at the links it leaves as written.
   md.counts = ctx.counts ?? null;
+  // ... and the plug-ins' own changes to it (useMarkdownModules).
+  md.copyRewrites = [];
   md.links = {
     baseurl: String(ctx.baseurl ?? ""),
     target: (value, page) => resolveTarget(value, page, ctx),

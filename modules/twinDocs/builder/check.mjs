@@ -41,6 +41,7 @@ import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 
 import {
+  cssLinks,
   extractFromHtml,
   resolveOccurrences,
   settleFragments,
@@ -142,7 +143,8 @@ export function checkTreeFor(which, siteUrl) {
 
 // Check one chunk of already-rendered pages against one tree.
 //
-// `docs` is [{ destPath, html }, ...]; `env` carries the tree root, the
+// `docs` is [{ destPath, html }, ...], or { destPath, css } for a
+// stylesheet, of which only the links are checked; `env` carries the tree root, the
 // prebuilt index and the tree's options. Returns a reduction sized by
 // the number of *findings*, not by the 793k link occurrences: the
 // occurrences never cross a thread boundary, and on a clean build the
@@ -173,7 +175,10 @@ export function checkChunk(docs, env) {
   const t0 = performance.now();
   for (const doc of docs) {
     const abs = path.join(root, doc.destPath);
-    const r = extractFromHtml(doc.html, tree.includeFragments, tree.forbid, tree.checkOpts);
+    const r =
+      doc.css !== undefined
+        ? { links: cssLinks(doc.css) }
+        : extractFromHtml(doc.html, tree.includeFragments, tree.forbid, tree.checkOpts);
 
     const srcDir = path.dirname(abs);
     for (const h of r.links) occurrences.push(abs, srcDir, h);

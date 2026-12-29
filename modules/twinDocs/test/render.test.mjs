@@ -28,10 +28,14 @@ import { pathToFileURL } from "node:url";
 import { describe, test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { Graphviz } from "@hpcc-js/wasm-graphviz";
+import { checkChunk, checkTreeFor, treeIndexFor } from "../builder/check.mjs";
 import { stripXmlPrologue } from "../builder/dot.mjs";
 import { inlineDiagram } from "../builder/inline-diagram.mjs";
 import { markdownCopy } from "../builder/markdown-copy.mjs";
 import { readPiece } from "../builder/discover-read.mjs";
+import { cssLinks } from "../builder/link-check.mjs";
+import { archiveRelOf, offlineArchiveOf, offlineArchiveOut } from "../builder/offline-archive-step.mjs";
+import { writeOffline } from "../builder/offline.mjs";
 import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-rewrite.mjs";
 import { permalinkToDestPath } from "../builder/paths.mjs";
 import { attributionOf, attributionsOf, earlyScript } from "../builder/themes/docs/template.mjs";
@@ -286,6 +290,70 @@ describe("rewriteHtml with a website behind the offline tree", () => {
 });
 
 // The site's colours, as the reader _config.yml names gives them.
+describe("a site's own stylesheet", () => {
+  const css = '/* url(/no.png) */ @font-face { src: url("/fonts/a-b.woff2") } a { background: url(../i.png#x) }';
+
+  test("its links are those of its url(), outside comments", () => {
+    assert.deepEqual(cssLinks(css), ["/fonts/a-b.woff2", "../i.png#x"]);
+    assert.deepEqual(cssLinks("a { b: url('c.png') url( d.png ) url() }"), ["c.png", "d.png"]);
+  });
+
+  test("the offline tree's has them relative, and the link check reads both", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "tb-offline-css-"));
+    try {
+      const srcPath = path.join(dir, "site.css");
+      writeFileSync(srcPath, css);
+      const root = path.join(dir, "out");
+      const { css: count, checkStyles } = await writeOffline([{ srcPath, destRel: "css/site.css" }], {}, root, {
+        theme: {},
+        sitePaths: new Set(["/css/site.css", "/fonts/a-b.woff2", "/i.png"]),
+        check: true,
+      });
+      assert.equal(count, 1);
+      const written = readFileSync(path.join(`${root}-offline`, "css/site.css"), "utf8");
+      assert.match(written, /url\("\.\.\/fonts\/a-b\.woff2"\)/);
+      assert.deepEqual(checkStyles, [{ destPath: "css/site.css", css: written }]);
+
+      const broken = (rels) => {
+        const env = { root, tree: checkTreeFor("offline"), basePath: "", index: treeIndexFor(root, rels) };
+        return checkChunk(checkStyles, env).broken.length / 3;
+      };
+      assert.equal(broken(["css/site.css", "fonts/a-b.woff2", "i.png"]), 0);
+      assert.equal(broken(["css/site.css", "i.png"]), 1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("offline_archive", () => {
+  const src = path.resolve("a/src");
+  const dest = path.resolve("b/out");
+  const out = (offline_archive, offlineRoot) => {
+    const archive = offlineArchiveOf({ offline_archive }, src, dest);
+    return offlineArchiveOut({ archive, srcRoot: src, offlineRoot })?.out ?? null;
+  };
+
+  test("with a dest it is written from the source tree's own offline tree alone", () => {
+    assert.equal(out({ dest: "../x.zip" }, path.join(src, "_site-offline")), path.resolve("a/x.zip"));
+    assert.equal(out({ dest: "../x.zip" }, `${dest}-offline`), null);
+    assert.equal(archiveRelOf({ offline_archive: { dest: "../x.zip" } }), null);
+  });
+
+  test("with a site_path it is a file of the tree that is built, wherever that is", () => {
+    assert.equal(out({ site_path: "f/x.zip" }, `${dest}-offline`), path.join(dest, "f", "x.zip"));
+    assert.equal(archiveRelOf({ offline_archive: { site_path: "f/x.zip" } }), "f/x.zip");
+  });
+
+  test("a path that is not in the site, neither key and both are refused", () => {
+    for (const site_path of ["/x.zip", "../x.zip", "a/../../x.zip", "a//x.zip", "a\\x.zip", "x.tar", "", 1]) {
+      assert.throws(() => archiveRelOf({ offline_archive: { site_path } }), /is not a \.zip file's path in the site/);
+    }
+    assert.throws(() => archiveRelOf({ offline_archive: { site_path: "x.zip", dest: "x.zip" } }), /has both/);
+    assert.throws(() => out({}, dest), /needs a dest or a site_path/);
+  });
+});
+
 describe("loadHighlightTheme", () => {
   const readerIn = (t, source) => {
     const root = mkdtempSync(path.join(tmpdir(), "tb-highlight-"));
@@ -570,6 +638,27 @@ describe("the markdown dialect", () => {
       await assert.rejects(
         useMarkdownModules(md, [module("bad.mjs", "export default 1;")], {}),
         /plug-in p: its markdown/,
+      );
+
+      // Its copy changes the markdown copy, outside code, and before the links are resolved.
+      const copying = module(
+        "copy.mjs",
+        `export default () => {};
+        export const copy = (text, page) => text.replace(/^:: (.*)$/gm, "[$1](" + page.frontmatter.to + ")");`,
+      );
+      const linked = createMarkdownIt({
+        linkTables: buildLinkTables([
+          { srcRel: "To.md", permalink: "/To", destPath: "To.html", ext: ".md", frontmatter: {} },
+        ]),
+        staticFiles: new Set(),
+      });
+      await useMarkdownModules(linked, [copying], {});
+      const page = { permalink: "/P", srcRel: "P.md", frontmatter: { to: "/To" } };
+      const rawContent = "# P\n\n:: a `b`\n\n```\n:: a\n```\n";
+      assert.equal(markdownCopy({ ...page, rawContent }, linked), "# P\n\n[a `b`](/To.md)\n\n```\n:: a\n```\n");
+      await assert.rejects(
+        useMarkdownModules(linked, [module("worse.mjs", "export default () => {}; export const copy = 1;")], {}),
+        /plug-in p: its markdown module's copy is not a function/,
       );
     } finally {
       rmSync(dir, { recursive: true, force: true });

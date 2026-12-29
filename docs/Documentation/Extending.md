@@ -48,7 +48,7 @@ Two things produce the same symptom, and neither reports anything.
 
 **A forced rebuild still runs the old code.** If you touch a page to provoke a rebuild, the workers still have the previous module imported. A new task does not appear; a *changed* task goes on running its old body, which looks like the change having no effect.
 
-So: **Ctrl+C and re-run after every builder edit.** There is no partial reload. Page content, `docs/_sass/` and the theme's `.scss` files are watched, so styling work needs no restart.
+So: **Ctrl+C and re-run after every builder edit.** There is no partial reload. Page content, `docs/_sass/`, the theme's `.scss` files and the folders of `source_folders:` are watched, so styling work needs no restart.
 
 ---
 
@@ -724,7 +724,7 @@ A handler is `async (taskIdx, lane) => output`, where `lane` holds `ctx`, the la
 | `broadcast` | `(config) => { key: value }` | Before any lane task starts. A handler reads each value with `lane.taskData(key)` and `unpackShared`. |
 | `counts` | `({ pages, staticFiles }) => { name: number }` | Before the pages render. Each name becomes a [build-time count](#adding-a-build-time-count). |
 | `pageUrls` | `({ pages, config }) => Map<page, string\|null>` | Once every page's frontmatter is read, before anything uses a URL. It gives a page its URL in place of the frontmatter's `permalink:`; `null` leaves the page out of the site, as a draft. A page the map does not hold keeps its own. |
-| `markdown` | the URL of a module | When the main thread and each lane make their markdown-it instance. The module default-exports `(md, { config }) => void`, which adds the site's own rules after the builder's. A rule finds its page in `env.page`. |
+| `markdown` | the URL of a module | When the main thread and each lane make their markdown-it instance. The module default-exports `(md, { config }) => void`, which adds the site's own rules after the builder's. A rule finds its page in `env.page`. Its named export `copy(text, page)`, when there is one, changes the text of each page's markdown copy, so that a rule's own syntax can become plain markdown there; the code in `text` is replaced with placeholders, and the links are resolved afterwards. |
 | `pageData` | `({ pages }) => Map<page, object>` | Before the pages go to the lanes: what a page's render needs from other pages. It is the page's `pluginData.<plug-in>`. |
 | `render` | the URL of a module | On every lane, for each page. See below. |
 | `onlineFiles` | `({ config, srcRoot }) => [{ rel, unsized }]` | Before the pages render. It names the files the plug-in's tasks write into the online tree, so that the link check knows them and the publish allowlist lets them through. `unsized` says why a page cannot state the file's size. A plug-in that names `sitemap.xml`, `robots.txt` or `llms.txt` writes it in place of the builder's own; the link check does not read such a sitemap. |
@@ -732,6 +732,7 @@ A handler is `async (taskIdx, lane) => output`, where `lane` holds `ctx`, the la
 | `refuseArchive` | `async ({ root, skip }) => string\|null` | Before the offline tree is archived. A returned reason fails the build. |
 | `llmsNote` | `({ config, url }) => string` | When `llms.txt` is written: sentences for its opening paragraph. |
 | `report` | `({ results, config, srcRoot, opts }) => boolean` | After the build: prints the plug-in's lines of the summary. `true` fails the build. |
+| `check` | `async ({ root, config, srcRoot, opts }) => boolean` | With `--check`, after the builder's own check: the site's check of the online tree. `root` is that tree, complete, on disk. The hook prints what it finds. `true` fails the build. |
 | `guard` | `async ({ results, config, srcRoot, opts, baseline }) => boolean` | At the end, after the page-count guard, for a check against a committed file. `baseline.write` says whether this build may rewrite that file. `true` fails the build. |
 
 The module that `render` names default-exports up to three things:

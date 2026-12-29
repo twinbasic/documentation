@@ -3,7 +3,7 @@
 //
 // One entry point: runServe(opts). Composes:
 //   §A  HTTP server, answering with static-files.mjs
-//   §B  HTML inject middleware (SSE client script)
+//   §B  HTML inject middleware (live-reload.mjs)
 //   §C  SSE endpoint (/_tbdocs/reload)
 //   §D  Watcher (source-watch.mjs)
 //   §E  Rebuild queue (single-flight + one-pending-slot, debounced)
@@ -14,20 +14,13 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { isOutputTree } from "../lib/markdown-files.mjs";
 import { createSseChannel } from "../lib/sse.mjs";
+import { sourceFoldersOf } from "./discover.mjs";
+import { injectReloadScript, RELOAD_PATH } from "./live-reload.mjs";
 import { readSiteConfig } from "./plugins.mjs";
 import { watchFolder, watchSources } from "./source-watch.mjs";
 import { loadTheme, themeFolders } from "./theme.mjs";
 import { runBuild, createWorkerPool, EXIT_ERROR } from "./tbdocs.mjs";
 import { createStaticHandler } from "./static-files.mjs";
-
-// §B — HTML inject middleware
-const RELOAD_SCRIPT = `<script>(()=>{const es=new EventSource('/_tbdocs/reload');es.addEventListener('reload',()=>location.reload());})();</script>`;
-
-function injectReloadScript(html) {
-  const idx = html.lastIndexOf("</body>");
-  if (idx === -1) return html;
-  return html.slice(0, idx) + RELOAD_SCRIPT + html.slice(idx);
-}
 
 // §C — SSE endpoint (lib/sse.mjs)
 const reloads = createSseChannel();
@@ -119,13 +112,14 @@ export async function runServe(opts) {
   }
 
   const staticHandler = createStaticHandler(destRoot, {
+    notFoundPage: "404.html",
     transformHtml: (html, file) =>
       path.basename(file).toLowerCase() === "book.html" ? html : injectReloadScript(html),
   });
 
   const server = createServer(async (req, res) => {
     const url = req.url ?? "/";
-    if (url === "/_tbdocs/reload" || url.startsWith("/_tbdocs/reload?")) {
+    if (url === RELOAD_PATH || url.startsWith(`${RELOAD_PATH}?`)) {
       reloads.handle(req, res);
       return;
     }
@@ -192,11 +186,18 @@ export async function runServe(opts) {
   watchSources(srcRoot, rebuildOn(srcRoot));
   // The theme's stylesheets and assets, which each build reads again. Its modules
   // it does not: a change to one needs a restart, as the builder's do.
-  const theme = await loadTheme(await readSiteConfig(srcRoot));
+  const config = await readSiteConfig(srcRoot);
+  const theme = await loadTheme(config);
   for (const folder of themeFolders(theme, srcRoot)) {
     if (path.relative(srcRoot, folder).startsWith("..")) {
       watchFolder(folder, rebuildOn(folder, `${path.basename(folder)}/`));
     }
+  }
+
+  // And the folders outside the source tree whose files the site has (discover.mjs).
+  for (const { src } of sourceFoldersOf(config)) {
+    const folder = path.resolve(srcRoot, src);
+    watchFolder(folder, rebuildOn(folder, `${path.basename(folder)}/`));
   }
 
   // §F — Lifecycle (SIGINT)

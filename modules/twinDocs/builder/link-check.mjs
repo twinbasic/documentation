@@ -321,6 +321,14 @@ export function extractFromHtml(html, captureIds, forbidPrefixes, checkOpts) {
   return { links, ids, forbidden, htmlErrors, a11yErrors, dupIds, remoteAssets, isRedirectStub, canonicalHref };
 }
 
+/** The URLs a stylesheet names in its url(), outside its comments, for the link check. */
+export function cssLinks(css) {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...code.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^"'()\s]*))\s*\)/g)]
+    .map((m) => m[1] ?? m[2] ?? m[3])
+    .filter(Boolean);
+}
+
 // ── URL-path helpers ────────────────────────────────────────────────
 
 // Derive the canonical URL path for an HTML file given its path

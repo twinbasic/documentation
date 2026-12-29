@@ -295,6 +295,11 @@ now means a faster volume 1. All three wrote the same bytes and the same report.
 are processes, not threads in one: `typesetBook` is synchronous and holds the whole book, and
 a process each keeps their memory apart and lets Warden count a lane for each.
 
+**Several books.** A site in several languages has `books:` in place of `volumes:`
+([Book Configuration](docs/Documentation/Book-Configuration.md#several-books)). Each is set as a
+volume is; `booksAsVolumes` (`builder/book.mjs`) makes them volumes, and WIP.Engine.md, phase 7, step 9
+says what differs.
+
 **How it is made.** `_book.yml` has `volumes:`, each with its title, subtitle, file, front
 matter and parts; `flattenVolumes` (`builder/book.mjs`) moves the entries into the one
 `front_matter` and `parts` lists everything else reads, each numbered with its volume, so

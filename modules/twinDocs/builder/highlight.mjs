@@ -177,6 +177,10 @@ function renderCodeBlock(shiki, theme, aliases, code, lang, warn, copyButton) {
     const lines = shiki.codeToTokensBase(codeBody, {
       lang: shikiLang,
       includeExplanation: true,
+      // Shiki's default gives a line up after 500 ms of the clock, and what it had read by
+      // then colours the lines after it. A lane the machine held up for so long wrote a
+      // keyword as a function's name, in one build of many.
+      tokenizeTimeLimit: 0,
     });
     tokenizedHtml = renderThemedSpans(lines, theme);
   } else {

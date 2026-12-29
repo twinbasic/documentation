@@ -71,6 +71,7 @@ import { WorkerPool } from "./worker-pool.mjs";
 import { Scheduler } from "./scheduler.mjs";
 import { chartProcess, GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
 import {
+  checkByPlugins,
   composeTasks,
   givePageUrls,
   laneHandlers,
@@ -83,12 +84,19 @@ import {
 import { loadTheme, onlineOnlyAssets, themeAssets, themeStyles } from "./theme.mjs";
 import { machineLines } from "./machine.mjs";
 
-import { assemble, cutPieces, listSources } from "./discover.mjs";
+import {
+  assemble,
+  assertOneSourceEach,
+  cutPieces,
+  listSourceFolders,
+  listSources,
+  sourceFoldersOf,
+} from "./discover.mjs";
 import { checkPlaceholders, deriveCounts, deriveDownloads, packedDownloads } from "./counts.mjs";
 import { computeNav } from "./nav.mjs";
 import { vendorAssets } from "./vendor-assets.mjs";
 import { computeSiteSeo } from "./seo.mjs";
-import { prerenderPartText, resolveBookChapters } from "./book.mjs";
+import { bookFiles, bookSiteFolder, prerenderPartText, resolveBookChapters } from "./book.mjs";
 import { packBookPayload } from "./book-payload.mjs";
 import { loadData } from "./data.mjs";
 import {
@@ -128,6 +136,7 @@ import { captureBuildInfo } from "./build-info.mjs";
 import {
   finishOfflineArchive,
   offlineArchiveOut,
+  archiveRelOf,
   offlineArchiveOf,
   planOfflineArchive,
   planLateFiles,
@@ -257,6 +266,9 @@ function fanOutArchive(scheduler, from, prefix, root, groups, priority = 1) {
     describe: (p) => p.units.map((u) => (u.piece ? `${u.name}, piece ${u.piece[0] + 1} of ${u.piece[1]}` : u.name)),
   });
 }
+
+// A path as a message names it: relative to the project root, with forward slashes.
+const projectRel = (file) => path.relative(PROJECT_ROOT, file).replaceAll(path.sep, "/");
 
 // Does this run skip the offline or the PDF pass? --no-offline and --no-pdf
 // (serve mode passes both), else _config.yml's also_build_offline and
@@ -586,8 +598,10 @@ const TASKS = {
     expected: ["config"],
     runOnMain: true,
     async execute({ config: { config } }, ctx) {
-      const listing = await listSources(ctx.srcRoot, config.exclude ?? []);
-      return cutPieces(listing, discoverPieces(ctx.workerCount), config.bundle_extra ?? []);
+      const ignore = config.exclude ?? [];
+      const listing = await listSources(ctx.srcRoot, ignore);
+      const inFolders = await listSourceFolders(ctx.srcRoot, sourceFoldersOf(config), ignore);
+      return cutPieces(listing, discoverPieces(ctx.workerCount), [...(config.bundle_extra ?? []), ...inFolders]);
     },
     submit(out, _state, scheduler) {
       fanOut(scheduler, {
@@ -618,6 +632,7 @@ const TASKS = {
       });
       const { pages: found, staticFiles, pictureSizes } = assemble(ctx.srcRoot, plan, results);
       const pages = givePageUrls(state.plugins, found, config);
+      assertOneSourceEach(staticFiles);
       // Everything discover() could not parse frontmatter from is about to
       // be copied verbatim into a public tree. `exclude:` is a denylist and
       // only refuses what someone named in advance, so the allowlist runs
@@ -625,7 +640,9 @@ const TASKS = {
       const policy = publishPolicyFor(config);
       const strays = unpublishableSourceFiles(staticFiles, policy);
       if (strays.length) {
-        throw new Error(formatPublishRefusal(strays, { surface: "source", label: ctx.srcRoot }));
+        throw new Error(
+          formatPublishRefusal(strays, { surface: "source", label: ctx.srcRoot, src: projectRel(ctx.srcRoot) }),
+        );
       }
       // A light picture is shown only in place of its dark one (theme-pictures.mjs), so one
       // with no dark picture beside it would never be shown.
@@ -896,7 +913,7 @@ const TASKS = {
     // bookPayload waits for it. Its git process takes up to 0.6 s in a
     // one-off build on Windows, and every render waited for it. The buildInfo
     // task waits for this one, only to start the process after it.
-    expected: ["nav", "buildInit", "dot", "deriveRedirects", "markdownInit"],
+    expected: ["nav", "buildInit", "dot", "deriveRedirects", "markdownInit", "loadData"],
     runOnMain: true,
     async execute(
       { buildInit: { themeData }, dot: _dotSignal, markdownInit: _markdownInitSignal, deriveRedirects: { stubs } },
@@ -939,6 +956,12 @@ const TASKS = {
       // copy, so a link to one there goes to the website (computeWebsiteUrl).
       // markdownInit named them.
       const pluginFiles = [...state.site.onlineFiles.map((f) => f.rel), ...state.site.packedRels];
+      // So is the offline archive, on a site that offers it (offline-archive-step.mjs, site_path).
+      const archiveRel = archiveRelOf(state.site.config);
+      // And the book's files, where the site offers them (book.mjs, bookSiteFolder).
+      const bookFolder = skipsBook(ctx, state) ? null : bookSiteFolder(state.site.bookData);
+      state.bookRels = bookFolder === null ? [] : bookFiles(state.site.bookData).map((f) => `${bookFolder}/${f}`);
+      const lateFiles = [...pluginFiles, ...(archiveRel === null ? [] : [archiveRel]), ...state.bookRels];
       // And each page's markdown copy, which the render lanes write beside the page
       // (markdown-copy.mjs). The publish allowlist refuses a .md file anywhere else.
       const outputs = outputsOf(state.site.config);
@@ -975,7 +998,7 @@ const TASKS = {
         themeAssetRels,
         themeFiles,
         excludePatterns,
-        onlineOnlyRels: [...pluginFiles, ...markdownCopies],
+        onlineOnlyRels: [...lateFiles, ...markdownCopies],
         outputs,
       };
       const treeNames = skipOffline ? ["online"] : ["online", "offline"];
@@ -992,7 +1015,7 @@ const TASKS = {
       // search-data.json) are all minted by the build, not found in docs/.
       // Runs unconditionally, not under --check: a build with checks off
       // is exactly when nothing else is watching.
-      const policy = publishPolicyFor(state.site.config, { generated: [...pluginFiles, ...markdownCopies] });
+      const policy = publishPolicyFor(state.site.config, { generated: [...lateFiles, ...markdownCopies] });
       for (const [which, rels] of treeRels) {
         const strays = unpublishableTreePaths(rels, policy);
         if (strays.length) {
@@ -1000,6 +1023,7 @@ const TASKS = {
             formatPublishRefusal(strays, {
               surface: "tree",
               label: `the ${which} tree`,
+              src: projectRel(ctx.srcRoot),
             }),
           );
         }
@@ -1030,7 +1054,7 @@ const TASKS = {
       for (const f of state.staticFiles) {
         if (f.srcRel.endsWith(".svg") && !isPictureSvg(f.srcRel, staticSrcRels)) {
           try {
-            svgContentsMap[f.srcRel] = await fs.readFile(path.join(ctx.srcRoot, f.srcRel), "utf8");
+            svgContentsMap[f.srcRel] = await fs.readFile(f.srcPath, "utf8");
           } catch {}
         }
       }
@@ -1179,6 +1203,7 @@ const TASKS = {
                 throw new Error(`render:${i} returned a page the build does not know: ${r.destPath}`);
               }
               p.renderedContent = r.renderedContent;
+              if (r.bookContent !== undefined) p.bookContent = r.bookContent;
               if (r.offlineMisses !== undefined) p.offlineMisses = r.offlineMisses;
               // What the plug-ins' render modules read of the page, with what pageData stamped.
               if (r.pluginData !== undefined) p.pluginData = r.pluginData;
@@ -1289,7 +1314,7 @@ const TASKS = {
     async execute({ flushJoin, scss }, ctx, state) {
       const offlineRoot = skipsOffline(ctx, state) ? null : `${ctx.destRoot}-offline`;
       const archive = offlineArchiveOut({
-        archive: offlineArchiveOf(state.site.config, ctx.srcRoot),
+        archive: offlineArchiveOf(state.site.config, ctx.srcRoot, ctx.destRoot),
         srcRoot: ctx.srcRoot,
         offlineRoot,
         serve: !!ctx.opts.serve,
@@ -1389,6 +1414,7 @@ const TASKS = {
       const joinPlan = {
         ...where,
         creator: state.site.bookData?.creator ?? null,
+        siteFolder: bookSiteFolder(state.site.bookData),
         volumes: plan.volumes.map((v) => ({ startPart: v.startPart })),
       };
       const pieces = plan.volumes.flatMap((volume, v) =>
@@ -1845,9 +1871,15 @@ const TASKS = {
       // per tree, checked here on main. 290 tiny files.
       // The theme's HTML files ride along with the online tree's stubs: like them they are
       // written on main, and nothing else would check its links.
+      // So do the stylesheets the site has of its own (the theme's is the theme's to get right).
+      const styles = [];
+      for (const f of state.staticFiles) {
+        if (!f.destRel.endsWith(".css")) continue;
+        styles.push({ destPath: f.destRel, css: await fs.readFile(f.srcPath, "utf8") });
+      }
       const stubHtml = {
-        online: [...stubs, ...(writeAux?.themePages ?? [])],
-        offline: offlineResult?.checkStubs ?? [],
+        online: [...stubs, ...(writeAux?.themePages ?? []), ...styles],
+        offline: [...(offlineResult?.checkStubs ?? []), ...(offlineResult?.checkStyles ?? [])],
       };
 
       // A check that silently examined less than the whole site is the
@@ -2015,12 +2047,13 @@ const TASKS = {
     // the audit failed the build over nothing.
     // searchIndex for the same reason: search-index.json is in the online
     // tree's index, and the audit must not look for it before it is written.
+    // offlineArchive as well, for a site whose archive is a file of the online tree.
     // A plug-in's task marked beforeCheck is added here by composeTasks
     // (builder/plugins.mjs): the twinBASIC plug-in's symbolIndex, since
     // tB/symbols.json is in the online tree's index, its packageTests, since
     // the package test projects are, and its addinProject, whose file is in
     // both trees' indexes.
-    expected: ["linkJoin", "checkBook", "scss", "searchIndex"],
+    expected: ["linkJoin", "checkBook", "scss", "searchIndex", "offlineArchive"],
     runOnMain: true,
     async execute({ linkJoin: trees, checkBook: book }, ctx, state) {
       if (!state.checkTrees) return null;
@@ -2054,7 +2087,10 @@ const TASKS = {
       if (ctx.opts.auditIndex) {
         for (const [which, { rels }] of Object.entries(state.checkTrees)) {
           const root = ctx.destRoot + TREES[which].suffix;
-          const { missing, spurious } = await auditIndex(root, rels);
+          // The book's files are not written yet: bookChart waits for this task, and a piece
+          // of the book for bookChart.
+          const written = rels.filter((rel) => !state.bookRels.includes(rel));
+          const { missing, spurious } = await auditIndex(root, written);
           parts.push(
             `  ${TREES[which].label.padEnd(14)} index audit: ` +
               `${missing.length} on disk but not indexed, ` +
@@ -2491,6 +2527,15 @@ export async function runBuild(opts) {
     failBuild();
   }
 
+  // The plug-ins' own checks of the online tree (builder/plugins.mjs, check). Nothing
+  // writes to it after the injection above. --dry-run wrote no tree to check.
+  if (
+    opts.check &&
+    !opts.dryRun &&
+    (await checkByPlugins(plugins, { root: destRoot, config: site.config, srcRoot, opts }))
+  )
+    failBuild();
+
   // The timings are the Build Info page's Gantt chart, so a CI log leaves
   // them out.
   if (!QUIET) {
@@ -2504,7 +2549,7 @@ export async function runBuild(opts) {
   // floor could not do the job.
   // Relative to the project root and forward-slashed, so it matches the `src`
   // a baseline records however --src was spelled.
-  const guardedSrc = path.relative(PROJECT_ROOT, path.resolve(opts.src ?? "docs")).replaceAll(path.sep, "/");
+  const guardedSrc = projectRel(path.resolve(opts.src ?? "docs"));
   // A build into another --dest compares and writes nothing -- see baseline.mjs.
   const { write: mayWrite, heldBack } = baselineWrites({
     srcRoot,
