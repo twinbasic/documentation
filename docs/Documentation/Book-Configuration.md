@@ -244,6 +244,26 @@ The comment has no effect outside the PDF: the website, the offline copy and the
 
 A picture stays on one page with its caption, and needs no break for it. The caption is the paragraph after the picture, all in italics.
 
+## Text for the website or the PDF alone
+{: #web-or-pdf }
+
+Some text makes sense in one place only: a click means nothing on paper. Two comments in a page's markdown mark such text:
+
+```markdown
+The drawing is below<!-- web -->; click it to zoom<!-- /web -->.
+
+Write to us<!-- pdf:  at the address on the title page -->.
+```
+
+- **`<!-- web -->` to `<!-- /web -->`** is left out of the PDF.
+- **`<!-- pdf: text -->`** is in the PDF alone. One space after `pdf:` and one before `-->` are not part of the text, so the example has two spaces to keep one.
+
+The text can be part of a sentence or whole paragraphs, and is markdown like the rest of the page. The text of a `pdf:` comment cannot contain another comment.
+
+The offline copy, the markdown copies and the search index have what the website has. The browser's own Print command prints the website's text.
+
+A `<!-- web -->` with no `<!-- /web -->`, or a misspelt marker, stops the build and names the page.
+
 ## Sort order
 
 Within each entry, `sortByNavOrder` orders the selected pages:

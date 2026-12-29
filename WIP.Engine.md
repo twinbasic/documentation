@@ -627,6 +627,10 @@ early, not after it has set.
      not set the volumes**: a change to `book/typeset/` is checked by setting the docs' book with the engine
      from before it and with the new one, and comparing the pages' pixels. Only the Build Info chart may
      differ.
+   - **Text for the website or the book alone** (owner): `<!-- web -->` to `<!-- /web -->`, and
+     `<!-- pdf: text -->`. Comments, not a class that a stylesheet hides: hidden text would still be in the
+     HTML, so in the search index, the markdown copies and text browsers, and the typesetter reads no CSS.
+     `webText` takes them out before the parse, since a comment that begins a line makes raw HTML of it.
 
    Phase 8 needs none of these.
 8. **Extract.** The engine moves to its own repository, MIT with this repository's notice, and
