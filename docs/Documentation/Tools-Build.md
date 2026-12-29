@@ -48,7 +48,7 @@ A flag that takes a value accepts it as the next argument or as `--flag=value`; 
 | Flag | Effect |
 |---|---|
 | `--src <path>` | Source root. Default: `docs` relative to the working directory. |
-| `--dest <path>` | Online-tree destination. Default: `<src>/_site`. The offline tree goes to `<dest>-offline`, the PDF tree, with the book's volumes, to `<dest>-pdf`; with `--no-offline` or `--no-pdf` that folder is removed rather than written, so no tree from an earlier build is left beside the new one. Only a build into `docs/_site` updates the committed files a build compares with --- `docs/_page-baseline.json`, `plugins/twinbasic/symbol-baseline.json` and the help add-in's copy of the symbol index --- and writes the [help archive](#the-help-archive). A build into another destination checks against them and says what a build into `docs/_site` would change, so builds into folders of their own can run side by side without changing the working copy (see [where the drift guard compares but does not write](Building#where-it-compares-but-does-not-write)). The build refuses a destination that is or contains `<src>`. Inside `<src>`, the destination must be, or be inside, a folder directly under it whose name starts with `_site`, `_serve` or `_pdf`; anywhere else there, the next build or `--serve`'s watcher would read the output back as source. |
+| `--dest <path>` | Online-tree destination. Default: `<src>/_site`. The offline tree goes to `<dest>-offline`, the PDF tree, with the book's volumes, to `<dest>-pdf`; with `--no-offline` or `--no-pdf` that folder is removed rather than written, so no tree from an earlier build is left beside the new one. Only a build into `docs/_site` updates the committed files a build compares with --- `docs/_page-baseline.json`, `plugins/twinbasic/symbol-baseline.json` and the help add-in's copy of the symbol index --- and writes the [help archive](#the-help-archive). A build into another destination checks against them and says what a build into `docs/_site` would change, so builds into folders of their own can run side by side without changing the working copy (see [where the drift guard compares but does not write](Running-Builds#where-it-compares-but-does-not-write)). The build refuses a destination that is or contains `<src>`. Inside `<src>`, the destination must be, or be inside, a folder directly under it whose name starts with `_site`, `_serve` or `_pdf`; anywhere else there, the next build or `--serve`'s watcher would read the output back as source. |
 | `--baseurl <prefix>` | Overrides `_config.yml`'s `baseurl`. CI uses it to set the GitHub Pages base path on fork deployments. |
 | `--url <origin>` | Overrides `_config.yml`'s `url`; an absolute `http` or `https` URL. CI uses it so canonical URLs match the deployment origin. |
 | `--dry-run` | Skip every filesystem write. |
@@ -57,16 +57,16 @@ A flag that takes a value accepts it as the next argument or as `--flag=value`; 
 | `--no-book` | Write the PDF tree but do not set [the book](#the-pdf-book) from it. CI never passes it. |
 | `--no-offline-archive` | Do not write the [help archive](#the-help-archive). CI never passes it. |
 | `--tolerate-missing-images` | Downgrade Phase 8's missing-image error to a warning, for a source tree that is mid-edit. |
-| `--fetch-assets` / `--no-fetch-assets` | Force remote-asset vendoring on or off. Without either flag, a dev machine downloads missing YouTube thumbnails and GitHub user-attachment images, and a build with `$CI` set downloads nothing: a referenced but uncommitted asset is a hard error there. See [Authoring Pages](Authoring#committing-downloaded-assets). |
+| `--fetch-assets` / `--no-fetch-assets` | Force remote-asset vendoring on or off. Without either flag, a dev machine downloads missing YouTube thumbnails and GitHub user-attachment images, and a build with `$CI` set downloads nothing: a referenced but uncommitted asset is a hard error there. See [Page Features](Page-Features#committing-downloaded-assets). |
 | `--profile-offline` | Print per-substep timing for the offline tree pass. |
 | `--check` | Run the link and site-integrity check over every tree the build produced. A failing check does not abort the build; it sets the exit code to 1, and its summary lines say whether links, integrity or both failed. |
 | `--no-check` | Turn the check off again. Flags are read in order, so this wins over the `--check` in `build.bat`. |
 | `--check-audit-index` | Implies `--check`, and also diffs the tree index the build derives from its own records against what was written to disk. A spurious entry would make the link check answer "exists" for a path that 404s in production. `build.bat` passes this. |
 | `--check-findings <path>` | Implies `--check`, and writes the findings as JSON. Used by [`modules/twinDocs/scripts/check_links_diff.mjs`](Tools-Site-Checks#check-links-diff). |
-| `--update-page-baseline` | Record this build's page and static-file counts in `docs/_page-baseline.json` as the drift guard's new baseline. An ordinary build raises the baseline itself, so only a **fall** needs this flag. See [the page-count drift guard](Building#the-page-count-drift-guard). |
-| `--update-symbol-baseline` | An option of the twinBASIC [plug-in](Extending#writing-a-plug-in). Record this build's symbol-index URLs in `plugins/twinbasic/symbol-baseline.json`. An ordinary build records new URLs, so only a URL the index has **stopped** publishing needs this flag --- and usually a pinned heading id instead. See [the symbol index and its drift guard](Building#the-symbol-index). |
+| `--update-page-baseline` | Record this build's page and static-file counts in `docs/_page-baseline.json` as the drift guard's new baseline. An ordinary build raises the baseline itself, so only a **fall** needs this flag. See [the page-count drift guard](Running-Builds#the-page-count-drift-guard). |
+| `--update-symbol-baseline` | An option of the twinBASIC [plug-in](Extending#writing-a-plug-in). Record this build's symbol-index URLs in `plugins/twinbasic/symbol-baseline.json`. An ordinary build records new URLs, so only a URL the index has **stopped** publishing needs this flag --- and usually a pinned heading id instead. |
 | `--symbol-gaps <path>` | An option of the twinBASIC plug-in. Write the public symbols no page documents to a JSON file: each one's package, container, name, kind, and the page its container is on. Names in a package's `exclude_from_docs:` list are left out. |
-| `--stall-timeout <seconds>` | How long the build waits with no task completing before it names the outstanding tasks and exits 2. Default: 120; fractions allowed. `0` disables the watchdog, and a wedged worker then hangs the build in silence. See [when a build stops instead of failing](Building#when-a-build-stops). |
+| `--stall-timeout <seconds>` | How long the build waits with no task completing before it names the outstanding tasks and exits 2. Default: 120; fractions allowed. `0` disables the watchdog, and a wedged worker then hangs the build in silence. See [when a build stops instead of failing](Running-Builds#when-a-build-stops). |
 | `--serve` | Start the dev server (watch, rebuild, SSE live-reload). Each rebuild skips the offline and PDF passes, so it never sets the book. |
 | `--serve-book` | With `--serve`, write the PDF tree to `<dest>-pdf` and set the book's volumes on each rebuild, which is most of a full build's time. |
 | `--port <N>` | HTTP port for `--serve`, a whole number from 1 to 65535. Default: 4000. |
@@ -87,33 +87,6 @@ A build that writes the PDF tree also assembles the book's source, `book.html`, 
 
 The typesetter's reader refuses a tag, class or attribute of `book.html` that it has no rule for, and the layout reports what it cannot set as the book means it: a character no face has, a line outside its column, a picture it cannot draw. Either makes the exit code 1; see [When the book fails](PDF-Generation#book-troubleshooting). `--no-book`, or `also_build_book: false` in `_config.yml`, leaves the volumes out; `--serve` (unless given `--serve-book`), `--no-pdf` and `--dry-run` set none. [PDF Generation](PDF-Generation#setting-the-book) describes how it works, and [`typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test) tests its modules.
 
-### The help add-in's project file
-{: #the-help-add-ins-project-file }
-
-Every build packs the IDE help add-in's source folder, `add-in/`, into a project file and publishes it, so that [Help Add-In](../../tB/IDE/AddIns/Help) can offer it as a download. `_config.yml` declares it:
-
-```yaml
-addin_project:
-  src: ../add-in
-  dest: tB/IDE/AddIns/downloads/tbDocsHelp.twinproj
-```
-
-`src` is relative to `docs/`; `dest` is the file's path in the online tree. The offline tree holds no copy. Its links to the file become the website's absolute URL and are not counted as unresolved. The build prints one line:
-
-    add-in project: tB/IDE/AddIns/downloads/tbDocsHelp.twinproj, 21 files, 26.9 MB, with the offline archive, in 1 tree (143 ms)
-
-The project holds:
-
-- **Source files.** The files git tracks in `add-in/`, as they are in the working folder: an uncommitted edit is in, an unadded file is not. A second line names any untracked file left out. A `site.zip` in `Resources/HELP/` on the disk is never packed.
-- **The archive.** The [help archive](#the-help-archive) this build wrote, so the add-in built from the file serves the pages without the internet. A build that wrote no archive packs none, and its line says `without the offline archive`; the add-in then shows the pages from the website.
-- **The symbol index.** The `tB/symbols.json` this build wrote replaces `Resources/SYMBOLS/symbols.json`.
-
-Line endings are normalised, so a Windows build and a Linux build write the same file. Packing needs Node and git, and neither twinBASIC nor Python.
-
-`--dry-run` writes no file, and a source tree whose `_config.yml` declares no `addin_project` (the test fixtures) packs nothing. `--serve` writes the file into its one tree. A failed pack --- `git` missing, say --- fails the build with exit code 1, after the trees are written.
-
-A `.twinproj` is not a publishable type. The [publish allowlist](Tools-Toolchain-Tests#check-publish-policy) exempts this one path in the output trees and refuses a `.twinproj` anywhere else, or in `docs/`. [`test/addin-project.test.mjs`](Tools-Documentation#addin-project-test) tests what the file holds.
-
 ### The help archive
 {: #the-help-archive }
 
@@ -121,7 +94,7 @@ Every build writes the zip the IDE help add-in serves the documentation from. Th
 
     help archive: add-in/Resources/HELP/site.zip, 2098 entries, 47.6 MB (0.7 s)
 
-The archive leaves out what nobody looks up from the IDE: this Documentation Development section (`BuildInfo.html` and its chart, `assets/images/gantt.svg`, among it), the Videos pages and their poster frames, and the Challenges. It also leaves out every file readers download, which stays on the website: each is in a `downloads` folder beside the page that documents it. `offline_archive.skip` in `docs/_config.yml` lists them, as patterns in the form `offline_exclude` takes. Every page still links to them, from the navigation, the search and the text; the add-in's server answers a request for a file the archive lacks with a redirect to the same file on the website. A file the Downloads page offers that the archive would hold fails the build, which names it.
+`offline_archive.skip` in `_config.yml` lists what the archive leaves out of the offline tree, as patterns in the form `offline_exclude` takes.
 
 The zip is too large to commit; `add-in/Resources/HELP/` is in `.gitignore`.
 

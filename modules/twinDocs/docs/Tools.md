@@ -8,6 +8,24 @@ nav_order: 2
 
 Each command is run from the root of the repository. The lists are those of `twindocs.site.mjs`, and `check_gate_lists.mjs` fails when this page and that file disagree.
 
+## Command-line conventions
+
+Every Node tool answers `--help` or `-h` by printing its usage to standard output and exiting 0, without doing any work.
+
+Every Node tool refuses an unusable command line the same way: it reports the problem on standard error and exits **2**, before doing any work. A crash also exits 2. The refused cases are:
+
+- an unknown flag, a flag without its value or with an empty one, and an unexpected argument;
+- a number that is not a number, is out of range, or is a fraction where a whole number is needed;
+- a regular expression that does not compile;
+- a URL that is not an absolute `http` or `https` one;
+- a date that is not ISO 8601;
+- a value outside a fixed set;
+- options that exclude each other.
+
+A tool that reads its command line through `lib/cli.mjs` and takes search terms, file names or folder names accepts one that starts with a dash after `--`.
+
+## The wrappers
+
 ### build.bat
 
     build.bat

@@ -9,7 +9,7 @@ permalink: /Documentation/Development/Tools-Documentation
 # Documentation Tools and Tests
 {: .no_toc }
 
-The package indexer, and the gates and unit tests of this documentation's own tools: its symbol index, code samples, callouts, screenshots and package tests, and the tools that operate the twinBASIC compiler and IDE. [`test.bat`](Tools#testbat) runs all of the gates and tests but `check_shot_sizes.mjs`, which [`check.bat`](Tools#checkbat) runs. The tests of the build engine are on [Toolchain Tests](Tools-Toolchain-Tests). The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
+The package indexer, the help add-in's project file, and the gates and unit tests of this documentation's own tools: its symbol index, code samples, callouts, screenshots and package tests, and the tools that operate the twinBASIC compiler and IDE. [`test.bat`](Tools#testbat) runs all of the gates and tests but `check_shot_sizes.mjs`, which [`check.bat`](Tools#checkbat) runs. The tests of the build engine are on [Toolchain Tests](Tools-Toolchain-Tests). The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
 
 Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
 
@@ -88,6 +88,37 @@ A name that matches no package is reported, the other packages are done, and the
 **The symbol index's packages.**{: #package-api } `derive` writes `plugins/twinbasic/package-api.json`: every type the built-in and default packages declare, public or not, and the public members of each with their kinds, in declaration order. The [symbol index](Building#the-symbol-index) takes its entries from the pages, and this file adds the kind of a member documented on a page of its own, an enumeration's values, and the interface a CoClass's members are declared on. It also says which public symbols no page documents. `derive` reads every package of the build the default and built-in sections are pinned at, from its `twinBASIC_IDE_BETA_<n>` folder on the Desktop, else from that build's release, which `--release` always downloads; `--ide` names another install. Sections pinned at more than one build make it refuse, unless `--ide` names one. It parses the packages as `sync` does, so it needs no store and no `sync` first. The snapshots cannot serve instead: they hold only the documented packages, and keep no declaration order. Packages are keyed by the project name, which is not always the package's: TwinBasicAssertions is `Assert`, and the three CEF builds are one `cefPackage`, whose APIs `derive` checks are identical. The file is committed and the build never writes it, because that needs the packages. Run `derive` when the reference moves to a new build, once `indexed_from` names it, and commit the file with the pages and the snapshots. `--check` compares instead of writing.
 
 Exit codes: **0** the command finished: `sync` wrote every package it was asked for, or found it up to date; `analyze` wrote its report; `draft` placed its pages; `derive` wrote the file, or with `--check` found it up to date. **1** a package failed to sync (a pinned version that can no longer be had included), or one named by `--package` or `--packages` does not exist, or is not in the report (`draft`), and the others were done; with `derive --check`, the file is stale. **2** a refused command line, no twinBASIC install found, no snapshots to analyze (run `sync` first), no report to place pages from (run `analyze` first), packages that declare different APIs under one project name (`derive`), sections pinned at more than one build (`derive` without `--ide`), or a crash.
+
+## The help add-in's project file
+{: #the-help-add-ins-project-file }
+
+Every build packs the IDE help add-in's source folder, `add-in/`, into a project file and publishes it, so that [Help Add-In](../../tB/IDE/AddIns/Help) can offer it as a download. `_config.yml` declares it:
+
+```yaml
+addin_project:
+  src: ../add-in
+  dest: tB/IDE/AddIns/downloads/tbDocsHelp.twinproj
+```
+
+`src` is relative to `docs/`; `dest` is the file's path in the online tree. The offline tree holds no copy. Its links to the file become the website's absolute URL and are not counted as unresolved. The build prints one line:
+
+    add-in project: tB/IDE/AddIns/downloads/tbDocsHelp.twinproj, 21 files, 26.9 MB, with the offline archive, in 1 tree (143 ms)
+
+The project holds:
+
+- **Source files.** The files git tracks in `add-in/`, as they are in the working folder: an uncommitted edit is in, an unadded file is not. A second line names any untracked file left out. A `site.zip` in `Resources/HELP/` on the disk is never packed.
+- **The archive.** The [help archive](Tools-Build#the-help-archive) this build wrote, so the add-in built from the file serves the pages without the internet. A build that wrote no archive packs none, and its line says `without the offline archive`; the add-in then shows the pages from the website.
+- **The symbol index.** The `tB/symbols.json` this build wrote replaces `Resources/SYMBOLS/symbols.json`.
+
+Line endings are normalised, so a Windows build and a Linux build write the same file. Packing needs Node and git, and neither twinBASIC nor Python.
+
+`--dry-run` writes no file, and a source tree whose `_config.yml` declares no `addin_project` (the test fixtures) packs nothing. `--serve` writes the file into its one tree. A failed pack --- `git` missing, say --- fails the build with exit code 1, after the trees are written.
+
+A `.twinproj` is not a publishable type. The [publish allowlist](Tools-Toolchain-Tests#check-publish-policy) exempts this one path in the output trees and refuses a `.twinproj` anywhere else, or in `docs/`. [`test/addin-project.test.mjs`](#addin-project-test) tests what the file holds.
+
+### What the help archive leaves out
+
+The build also writes the [help archive](Tools-Build#the-help-archive), which the add-in serves the pages from. The archive leaves out what nobody looks up from the IDE: this Documentation Development section (`BuildInfo.html` and its chart, `assets/images/gantt.svg`, among it), the Videos pages and their poster frames, and the Challenges. It also leaves out every file readers download, which stays on the website: each is in a `downloads` folder beside the page that documents it. `offline_archive.skip` in `docs/_config.yml` lists them, as patterns in the form `offline_exclude` takes. Every page still links to them, from the navigation, the search and the text; the add-in's server answers a request for a file the archive lacks with a redirect to the same file on the website. A file the Downloads page offers that the archive would hold fails the build, which names it.
 
 ## check_shot_sizes.mjs
 {: #check-shot-sizes }
@@ -235,7 +266,7 @@ Exit codes: **0** the probes pass and the table covers every tracked file, **1**
 
     node --test test/addin-project.test.mjs
 
-Unit tests for `plugins/twinbasic/addin-project.mjs`, which packs the help add-in's folder, `add-in/`, into the project file the build publishes beside [Help Add-In](../../tB/IDE/AddIns/Help) (see [The help add-in's project file](Tools-Build#the-help-add-ins-project-file)). The build's index audit says only that the file is in each tree; nothing else reads what it holds.
+Unit tests for `plugins/twinbasic/addin-project.mjs`, which packs the help add-in's folder, `add-in/`, into the project file the build publishes beside [Help Add-In](../../tB/IDE/AddIns/Help) (see [The help add-in's project file](#the-help-add-ins-project-file)). The build's index audit says only that the file is in each tree; nothing else reads what it holds.
 
 The first test packs the real `add-in/` and compares the project, file by file, with the files git tracks there. A file lost or gained, a changed file or a `Resources/HELP/` file in the project fails it.
 
@@ -430,7 +461,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 
 Unit tests for the SVG screenshot converter. They cover:
 
-- `oneLine` in `scripts/svgshot/snapshot-svg.mjs`, which writes a picture's SVG on one line (see [A picture as SVG](Authoring#a-picture-as-svg)). A line break inside a tag becomes a space, and one in text becomes a character reference, so the picture looks the same. Git may check an SVG out with Windows line endings, and on one line only its last line ending changes.
+- `oneLine` in `scripts/svgshot/snapshot-svg.mjs`, which writes a picture's SVG on one line (see [A picture as SVG](Page-Features#a-picture-as-svg)). A line break inside a tag becomes a space, and one in text becomes a character reference, so the picture looks the same. Git may check an SVG out with Windows line endings, and on one line only its last line ending changes.
 - Underlines: `underlineBand` gives the distance below the baseline and the thickness from the font size, by figures checked against Edge, and `decoratingBoxes` finds the boxes whose underline applies to a text.
 - `naturalSize`, which reads a background image's size from its bytes rather than from the type its URL names, since the IDE labels a JPEG as `image/png`.
 - A page inside an `<iframe>`, such as the help add-in's pane: drawn inside the frame's content box, moved by the frame's scroll position, scaled when the frame is zoomed, over the frame's own background.

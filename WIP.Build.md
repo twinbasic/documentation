@@ -1004,8 +1004,9 @@ it**: that needs a twinBASIC install; the download is the project, and the reade
 
 `{{tbdocs:pages}}` in a page renders as the number of pages the build discovered. Design:
 [builder/PLAN-counts.md](modules/twinDocs/builder/PLAN-counts.md); code: [builder/counts.mjs](modules/twinDocs/builder/counts.mjs);
-documented for contributors at [Authoring
-Pages](docs/Documentation/Authoring.md#counts-the-build-fills-in).
+documented for contributors at [Page
+Features](docs/Documentation/Page-Features.md#counts), the twinBASIC plug-in's names at
+[Authoring Pages](docs/Documentation/Authoring.md#counts).
 
 `enumerations` counts the bullets in `Reference/Enumerations.md`'s alphabetical index (a scan of one
 page's `rawContent`, legitimate because the page *is* the list); it reads the index alone, so an

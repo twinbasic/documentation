@@ -30,7 +30,7 @@ Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build en
 
 **Verification gate** --- a script under `scripts/`, run after the build by `check.bat` or `test.bat`, that decides whether what the build produced is acceptable. It changes nothing in `TASKS` or the plugin chain; see [Adding a verification gate](#adding-a-verification-gate), which also says which wrapper it belongs in.
 
-**Build-time count** --- a named number the build derives and substitutes into prose, written `{{tbdocs:<name>}}` on a page. A new one is an entry in the plug-in's [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/plugins/twinbasic/counts.mjs), or, for a count any site could use, in `deriveCounts` in [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/counts.mjs) plus a row in the table on [Authoring Pages](Authoring#counts); see [Adding a build-time count](#adding-a-build-time-count).
+**Build-time count** --- a named number the build derives and substitutes into prose, written `{{tbdocs:<name>}}` on a page. A new one is an entry in the plug-in's [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/plugins/twinbasic/counts.mjs), or, for a count any site could use, in `deriveCounts` in [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/counts.mjs) plus a row in the table on [Page Features](Page-Features#counts); see [Adding a build-time count](#adding-a-build-time-count).
 
 **Styling is not an extension point.** This documentation's style rules are in `docs/_sass/custom/custom.scss`, the docs theme's under `builder/themes/docs/sass/`, and neither needs a change to the task graph or the plugin chain. See [Project styling](Builder#project-styling) for where each rule belongs, the two-compilation model, and the dark-mode specificity trap: a rule that loses it applies in light mode and silently does not in dark.
 
@@ -78,7 +78,7 @@ rewrite in full. The short form:
 4. **Run the gate again, and `re.test(witness)` once more.** It must return at once.
 
 Such a regex reaching a build does not fail it: it stops it, and the build prints its last line
-and waits. [When a build stops instead of failing](Building#when-a-build-stops) covers that.
+and waits. [When a build stops instead of failing](Running-Builds#when-a-build-stops) covers that.
 
 ---
 
@@ -177,7 +177,7 @@ If you changed the harness, or `check_links.mjs` (the harness's `script` side), 
 
 It runs `check_links.mjs`'s own regression guards, then compares the script with a deliberately corrupted copy of itself and fails unless the difference is reported.
 
-[The link-checker parity fixtures](Building#the-link-checker-parity-fixtures) explains what CI runs, and [`check_links_diff.mjs`](Tools-Site-Checks#check-links-diff) is the full reference: every case, every side, and what each fixture holds the comparison to.
+[The link-checker parity fixtures](Tools-Site-Checks#the-link-checker-parity-fixtures) explains what CI runs, and [`check_links_diff.mjs`](Tools-Site-Checks#check-links-diff) is the full reference: every case, every side, and what each fixture holds the comparison to.
 
 ---
 
@@ -930,8 +930,9 @@ Two shapes qualify. Most names count things `discover` already found: pages unde
    names a page may use, so nothing else registers it. The builder's own
    [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/counts.mjs)
    has only the counts any site has: `pages`, `staticFiles` and `redirectStubs`.
-2. **Add the row** to the name table on [Authoring Pages](Authoring#counts). An
-   undocumented name is one nobody will use.
+2. **Add the row** to the name table on [Page Features](Page-Features#counts), or, for a
+   plug-in's name, to the site's own list of its names. An undocumented name is one nobody
+   will use.
 3. **Use it**, or do not. A name with no call sites is fine, and cheaper to add now than
    to retrofit when a figure goes stale.
 
@@ -1034,4 +1035,4 @@ Three gates are the ones a builder change is most likely to trip:
 - [Project styling](Builder#project-styling) -- where a CSS rule goes, the light/dark two-compilation model, and the specificity trap that makes a dark-mode override silently do nothing.
 - [tbdocs Builder](Builder) -- architectural tour and design rationale.
 - [Tools and Scripts](Tools) -- every gate `check.bat` and `test.bat` run, and what each one is protecting.
-- [Building and Deployment](Building) -- the day-to-day build workflow for content contributors.
+- [Page Features](Page-Features) and [Running a Build](Running-Builds) -- the builder's features as a page's author and a build's user meet them.

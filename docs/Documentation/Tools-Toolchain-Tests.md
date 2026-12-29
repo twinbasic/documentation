@@ -28,7 +28,7 @@ A clean build shows only that nothing in `docs/` is refused, which an allowlist 
 - named probes must stay refused: a `.bak`, a `.pem`, a `.docx`, a `.twin`, a `secrets.json`, a `Thumbs.db`, a frontmatter-less `.md`, an extensionless `LICENSE`, a dotfile;
 - six must keep publishing: `.png`, `.PNG`, `.woff2`, `.txt`, `.html`, `CNAME`;
 - `bundle_extra` exemptions stay scoped to the exact declared path, not the extension everywhere;
-- the [help add-in's project file](Tools-Build#the-help-add-ins-project-file) publishes from the output trees at its declared path, and a `.twinproj` nowhere else;
+- the help add-in's project file publishes from the output trees at its declared path, and a `.twinproj` nowhere else;
 - `SOURCE_EXTENSIONS` and `BUILD_EXTENSIONS` stay disjoint. Folding them together would make a stray `docs/secrets.json` publishable without failing any other assertion;
 - `publish_types:` in `_config.yml` adds only the types it names, and `docs/_config.yml` does not set it, since each type it names publishes every such file.
 
@@ -49,7 +49,7 @@ Refuses a regex that can backtrack exponentially. Parses every `.mjs` under `bui
 
 **Most patterns are settled by their structure alone.** Exponential backtracking needs an unbounded loop (`*`, `+`, `{n,}`) that can match one text in two ways. A pattern whose every unbounded loop repeats a fixed sequence of characters and classes cannot have it, and `modules/twinDocs/scripts/lib/regex-structure.mjs` proves that without recheck. Recheck analyses the rest. `--census` sends it every pattern, so that each is classified as safe or polynomial, and takes much longer.
 
-**An exponential regex does not fail a build, it stops one.** The corpus passes until a page contains the trigger; then a worker sits inside `String.replace` and never returns, and the build prints its last line. `VOID_TAGS_RE` in `builder/render.mjs` shipped that way, triggered by two ordinary alt strings (`Line/Column`, `/Packages/WinDevLib`). The [stall watchdog](Building#when-a-build-stops) ends such a run after two minutes and names the wedged task and its pages, but does not make the regex safe. This gate checks the regex instead of waiting for content to trigger it.
+**An exponential regex does not fail a build, it stops one.** The corpus passes until a page contains the trigger; then a worker sits inside `String.replace` and never returns, and the build prints its last line. `VOID_TAGS_RE` in `builder/render.mjs` shipped that way, triggered by two ordinary alt strings (`Line/Column`, `/Packages/WinDevLib`). The [stall watchdog](Running-Builds#when-a-build-stops) ends such a run after two minutes and names the wedged task and its pages, but does not make the regex safe. This gate checks the regex instead of waiting for content to trigger it.
 
 **When it refuses one**, the report gives the file, the line, the pattern, and a **witness**: an input that makes the pattern blow up. Keep it, and paste it whole into a scratch `re.test(witness)` to watch the fault and, after the rewrite, to confirm the fix. A shortened witness may not trigger it: one 492-character witness ran for more than 30 seconds, while its first 70 characters returned in under a millisecond.
 
@@ -82,7 +82,7 @@ The admonition probes test the mirror fault, which the region comparison cannot 
 
 Probes hold the rewrites over every page's rendered HTML, `render.mjs`'s `applyPostRenderRewrites` and `template.mjs`'s `injectAnchorHeadings`. A `<pre>` or `<code>` written as raw HTML must come through as written, and a match outside it must still be rewritten.
 
-Each page's [markdown copy](Building#markdown-for-agents) is compared with its source the same way. The gate makes the copy with a link resolver of its own that rewrites every link the copy's scan finds, so a link found inside code shows as an altered region. Probes hold both directions on shapes no page has: a comment, a link and a placeholder inside a fence, a code span or an indented code block stay, and the ones beside them are rewritten.
+Each page's [markdown copy](Running-Builds#markdown-for-agents) is compared with its source the same way. The gate makes the copy with a link resolver of its own that rewrites every link the copy's scan finds, so a link found inside code shows as an altered region. Probes hold both directions on shapes no page has: a comment, a link and a placeholder inside a fence, a code span or an indented code block stay, and the ones beside them are rewritten.
 
 The gate also covers `lib/markdown.mjs` and `lib/frontmatter.mjs`, the modules that tell the tools what in a page is code and where its frontmatter ends. On every page the sweep checks that `blockRegions`, which parses blocks only, finds exactly the fences, code blocks and HTML blocks of a full parse. More probes check that:
 
@@ -113,7 +113,7 @@ Two checks in one. First, it verifies that the two numbered gate lists --- [`che
 
 When it fires on a count that is merely a subset --- *three cheaper gates run first* --- delete the number instead of correcting it. The command block or the linked list beneath it already states the count, and a number nothing derives goes stale. The script's header names what the sweep deliberately does not see.
 
-Its probes run in every pass. Some are wrong gate lists; the rest cover the sweep, with count sentences as real pages word them, which must be reported, and correct ones, which must not. One puts a heading-shaped line in a code fence inside a wrapper's section, as in [Wisdom](Wisdom)'s `staging.md` example. Such a line starts no section.
+Its probes run in every pass. Some are wrong gate lists; the rest cover the sweep, with count sentences as real pages word them, which must be reported, and correct ones, which must not. One puts a heading-shaped line in a code fence inside a wrapper's section. Such a line starts no section.
 
 Exit codes: **0** the sets match the gate lists, each wrapper runs its set, every stated count agrees, and every probe passed; **1** a list or a stated count disagrees, or a probe failed; **2** the gate could not run: a refused command line, or a crash.
 
@@ -229,7 +229,7 @@ They cover the ellipsis plugin, which keeps the dots past the third in a run suc
 - a link only the online tree holds becomes the website's absolute URL (with the base path, and encoded) and is not counted as unresolved;
 - a link in neither tree stays as written and is counted.
 
-And they cover the links of a page's [markdown copy](Building#markdown-for-agents): a `tb:` shortcut, a path from the source file's folder, a path from the page's URL, a `redirect_from:` alias, a folder-style page, the home page and a reference definition each go to the copy of the page they reach, with their fragment; an image, a fragment of the page itself, another site, a path that is no page and a footnote's text stay as the HTML has them. Each runs twice: with the main thread's link tables, which hold the pages, and with a worker's, which hold the stubs `serializeLinkTables` ships.
+And they cover the links of a page's [markdown copy](Running-Builds#markdown-for-agents): a `tb:` shortcut, a path from the source file's folder, a path from the page's URL, a `redirect_from:` alias, a folder-style page, the home page and a reference definition each go to the copy of the page they reach, with their fragment; an image, a fragment of the page itself, another site, a path that is no page and a footnote's text stay as the HTML has them. Each runs twice: with the main thread's link tables, which hold the pages, and with a worker's, which hold the stubs `serializeLinkTables` ships.
 
 No browser, no built tree, well under a second.
 
@@ -396,7 +396,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 
     node modules/twinDocs/scripts/check_page_baseline.mjs
 
-Verifies the [page-count drift guard](Building#the-page-count-drift-guard) still refuses what it exists to refuse, and still writes only where it may. Its probes run against a scratch baseline file in the system temp directory, so `docs/_page-baseline.json` is never touched. No browser, no built tree, well under a second.
+Verifies the [page-count drift guard](Running-Builds#the-page-count-drift-guard) still refuses what it exists to refuse, and still writes only where it may. Its probes run against a scratch baseline file in the system temp directory, so `docs/_page-baseline.json` is never touched. No browser, no built tree, well under a second.
 
 The guard says nothing on a healthy tree, so a build whose guard has stopped working sounds the same. The first probe is a whole package lost to a blanket `exclude:` rule, which a fixed floor on the page count would not notice. Two probes look redundant and are not:
 

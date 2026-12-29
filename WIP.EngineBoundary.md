@@ -102,10 +102,10 @@ A path in the tables above that starts with `builder/`, `lib/` or `book/` is fro
 | `docs/assets/images/dot/`, `docs/assets/images/gantt.svg` | A | the engine's own diagrams and its build chart |
 | `docs/assets/thumbnails/` | Site | video poster frames |
 | `docs/Documentation/` | Site | `index.md`, `Authoring.md`, `Building.md`, `Permanent-Links.md`, `Wisdom.md`, and `Images/` |
-| `docs/Documentation/Builder.md`, `Pipeline-Stages.md`, `Extending.md`, `PDF-Generation.md`, `Book-Configuration.md`, `BuildInfo.md`, `Tools-Build.md`, `Tools-Site-Checks.md`, `Tools-Toolchain-Tests.md` | A | the engine's public documentation |
+| `docs/Documentation/Builder.md`, `Pipeline-Stages.md`, `Extending.md`, `PDF-Generation.md`, `Book-Configuration.md`, `BuildInfo.md`, `Page-Features.md`, `Running-Builds.md`, `Tools-Build.md`, `Tools-Site-Checks.md`, `Tools-Toolchain-Tests.md` | A | the engine's public documentation |
 | `docs/Documentation/Contributed-Packages.md`, `Tools-Compiler.md`, `Tools-Defects.md`, `Tools-Samples.md` | B tool | |
 | `docs/Documentation/Tools-IDE.md` | C | |
-| `docs/Documentation/Tools-Documentation.md` | Site | the package indexer and the tests of the site's own tools, of every class |
+| `docs/Documentation/Tools-Documentation.md` | Site | the package indexer, the help add-in's project file, and the tests of the site's own tools, of every class |
 | `docs/Documentation/Tools.md` | A, mixed | the gate lists hold A, B and C gates |
 
 ## scripts/

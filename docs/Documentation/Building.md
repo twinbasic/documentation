@@ -8,7 +8,7 @@ permalink: /Documentation/Development/Building
 # Building and Deployment
 {: .no_toc }
 
-The day-to-day workflow for editing documentation: requirements, building, serving locally, link checking, Graphviz diagrams, screenshots, and the deployment to [docs.twinbasic.com](https://docs.twinbasic.com). Aimed at content contributors --- to modify the build pipeline itself, see [tbdocs Internals](Builder).
+The day-to-day workflow for editing documentation: requirements, building, serving locally, link checking, Graphviz diagrams, screenshots, and the deployment to [docs.twinbasic.com](https://docs.twinbasic.com). [Running a Build](Running-Builds) describes how the builder itself behaves. Aimed at content contributors --- to modify the build pipeline itself, see [tbdocs Internals](Builder).
 
 Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
 
@@ -89,7 +89,7 @@ The `also_build_offline` and `also_build_pdf` keys in `_config.yml` toggle the s
 
 Every build writes `add-in/Resources/HELP/site.zip`, an archive of the offline tree that the IDE help add-in embeds, and prints one line for it. The file is not committed. `--no-offline-archive` turns the step off. [Build and Generation Tools](Tools-Build#the-help-archive) describes the archive.
 
-Every build also packs the help add-in's source folder, `add-in/`, into `tB/IDE/AddIns/downloads/tbDocsHelp.twinproj` in the online tree, which [Help Add-In](../../tB/IDE/AddIns/Help) offers as a download, and prints one line for it. Only files git tracks are packed. The offline tree holds no copy; its links to the file open the website's. [Build and Generation Tools](Tools-Build#the-help-add-ins-project-file) describes the file.
+Every build also packs the help add-in's source folder, `add-in/`, into `tB/IDE/AddIns/downloads/tbDocsHelp.twinproj` in the online tree, which [Help Add-In](../../tB/IDE/AddIns/Help) offers as a download, and prints one line for it. Only files git tracks are packed. The offline tree holds no copy; its links to the file open the website's. [Documentation Tools and Tests](Tools-Documentation#the-help-add-ins-project-file) describes the file.
 
 Every `tbdocs` flag is described on the [Build and Generation Tools](Tools-Build#tbdocs) page.
 
@@ -127,38 +127,7 @@ Three more things are normal:
 ### When a build stops instead of failing
 {: #when-a-build-stops }
 
-A build that *fails* says so and sets an exit code. A build that **stops** prints its last progress line and sits there, because a worker is inside a handler that never returns: an unbounded loop, a promise that never settles, or a [regex backtracking exponentially](#tests-of-the-toolchain).
-
-A watchdog catches this. When no task has completed for two minutes, it abandons the run, prints what was outstanding, and exits 2:
-
-    BUILD STALLED -- no task completed for 121s.
-    13 of 335 tasks outstanding.
-
-    Claimed by a worker that never returned -- start here:
-      render:19
-        Features/Project-Configuration/Compiler-Options.md
-        Features/Compiler-IDE/Compiler-Warnings.md
-        Reference/Default/VBA/Compilation/CompilerVersion.md
-        Reference/Core/Concat.md
-        Reference/Core/Const.md
-        Reference/Built-In/CustomControls/Constants.md
-
-    Blocked on a predecessor (consequence, not cause):
-      renderJoin  <- render:19
-      flushJoin  <- flush:19
-      symbolPlace  <- renderJoin
-      flush:19  <- render:19
-      ... and 8 more
-
-**Read the first list and ignore the rest.** A task is *claimed* while a worker is inside its handler, so that list is the cause. Everything under *Blocked on a predecessor* is the consequence. A third list, *Runnable, but nothing picked it up*, appears when a task is ready and no lane took it.
-
-For a `render:` or `flush:` chunk the report prints the source pages the chunk covers. Act on those: the fault is nearly always one page's content meeting a pattern in the build. Bisect by moving pages out of `docs/` and rebuilding.
-
-If **nothing** is claimed, the task graph itself is wedged: a task's `expected` list names a predecessor that never submits. That is a builder change; [Extending the Builder](Extending#adding-a-pipeline-task) covers the declaration.
-
-`--stall-timeout <seconds>` moves the limit; `--stall-timeout 0` disables the watchdog. Raise the limit rather than disabling it. Two minutes is generous, since the longest single task in a normal build is worker startup, under two seconds.
-
-Under `serve.bat` a stall also replaces the whole worker pool before the next rebuild, so a wedged worker does not fail every later build.
+[When a build stops instead of failing](Running-Builds#when-a-build-stops), on the Running a Build page, shows how to read the report of a build that hung, which ends with exit code 2.
 
 ## Building and local serving
 
@@ -203,54 +172,20 @@ A failing check does not abort the build, since a broken link still produces a s
 
 ## What the build refuses to publish
 
-Every file under `docs/` that is not a page is copied into the published site unchanged. The build refuses any type not on an allowlist, [`builder/publish-policy.mjs`](Builder#module-map), so a stray `.bak`, `.pem`, `secrets.json` or frontmatter-less `.md` cannot reach the site. It checks at two points, and `--no-check` does not skip them:
-
-- the source inventory, before anything is written, naming the file on disk;
-- the inventory each output tree will receive, which covers redirect stubs, the theme's assets and files, and the generated `sitemap.xml` and `search-data.json`.
-
-Unlike the link check, **a finding here aborts the build**. A broken link leaves a tree worth inspecting; a tree with a private key in it does not.
-
-When the first check refuses a file of yours, the message names three ways forward, in the order to consider them:
-
-1. Remove the file from `docs/`, or add an `exclude:` pattern for it in `_config.yml`.
-2. Declare that one file in `_config.yml` under `bundle_extra:`.
-3. Add its extension to `SOURCE_EXTENSIONS`. Do this only when the site is gaining a whole asset type, because every file of that type is then published.
-
-[What may live in docs/](Authoring#what-may-live-in-docs) gives the `bundle_extra` syntax. A refusal from the second check means nothing in `docs/` produced that file, and the message names `BUILD_EXTENSIONS` instead.
-
-`test.bat` runs [`modules/twinDocs/scripts/check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy) first. It asserts against named probes that a `.bak`, a `.pem`, a `.docx` and a frontmatter-less `.md` are refused and that a `.png`, a `.woff2` and `CNAME` still publish. A clean build alone cannot show this, since an allowlist widened until it refuses nothing also builds clean.
+[What the build refuses to publish](Running-Builds#what-the-build-refuses-to-publish), on the Running a Build page, describes the allowlist of file types and what to do when it refuses a file of yours.
 
 ## The page-count drift guard
 {: #the-page-count-drift-guard }
 
-The build counts the pages it discovered and the static files it copied, and compares both against `docs/_page-baseline.json`, the same two numbers from the last committed build. `page_baseline:` in `docs/_config.yml` names the file, and a site without that key has no guard. Fewer than last time is an error:
-
-    ERROR: fewer than the last committed build -- pages 871, was 908 (-37)
-           Something stopped being discovered, or content was removed on purpose.
-           If the removal is intended, record it in the same commit:
-             build.bat --update-page-baseline
-             node modules/twinDocs/builder/tbdocs.mjs --src docs --check-audit-index --update-page-baseline
-
-A **rise** needs nothing: an ordinary local build rewrites the file and says so, and you commit it with the pages. Only a **fall** needs the flag. Both printed forms are a full build with the [link and integrity check](#checking-link-integrity), so nothing needs rebuilding afterwards.
+[The page-count drift guard](Running-Builds#the-page-count-drift-guard), on the Running a Build page, describes how a build notices that it publishes fewer pages than the last committed one. This site's counts are in `docs/_page-baseline.json`.
 
 ### Why a committed number and not a constant
 
-The guard used to be a constant, `if (pages.length < 836)`, written when the site had 836 pages. The site has {{tbdocs:pages}} today, so the constant left a margin of more than seventy pages. The loss it was meant to catch was 37 pages: a blanket `**/_*/**` rule in `_config.yml`'s `exclude:` once matched the `_App/` folder of the AppGlobalClassObject package, and nothing reported it. Repeat that today and the count reaches 871, still above 836. A floor is not a drift check.
-
-A tight constant would fail on every legitimate removal, and a gate that fails on ordinary work gets switched off. So the number is a committed artifact that moves with the tree, like `builder/inter-metrics.json`, which [Graphviz/DOT diagrams](#graphvizdot-diagrams) below reads for its font metrics.
+[Why a committed number and not a constant](Running-Builds#why-a-committed-number-and-not-a-constant) gives the reason.
 
 ### Where it compares but does not write
 
-- **CI**, recognised by the `CI` environment variable. A run there that rewrote the baseline would accept the drop it was asked to catch. A missing `_page-baseline.json` is an error in CI, not a first run.
-- **`serve.bat`.** Its watcher rebuilds on every save, so a half-deleted page would lower the baseline. The comparison still runs and the console says what happened.
-- **`--dry-run`**, which writes no tree.
-- **A build into another `--dest`.** Only a build into `docs/_site`, the tree `build.bat` writes, records a rise. A build into a folder of your own, so as to keep a second copy of the site or to build beside someone else, leaves the committed file alone and says what a build into `docs/_site` would record:
-
-      page baseline not raised: pages 1259 -> 1267 (built into .claude/my-site; a build into docs/_site records it)
-
-  A fall fails such a build as it fails any other. `--update-page-baseline` writes the file whatever the destination, because it is asked for.
-
-[`modules/twinDocs/scripts/check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) skips this file, or the build writing a raised baseline would make the tree it just produced report as stale.
+[Where it compares but does not write](Running-Builds#where-it-compares-but-does-not-write) lists the builds that leave the committed file alone.
 
 ## The symbol index and its drift guard
 {: #the-symbol-index }
@@ -282,22 +217,9 @@ A page in a package folder that gives no entry at all is reported by name after 
 ## Markdown for agents
 {: #markdown-for-agents }
 
-Each page is also published as markdown, beside its HTML in the online tree. The page at `/tB/Core/Dim` has `/tB/Core/Dim.md`, and a page whose URL ends in `/` has `index.md` in that folder. Each page names its copy directly after `<meta charset>`, as `<link rel="alternate" type="text/markdown" href="...">`, so an agent that reads only the start of a page finds it. [`builder/markdown-copy.mjs`](Builder#module-map) makes the copies.
+[Markdown for agents](Running-Builds#markdown-for-agents), on the Running a Build page, describes the markdown copy of each page, and `/llms.txt`.
 
-A copy is the page's source, changed only where the source says something differently from the page a reader sees:
-
-- the front matter goes, and a page that does not start with a level-1 heading gets one from its `title:`;
-- the `{{tbdocs:...}}` placeholders are expanded;
-- HTML comments go, the `<!-- test: ... -->` markers among them;
-- a fence marked `hidden` or `probe` goes, as it goes from the page: it is context or a check for `examples.bat`, not a sample;
-- a link to another page goes to that page's copy, with its fragment: `[Dim](Dim#syntax)` on a page beside it becomes `[Dim](/tB/Core/Dim.md#syntax)`, so a reader of the copies stays in markdown. The page a link goes to is the one the page's HTML reaches, whether the build resolved the link (a `tb:` shortcut, or a path from the source file's folder) or a browser resolves it against the page's URL, through a `redirect_from:` alias included;
-- a link to a file, such as an image, becomes the URL the page's HTML has.
-
-Code is never changed: fences, code spans and indented code blocks are masked before any of these rewrites run, and [`check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) compares every page's copy with its source. A copy sits in the folder its page is served from, so a relative link to anything else resolves from the copy as it does from the page. The offline tree holds no copies, and its pages name the website's.
-
-The build also writes `/llms.txt`, an index for language models in the form [llmstxt.org](https://llmstxt.org/) proposes: the site's summary, then a list of links to the copies for each top-level part of the navigation, each with the page's first sentence. `llms_txt` in `_config.yml` holds the summary and names the parts listed last, under `## Optional`, which a reader short of room may skip. A name there that is not the title of a top-level page fails the build. [`builder/llms-txt.mjs`](Builder#module-map) writes the file. It also names the [symbol index](#the-symbol-index), which finds the page that documents a name, and `/nav.html`.
-
-The HTML pages are written for the same readers. A page's first sentence is its `<meta name="description">`. A page holds only the part of the navigation that shows when it opens, so its content comes within the first 30 KB or so of the file, not after a nav tree of 220 KB; the whole tree is `/nav.html`, a page of its own, which each page's "Contents" link opens and its script grafts in. [The tbdocs Builder](Builder#render-fan-out-in-detail) describes both halves.
+On this site the fences left out of a copy are those marked `hidden` or `probe`, which are context or a check for `examples.bat`, not samples, and the comments that go include the `<!-- test: ... -->` markers. `/llms.txt` also names the [symbol index](#the-symbol-index), which finds the page that documents a name.
 
 ## Checking accessibility
 
@@ -408,7 +330,7 @@ Both run every local gate but one, in the same relative order: all of `test.bat`
 
 Both workflows add `--no-fetch-assets` to the build. Locally, a build that meets a video marker or a `github.com/user-attachments/...` URL with no vendored copy downloads the file into `docs/assets/` and carries on; the only trace is a new untracked file you may not notice. CI refuses to download anything and fails, naming the file to commit.
 
-Build locally once after adding a video or pasting a screenshot, and `git status` names what to add --- see [Authoring Pages](Authoring#committing-downloaded-assets).
+Build locally once after adding a video or pasting a screenshot, and `git status` names what to add --- see [Page Features](Page-Features#committing-downloaded-assets).
 
 Neither workflow adds `--no-offline-archive`, and `check_ci_workflows.mjs` fails when one does: without the archive, an add-in built from the published download shows pages from the website only.
 
@@ -418,16 +340,7 @@ The deploy workflow passes `--url` and `--baseurl` from the `configure-pages` ou
 
 ### The link-checker parity fixtures
 
-[`modules/twinDocs/scripts/check_links_diff.mjs`](Tools-Site-Checks#check-links-diff) compares the check's two front ends: the standalone [`modules/twinDocs/scripts/check_links.mjs`](Tools-Site-Checks#check-links) and the pass fused into the build. They run the same functions and differ only in how they read the tree, which is enough to hide a fault, because **a checker that silently checks less reports a clean pass.** `check.bat` runs neither invocation; CI runs one or both.
-
-| Invocation | Where | What it holds to the comparison |
-|---|---|---|
-| `--case fixture --a script --b index` | both workflows | The standalone checker against itself with the index oracle substituted, over a nine-file synthetic tree. ~0.3 s. |
-| `--case fixture-built --case fixture-built-offline --a script --b fused` | pull requests only | The standalone checker against the *build's own* pass, over a three-page tree the build produces from `modules/twinDocs/test/fixtures/check-src`. One extra build, ~1 s. |
-
-Neither touches the real site. On a healthy tree almost every findings category compares empty against empty, which asserts nothing, so the fixtures provoke one fault of each kind. The fused side needs two cases because the online tree has the sitemap, search and canonical checks and only the offline tree has a forbidden prefix.
-
-The second row runs on pull requests to catch a fault before a merge. The full script-against-fused comparison over the *real* trees stays manual, because in CI it would check every page twice.
+[The link-checker parity fixtures](Tools-Site-Checks#the-link-checker-parity-fixtures), on the Site Checks page, describes how CI compares the link checker's two front ends.
 
 ### `fonts-liberation`, installed on purpose
 

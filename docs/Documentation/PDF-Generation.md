@@ -1,7 +1,7 @@
 ---
 title: PDF Generation
 parent: Documentation Development
-nav_order: 8
+nav_order: 10
 permalink: /Documentation/Development/PDF-Generation
 ---
 
@@ -71,7 +71,7 @@ The book fails a build in one of three places: Phase 8, which assembles `book.ht
 Phase 8 stops the build on two things, and then no volume is set:
 
 - **``Phase 8: no page with `layout: book-combined` found``** --- or `multiple pages with ... found`, naming them. Exactly one page must have that layout, and `docs/book.html` is it.
-- **`pdf: missing image <path> (referenced from book.html, not present under source tree)`** --- one line per path, then a count. The usual cause is a raw `<img>` tag with a page-relative `src`: the book joins every page into one document, so `Images/x.png` resolves against the book root, not the page's folder. The markdown form is rewritten to a section-qualified path; the raw tag is not. See [Images](Authoring#images) in the authoring guide. `--tolerate-missing-images` downgrades the failure to a warning.
+- **`pdf: missing image <path> (referenced from book.html, not present under source tree)`** --- one line per path, then a count. The usual cause is a raw `<img>` tag with a page-relative `src`: the book joins every page into one document, so `Images/x.png` resolves against the book root, not the page's folder. The markdown form is rewritten to a section-qualified path; the raw tag is not. See [Images](Page-Features#images). `--tolerate-missing-images` downgrades the failure to a warning.
 
 ### The reader refuses the book
 {: #reader-refusals }
@@ -202,7 +202,7 @@ The fix is on the page: replace the character with one the faces have, or with w
 
 ## Pictures
 
-A picture is drawn from its SVG where the book names one, and from its PNG otherwise. The build decides which: `picture_svg.book` in `_config.yml` (see [A picture in both themes](Authoring#a-picture-in-both-themes)). An animation appears as its still image.
+A picture is drawn from its SVG where the book names one, and from its PNG otherwise. The build decides which: `picture_svg.book` in `_config.yml` (see [A picture as SVG](Page-Features#a-picture-as-svg)). An animation appears as its still image.
 
 **A PNG** is stored once however many pages show it, as its colour and, where it has any transparency, a mask.
 
@@ -215,7 +215,7 @@ A picture is drawn from its SVG where the book names one, and from its PNG other
 | `woff2.mjs` | Unpacks the WOFF2 font subsets a picture embeds. |
 | `joined-font.mjs` | Makes one font of the PDF from the subsets of one face that the pictures embed. |
 
-- **The drawer reads a closed list, like the reader.** The SVGs are the ones the screenshot tools' converter, `scripts/svgshot/snapshot-svg.mjs`, writes (see [`shoot_docs.mjs`](Tools-IDE#shoot-docs)), so what they hold is known. An element, attribute, style, transform, colour or filter the drawer has no rule for is reported once for the picture and left out.
+- **The drawer reads a closed list, like the reader.** It knows what the twinBASIC documentation's screenshot converter, `scripts/svgshot/snapshot-svg.mjs`, writes. An element, attribute, style, transform, colour or filter the drawer has no rule for is reported once for the picture and left out.
 - **What a picture does not show is not in the PDF.** A screenshot's SVG holds the whole window it was taken from and shows a part. The drawer leaves out every shape and text outside the picture's view and its clips, so a search of the book does not find text that no page shows.
 - **A nested picture is stored once.** An icon the IDE shows in many screenshots is one object of the PDF.
 - **The pictures' fonts are joined.** Each picture embeds a subset of every font its text uses. The typesetter joins the subsets of one face into one font, so a face used in hundreds of pictures is in the PDF once. A no-break space in a picture, which a screenshot of code writes for each of its spaces, is given back as a space when the text is copied.
@@ -227,7 +227,7 @@ A picture is drawn from its SVG where the book names one, and from its PNG other
 
 `acceptedPictures` in `style.mjs` names the pictures accepted as they are drawn, each by the address the book gives it, with `colours` or `variable`. A picture not named there is reported. To accept one, add it to the table; to avoid the problem, retake the picture without the emoji.
 
-**A diagram** is drawn by `svg.mjs` from the inline SVG that Graphviz wrote. Its labels are set by the typesetter in Inter, which is the face Graphviz sized the boxes for (see [Diagrams](Authoring#diagrams)). A node that is a link in the diagram is a link in the PDF.
+**A diagram** is drawn by `svg.mjs` from the inline SVG that Graphviz wrote. Its labels are set by the typesetter in Inter, which is the face Graphviz sized the boxes for (see [Diagrams](Page-Features#diagrams)). A node that is a link in the diagram is a link in the PDF.
 
 ## The PDF writer
 

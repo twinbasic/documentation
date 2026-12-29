@@ -36,7 +36,7 @@ Offline (filesystem-only) link checker plus optional integrity checks. Multiple 
 | `--check-html` | Assert HTML well-formedness. |
 | `--check-a11y` | Report accessibility hints (missing `alt`, etc.). |
 | `--check-ids` | Flag duplicate `id` attributes within a page. |
-| `--check-remote-assets` | Flag any `<img>` whose `src` points off-box (`http://`, `https://`, or protocol-relative `//host`). Remote images cost a network round trip per view, break the offline mirror, and abort the PDF book render. The remedy depends on the host. A `https://github.com/user-attachments/assets/...` URL needs no edit: the next local build downloads it to `docs/assets/attachments/` and renders that copy, so commit the downloaded file with the page. For any other host, download the image and commit it under the section's `Images/` folder. See [Authoring Pages](Authoring#images). |
+| `--check-remote-assets` | Flag any `<img>` whose `src` points off-box (`http://`, `https://`, or protocol-relative `//host`). Remote images cost a network round trip per view, break the offline mirror, and abort the PDF book render. The remedy depends on the host. A `https://github.com/user-attachments/assets/...` URL needs no edit: the next local build downloads it to `docs/assets/attachments/` and renders that copy, so commit the downloaded file with the page. For any other host, download the image and commit it under the section's `Images/` folder. See [Page Features](Page-Features#images). |
 | `--check-sitemap` | Assert `sitemap.xml` covers every page. |
 | `--check-search` | Assert search-index entries resolve to existing pages. |
 | `--check-canonical` | Assert each page's canonical URL matches its location. |
@@ -165,12 +165,7 @@ Both sides default to `script`, and a bare invocation is refused.
 
 Under `--b fused`, the two cases with no fused equivalent are skipped, and a `skipped:` line names them: the build's pass checks only what the build produced. The real-tree cases are empty in nearly every category on a healthy site, so the fault-carrying cases give the comparison its content. `fixture-built` and `fixture-built-offline` are two cases because no single tree `tbdocs` produces carries all nine categories: the online tree has the sitemap, search and canonical checks, and the offline tree has the forbidden prefix.
 
-Neither CI workflow runs the harness over the real site. `checks.yml` (pull requests) runs both halves:
-
-    node modules/twinDocs/scripts/check_links_diff.mjs --case fixture --a script --b index
-    node modules/twinDocs/scripts/check_links_diff.mjs --case fixture-built --case fixture-built-offline --a script --b fused
-
-`tbdocs-gh-pages.yml` (deploy) runs only the first (~0.3 s). Run the full `--a script --b fused` over the real trees by hand after touching `builder/link-check.mjs`, `builder/check.mjs` or `modules/twinDocs/scripts/check_links.mjs`; it builds the site itself.
+CI never runs the harness over the real site, only over [the fixtures](#the-link-checker-parity-fixtures). Run the full `--a script --b fused` over the real trees by hand after touching `builder/link-check.mjs`, `builder/check.mjs` or `modules/twinDocs/scripts/check_links.mjs`; it builds the site itself.
 
 `--self-test` runs `check_links.mjs`'s own regression guards, then diffs the `script` side against a corrupted copy, and fails unless the difference is reported. It proves the harness can see a difference at all.
 
@@ -179,6 +174,19 @@ Before editing the fixtures, read [`test/README.md`](https://github.com/twinbasi
 **The fixture is built by the real `tbdocs`, so a template change can turn this gate red without anyone touching the fixture or the checker.** Adding the self-hosted fonts put two `<link rel="preload">` tags on every page; `check-src/` had no `assets/fonts/`, and its `broken` count went from 3 to 9. Fix that by adding the stub asset the template now expects, never by raising the expected count.
 
 Exit codes: **0** the two sides agree in every case; **1** the sides differ, a fixture's category counts drifted, or `--self-test` failed; **2** the comparison could not run: a refused command line, an unknown side or case, `--a` equal to `--b`, a failed build, or a crash.
+
+### The link-checker parity fixtures
+
+The standalone checker and the pass fused into the build run the same functions and differ only in how they read the tree, which is enough to hide a fault, because **a checker that silently checks less reports a clean pass.** `check.bat` compares neither; CI does:
+
+| Invocation | Where | What it holds to the comparison |
+|---|---|---|
+| `--case fixture --a script --b index` | every workflow | The standalone checker against itself with the index oracle substituted, over a small synthetic tree. ~0.3 s. |
+| `--case fixture-built --case fixture-built-offline --a script --b fused` | the pull-request workflow | The standalone checker against the *build's own* pass, over a small tree the build produces from `modules/twinDocs/test/fixtures/check-src`. One extra build, ~1 s. |
+
+Neither touches the real site. On a healthy tree almost every findings category compares empty against empty, which asserts nothing, so the fixtures provoke one fault of each kind.
+
+The second row runs on pull requests to catch a fault before a merge. The full script-against-fused comparison over the *real* trees stays manual, because in CI it would check every page twice.
 
 ## axe-scan.mjs
 {: #axe-scan }
@@ -196,7 +204,7 @@ axe never walks a closed `<details>` subtree (`notRendered`). `STATE_AUDITS` ent
 
 `check.bat`'s first gate. It refuses a built tree older than the sources that produced it, by comparing the newest mtime under the sources with the built tree's `index.html`. Without it, editing a page and running `check.bat` without rebuilding audits the *previous* build and passes. CI never hits this because it builds in the same job; a development box hits it whenever the two commands run out of order. The message for a stale tree names `build.bat`.
 
-The sources are `docs/`, `builder/` and `lib/`; `book/`, the typesetter and fonts with which the build sets the PDF book; the folders of `source_folders:` in `_config.yml`; and what `freshness` in `twindocs.site.mjs` at the repository root adds for this site, among them `plugins/` and the two inputs of the [help add-in's project file](Tools-Build#the-help-add-ins-project-file): `add-in/`, less the help archive and the add-in's copy of the symbol index, which the build writes, and `scripts/impexp.mjs`. The build's own output trees under `docs/` are not sources; `lib/markdown-files.mjs` decides which folders those are, the same list [`check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) uses.
+The sources are `docs/`, `builder/` and `lib/`; `book/`, the typesetter and fonts with which the build sets the PDF book; the folders of `source_folders:` in `_config.yml`; and what `freshness` in `twindocs.site.mjs` at the repository root adds for this site, among them `plugins/` and the two inputs of the help add-in's project file: `add-in/`, less the help archive and the add-in's copy of the symbol index, which the build writes, and `scripts/impexp.mjs`. The build's own output trees under `docs/` are not sources; `lib/markdown-files.mjs` decides which folders those are, the same list [`check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) uses.
 
 Exit codes: **0** the tree is at least as new as its inputs; **1** the tree is stale (run `build.bat`); **2** the check could not run: a refused command line, no built tree or marker file, or a crash.
 
