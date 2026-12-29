@@ -87,7 +87,7 @@ These details are easy to break:
 - It scans **`_site-offline/`, not `_site/`**. The online tree's root-absolute asset URLs (`/assets/css/…`) resolve to nothing under `file://`, so every page would load unstyled and every colour-contrast result would be a meaningless black-on-white pass.
 - It scans **each page in both themes**, because dark mode is a separate palette (applied via `[data-theme=dark]`).
 - It **blocks the search index** (`search-index.js` and `lunr.min.js`), which never reaches the DOM axe examines. A page loads the index only when the reader types in the search box, so today only `lunr.min.js` is requested; when every page loaded the search data, blocking it cut the run from ~27 s to ~9 s with identical results. `just-the-docs.js` is not blocked, because it installs the search combobox ARIA, and blocking it would make axe see less.
-- It audits **the whole nav on one page only**, `/tB/IDE/Reference/Menu/Window.html` (`FULL_NAV_PAGE`). Every other page is audited with `nav.js` blocked, so it keeps the part of the nav tree that the build writes into it, the top level and the page's own branch, which is the nav an online page has. `nav.js` replaces that part with the whole tree, about 2,000 links, which made the nav most of the cost of a small page.
+- It audits **the whole nav on one page only**, `/tB/IDE/Reference/Menu/Window.html` (`a11y.fullNavPage` in `twindocs.site.mjs`). Every other page is audited with `nav.js` blocked, so it keeps the part of the nav tree that the build writes into it, the top level and the page's own branch, which is the nav an online page has. `nav.js` replaces that part with the whole tree, about 2,000 links, which made the nav most of the cost of a small page.
 
 Run `build.bat` first, so `_site-offline/` is up to date.
 
@@ -110,7 +110,7 @@ Two modes together are refused. `--fresh` applies to `--propose` only: by defaul
 
 **`--check` cannot report a construct nobody has registered.** When the docs start using a new construct, nothing prompts you to register its family.
 
-A family is one entry in the `FAMILIES` object at the top of the script, keyed by a short name, with three fields:
+A family is one entry in the `FAMILIES` object at the top of the script, or, for markup that only this site has, in `a11y.families` in `twindocs.site.mjs` at the repository root. It is keyed by a short name and has three fields:
 
     kbd: { re: /<kbd[\s>]/g, min: 2, why: "color-contrast on inline key caps" },
 
@@ -118,13 +118,13 @@ A family is one entry in the `FAMILIES` object at the top of the script, keyed b
 - `min` is how many matches a page needs to count as covering the family. Use `1` when one instance exercises the rule as fully as fifty would, and more when the rule is about the relationship *between* instances. For example, `target-size` between consecutive `<summary>` elements is its own family at `min: 8`: a page with four disclosures does not exercise it.
 - `why` names the axe rule that would otherwise have nothing to run on, and is what a failure prints.
 
-Then run `--check`. If the new family is uncovered, it names the cheapest page that would close the gap. **Adding that page means editing `SAMPLE_PAGES` in `scripts/lib/axe-scan.mjs`, not this script.** An entry there is a bare string, the page's root-relative path in the built tree with the `.html` and no origin, as `--check` prints it:
+Then run `--check`. If the new family is uncovered, it names the cheapest page that would close the gap. **Adding that page means editing `a11y.samplePages` in `twindocs.site.mjs`, not this script.** An entry there is a bare string, the page's root-relative path in the built tree with the `.html` and no origin, as `--check` prints it:
 
     "/Documentation/Development/Pipeline-Stages.html",
 
 Then run [`scripts/sweep_a11y.mjs`](#sweep-a11y) once over the whole site, to see what the new construct does on the pages that already have it. [`check_a11y_fingerprint.mjs`](#check-a11y-fingerprint) cannot vouch for the change, because it compares against a baseline produced by the same page set.
 
-Exit codes: **0** the mode ran (with `--check`, every construct family in use is covered); **1** with `--check`, a construct family has no sample page, or a `SAMPLE_PAGES` entry is not in the built tree; **2** a refused command line, no built tree (run `build.bat` first), or a crash.
+Exit codes: **0** the mode ran (with `--check`, every construct family in use is covered); **1** with `--check`, a construct family has no sample page, or a sample page is not in the built tree; **2** a refused command line, no built tree (run `build.bat` first), or a crash.
 
 ## check_links_diff.mjs
 {: #check-links-diff }
@@ -183,7 +183,7 @@ Exit codes: **0** the two sides agree in every case; **1** the sides differ, a f
 
 Not a command --- `scripts/lib/axe-scan.mjs` is the shared module that **defines** the accessibility scan, imported by [`check_a11y.mjs`](#check-a11y), [`pick_a11y_sample.mjs`](#pick-a11y-sample), [`sweep_a11y.mjs`](#sweep-a11y), [`check_a11y_fingerprint.mjs`](#check-a11y-fingerprint) and [`check_axe_patch_equiv.mjs`](Tools-Toolchain-Tests#check-axe-patch-equiv). It holds `SAMPLE_PAGES`, `THEMES`, `VIEWPORTS`, `STATE_AUDITS`, `BLOCKED_REQUESTS`, `NAV_SCRIPT` and `FULL_NAV_PAGE`, `AXE_RUN_OPTIONS`, `SOURCE_PATCHES` and the `SCHEMES` registry, plus the `runMatrix` / `buildMatrix` drivers and the page discovery the sampler and the sweep share: `discoverPages`, and `STUB_TAG_CEILING`, below which a page is a redirect stub neither audits.
 
-Any change to *what the scan runs* belongs here, and most must go through the [fingerprint gate](#check-a11y-fingerprint) first. **`SAMPLE_PAGES`, the constant most often edited, is the exception**: the gate cannot vouch for a change to which pages are walked. Run [`sweep_a11y.mjs`](#sweep-a11y) once, and use the gate's A/A control (`--baseline production --candidate production`) only to show the matrix is still deterministic.
+Any change to *what the scan runs* belongs here, and most must go through the [fingerprint gate](#check-a11y-fingerprint) first. `SAMPLE_PAGES`, `STATE_AUDITS` and `FULL_NAV_PAGE` are the site's choices, which the module takes from `a11y` in `twindocs.site.mjs`. **`a11y.samplePages`, the list most often edited, is the exception**: the gate cannot vouch for a change to which pages are walked. Run [`sweep_a11y.mjs`](#sweep-a11y) once, and use the gate's A/A control (`--baseline production --candidate production`) only to show the matrix is still deterministic.
 
 axe never walks a closed `<details>` subtree (`notRendered`). `STATE_AUDITS` entries are layered onto the page × theme × viewport matrix and apply a DOM mutation from `PAGE_STATES` before the audit, which is how the section-links disclosure is audited open as well as closed. **Every `PAGE_STATES` function must assert it found what it expected.** A state that silently does nothing becomes a second audit of the default page: still green, covering nothing.
 

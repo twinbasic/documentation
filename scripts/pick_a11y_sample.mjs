@@ -21,7 +21,7 @@
 //              from the current SAMPLE_PAGES, so it proposes what to *add*;
 //              --fresh ignores the current set and covers from scratch, which
 //              is the way to ask whether the existing pages still earn their
-//              place.  Prints a SAMPLE_PAGES block for lib/axe-scan.mjs.
+//              place.  Prints an `a11y.samplePages` block for twindocs.site.mjs.
 //   --census   what each family is, how many pages use it, and which page uses
 //              it most.
 //
@@ -54,6 +54,7 @@ import {
   pad,
   splitStubs,
 } from "./lib/axe-scan.mjs";
+import { SITE } from "./lib/site.mjs";
 import { exitOnCrash, numberOption, parseCli, printHelpAndExit, refuseTogether, withUsageError } from "../lib/cli.mjs";
 
 // A crash exits 2, where 1 is a coverage gap.
@@ -95,11 +96,6 @@ const FAMILIES = {
   // in the site reports anything.
   detailsStacked: { re: /<details[\s>]/g, min: 8, why: "target-size between consecutive <summary> elements at the mobile scale" },
   video: { re: /class="[^"]*video-link/g, min: 1, why: "link-name and image-alt on video cards" },
-  downloadCard: {
-    re: /class="[^"]*download-card/g,
-    min: 1,
-    why: "color-contrast on the theme's .btn, target-size between a card's buttons",
-  },
   // One family per admonition variant, not one for all of them.  Each
   // variant has its own tint and its own title colour in each theme, so a
   // page carrying two NOTEs is not coverage of IMPORTANT.  Keying on the
@@ -120,9 +116,6 @@ const FAMILIES = {
   // A label is a smaller tag in its title's colour, which only stays so while
   // it out-ranks the stylesheets' bare `span { color }` in both themes.
   calloutLabel: { re: /class="markdown-alert-label"/g, min: 1, why: "color-contrast on a callout's label tag" },
-  // `> [!ADDIN]` (render.mjs's titledBox): text, links and key caps on the box's
-  // grey tint, and a summary whose title is a span of its own.
-  addinBox: { re: /class="ide-addin"/g, min: 1, why: "color-contrast on the add-in box's tint, summary naming" },
   blockquote: { re: /<blockquote[\s>]/g, min: 1, why: "color-contrast on quoted text" },
   kbd: { re: /<kbd[\s>]/g, min: 2, why: "color-contrast on inline key caps" },
   footnote: { re: /class="footnote/g, min: 1, why: "footnote back-reference link names" },
@@ -136,14 +129,13 @@ const FAMILIES = {
   },
   codeDense: { re: /<code[\s>]/g, min: 200, why: "color-contrast at the density that dominates audit cost" },
   listDense: { re: /<li[\s>]/g, min: 150, why: "list, listitem at scale" },
+  // The site's own markup.
+  ...SITE.a11y?.families,
 };
 
-// Pages that stay in the sample whatever the cover says, each for a reason the
-// construct census cannot see.
-const ANCHORS = {
-  "/index.html": "the home layout -- no sidebar-driven content, its own hero",
-  "/404.html": "the error layout, and the site's cheapest real page",
-};
+// Pages that stay in the sample whatever the cover says, each with its reason:
+// one the construct census cannot see. The site names them.
+const ANCHORS = SITE.a11y?.anchors ?? {};
 
 // ---------------------------------------------------------------------------
 // CLI
@@ -392,6 +384,6 @@ console.log(
 );
 if (uncovered.size) console.log(`  STILL UNCOVERED: ${[...uncovered].join(", ")}`);
 console.log("");
-console.log("export const SAMPLE_PAGES = [");
+console.log("samplePages: [");
 for (const c of chosen) console.log(`  ${JSON.stringify(c.page.filePath)},`);
-console.log("];");
+console.log("],");

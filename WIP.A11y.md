@@ -121,8 +121,8 @@ is `notRendered`**, so the feature costs one tab stop per page.
 ### State audits
 
 **A closed `<details>` is invisible to the scan** (`notRendered`), so a defect inside it (say
-`target-size` on every link) would pass `check.bat`. `STATE_AUDITS` in
-[scripts/lib/axe-scan.mjs](scripts/lib/axe-scan.mjs) layers entries onto the page x theme x
+`target-size` on every link) would pass `check.bat`. `a11y.stateAudits` in
+[twindocs.site.mjs](twindocs.site.mjs) layers entries onto the page x theme x
 viewport matrix that apply a DOM mutation from `PAGE_STATES` after navigation and before the
 audit.
 
@@ -158,7 +158,8 @@ full-site sweep ([scripts/sweep_a11y.mjs](scripts/sweep_a11y.mjs): every page, b
 both viewports, about 20 min) is the check on the sample.
 
 So the sample is derived, not hand-kept. [scripts/pick_a11y_sample.mjs](scripts/pick_a11y_sample.mjs)
-holds **construct families** (`FAMILIES`): markup shapes some axe rule keys on, each recording
+holds **construct families** (`FAMILIES`, with those of this site's own markup from `a11y.families` in
+[twindocs.site.mjs](twindocs.site.mjs), which also holds the sample itself): markup shapes some axe rule keys on, each recording
 the rule that would otherwise have nothing to run on.
 
 - `--check` (default; `check.bat` and both CI workflows): every family the site uses is covered
@@ -171,7 +172,7 @@ Audit cost is super-linear in element count (`k = 2.73` on real pages, almost al
 `color-contrast`), so the cheapest cover is not the smallest one.
 
 **When the docs start using a construct they have not used before** (a new admonition shape, a
-figure, a widget), add a family for it in `FAMILIES`. Leaving it out is not neutral: the rule
+figure, a widget), add a family for it in `FAMILIES`, or in `a11y.families` where only this site has it. Leaving it out is not neutral: the rule
 for that construct never runs anywhere.
 
 ## Changing the scan

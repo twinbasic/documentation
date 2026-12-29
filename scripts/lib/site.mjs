@@ -7,6 +7,12 @@
 //            follows `node` on its command line. The engine's own are in
 //            gates.mjs, for the site to take in. `longest` names the site's
 //            gates to start early: a script's file name, or a test file's path.
+//   a11y     what the accessibility scan audits (axe-scan.mjs): `samplePages`,
+//            each a page's path in the built tree; `stateAudits`, `{ filePath,
+//            state }`, the state a name in PAGE_STATES; `fullNavPage`. And what
+//            pick_a11y_sample.mjs holds the sample to beside its own list:
+//            `families`, constructs of the site's own markup, and `anchors`,
+//            pages that always stay, each with its reason.
 
 import path from "node:path";
 import { pathToFileURL } from "node:url";

@@ -152,7 +152,7 @@ an engine file with a twinBASIC or site part. Each phase takes these:
 | 3, done | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
 | 4 | done |
 | 5 | done but `nav.mjs`'s permalink rule, which phase 4's `pageUrls` made harmless to a site whose URLs a plug-in gives |
-| 6 | the gates: `cli-cases.mjs`, `axe-scan.mjs`, `check_tree_fresh.mjs`, `pick_a11y_sample.mjs`, `check_links_diff.mjs`, `check_publish_policy.mjs`, `check_gate_lists.mjs`, `check_ci_workflows.mjs`, `build-speed/parts.mjs`, `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
+| 6 | the gates: `cli-cases.mjs`, `check_tree_fresh.mjs`, `check_links_diff.mjs`, `check_publish_policy.mjs`, `check_gate_lists.mjs`, `check_ci_workflows.mjs`, `build-speed/parts.mjs`, `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
 
 **Any site text in the config is a string or an anchored link to a markdown file:**
 `texts.md#title` takes what is under the `title` heading, up to the next heading of the same or
@@ -522,6 +522,10 @@ early, not after it has set.
      `scripts/lib/site.mjs` loads it. `ENGINE_GATES.scan` is the axe scan alone, since the
      workflow check needs it last. The engine's gates now come before the site's, so Tools.md's
      list of the test set is in another order. Output differs on the pages that name the list.
+   - **Step 3, the accessibility sample**: `a11y` in `twindocs.site.mjs` holds the sample, the state
+     audits, the page with the whole nav, and the families of the site's own markup (the download
+     cards, the add-in box). The page states stay the engine's, since they open the docs theme's
+     own markup. The lists the tools read are the ones they read before.
 
    **Where it starts** (read 2026-12-29):
    - The ties to remove are the table's row 6 above, and each file's reason is its **A, mixed** row in

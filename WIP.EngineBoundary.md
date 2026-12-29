@@ -52,7 +52,7 @@ until then the plug-ins are these files:
 |---|---|---|
 | `README.md`, `REVIEW.md`, `LICENSE`, `CNAME` | Site | twinDocs takes a copy of the licence at extraction |
 | `.gitignore`, `.gitattributes`, `.git-blame-ignore-revs`, `.gitmodules` | Site | |
-| `twindocs.site.mjs` | Site | what the engine's gates and tools need to know of this site: its gates, for now |
+| `twindocs.site.mjs` | Site | what the engine's gates and tools need to know of this site: its gates and the accessibility scan's sample, for now |
 | `biome.jsonc` | Site | the lint scope of the whole repository; twinDocs gets its own in phase 6 |
 | `package.json`, `package-lock.json` | Site | twinDocs gets its own in phase 6 |
 | `build.bat`, `serve.bat`, `check.bat`, `test.bat` | Site | the site's wrappers around the engine and its gates |
@@ -120,8 +120,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 
 | Path | Class | Notes |
 |---|---|---|
-| `scripts/check_a11y.mjs`, `check_a11y_fingerprint.mjs`, `check_axe_patch_equiv.mjs`, `sweep_a11y.mjs` | A | the accessibility scan |
-| `scripts/pick_a11y_sample.mjs` | A, mixed | its trait for the help add-in's box, `class="ide-addin"` |
+| `scripts/check_a11y.mjs`, `check_a11y_fingerprint.mjs`, `check_axe_patch_equiv.mjs`, `pick_a11y_sample.mjs`, `sweep_a11y.mjs` | A | the accessibility scan |
 | `scripts/check_links.mjs`, `crawl_check.mjs` | A | |
 | `scripts/check_links_diff.mjs` | A, mixed | names `/twinBASIC-docs` and `https://docs.twinbasic.com` |
 | `scripts/check_book_coverage.mjs`, `check_code_regions.mjs`, `check_dot_fit.mjs`, `check_page_baseline.mjs`, `check_regex_safety.mjs` | A | |
@@ -151,8 +150,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 
 | Path | Class | Notes |
 |---|---|---|
-| `scripts/lib/a11y-workers.mjs`, `browser.mjs`, `inter-page.mjs`, `regex-fold.mjs`, `regex-structure.mjs` | A | |
-| `scripts/lib/axe-scan.mjs` | A, mixed | `SAMPLE_PAGES` and `FULL_NAV_PAGE` are this site's pages; the site should configure them |
+| `scripts/lib/a11y-workers.mjs`, `axe-scan.mjs`, `browser.mjs`, `inter-page.mjs`, `regex-fold.mjs`, `regex-structure.mjs` | A | |
 | `scripts/lib/png.mjs`, `webp.mjs` | A | codecs with nothing twinBASIC in them; an engine test (`test/render.test.mjs`) uses them, as do the bug reproducers and the screenshots |
 | `scripts/lib/gate-probes.mjs`, `gate-roster.mjs`, `gate-runner.mjs` | A | |
 | `scripts/lib/gates.mjs` | A | the engine's own gates, which the site's list takes in |

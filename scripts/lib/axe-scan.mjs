@@ -19,6 +19,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { SITE } from "./site.mjs";
 
 // Anchoring the built tree and the axe bundle to the repository root rather
 // than to process.cwd() lets perf/ab-axe.mjs run from perf/ (as ab-css.mjs
@@ -30,85 +31,19 @@ export { REPO_ROOT };
 
 export const DEFAULT_ROOT_DIR = join(REPO_ROOT, "docs/_site-offline");
 
-// The pages the gate audits.  Not a hand-picked list any more: it is derived,
-// and scripts/pick_a11y_sample.mjs --check fails the build when the site grows
-// a construct no page here covers.
+// The site's own choices, `a11y` in twindocs.site.mjs, each with its reason there:
+// the pages the gate audits, which scripts/pick_a11y_sample.mjs --check holds to
+// the constructs the built site uses; the state audits layered onto them; and the
+// page audited with the whole nav.
 //
-// The first six are the original sample.  They were chosen once, by hand, and
-// by the time anyone measured, the site had moved underneath them: all six sat
-// between 2,175 and 2,694 elements against a site maximum of 5,231, and not one
-// had a table, an image, a disclosure widget or a video card.  Rules for those
-// constructs ran against nothing and reported a pass.  A full-site sweep
-// (scripts/sweep_a11y.mjs, 3,476 audits) found six violation classes on 54
-// pages, every one of them in a construct the sample could not see.
-//
-// The rest close that gap, each earning its place:
-//
-//   Pipeline-Stages    the site's largest page (5,231 elements) and its
-//                      table-heaviest (35 tables, 109 <th>, 1,168 <code>).
-//                      Audit cost is super-linear in element count -- k = 2.73,
-//                      see builder/PLAN-axe-perf.md -- so this one page is 30 %
-//                      of the scan's audit time and is the only guard against
-//                      anything that degrades with page size.
-//   Features/index     callouts, footnotes, <sup>.  The footnote back-link is
-//                      what link-in-text-block caught.
-//   Menu/Window        images, <details>/<summary>, <kbd>.
-//   Videos/tB          the vendored video cards.
-//   Procedures-and-Functions   a bare index page: 1,157 list items, no prose.
-//
-// The site's 290 redirect stubs are deliberately absent, and cannot be added:
-// each carries `<script>location=...</script>`, which navigates before the
-// audit runs, so what axe walks is the redirect *target*.  A stub in this list
-// would silently be a duplicate audit of another page (measured: the stub for
-// /CustomControls.html and /Tutorials/CustomControls/index.html both report
-// 2,221 elements).  A page nobody sees for longer than 0 ms is not a page to
-// audit.
-//
-// Cost, measured across the full matrix: 18.7 s of audit against 6.3 s for the
-// original six -- 2.96x for thirteen pages instead of six, because cost tracks
-// element count super-linearly rather than page count.  Pipeline-Stages alone
-// is 26 % of it.
-export const SAMPLE_PAGES = [
-  "/index.html",
-  "/tB/Core/Dim.html",
-  "/tB/Modules/Interaction/index.html",
-  "/Documentation/Development/BuildInfo.html",
-  "/tB/Core/Select-Case.html",
-  "/404.html",
-  "/Documentation/Development/Pipeline-Stages.html",
-  "/Features/index.html",
-  "/tB/IDE/Reference/Menu/Window.html",
-  "/Videos/tB.html",
-  "/Reference/Procedures-and-Functions.html",
-  // The only page in the site carrying both an IMPORTANT and a TIP
-  // admonition, so it closes both gaps for one page load.  --propose names
-  // two cheaper pages instead (Unicode-Support + Anchoring-Docking, 1,591 ms
-  // against 1,736); the 145 ms is 0.9 % of the scan and buys a smaller
-  // matrix.  Measured: 485/454/398/399 ms over the four theme x viewport
-  // combinations.
-  "/Features/Language/Generics.html",
-  // The site's only page that stacks disclosures -- 30 against
-  // Menu/Window's 4 -- and the only one where the target-size defect
-  // class on <summary> is reachable. `.main-content summary`'s
-  // min-height was guarded by nothing: reverted, this page reports
-  // target-size x16 at the mobile viewport and no other page in the
-  // site reports anything at all. Measured 272/236/229/215 ms over the
-  // four combinations.
-  "/FAQ.html",
-  // The only diagram whose boxes link: its figure is a group of 78 links
-  // rather than an image (builder/inline-diagram.mjs). Inlined as
-  // role="img", as every other diagram is, it reports nested-interactive.
-  "/Documentation/Development/Tools.html",
-  // A callout with a label, `> [!NOTE] 1.0.29.0`: the cheapest page with one.
-  // The tag keeps its title's colour only while it out-ranks the stylesheets'
-  // bare `span { color }`, which differs between the themes. A label goes when
-  // its defect is fixed, so --check names another page when this one loses it.
-  "/tB/Packages/Contributed/TBMANLIB/ToolsCN.html",
-  // The site's only download cards and its only theme `.btn` links: the
-  // buttons' colour against the card in each theme, and target-size between
-  // a card's buttons, which wrap onto two rows at the mobile viewport.
-  "/Downloads.html",
-];
+// A redirect stub cannot be a sample page: it carries
+// `<script>location=...</script>`, which navigates before the audit runs, so what
+// axe walks is the redirect *target*.
+export const {
+  samplePages: SAMPLE_PAGES = [],
+  stateAudits: STATE_AUDITS = [],
+  fullNavPage: FULL_NAV_PAGE = null,
+} = SITE.a11y ?? {};
 
 // ---------------------------------------------------------------------------
 // Page states
@@ -179,50 +114,11 @@ export const PAGE_STATES = {
   },
 };
 
-// Extra audits layered onto the page x theme x viewport matrix: each entry is
-// run at every theme and viewport, like an ordinary page, but with a state
-// applied first.
-//
-// Menu/Window is the host because it is already the sample's disclosure-widget
-// page, and because item count buys nothing here.  The obvious candidate was
-// Pipeline-Stages -- 72 items against this page's 14 -- but the defect class
-// is per-link geometry, which is identical for every item: the spacing between
-// two consecutive items does not change with how many follow them, and the
-// long labels that make Pipeline-Stages look like the stress case only *wrap*
-// at the mobile viewport, which makes a target taller and easier to pass.  It
-// is also the most expensive page in the sample.  Measured: both hosts catch
-// a reverted fix at both viewports (14 nodes here, 70 there), at 0.41 s per
-// audit against 1.28 s.
-//
-// One page is enough for the same reason -- the disclosure is structurally
-// identical on all 707 pages carrying it -- and if this page ever stops
-// carrying one, the state applier throws rather than quietly auditing nothing.
-//
-// Cost: 4 audits on top of 44, +7 % of the sample's audit time (2.64 s
-// against 39.8 s).  That is a within-run ratio deliberately -- absolute wall
-// times on this box moved between 18 s and 40 s for the same 44 audits across
-// runs, so a before/after difference of two runs measures the box, not the
-// change.  Same caveat as perf/ab-axe.mjs and its ~20 % resolution floor.
-//
-// content-details-open is hosted on FAQ.html, which the sample now
-// carries anyway, and it audits a DIFFERENT thing from the closed pass --
-// not a stronger version of it.  Measured with `.main-content summary`'s
-// min-height reverted: FAQ reports target-size x16 CLOSED at the mobile
-// viewport and zero OPEN, because opening the disclosures pushes the
-// summaries apart until the spacing allowance rescues them.  So the
-// closed audit is what guards that fix, and this state is what audits the
-// content behind the summaries -- 118 colour-contrast nodes at mobile
-// that nothing looked at before.  Neither substitutes for the other.
-export const STATE_AUDITS = [
-  {
-    filePath: "/tB/IDE/Reference/Menu/Window.html",
-    state: "section-links-open",
-  },
-  {
-    filePath: "/FAQ.html",
-    state: "content-details-open",
-  },
-];
+// A site's STATE_AUDITS are extra audits layered onto the page x theme x viewport
+// matrix: each entry, `{ filePath, state }`, is run at every theme and viewport,
+// like an ordinary page, but with the state applied first. One page a construct is
+// enough where its markup is the same on every page that carries it, and if the page
+// ever stops carrying it, the state throws rather than quietly auditing nothing.
 
 /**
  * Throws when a STATE_AUDITS entry names a page outside SAMPLE_PAGES or a
@@ -298,12 +194,9 @@ export const BLOCKED_REQUESTS = [/search-index\.js/, /lunr\.min\.js/];
 // every page but FULL_NAV_PAGE, where the tree nav.js puts in place is audited
 // at both themes and viewports.
 //
-// FULL_NAV_PAGE sits four levels deep, so the inserted tree's own branch is
-// open there: expanders with aria-expanded="true" and nested lists, which a
-// page at the top level would not show. It is also cheap and already the
-// sample's disclosure-widget page.
+// A site takes a page some levels deep for it, so that the inserted tree's own
+// branch is open there. A site whose theme has no such nav names none.
 export const NAV_SCRIPT = /assets\/js\/nav\.js/;
-export const FULL_NAV_PAGE = "/tB/IDE/Reference/Menu/Window.html";
 
 // What newAuditPage's request handler blocks for the page's current
 // navigation; gotoPage sets it.
@@ -801,10 +694,10 @@ export function buildMatrix({
   // when that happens. The load-time assertion below SAMPLE_PAGES exists to
   // stop a state audit being dropped silently; a --pages narrowing walked
   // straight past it, which is the same hole from the other side.
-  if (!SAMPLE_PAGES.includes(FULL_NAV_PAGE)) {
+  if (FULL_NAV_PAGE && !SAMPLE_PAGES.includes(FULL_NAV_PAGE)) {
     throw new Error(`FULL_NAV_PAGE ${FULL_NAV_PAGE} is not in SAMPLE_PAGES, so no audit would see the whole nav`);
   }
-  if (!seen.has(FULL_NAV_PAGE)) {
+  if (FULL_NAV_PAGE && !seen.has(FULL_NAV_PAGE)) {
     console.warn(
       `[axe-scan] page narrowing dropped ${FULL_NAV_PAGE}, the one page audited ` +
         `with the whole nav (FULL_NAV_PAGE); the nav nav.js puts in place is not ` +
