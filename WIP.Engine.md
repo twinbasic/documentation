@@ -548,7 +548,8 @@ early, not after it has set.
    Documentation pages, their markdown copies, the search data and `book.html`, which holds one of them.
 
    **What is left: the move to `modules/twinDocs`**, one step of its own, since it touches most of the
-   tooling's imports:
+   tooling's imports. **It waits until the branch `regex-safety-parts` has landed** (owner, 2026-12-29):
+   that branch changes `check_regex_safety.mjs`, which moves.
    - `builder/`, `lib/`, `book/`, `perf/`, and the class A files of `scripts/`, `scripts/lib/` and `test/`
      move. The site's tools stay in `scripts/` and import `lib/` from there. The engine's
      public pages stay in `docs/Documentation/` until phase 8.
