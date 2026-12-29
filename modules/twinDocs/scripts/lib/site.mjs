@@ -21,7 +21,7 @@
 //            builds, the `files` under .github/workflows/, and `allowed`, the
 //            differences from the wrappers that are meant.
 //   gateLists  what check_gate_lists.mjs reads: the `page` that owns the numbered
-//            lists, and the `folder` of developer pages and the files `also` read
+//            lists, and the `folders` of developer pages and the files `also` read
 //            for a gate count in their prose.
 //   cliCases  the module, from the project root, with the recorded command-line
 //            cases of the site's own tools (cli-case-kit.mjs says what it holds).

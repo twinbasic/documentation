@@ -36,12 +36,12 @@ slicing every 0.1s off until it was perfect. So a 0.1s win is just fine in my bo
   process: start it, keep the promise, and await it in the task that needs the answer
   ([WIP.Build.md](WIP.Build.md#git-is-started-by-the-main-thread-and-awaited-where-it-is-needed)).
 - **Separate commits for code and for docs**, and the developer pages
-  (`docs/Documentation/Builder.md`, `Pipeline-Stages.md`, `Extending.md`) are updated with the
+  (`modules/twinDocs/docs/Documentation/Builder.md`, `Pipeline-Stages.md`, `Extending.md`) are updated with the
   task graph.
 
 ## How to measure
 
-`node modules/twinDocs/scripts/build_speed.mjs` ([Tools-Build](docs/Documentation/Tools-Build.md#build-speed))
+`node modules/twinDocs/scripts/build_speed.mjs` ([Tools-Build](modules/twinDocs/docs/Documentation/Tools-Build.md#build-speed))
 measures: `bench` and `serve` per tree, `times` and `png` on kept charts, `profile` by function,
 `part` for one part of the build alone on one thread. It is outside every gate and CI. A
 measuring run is a `timing` job: `node modules/twinDocs/scripts/drover_one.mjs --timing -- node

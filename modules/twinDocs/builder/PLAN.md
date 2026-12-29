@@ -8,8 +8,8 @@ layout with variations. No framework, no template engine, no bundler.
 
 The detail lives next to the code and in the developer pages:
 [README.md](README.md) is the quickstart with the command-line flags;
-[Builder.md](../../../docs/Documentation/Builder.md) is the tour of the modules and
-[Pipeline-Stages.md](../../../docs/Documentation/Pipeline-Stages.md) the stage-by-stage
+[Builder.md](../docs/Documentation/Builder.md) is the tour of the modules and
+[Pipeline-Stages.md](../docs/Documentation/Pipeline-Stages.md) the stage-by-stage
 reference; [WIP.Build.md](../../../WIP.Build.md) gives the rules and why each gate
 exists. The scheduler is [PLAN-sab-pull-scheduler.md](PLAN-sab-pull-scheduler.md).
 The per-stage specs of the original port are in git history.

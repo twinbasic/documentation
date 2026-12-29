@@ -649,7 +649,7 @@ async function gate({ census }) {
         "  works is to match only the delimiters, as in `<tag([^>]*)>`, and take the\n" +
         "  inside apart in JavaScript. Keep the witness: re.test(witness) hangs now,\n" +
         "  and must return at once after the rewrite. The full procedure is in\n" +
-        '  docs/Documentation/Extending.md, under "When test.bat says a regex can\n' +
+        `  ${engineRel("docs/Documentation/Extending.md")}, under "When test.bat says a regex can\n` +
         '  backtrack exponentially".',
     );
   }

@@ -10,9 +10,8 @@ steps, a trial build of the page and the steps it added to phase 4, so phase 4 i
 phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. **Phase 7 is
 done too**: the page is built, served and checked with the engine, and has markdown copies, an offline
 tree and a PDF in each of its languages. **Phase 8, the engine's own repository, has begun**: the
-engine passes its own gates alone, over a small site of its own, and its steps 1 to 7 are done. **The next
-one is step 8**, the move of the public pages to the engine's `docs/`: "Next, in this order" at the end of
-[Phases](#phases) plans it, after the rules for a page both sites publish. Three add-in lanes fail on BETA 1064
+engine passes its own gates alone, over a site of its own that holds its public pages, and its steps 1 to 8 are done. **The next
+one is step 9**, the notes: "Next, in this order" at the end of [Phases](#phases) plans it. Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
@@ -93,7 +92,7 @@ byte-identical, and `modules/twinDocs/scripts/compare_trees.mjs` proves it.
 - **A dependency change** is compared across the change with `--before-tree`: run
   `compare_trees.mjs --keep` before it, copy `.compare-trees/before/.compare-out` outside
   `.compare-trees/`, and after it run `compare_trees.mjs --before-tree <copy>/site`
-  ([Tools-Build](docs/Documentation/Tools-Build.md#compare-trees)).
+  ([Tools-Build](modules/twinDocs/docs/Documentation/Tools-Build.md#compare-trees)).
 - **The page gets the same treatment once it is ported.** Its `dist/`, compared with its own
   generator's at the same content commit, is the gate for each step of its port.
 - **Small steps.** One coupling point is removed per commit, so a difference points at the one
@@ -627,7 +626,7 @@ early, not after it has set.
      the archive is then a file of the online tree, in a build into any folder. The add-in's, which has a
      `dest`, is still written by a build into `docs/_site` alone.
    - **Step 9, several books in one site**: `books:` in `_book.yml`
-     ([Book Configuration](docs/Documentation/Book-Configuration.md#several-books)). Each is set as a
+     ([Book Configuration](modules/twinDocs/docs/Documentation/Book-Configuration.md#several-books)). Each is set as a
      volume is, so the typesetter learned only a volume's language, `mailto:` links and the commonmark
      dialect's inline code. A page with a site's own markup is set from the text `copy` gives, since the
      typesetter's reader takes a closed vocabulary. `site_folder` puts the files into the online tree too;
@@ -733,23 +732,29 @@ early, not after it has set.
      - The search for a task's name on `Extending.md` is `git grep` from the root of the repository, which
        is right wherever the pages are.
 
+   - **Step 8, the public pages** are in `modules/twinDocs/docs/Documentation/`, meant to change output: the
+     edit links of the pages that moved, and the sentences that named `docs/Documentation/`. This site takes
+     them through two entries of `source_folders:`, one for the pages and one for the engine's
+     `docs/assets/`: its two shared diagrams and the placeholder of the chart.
+     - **`toolchain-overview.dot` stays here**: only this site's index page shows it, and its boxes link to
+       `Authoring` and `Building`.
+     - **A page the engine's site alone has is outside that folder**, in `docs/` itself (`Development.md`,
+       `Tools.md`), since two pages with one path in a site are refused.
+     - `gateLists` in `twindocs.site.mjs` takes a list, `folders`. `eval/nav_hops.mjs` finds the pages
+       through `pageSources`. The tools that read only twinBASIC samples, callouts, errors or screenshots
+       still read `docs/` alone: the engine's pages have none.
+     - The engine's site passes its gates with its accessibility sample widened to the pages
+       `pick_a11y_sample.mjs --propose` names.
+     - The GitHub links of the pages, and `gh_edit_source`, lead to this repository until the engine's is
+       pushed.
+
    **Next, in this order:**
-   - **To try the engine's own site**: a scratch folder outside the repository with a `docs/` of the
-     engine's `docs/_config.yml` (with `"**/*.dot"` added to `exclude:`), `index.md`, `404.md` and `Tools.md`
-     (titled "Tools and Scripts", `parent: Documentation Development`, at
-     `/Documentation/Development/Tools`), a page titled "Documentation Development" at
-     `/Documentation/Development/`, `docs/assets/images/dot/` and `gantt.svg`, and the engine's public pages under `Documentation/`.
-     Start `node <engine>/builder/tbdocs.mjs --src docs --no-pdf --no-offline --no-fetch-assets --check` in
-     the scratch folder, since a build cleans no folder outside the one it starts in. It lists the links
-     that break.
-   - **Step 8, the public pages** move to the engine's `docs/`: the **A** rows of `docs/Documentation/` in
-     [WIP.EngineBoundary.md](WIP.EngineBoundary.md#docs). The engine's site needs pages of its own titled
-     "Documentation Development" and "Tools and Scripts", at the URLs they have here, for the nav and the
-     links, and `**/*.dot` in its `exclude:`. `check_gate_lists.mjs` reads `docs/Documentation/` for gate
-     counts in prose, as `gateLists` in `twindocs.site.mjs` tells it, so the moved pages need naming
-     there, and `eval/nav_hops.mjs` walks `docs/` alone. Their GitHub links to the engine's files go to
-     its repository once it is pushed.
-   - **The notes** move to the engine's folder, and `WIP.Build.md` is cut in two. The engine's comments
+   - **To try the engine as a repository of its own**: copy what `git ls-files` lists in
+     `modules/twinDocs` to a scratch folder, take `"root": false` out of its `biome.jsonc`, give it a
+     `node_modules` junction, `git init` and commit. Then, there: `node builder/tbdocs.mjs --src docs
+     --no-fetch-assets --check-audit-index`, and `node scripts/run_gates.mjs` with `--set test` and with
+     `--set check`. Take the junction away on its own before the folder.
+   - **Step 9, the notes** move to the engine's folder, and `WIP.Build.md` is cut in two. The engine's comments
      cite `WIP.md` sections (Lanes, "The gates, and where their internals are") that stay here. The
      `builder/REVIEW-USECASES-*.md` reports are about this documentation, not the engine, so they stay.
    - **The jobs** of class A (`gates.job.json`, `axe-parallel-timing.job.json`) get copies of the engine's

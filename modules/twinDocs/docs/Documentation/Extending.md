@@ -853,7 +853,7 @@ Two applications of the rule:
 - **A regression test for a build-time rewrite that has stopped firing** interrogates the rewrite, not the corpus, so it goes in `test.bat`. [`check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) has this shape, and its admonition probes are the pattern to copy: each asserts a defect that must stay fixed, in the normal run rather than behind a flag.
 - **A gate that compares this build's output against an earlier build's** interrogates the built tree and says nothing about an empty `docs/`, so it goes in `check.bat`.
 
-An edit confined to `docs/` therefore usually needs `check.bat` only. Two `test.bat` gates can still go red on a content edit: [`check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) tokenises every markdown file under `docs/`, and [`check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) reads `README.md` and every page under `docs/Documentation/`. Both CI workflows run every gate from both wrappers, through [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates), so the choice of wrapper changes only what a local edit costs.
+An edit confined to `docs/` therefore usually needs `check.bat` only. Two `test.bat` gates can still go red on a content edit: [`check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) tokenises every markdown file under `docs/`, and [`check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) reads `README.md` and every developer page. Both CI workflows run every gate from both wrappers, through [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates), so the choice of wrapper changes only what a local edit costs.
 
 ### Conventions
 
@@ -896,7 +896,7 @@ The rule applies to every tool, the engine's and the site's: 1 for a finding, 2 
 - **[Tools and Scripts](Tools)**: the gate's own entry under CLI tools (with its `{: #check-... }` anchor and its exit codes), a line in its set's numbered list in [`check.bat`](Tools#checkbat) or [`test.bat`](Tools#testbat), and the step count that section states.
 - **`WIP.Build.md`**, the maintainers' notes on the build: the gate's row in its gate roster.
 
-Two checks enforce the registration; neither reads the maintainers' files, so take care with those. [`check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) compares both sets against `Tools.md`'s two numbered lists, and checks that each wrapper runs its set, --- membership, order, and the step count each section states --- so a gate added without the entry fails `test.bat`. It also fails on a gate count stated in prose in `README.md` or any page under `docs/Documentation/`: do not write one. [`check_ci_workflows.mjs`](Tools-Toolchain-Tests#check-ci-workflows) checks that both workflows run every gate of both sets with the same arguments, reading their step that runs `run_gates.mjs` as the gates of the sets it names.
+Two checks enforce the registration; neither reads the maintainers' files, so take care with those. [`check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) compares both sets against `Tools.md`'s two numbered lists, and checks that each wrapper runs its set, --- membership, order, and the step count each section states --- so a gate added without the entry fails `test.bat`. It also fails on a gate count stated in prose in `README.md` or any developer page, which are those in the folders `gateLists` names in `twindocs.site.mjs`: do not write one. [`check_ci_workflows.mjs`](Tools-Toolchain-Tests#check-ci-workflows) checks that both workflows run every gate of both sets with the same arguments, reading their step that runs `run_gates.mjs` as the gates of the sets it names.
 
 ### It must be able to fail
 
@@ -1012,7 +1012,7 @@ These commands cover the loop:
 1. **`build.bat`** --- full pipeline, including the PDF book and the link and integrity check over both trees. A clean exit and a sensible Gantt placement is the bar.
 2. **`serve.bat`** --- live-reload dev server for visual checks. Ctrl+C and restart after handler-code or task-graph changes. Check both themes if the change touches anything visible.
 3. **`check.bat`** --- the gates that read the built site. [Tools and Scripts](Tools#checkbat) lists them in order.
-4. **`test.bat`** --- the gates that test the toolchain, listed at [Tools and Scripts](Tools#testbat). Every change under `builder/`, `scripts/`, `lib/`, `book/` or `test/`, or to the site's own tools, a wrapper or a workflow, needs it --- that is every change this page describes. Most content edits do not, except that `check_code_regions.mjs` sweeps every markdown file under `docs/` and `check_gate_lists.mjs` reads `README.md` and every page under `docs/Documentation/`.
+4. **`test.bat`** --- the gates that test the toolchain, listed at [Tools and Scripts](Tools#testbat). Every change under `builder/`, `scripts/`, `lib/`, `book/` or `test/`, or to the site's own tools, a wrapper or a workflow, needs it --- that is every change this page describes. Most content edits do not, except that `check_code_regions.mjs` sweeps every markdown file under `docs/` and `check_gate_lists.mjs` reads `README.md` and every developer page.
 
 A new tag, class or attribute in `book.html` needs a rule in the typesetter's reader before `build.bat` passes: see [Adding a construct](PDF-Generation#adding-a-construct).
 

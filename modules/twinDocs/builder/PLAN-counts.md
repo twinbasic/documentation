@@ -5,7 +5,7 @@ and the render substitutes the value. `{{tbdocs:pages}}` in a page becomes the
 number of pages in the HTML. The registry and the plugin are
 [builder/counts.mjs](counts.mjs), whose header says the same things as this
 file and is the source of truth; the author's side is
-[Authoring.md](../../../docs/Documentation/Authoring.md#counts).
+[Page-Features.md](../docs/Documentation/Page-Features.md#counts).
 
 The point is not to fix wrong numbers. It is to remove a class of decay: a figure
 that is correct when written, derived by hand, and attached to nothing that would

@@ -597,7 +597,7 @@ crowds the line. Do not mix the two on a page.
 
 **The description after the dash continues the sentence and is not capitalised.**
 Of the bold-term bullets in `docs/Reference/` that begin with a letter, 26 of 26
-are lowercase, and in `docs/Documentation/` 16 of 16. Link bullets hold to the
+are lowercase, and in this section's pages 16 of 16. Link bullets hold to the
 same rule where they can: 1,411 begin lowercase, and almost all of the 94 that do
 not begin with a word that carries its own capital anyway --- `Win32`, `OLE`,
 `GDI`, `Variant`, `JavaScript`. The only exceptions are 36 bullets on

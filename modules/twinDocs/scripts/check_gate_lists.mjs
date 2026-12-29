@@ -24,7 +24,7 @@
 //
 // **That convention is not self-enforcing.** A gate scoped to one page is a
 // guard against one file, not against a class of restatement -- so the prose
-// sweep below reads README.md and every page under docs/Documentation/ and
+// sweep below reads README.md and every developer page (`gateLists`) and
 // checks every gate count they state, wherever it is stated.
 //
 // **The gate list is the source of truth, not the documentation.** The two
@@ -58,7 +58,7 @@
 // the failure message says so, because a subset count restated in prose is
 // the same thing that drifts.
 //
-// **Anything outside README.md and docs/Documentation/.** builder/*.md are
+// **Anything outside README.md and the developer pages.** builder/*.md are
 // design notes and frozen audit snapshots, and rewriting one to match a later
 // change destroys the only thing it is for.
 //
@@ -74,9 +74,9 @@ import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 import { gateName, gatesFromBat, runnerSets, setGates } from "./lib/gate-roster.mjs";
 import { SITE } from "./lib/site.mjs";
 
-// The page that owns the lists, the folder of developer pages the prose sweep
+// The page that owns the lists, the folders of developer pages the prose sweep
 // reads, and the files it reads beside them: `gateLists` in twindocs.site.mjs.
-const { page: TOOLS_MD, folder: PAGES_DIR, also: ALSO = [] } = SITE.gateLists;
+const { page: TOOLS_MD, folders: PAGES_DIRS, also: ALSO = [] } = SITE.gateLists;
 
 // The site's own parser, so that what is code is what the renderer will make
 // of it. Built on first use, inside main, so a failure exits 2.
@@ -682,12 +682,11 @@ async function main(argv) {
   // README.md is here because it states counts too.
   const wanted = [...wrapperGates.values()].map((g) => g.join("\0"));
   const counts = new Map([...wrapperGates].map(([bat, g]) => [bat, g.length]));
-  const rels = [
-    ...ALSO,
-    ...(await readdir(path.join(REPO_ROOT, PAGES_DIR)))
-      .filter((n) => n.endsWith(".md"))
-      .map((n) => `${PAGES_DIR}/${n}`),
-  ];
+  const rels = [...ALSO];
+  for (const dir of PAGES_DIRS) {
+    const names = await readdir(path.join(REPO_ROOT, dir));
+    rels.push(...names.filter((n) => n.endsWith(".md")).map((n) => `${dir}/${n}`));
+  }
   let claimsSeen = 0;
   for (const rel of rels) {
     const src = await readFile(path.join(REPO_ROOT, rel), "utf8");

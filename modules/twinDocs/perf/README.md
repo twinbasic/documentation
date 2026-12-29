@@ -11,7 +11,7 @@ Results go under `perf/results/`, which git ignores.
 ## The book's typesetter
 
 The book is made by the build, with the typesetter under `book/typeset/` (see
-[PDF Generation](../../../docs/Documentation/PDF-Generation.md));
+[PDF Generation](../docs/Documentation/PDF-Generation.md));
 [WIP.BookTypeset.md](../../../WIP.BookTypeset.md) has what these tools found and
 says when to run each. Run `build.bat` first: most read `docs/_site-pdf/`.
 

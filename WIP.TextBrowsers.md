@@ -92,7 +92,7 @@ What building R1 takes:
   outranks the theme's `display: none` and shows both pictures.
 - **Tests and notes:** `modules/twinDocs/test/render.test.mjs` (the `themePairPlugin and lightOnly` blocks), the
   "Pictures in two themes" rule in [WIP.Build.md](WIP.Build.md), row 12 of
-  `docs/Documentation/Pipeline-Stages.md`. Gates: `build.bat && check.bat && test.bat` and
+  `modules/twinDocs/docs/Documentation/Pipeline-Stages.md`. Gates: `build.bat && check.bat && test.bat` and
   `node modules/twinDocs/scripts/compare_trees.mjs`, which should differ only in the picture markup.
 
 `figure.js` and the figure CSS are also what item 2 changes, so whichever lands second rebases on

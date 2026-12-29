@@ -6,7 +6,7 @@ itself. [WIP.md](WIP.md) points here.
 **It is how the book is made** (owner, 2026-12-24), **by the build** (owner, 2026-12-27):
 `build.bat` and both workflows set the book on the build's lanes, a task for each volume. The renderer before it, headless Chromium with a forked paged.js and
 pdf-lib, is gone, with its stylesheet `print.css`, its gate, its public pages and its
-measuring tools. [PDF Generation](docs/Documentation/PDF-Generation.md) is the public page:
+measuring tools. [PDF Generation](modules/twinDocs/docs/Documentation/PDF-Generation.md) is the public page:
 what a contributor needs to run the typesetter, read its refusals and change it. This file
 has the owner's decisions, the reasons, and the measurements. Neighbours:
 [WIP.Typography.md](WIP.Typography.md) (the faces) and [WIP.Fonts.md](WIP.Fonts.md) (the
@@ -52,7 +52,7 @@ Owner's decisions, of 2026-12-23 unless a date is given:
   the files it publishes. `check_ci_workflows.mjs` refuses `--no-pdf` and `--no-book` there. A page with a new construct, a character
   no face has, or a picture with an emoji in it therefore fails a pull request until the
   page is changed or the typesetter is taught ([PDF Generation, When the book
-  fails](docs/Documentation/PDF-Generation.md#book-troubleshooting)). That the workflows
+  fails](modules/twinDocs/docs/Documentation/PDF-Generation.md#book-troubleshooting)). That the workflows
   should fail, and not only warn, was chosen in the session that changed over, and is the
   owner's to change.
 
@@ -102,8 +102,8 @@ How the work is approached:
   style in the style table needs its instance made first; `faces.mjs` refuses one without.
 - **The public pages are kept in step.** A change to what the reader accepts, what a problem
   says, the command line or the exit codes is a change to
-  [PDF Generation](docs/Documentation/PDF-Generation.md), and the last two to
-  [Tools-Build](docs/Documentation/Tools-Build.md#typeset) and the cases in
+  [PDF Generation](modules/twinDocs/docs/Documentation/PDF-Generation.md), and the last two to
+  [Tools-Build](modules/twinDocs/docs/Documentation/Tools-Build.md#typeset) and the cases in
   `modules/twinDocs/scripts/lib/cli-cases.mjs` as well.
 
 ## What is there
@@ -296,7 +296,7 @@ are processes, not threads in one: `typesetBook` is synchronous and holds the wh
 a process each keeps their memory apart and lets Warden count a lane for each.
 
 **Several books.** A site in several languages has `books:` in place of `volumes:`
-([Book Configuration](docs/Documentation/Book-Configuration.md#several-books)). Each is set as a
+([Book Configuration](modules/twinDocs/docs/Documentation/Book-Configuration.md#several-books)). Each is set as a
 volume is; `booksAsVolumes` (`builder/book.mjs`) makes them volumes, and WIP.Engine.md, phase 7, step 9
 says what differs.
 

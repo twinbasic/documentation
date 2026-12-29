@@ -105,7 +105,7 @@ Exit codes: **0** no code region was altered, and every probe passed (with `--se
     node scripts/check_gate_lists.mjs --verbose
     node scripts/check_gate_lists.mjs --self-test
 
-Two checks in one. First, it verifies that the two numbered gate lists --- [`check.bat`](Tools#checkbat) and [`test.bat`](Tools#testbat) --- name the same scripts, in the same order, as the two sets of `twindocs.site.mjs` that the wrappers run, that each section's stated step count matches its own list, and that each wrapper runs its own set through [`run_gates.mjs`](#run-gates) and no gate beside it. Second, it sweeps `README.md` and every page under `docs/Documentation/` for a gate count stated in prose, and fails on any that disagrees with the set. Pure text: no browser, no built tree, well under a second.
+Two checks in one. First, it verifies that the two numbered gate lists --- [`check.bat`](Tools#checkbat) and [`test.bat`](Tools#testbat) --- name the same scripts, in the same order, as the two sets of `twindocs.site.mjs` that the wrappers run, that each section's stated step count matches its own list, and that each wrapper runs its own set through [`run_gates.mjs`](#run-gates) and no gate beside it. Second, it sweeps `README.md` and every page in the folders `gateLists` names in `twindocs.site.mjs` for a gate count stated in prose, and fails on any that disagrees with the set. Pure text: no browser, no built tree, well under a second.
 
 - **The gate list is the source of truth**, not the prose. Pages compared only with each other could agree and both be wrong.
 - **[Tools and Scripts](Tools) owns the lists**, and the gate reads them from that page alone. Every other page cites its entries rather than restating them.

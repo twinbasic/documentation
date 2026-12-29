@@ -40,7 +40,7 @@ port it.
 ### Diagrams, and the rest of the type system
 
 Every diagram is Graphviz DOT --- sources under `docs/assets/images/dot/` for
-shared diagrams, `Images/` beside a page for one that belongs to it. The `.svg`
+shared diagrams (the engine's in its own `docs/`), `Images/` beside a page for one that belongs to it. The `.svg`
 is a build artifact.
 
 - **Edit the `.dot`, never the `.svg`**, and never set a diagram's `font-family` anywhere else: a Don't in [WIP.md](WIP.md#donts), with its reason. Graphviz's WASM build has no font machinery at all --- it falls back to Times for any face it does not know.

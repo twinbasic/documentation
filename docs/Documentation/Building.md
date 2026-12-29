@@ -240,7 +240,7 @@ These gates test the build system rather than the site, and take about eight sec
 
 **Most of them cannot be affected by an edit confined to `docs/`.** Run `test.bat` when the change touches `builder/`, `scripts/`, `lib/`, `book/`, `eval/`, `wisdom/` or `indexer/`.
 
-**Two of them do read `docs/`.** [`check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) reads this page, `README.md` and every other page under `docs/Documentation/`, and fails on any gate count stated in prose that the wrappers do not run. An edit to a developer page can fail it.
+**Two of them do read `docs/`.** [`check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) reads this page, `README.md` and every other page of this section, and fails on any gate count stated in prose that the wrappers do not run. An edit to a developer page can fail it.
 
 [`check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) is the other. It tokenises every markdown file under `docs/`, applies the build's real pre-render rewrite chain, tokenises again, and compares the code regions on either side. A page that introduces a code construct the corpus has not had before can change what it reports. **Run `test.bat` for a docs-only edit that adds one**: an indented four-space code block, an admonition wrapping a fenced block, or a fence whose body contains a fence marker.
 
@@ -308,7 +308,7 @@ Four changes move a label back inside its box, in order of preference. The numbe
 
 1. **Break the label across lines.** Use `<BR/>` in an HTML-like label (`label=<one<BR/>two>`), or `\n` in a quoted one; every diagram here uses the HTML-like form. Each line is measured separately and the box is sized to the widest, so one break took the box from 150pt to 98pt.
 2. **Shorten the text.** Usually right when the label repeats the surrounding prose --- a diagram label is a name, not a sentence.
-3. **Widen the box without touching the text.** Raising the x component of the node's `margin` to `0.30` took the same box from 150pt to 176pt. The three shared diagrams under `assets/images/dot/` set `0.12,0.06` and both tutorial diagrams set `0.16,0.09`. `width=<inches>` is a *minimum*: the box still grows past it when the label needs more room.
+3. **Widen the box without touching the text.** Raising the x component of the node's `margin` to `0.30` took the same box from 150pt to 176pt. The shared diagrams under `assets/images/dot/` set `0.12,0.06` and both tutorial diagrams set `0.16,0.09`. `width=<inches>` is a *minimum*: the box still grows past it when the label needs more room.
 4. **Reduce `fontsize`.** It always works, because Graphviz and the browser both shrink, which is why it is last. A diagram at natural size paints 12pt labels, the same as the site's 16px body size, so shrinking a whole diagram's type makes it read smaller than the prose around it. Use it per line instead, as `scheduler-dag.dot` does with `<FONT POINT-SIZE="10">` for its `[M]` and `[W]` annotations.
 
 **Do not use `fixedsize=true`.** It makes `width` and `height` exact instead of minimum, so the label no longer sizes the box: `width=1 fixedsize=true` produces a 72pt box for a label needing about 150pt. No diagram here uses it.

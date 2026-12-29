@@ -439,7 +439,7 @@ const workflows = {
 
 const gateLists = {
   page: "docs/Documentation/Tools.md",
-  folder: "docs/Documentation",
+  folders: ["docs/Documentation", "modules/twinDocs/docs/Documentation"],
   also: ["README.md"],
 };
 

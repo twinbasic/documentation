@@ -680,7 +680,7 @@ The site uses three faces --- Inter for text, Cascadia Mono for code, and Source
 8. **The diagram metrics** (Inter). Graphviz sizes the boxes from the width table in `builder/inter-metrics.json` (see [Diagram geometry](#diagram-geometry)), and the tools around that table name Inter. [`scripts/build_dot_metrics.mjs`](Tools-Build#build-dot-metrics) measures the family `Inter` from Inter's two `.woff2` files, and [`scripts/check_dot_fit.mjs`](Tools-Site-Checks#check-dot-fit) loads the same two files to paint what it measures. Edit both for a new face; rerunning the generator alone measures Inter again. `builder/dot-metrics.mjs` reads the table as `inter-metrics.json`, and `builder/dot.mjs` lists that file in `GENERATOR_FILES`, so a new table re-renders every diagram; rename the file and both must follow. Then run `check_dot_fit.mjs`.
 9. **The accessibility sweep.** Run [`scripts/sweep_a11y.mjs`](Tools-Site-Checks#sweep-a11y) over the whole site, not only `check.bat`'s sample. axe's `target-size` rule measures rendered boxes, and an inline element's height is its font's content area, so results move with the face. Several rules in the docs theme's `docs.scss` exist because of measured content-area heights, and their comments give the numbers for the current faces.
 
-Pages under `docs/Documentation/` also name the faces in prose, and nothing checks them. Search for the old face's name before committing.
+The documentation pages also name the faces in prose, and nothing checks them. Search for the old face's name before committing.
 
 ## What is NOT in builder/
 

@@ -4,9 +4,9 @@
 @rem
 @rem "Most", not "none": saying none routes an author straight past the one
 @rem gate that would catch their defect.
-@rem check_code_regions.mjs sweeps every markdown file under docs/, and
-@rem check_gate_lists.mjs reads README.md and every page under
-@rem docs/Documentation/. Run this file too after adding an unusual code
+@rem check_code_regions.mjs sweeps every markdown file of the site, and
+@rem check_gate_lists.mjs reads README.md and every page of the site's
+@rem Documentation Development section. Run this file too after adding an unusual code
 @rem construct -- a fence holding a fence marker, a 4-space indented
 @rem block, an admonition wrapping a fence -- and after editing a
 @rem developer page that says how many gates a wrapper runs.

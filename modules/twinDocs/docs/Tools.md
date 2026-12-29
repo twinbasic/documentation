@@ -1,12 +1,19 @@
 ---
-title: Tools and Gates
-permalink: /Tools
-nav_order: 2
+title: Tools and Scripts
+parent: Documentation Development
+nav_order: 6
+has_children: true
+has_toc: false
+permalink: /Documentation/Development/Tools
 ---
 
-# Tools and Gates
+# Tools and Scripts
 
-Each command is run from the root of the repository. The lists are those of `twindocs.site.mjs`, and `check_gate_lists.mjs` fails when this page and that file disagree.
+Each command is run from the root of the repository. The lists are those of `twindocs.site.mjs`, and `check_gate_lists.mjs` fails when this page and that file disagree. The tools have pages of their own:
+
+- [Build and Generation Tools](Tools-Build) --- the build itself, the build comparison, and the generators of committed files.
+- [Site Checks](Tools-Site-Checks) --- the link, freshness, diagram and accessibility checks over a built site.
+- [Toolchain Tests](Tools-Toolchain-Tests) --- the gates that test the engine rather than the pages.
 
 ## Command-line conventions
 
@@ -38,10 +45,10 @@ Builds the site in `docs/`, checks its links, and compares the files written wit
 
 The gates that read the built site; run `build.bat` first. Four steps:
 
-1. [`scripts/check_tree_fresh.mjs`](#checkbat) --- refuses a tree older than the sources that produced it.
-2. [`scripts/check_dot_fit.mjs`](#checkbat) --- draws every diagram with the real webfont and fails if a label sits outside its box.
-3. [`scripts/pick_a11y_sample.mjs --check`](#checkbat) --- verifies the accessibility sample covers every markup construct the site uses.
-4. [`scripts/check_a11y.mjs`](#checkbat) --- the accessibility scan, with axe-core in a browser.
+1. [`scripts/check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) --- refuses a tree older than the sources that produced it.
+2. [`scripts/check_dot_fit.mjs`](Tools-Site-Checks#check-dot-fit) --- draws every diagram with the real webfont and fails if a label sits outside its box.
+3. [`scripts/pick_a11y_sample.mjs --check`](Tools-Site-Checks#pick-a11y-sample) --- verifies the accessibility sample covers every markup construct the site uses.
+4. [`scripts/check_a11y.mjs`](Tools-Site-Checks#check-a11y) --- the accessibility scan, with axe-core in a browser.
 
 ### test.bat
 
@@ -49,25 +56,25 @@ The gates that read the built site; run `build.bat` first. Four steps:
 
 The tests the engine has to pass. Twenty-two steps:
 
-1. [`scripts/check_publish_policy.mjs`](#testbat) --- verifies the publish allowlist still refuses the types it should.
-2. [`scripts/check_gate_lists.mjs`](#testbat) --- verifies the two gate lists on this page.
-3. [`scripts/check_ci_workflows.mjs`](#testbat) --- verifies the CI workflow runs every gate and builds as `build.bat` does.
-4. [`scripts/check_lint.mjs`](#testbat) --- runs Biome's linter and formatter check.
-5. [`test/search.test.mjs`](#testbat) --- the site search: what its entries hold, and how the page queries the index.
-6. [`test/search-index.test.mjs`](#testbat) --- the search index written on several threads is the one lunr makes on one.
-7. [`test/render.test.mjs`](#testbat) --- the markdown-it plug-ins.
-8. [`test/plugins.test.mjs`](#testbat) --- the interface to a site's plug-ins.
-9. [`test/theme.test.mjs`](#testbat) --- the interface to a site's theme.
-10. [`test/source-watch.test.mjs`](#testbat) --- how the development server hears of an edit.
-11. [`test/serve.test.mjs`](#testbat) --- what the development server sends.
-12. [`test/strftime.test.mjs`](#testbat) --- the date formatter.
-13. [`test/discover.test.mjs`](#testbat) --- the inventory of the source folder.
-14. [`test/build-speed.test.mjs`](#testbat) --- the tools that measure the build.
-15. [`test/typeset.test.mjs`](#testbat) --- the typesetter of the PDF book.
-16. [`test/run-gates.test.mjs`](#testbat) --- the program that runs these gates.
-17. [`scripts/check_regex_safety.mjs`](#testbat) --- refuses a regular expression that can take exponential time.
-18. [`scripts/check_code_regions.mjs`](#testbat) --- verifies no rewrite of the markdown source changes a code sample.
-19. [`scripts/check_page_baseline.mjs`](#testbat) --- verifies the build still refuses a fall in the number of pages.
-20. [`scripts/check_book_coverage.mjs`](#testbat) --- verifies the build still warns about a page the book does not mention.
-21. [`scripts/check_cli.mjs`](#testbat) --- the command-line parser, and each tool's command-line errors.
-22. [`scripts/check_axe_patch_equiv.mjs`](#testbat) --- verifies the patched axe-core computes the same colours as the original.
+1. [`scripts/check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy) --- verifies the publish allowlist still refuses the types it should.
+2. [`scripts/check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) --- verifies the two gate lists on this page.
+3. [`scripts/check_ci_workflows.mjs`](Tools-Toolchain-Tests#check-ci-workflows) --- verifies the CI workflow runs every gate and builds as `build.bat` does.
+4. [`scripts/check_lint.mjs`](Tools-Toolchain-Tests#check-lint) --- runs Biome's linter and formatter check.
+5. [`test/search.test.mjs`](Tools-Toolchain-Tests#search-test) --- the site search: what its entries hold, and how the page queries the index.
+6. [`test/search-index.test.mjs`](Tools-Toolchain-Tests#search-index-test) --- the search index written on several threads is the one lunr makes on one.
+7. [`test/render.test.mjs`](Tools-Toolchain-Tests#render-test) --- the markdown-it plug-ins.
+8. [`test/plugins.test.mjs`](Tools-Toolchain-Tests#plugins-test) --- the interface to a site's plug-ins.
+9. [`test/theme.test.mjs`](Tools-Toolchain-Tests#theme-test) --- the interface to a site's theme.
+10. [`test/source-watch.test.mjs`](Tools-Toolchain-Tests#source-watch-test) --- how the development server hears of an edit.
+11. [`test/serve.test.mjs`](Tools-Toolchain-Tests#serve-test) --- what the development server sends.
+12. [`test/strftime.test.mjs`](Tools-Toolchain-Tests#strftime-test) --- the date formatter.
+13. [`test/discover.test.mjs`](Tools-Toolchain-Tests#discover-test) --- the inventory of the source folder.
+14. [`test/build-speed.test.mjs`](Tools-Toolchain-Tests#build-speed-test) --- the tools that measure the build.
+15. [`test/typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test) --- the typesetter of the PDF book.
+16. [`test/run-gates.test.mjs`](Tools-Toolchain-Tests#run-gates-test) --- the program that runs these gates.
+17. [`scripts/check_regex_safety.mjs`](Tools-Toolchain-Tests#check-regex-safety) --- refuses a regular expression that can take exponential time.
+18. [`scripts/check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) --- verifies no rewrite of the markdown source changes a code sample.
+19. [`scripts/check_page_baseline.mjs`](Tools-Toolchain-Tests#check-page-baseline) --- verifies the build still refuses a fall in the number of pages.
+20. [`scripts/check_book_coverage.mjs`](Tools-Toolchain-Tests#check-book-coverage) --- verifies the build still warns about a page the book does not mention.
+21. [`scripts/check_cli.mjs`](Tools-Toolchain-Tests#check-cli) --- the command-line parser, and each tool's command-line errors.
+22. [`scripts/check_axe_patch_equiv.mjs`](Tools-Toolchain-Tests#check-axe-patch-equiv) --- verifies the patched axe-core computes the same colours as the original.

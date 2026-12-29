@@ -14,9 +14,18 @@ const gates = {
 };
 
 const a11y = {
-  samplePages: ["/index.html", "/404.html"],
+  // The last three are what scripts/pick_a11y_sample.mjs --propose names: the largest page,
+  // the chart, and the page with every other construct the site uses.
+  samplePages: [
+    "/index.html",
+    "/404.html",
+    "/Documentation/Development/Pipeline-Stages.html",
+    "/Documentation/Development/BuildInfo.html",
+    "/Documentation/Development/Extending.html",
+  ],
   stateAudits: [],
-  fullNavPage: "/index.html",
+  // At the deepest level of the nav, so that the inserted tree has its own branch open.
+  fullNavPage: "/Documentation/Development/Extending.html",
   families: {},
   anchors: {
     "/index.html": "the landing page",
@@ -61,7 +70,7 @@ const workflows = {
   },
 };
 
-const gateLists = { page: "docs/Tools.md", folder: "docs", also: ["README.md"] };
+const gateLists = { page: "docs/Tools.md", folders: ["docs", "docs/Documentation"], also: ["README.md"] };
 
 const tooling = ["*.mjs"];
 

@@ -17,3 +17,5 @@ offline_exclude:
 exclude:
   - _*
   - _*/**
+  # The diagrams' sources: the build writes an .svg beside each, and publishes that.
+  - "**/*.dot"

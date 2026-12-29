@@ -17,7 +17,7 @@ which reports exactly what a healthy tree reports.
 `Tools.md` holds the batch wrappers (and with them the two numbered gate lists
 `check_gate_lists.mjs` reads from that file and no other), the command-line
 conventions and the configuration files. Every other tool's entry is on one of
-`docs/Documentation/Tools-<Group>.md` --- Build, Site-Checks, Toolchain-Tests,
+`Tools-<Group>.md`, in `docs/Documentation/` or, for the engine's three, in `modules/twinDocs/docs/Documentation/` --- Build, Site-Checks, Toolchain-Tests,
 Compiler, Samples, IDE, Defects --- published at
 `/Documentation/Development/Tools-<Group>`. The permalinks are flat, as the
 tbdocs Builder's children are, because a `Tools/` folder beside `Tools.html`
@@ -1005,7 +1005,7 @@ it**: that needs a twinBASIC install; the download is the project, and the reade
 `{{tbdocs:pages}}` in a page renders as the number of pages the build discovered. Design:
 [builder/PLAN-counts.md](modules/twinDocs/builder/PLAN-counts.md); code: [builder/counts.mjs](modules/twinDocs/builder/counts.mjs);
 documented for contributors at [Page
-Features](docs/Documentation/Page-Features.md#counts), the twinBASIC plug-in's names at
+Features](modules/twinDocs/docs/Documentation/Page-Features.md#counts), the twinBASIC plug-in's names at
 [Authoring Pages](docs/Documentation/Authoring.md#counts).
 
 `enumerations` counts the bullets in `Reference/Enumerations.md`'s alphabetical index (a scan of one
@@ -1052,7 +1052,7 @@ API, written once per package version, almost never.
 [modules/twinDocs/scripts/check_gate_lists.mjs](modules/twinDocs/scripts/check_gate_lists.mjs) compares `check.bat` and `test.bat`
 against the two numbered lists on [Tools and Scripts](docs/Documentation/Tools.md) --- membership,
 order, and the step count each section states --- and then sweeps `README.md` and every page under
-`docs/Documentation/` for a gate count asserted anywhere in prose.
+the folders `gateLists` names in `twindocs.site.mjs` for a gate count asserted anywhere in prose.
 
 **A gate scoped to one page guards one file, not a class.** `Tools.md` owns the lists and the others
 cite it, but nothing enforces that: any page can restate a count, wrongly. Hence the sweep. The
