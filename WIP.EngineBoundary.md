@@ -151,6 +151,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `scripts/lib/gate-probes.mjs`, `gate-roster.mjs`, `gate-runner.mjs` | A | |
 | `scripts/lib/gates.mjs` | A | the engine's own gates, which the site's list takes in |
 | `scripts/lib/site.mjs` | A | loads `twindocs.site.mjs` |
+| `scripts/lib/search-query.mjs` | A | the docs theme's search query, for a tool that has no page; `eval/site_search.mjs` is the command line over it |
 | `scripts/lib/cli-case-kit.mjs`, `cli-cases.mjs` | A | the recorded command-line cases of the engine's tools, and what a table of them is made with |
 | `scripts/lib/site-cli-cases.mjs` | Site | the cases of the site's own tools, of every class |
 | `scripts/lib/lanes.mjs`, `drover-one.mjs`, `record-lines.mjs` | A | the PicoLanes client, which C shares |
@@ -169,11 +170,9 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | Path | Class | Notes |
 |---|---|---|
 | `test/README.md` | A, mixed | describes every test folder |
-| `test/discover.test.mjs`, `plugins.test.mjs`, `theme.test.mjs`, `source-watch.test.mjs`, `search-index.test.mjs`, `strftime.test.mjs`, `typeset.test.mjs`, `run-gates.test.mjs`, `build-speed.test.mjs` | A | |
-| `test/render.test.mjs` | A, mixed | imports `plugins/twinbasic/callout-labels.mjs` and the twinBASIC plug-in's render module, for the callout labels and the `[!ADDIN]` box |
-| `test/search.test.mjs` | A, mixed | imports `eval/site_search.mjs`, the site's evaluation harness, and reads its source; and the twinBASIC plug-in's `search.mjs` |
+| `test/discover.test.mjs`, `plugins.test.mjs`, `render.test.mjs`, `search.test.mjs`, `theme.test.mjs`, `source-watch.test.mjs`, `search-index.test.mjs`, `strftime.test.mjs`, `typeset.test.mjs`, `run-gates.test.mjs`, `build-speed.test.mjs` | A | |
 | `test/fixtures/check-src/`, `test/fixtures/typeset/` | A | |
-| `test/addin-project.test.mjs` | B plug-in | |
+| `test/addin-project.test.mjs`, `twinbasic-plugin.test.mjs` | B plug-in | |
 | `test/indexer.test.mjs`, `example-batches.test.mjs`, `png.test.mjs` | B tool | |
 | `test/example-projects/`, `test/package-tests/`, `test/repro-templates/`, `test/llvm/`, `test/services/`, `test/static-linking/` | B tool | |
 | `test/broker.test.mjs`, `ide-folders.test.mjs`, `ide-js.test.mjs`, `listen.test.mjs`, `shot-review.test.mjs`, `svgshot.test.mjs`, `compact-image.test.mjs`, `webp.test.mjs`, `vba-host.test.mjs`, `tb-automation.test.mjs` | C | |

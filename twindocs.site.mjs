@@ -69,6 +69,11 @@ const gates = {
     // bytes from a CRLF checkout as from an LF one. A build checks only that
     // the file is in each tree. Needs git; no tree, no install, about 1 s.
     "--test test/addin-project.test.mjs",
+    // Unit tests for what the twinBASIC plug-in gives the renderer and the search:
+    // the callout labels, the `> [!ADDIN]` box and which names the search ranks
+    // first, on inputs the corpus does not hold. No tree, no browser, well under
+    // a second.
+    "--test test/twinbasic-plugin.test.mjs",
     // Unit tests for the package indexer, indexer/lib/: the VB6 preprocessing,
     // the files of a package, the api.json built from them (sorted by code
     // unit, nested types by their path, values and fields in declaration

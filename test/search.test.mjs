@@ -36,9 +36,9 @@ import {
   writeSearchData,
 } from "../builder/search.mjs";
 import { createMarkdownIt } from "../builder/render.mjs";
-import { searchNames } from "../plugins/twinbasic/search.mjs";
 import { parseFrontmatter } from "../lib/frontmatter.mjs";
 import {
+  buildIndex as buildSiteIndex,
   decodeTokenEntities,
   entryFor,
   FIELDS,
@@ -46,17 +46,21 @@ import {
   indexField,
   indexedContent,
   indexTermKey as buildIndexTermKey,
+  loadSearchLunr as loadLunr,
   LUNR_PATH,
   phraseKey as buildPhraseKey,
   qualifiedField,
   searchIndexFile,
   stemTwins,
 } from "../builder/search-index.mjs";
-import { buildIndex, loadLunr, search } from "../eval/site_search.mjs";
+import { search } from "../scripts/lib/search-query.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+
+// The index of a site that keeps the English stop words (search.stop_words: false).
+const buildIndex = (lunr, docs) => buildSiteIndex(lunr, docs, { stopWords: false });
 
 // The page's script, and one of its top-level functions by name.
 const CLIENT = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
@@ -457,38 +461,6 @@ describe("joinSymbolsToEntries", () => {
     assert.equal(entry.names, "Refresh Show");
     assert.equal(entry.primary, "Show");
   });
-
-  test("searchNames makes types and language elements primary, not class members or enum constants", () => {
-    const entries = [
-      { i: 0, title: "Left", relUrl: "/Strings/Left" },
-      { i: 1, title: "Left", relUrl: "/CheckBox/#left" },
-      { i: 2, title: "BorderStyle", relUrl: "/Enums/BorderStyle" },
-      { i: 3, title: "With", relUrl: "/Core/With" },
-      { i: 4, title: "Implements", relUrl: "/Pkg/Implements" },
-    ];
-    const symbols = [
-      { name: "Strings", kind: "module", package: "VBA", container: null, url: "/Strings/" },
-      { name: "Left", kind: "function", package: "VBA", container: "Strings", url: "/Strings/Left" },
-      { name: "CheckBox", kind: "control", package: "VB", container: null, url: "/CheckBox/" },
-      { name: "Left", kind: "property", package: "VB", container: "CheckBox", url: "/CheckBox/#left" },
-      { name: "BorderStyle", kind: "enum", package: "VB", container: null, url: "/Enums/BorderStyle" },
-      { name: "tbNone", kind: "enumvalue", package: "VB", container: "BorderStyle", url: "/Enums/BorderStyle" },
-      { name: "With", kind: "statement", package: null, container: null, url: "/Core/With" },
-      // A statement that belongs to a package is not a language element.
-      { name: "Implements", kind: "statement", package: "Pkg", container: null, url: "/Pkg/Implements" },
-    ];
-
-    const asGiven = structuredClone(symbols);
-    const names = searchNames(symbols);
-    assert.deepEqual(symbols, asGiven, "symbols.json is written from these objects");
-    const [left, checkBoxLeft, borderStyle, withEntry, pkgStatement] = joinSymbolsToEntries(entries, names);
-    assert.equal(left.primary, "Left");
-    assert.equal(checkBoxLeft.primary, undefined);
-    assert.equal(borderStyle.names, "BorderStyle tbNone");
-    assert.equal(borderStyle.primary, "BorderStyle");
-    assert.equal(withEntry.primary, "With");
-    assert.equal(pkgStatement.primary, undefined);
-  });
 });
 
 describe("renderEntryString: byte stability", () => {
@@ -579,7 +551,7 @@ describe("one index definition: the build, the page, the offline copy and the re
     for (const rel of [
       "builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js",
       "builder/themes/docs/offline-js.mjs",
-      "eval/site_search.mjs",
+      "scripts/lib/search-query.mjs",
     ]) {
       assert.doesNotMatch(read(rel), /\.field\(\s*['"]\w+['"]/, `${rel} declares a field of its own`);
     }
@@ -588,7 +560,10 @@ describe("one index definition: the build, the page, the offline copy and the re
 
   test("every field a query names is a field of the index", () => {
     const fields = new Set(FIELDS.map(([name]) => name));
-    for (const rel of ["builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js", "eval/site_search.mjs"]) {
+    for (const rel of [
+      "builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js",
+      "scripts/lib/search-query.mjs",
+    ]) {
       const src = read(rel);
       const lists = [
         ...src.matchAll(/(?:textFields|plainFields|TEXT_FIELDS|PLAIN_FIELDS)\s*=\s*(\[[^\]]*\])/g),
@@ -603,7 +578,7 @@ describe("one index definition: the build, the page, the offline copy and the re
     }
   });
 
-  test("the index keeps English stop words, many of them twinBASIC keywords", () => {
+  test("with search.stop_words: false the index keeps English stop words, many of them keywords", () => {
     const docs = {
       0: { doc: "Do...Loop", title: "Do...Loop", content: "Repeats a block.", relUrl: "/Do" },
       1: { doc: "With", title: "With", content: "Runs statements on one object.", relUrl: "/With" },
@@ -667,7 +642,7 @@ describe("tokenizer guard: the build and the page", () => {
 // wildcard.
 describe("reader-intent guard: the build, the page, the eval replica", () => {
   const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
-  const evalSrc = read("eval/site_search.mjs");
+  const evalSrc = read("scripts/lib/search-query.mjs");
 
   test("the build fills `exact` and `primary` with exactName(), and `page` from `doc`", () => {
     const lunr = builderLunr();
@@ -701,7 +676,7 @@ describe("reader-intent guard: the build, the page, the eval replica", () => {
     assert.notEqual(online("#If"), online("If"));
     assert.notEqual(online("Time$"), online("Time"));
     assert.deepEqual(
-      extractKindWords(evalSrc, "eval/site_search.mjs"),
+      extractKindWords(evalSrc, "scripts/lib/search-query.mjs"),
       extractKindWords(onlineSrc, "just-the-docs.js"),
     );
   });
@@ -709,7 +684,7 @@ describe("reader-intent guard: the build, the page, the eval replica", () => {
   test("the online client and the eval replica build the same query", () => {
     for (const [label, src] of [
       ["just-the-docs.js", onlineSrc],
-      ["eval/site_search.mjs", evalSrc],
+      ["scripts/lib/search-query.mjs", evalSrc],
     ]) {
       assert.match(src, /lunr\.trimmer\(/, `${label} doesn't trim query tokens`);
       assert.match(
@@ -746,7 +721,7 @@ describe("qualified-name guard: online client, eval replica", () => {
   test("the online client and the eval replica keep plain words off `qualified` the same way", () => {
     for (const [label, src] of [
       ["just-the-docs.js", read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js")],
-      ["eval/site_search.mjs", read("eval/site_search.mjs")],
+      ["scripts/lib/search-query.mjs", read("scripts/lib/search-query.mjs")],
     ]) {
       assert.match(
         src,
@@ -856,7 +831,7 @@ describe("qualified-name guard: online client, eval replica", () => {
     assert.equal(entryFor(lunr, docs, "1", twins).qualified, qualifiedField(lunr, docs[1], twins));
     for (const [label, src] of [
       ["just-the-docs.js", read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js")],
-      ["eval/site_search.mjs", read("eval/site_search.mjs")],
+      ["scripts/lib/search-query.mjs", read("scripts/lib/search-query.mjs")],
     ]) {
       assert.match(
         src,
@@ -1237,7 +1212,7 @@ describe("index marks: render.mjs lifts them off headings", () => {
 // a reader types. Compared by what they produce, like exactName() above.
 describe("index-term guard: the build, the page, the eval replica", () => {
   const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
-  const evalSrc = read("eval/site_search.mjs");
+  const evalSrc = read("scripts/lib/search-query.mjs");
   const lunr = builderLunr();
 
   test("the build fills the index field and the content with the terms; both queries name them", () => {
@@ -1247,7 +1222,7 @@ describe("index-term guard: the build, the page, the eval replica", () => {
     assert.equal(entry.content, indexedContent(doc));
     for (const [label, src] of [
       ["just-the-docs.js", onlineSrc],
-      ["eval/site_search.mjs", evalSrc],
+      ["scripts/lib/search-query.mjs", evalSrc],
     ]) {
       assert.match(
         src,
@@ -1401,7 +1376,7 @@ describe("token-set key guard: the page and the build's lunr", () => {
 describe("whole-title guard: online client, eval replica", () => {
   const lunr = loadLunr(LUNR_PATH);
   const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
-  const evalSrc = read("eval/site_search.mjs");
+  const evalSrc = read("scripts/lib/search-query.mjs");
   const fn = (src, name, label) => {
     const m = src.match(new RegExp(`function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\r?\\n\\}`));
     assert.ok(m, `${label} has no ${name}()`);
@@ -1425,9 +1400,9 @@ describe("whole-title guard: online client, eval replica", () => {
     const replica = new Function(
       "phraseKey",
       "indexTermKey",
-      load(evalSrc, "eval/site_search.mjs", ["boostWholeTitles"]),
+      load(evalSrc, "scripts/lib/search-query.mjs", ["boostWholeTitles"]),
     )(buildPhraseKey, buildIndexTermKey);
-    assert.equal(boost(onlineSrc, "just-the-docs.js"), boost(evalSrc, "eval/site_search.mjs"));
+    assert.equal(boost(onlineSrc, "just-the-docs.js"), boost(evalSrc, "scripts/lib/search-query.mjs"));
     const docs = {
       0: { doc: "DTPicker", title: "DTPicker class" },
       1: { doc: "Return Syntax", title: "Return Syntax" },
@@ -1612,7 +1587,7 @@ describe("set-union guard: the page and the build's lunr", () => {
     const OwnSet = onlineUnion();
     for (const [label, got] of [
       ["just-the-docs.js", run(OwnSet, OwnSet.prototype.union)],
-      ["eval/site_search.mjs", run(lunr.Set, lunr.Set.prototype.union)],
+      ["scripts/lib/search-query.mjs", run(lunr.Set, lunr.Set.prototype.union)],
     ]) {
       assert.deepEqual(
         got.steps.map(([keys]) => keys),
@@ -1677,7 +1652,7 @@ describe("kind-word guard: online client, eval replica", () => {
   const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
   const lunr = loadLunr(path.join(REPO_ROOT, "builder/themes/docs/vendor/just-the-docs/assets/js/vendor/lunr.min.js"));
   const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
-  const evalSrc = read("eval/site_search.mjs");
+  const evalSrc = read("scripts/lib/search-query.mjs");
   const fn = (src, label) => {
     const m = src.match(/function namesTheThing\([^)]*\) \{[\s\S]*?\r?\n\}/);
     assert.ok(m, `${label} has no namesTheThing()`);
@@ -1686,7 +1661,7 @@ describe("kind-word guard: online client, eval replica", () => {
 
   test("both tell alike whether a result names the thing", () => {
     const online = new Function("lunr", `${fn(onlineSrc, "just-the-docs.js")}\nreturn namesTheThing;`)(lunr);
-    const replica = new Function(`${fn(evalSrc, "eval/site_search.mjs")}\nreturn namesTheThing;`)();
+    const replica = new Function(`${fn(evalSrc, "scripts/lib/search-query.mjs")}\nreturn namesTheThing;`)();
     const cases = [
       ["MaxHeight", { maxheight: { content: {} }, properti: { content: {} } }, false],
       ["MaxHeight", { maxheight: { title: {} } }, false],
@@ -1704,7 +1679,7 @@ describe("kind-word guard: online client, eval replica", () => {
       assert.equal(
         replica(lunr, result, name),
         expected,
-        `eval/site_search.mjs: ${name} in ${JSON.stringify(metadata)}`,
+        `scripts/lib/search-query.mjs: ${name} in ${JSON.stringify(metadata)}`,
       );
     }
   });
@@ -1772,7 +1747,7 @@ describe("kind-word guard: online client, eval replica", () => {
 describe("kind-word guard: an entry of a label never names the thing", () => {
   const lunr = loadLunr(path.join(REPO_ROOT, "builder/themes/docs/vendor/just-the-docs/assets/js/vendor/lunr.min.js"));
   const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
-  const evalSrc = read("eval/site_search.mjs");
+  const evalSrc = read("scripts/lib/search-query.mjs");
   const fn = (src, label) => {
     const m = src.match(/function isTermEntry\([^)]*\) \{[\s\S]*?\r?\n\}/);
     assert.ok(m, `${label} has no isTermEntry()`);
@@ -1781,7 +1756,7 @@ describe("kind-word guard: an entry of a label never names the thing", () => {
 
   test("both tell a label's entry alike", () => {
     const online = new Function(`${fn(onlineSrc, "just-the-docs.js")}\nreturn isTermEntry;`)();
-    const replica = new Function(`${fn(evalSrc, "eval/site_search.mjs")}\nreturn isTermEntry;`)();
+    const replica = new Function(`${fn(evalSrc, "scripts/lib/search-query.mjs")}\nreturn isTermEntry;`)();
     for (const [relUrl, expected] of [
       ["/tB/IDE/Menu/Edit#term:continue", true],
       ["/tB/IDE/Menu/Edit#continue", false],
@@ -1789,7 +1764,7 @@ describe("kind-word guard: an entry of a label never names the thing", () => {
       ["/tB/IDE/X#term-entries", false],
     ]) {
       assert.equal(online({ relUrl }), expected, `just-the-docs.js: ${relUrl}`);
-      assert.equal(replica({ relUrl }), expected, `eval/site_search.mjs: ${relUrl}`);
+      assert.equal(replica({ relUrl }), expected, `scripts/lib/search-query.mjs: ${relUrl}`);
     }
   });
 
@@ -1808,7 +1783,7 @@ describe("kind-word guard: an entry of a label never names the thing", () => {
 
 describe("question-lead guard: online client, eval replica", () => {
   const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
-  const evalSrc = read("eval/site_search.mjs");
+  const evalSrc = read("scripts/lib/search-query.mjs");
   const lead = (src, label) => {
     const m = src.match(/(?:var|const) QUESTION_LEAD = (\/.*\/[a-z]*);/);
     assert.ok(m, `${label} has no QUESTION_LEAD`);
@@ -1816,7 +1791,7 @@ describe("question-lead guard: online client, eval replica", () => {
   };
 
   test("both spell the expression alike", () => {
-    assert.equal(String(lead(onlineSrc, "just-the-docs.js")), String(lead(evalSrc, "eval/site_search.mjs")));
+    assert.equal(String(lead(onlineSrc, "just-the-docs.js")), String(lead(evalSrc, "scripts/lib/search-query.mjs")));
   });
 
   test("a leading question is dropped, and nothing else", () => {

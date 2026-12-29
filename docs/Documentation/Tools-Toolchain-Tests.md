@@ -196,7 +196,7 @@ Unit tests for the site search, run by Node's own test runner. The first group b
 The rest guard that the search page agrees with the build. The build writes the index (`builder/search-index.mjs`), and the page under `builder/themes/docs/vendor/just-the-docs/` and its offline copy, which `builder/themes/docs/offline-js.mjs` makes, only load and query it. So the tests check:
 
 - the page splits text into words as the build does, and writes a name or an index term as the build does;
-- the page's query code and the replica in `eval/site_search.mjs` still agree;
+- the page's query code and the replica in `scripts/lib/search-query.mjs` still agree;
 - the page and its offline copy take the entries and the index from the one file the build writes, and an index the page loads answers as the build's does.
 
 No browser, no built tree, about a second.
@@ -228,6 +228,23 @@ They cover the ellipsis plugin, which keeps the dots past the third in a run suc
 - a link in neither tree stays as written and is counted.
 
 And they cover the links of a page's [markdown copy](Building#markdown-for-agents): a `tb:` shortcut, a path from the source file's folder, a path from the page's URL, a `redirect_from:` alias, a folder-style page, the home page and a reference definition each go to the copy of the page they reach, with their fragment; an image, a fragment of the page itself, another site, a path that is no page and a footnote's text stay as the HTML has them. Each runs twice: with the main thread's link tables, which hold the pages, and with a worker's, which hold the stubs `serializeLinkTables` ships.
+
+No browser, no built tree, well under a second.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
+## twinbasic-plugin.test.mjs
+{: #twinbasic-plugin-test }
+
+    node --test test/twinbasic-plugin.test.mjs
+
+Unit tests for what the twinBASIC plug-in, `plugins/twinbasic/`, gives the renderer and the search:
+
+- the labels of a callout, such as `> [!WARNING] BETA 1005`: which are read, in what order they are drawn, which are refused and why, and that a package version is the one its section documents;
+- the `> [!ADDIN]` box: its markup, and that it needs a title;
+- which names the search ranks first: types and language elements, not a class's members or an enumeration's constants.
+
+How the build draws a label or a box for any plug-in is tested in [`render.test.mjs`](#render-test).
 
 No browser, no built tree, well under a second.
 

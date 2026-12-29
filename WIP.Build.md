@@ -54,6 +54,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/search.test.mjs` | the search entries, the page's tokenizer and query code, and the index all behave as the build's (a `node --test` line is a gate, named by its path) |
 | `test.bat` | `test/search-index.test.mjs` | the search index built on several threads is, byte for byte, the one `lunr()` builds on one |
 | `test.bat` | `test/render.test.mjs` | `builder/render.mjs`'s markdown-it plugins, and the links of a page's markdown copy, on inputs no page holds |
+| `test.bat` | `test/twinbasic-plugin.test.mjs` | the twinBASIC plug-in's callout labels, `[!ADDIN]` box and search names, on inputs no page holds |
 | `test.bat` | `test/plugins.test.mjs` | `builder/plugins.mjs`'s loading and refusals of plug-ins, where their tasks go in the graph, and their lane handlers' ids: the build loads one plug-in, which is in order |
 | `test.bat` | `test/theme.test.mjs` | `builder/theme.mjs`'s loading and refusals of themes, a site's own file and partial in place of the theme's, and the bare theme's page: the build uses the docs theme |
 | `test.bat` | `test/source-watch.test.mjs` | `builder/source-watch.mjs` reports every edit `serve` must rebuild for, one made while an output tree is written included, and nothing of that tree: one recursive watch on `docs/` overflowed on Windows with the rebuild's own writes, and lost the edit |

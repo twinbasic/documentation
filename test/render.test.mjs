@@ -5,9 +5,8 @@
 // X.light.png beside it (themePairPlugin, and the book's lightOnly from
 // builder/theme-pictures.mjs); and for a diagram's SVG as it is inlined, its
 // boxes linking or not (builder/inline-diagram.mjs), on what Graphviz itself
-// writes; and for a callout's label, `> [!WARNING] BETA 1005`
-// (plugins/twinbasic/callout-labels.mjs, read by the twinBASIC plug-in's render module);
-// and for a page shortcut, `tb:Errors#error-5`
+// writes; and for a callout's label and a titled box, as a plug-in's render module
+// gives them; and for a page shortcut, `tb:Errors#error-5`
 // (relativeLinksPlugin, buildLinkTables); and for the links in a page's markdown
 // copy, which go to the copies of the pages the HTML's links reach
 // (builder/markdown-copy.mjs, copyHref); and for the source and licence a page
@@ -36,8 +35,6 @@ import { readPiece } from "../builder/discover-read.mjs";
 import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-rewrite.mjs";
 import { permalinkToDestPath } from "../builder/paths.mjs";
 import { attributionOf, attributionsOf, earlyScript } from "../builder/themes/docs/template.mjs";
-import { calloutLabelsOf, packageVersionsOf, parseCalloutLabel } from "../plugins/twinbasic/callout-labels.mjs";
-import twinbasicRender from "../plugins/twinbasic/render.mjs";
 import {
   applyPreRenderRewrites,
   buildLinkTables,
@@ -955,187 +952,53 @@ describe("themePairPlugin with pictures drawn as SVG", () => {
 });
 
 describe("callout labels", () => {
-  const plain = md;
-  const labelled = createMarkdownIt({
-    highlighter: null,
-    linkTables: { byPath: new Map() },
-    baseurl: "",
-    staticFiles: new Set(),
-    calloutLabel: twinbasicRender.calloutLabel,
-  });
-  // A page of a section that documents `packageVersion` ("" for one in no such section).
-  const pageOf = (packageVersion) => ({ page: { pluginData: { twinbasic: { packageVersion } } } });
-  const title = (src, options, md = labelled) => {
-    const out = applyPreRenderRewrites(src, md, options);
-    return /<p class="markdown-alert-title">.*?<\/svg> (.*?)<\/p>/.exec(out)?.[1];
-  };
+  const title = (src, md) =>
+    /<p class="markdown-alert-title">.*?<\/svg> (.*?)<\/p>/.exec(applyPreRenderRewrites(src, md, {}))?.[1];
   const tag = (t) => `<span class="markdown-alert-label">${t}</span>`;
 
-  test("no label is the title alone", () => {
-    assert.equal(title("> [!NOTE]\n> body\n"), "Note");
-    assert.equal(title("> [!NOTE]   \n> body\n"), "Note");
-  });
-
   test("with no plug-in to read it, a label is one tag, as written", () => {
-    assert.equal(
-      title("> [!NOTE] any <text>, even two\n> body\n", {}, plain),
-      `Note ${tag("any &lt;text&gt;, even two")}`,
-    );
-    assert.equal(title("> [!NOTE]  \n> body\n", {}, plain), "Note");
+    assert.equal(title("> [!NOTE]\n> body\n", md), "Note");
+    assert.equal(title("> [!NOTE] any <text>, even two\n> body\n", md), `Note ${tag("any &lt;text&gt;, even two")}`);
+    assert.equal(title("> [!NOTE]  \n> body\n", md), "Note");
   });
 
-  test("each item is a tag, the package version first", () => {
-    assert.equal(title("> [!WARNING] BETA 1005\n> body\n"), `Warning ${tag("BETA 1005")}`);
-    assert.equal(title("> [!NOTE] since BETA 984\n> body\n"), `Note ${tag("since BETA 984")}`);
-    assert.equal(
-      title("> [!WARNING] BETA 1005, 1.6.151.1\n> body\n", pageOf("1.6.151.1")),
-      `Warning ${tag("1.6.151.1")} ${tag("BETA 1005")}`,
-    );
-  });
-
-  test("an indented callout keeps its label", () => {
-    assert.equal(title("- item\n\n  > [!NOTE] BETA 1005\n  > body\n"), `Note ${tag("BETA 1005")}`);
-  });
-
-  test("a label in a code sample is left as written", () => {
-    const src = "```md\n> [!NOTE] whatever\n> body\n```\n";
+  test("a plug-in gives the tags to draw, or an error that names the page", () => {
+    const labelled = createMarkdownIt({
+      highlighter: null,
+      linkTables: { byPath: new Map() },
+      baseurl: "",
+      staticFiles: new Set(),
+      calloutLabel: (text) =>
+        text.trim() === "bad" ? { error: "no such label" } : { tags: text.trim() ? text.trim().split("+") : [] },
+    });
+    assert.equal(title("> [!NOTE] a+b\n> body\n", labelled), `Note ${tag("a")} ${tag("b")}`);
+    assert.equal(title("> [!NOTE]\n> body\n", labelled), "Note");
+    assert.throws(() => title("> [!NOTE] bad\n> body\n", labelled), /no such label/);
+    const src = "```md\n> [!NOTE] bad\n> body\n```\n";
     assert.equal(applyPreRenderRewrites(src, labelled), src);
-  });
-
-  for (const [name, label, why] of [
-    ["lower-case beta", "beta 1005", /not a callout label/],
-    ["free text", "fixed soon", /not a callout label/],
-    ["a three-part version", "1.0.4", /not a callout label/],
-    ["two builds", "BETA 1005, since BETA 984", /twice/],
-    ["two versions", "1.0.0.1, 1.0.0.2", /twice/],
-    ["an empty item", "BETA 1005,", /not a callout label/],
-    ["timeless with a build", "timeless, BETA 1005", /stands alone/],
-    ["timeless with a version", "1.0.0.4, timeless", /stands alone/],
-    ["timeless in capitals", "Timeless", /not a callout label/],
-  ]) {
-    test(`refused: ${name}`, () => assert.throws(() => title(`> [!NOTE] ${label}\n> body\n`), why));
-  }
-
-  test("a package version must be the section's", () => {
-    const src = "> [!WARNING] 1.0.0.4\n> body\n";
-    assert.equal(title(src, pageOf("1.0.0.4")), `Warning ${tag("1.0.0.4")}`);
-    assert.throws(() => title(src, pageOf("1.0.0.5")), /section documents 1\.0\.0\.5/);
-    assert.throws(() => title(src, pageOf("")), /no section/);
-    // In a package section a callout has a label, and a build alone is one.
-    assert.throws(() => title("> [!NOTE]\n> body\n", pageOf("1.0.0.4")), /has a label: 1\.0\.0\.4/);
-    assert.equal(title("> [!NOTE] BETA 1005\n> body\n", pageOf("1.0.0.4")), `Note ${tag("BETA 1005")}`);
-    assert.equal(title("> [!NOTE]\n> body\n", pageOf("")), "Note");
-    assert.throws(() => title(src, { page: {} }), /no section/);
-    // timeless is a label, drawn as nothing, in a package section or out of one.
-    for (const options of [pageOf("1.0.0.4"), pageOf(""), {}])
-      assert.equal(
-        applyPreRenderRewrites("> [!WARNING] timeless\n> body\n", labelled, options),
-        applyPreRenderRewrites("> [!WARNING]\n> body\n", labelled),
-      );
-    // With no page, it is not checked.
-    assert.equal(title(src), `Warning ${tag("1.0.0.4")}`);
-  });
-
-  test("parseCalloutLabel reads each kind", () => {
-    assert.deepEqual(
-      parseCalloutLabel(" BETA  1005 , 2.3.1.1 ").items.map((i) => [i.kind, i.value]),
-      [
-        ["version", "2.3.1.1"],
-        ["beta", "1005"],
-      ],
-    );
-    assert.equal(parseCalloutLabel("since BETA 984").items[0].kind, "since");
-  });
-
-  test("calloutLabelsOf finds labelled callouts outside code samples, by line", () => {
-    const src = [
-      "---",
-      "title: X",
-      "---",
-      "> [!NOTE]",
-      "> no label",
-      "",
-      "> [!WARNING] BETA 1005",
-      "> body",
-      "",
-      "```md",
-      "> [!NOTE] BETA 1",
-      "```",
-      "",
-      "  > [!NOTE] 1.2.3.4, BETA 1005",
-      "  > body",
-      "",
-      "> [!TIP] whatever",
-    ].join("\r\n");
-    assert.deepEqual(
-      calloutLabelsOf(src).map((c) => [c.line, c.type, c.label, c.items.map((i) => i.kind).join("+"), !!c.error]),
-      [
-        [7, "WARNING", "BETA 1005", "beta", false],
-        [14, "NOTE", "1.2.3.4, BETA 1005", "version+beta", false],
-        [17, "TIP", "whatever", "", true],
-      ],
-    );
-  });
-
-  test("packageVersionsOf takes the nearest section with a four-part indexed_from", () => {
-    const pages = [
-      { srcRel: "Reference/Contributed/Pkg/index.md", frontmatter: { indexed_from: "1.2.3.4" } },
-      { srcRel: "Reference/Contributed/Pkg/Cls/index.md", frontmatter: {} },
-      { srcRel: "Reference/Contributed/Pkg/Cls/Member.md", frontmatter: {} },
-      { srcRel: "Reference/Default/VBA/index.md", frontmatter: { indexed_from: "beta-x-0997" } },
-      { srcRel: "Reference/Default/VBA/Strings/Left.md", frontmatter: {} },
-      { srcRel: "Reference/Contributed.md", frontmatter: {} },
-    ];
-    const versions = packageVersionsOf(pages);
-    assert.deepEqual(
-      pages.map((p) => versions.get(p)),
-      ["1.2.3.4", "1.2.3.4", "1.2.3.4", undefined, undefined, undefined],
-    );
   });
 });
 
-describe("[!ADDIN] boxes", () => {
-  const plain = md;
+describe("a plug-in's titled boxes", () => {
   const boxed = createMarkdownIt({
     highlighter: null,
     linkTables: { byPath: new Map() },
     baseurl: "",
     staticFiles: new Set(),
-    boxes: twinbasicRender.boxes,
+    boxes: { demo: "demo-box" },
   });
-  const render = (src, md = boxed) => md.render(applyPreRenderRewrites(src, md), { page: { srcRel: "IDE/Page.md" } });
+  const render = (src, parser) => parser.render(applyPreRenderRewrites(src, parser), { page: { srcRel: "Page.md" } });
 
-  test("a box is a plug-in's: without one it is a quotation, and a callout beside it is still a callout", () => {
-    const src = "> [!ADDIN] Title\n> body\n\n> [!NOTE]\n> note\n";
-    assert.match(render(src, plain), /<blockquote>\n<p>\[!ADDIN\] Title/);
-    for (const parser of [plain, boxed]) assert.match(render(src, parser), /markdown-alert-note/);
-  });
-
-  test("a box is an open <details> in a grey div, its title in a span of its own, its body markdown", () => {
-    const html = render(
-      "Before.\n\n> [!ADDIN] With the Help Add-In\n> Press <kbd>F1</kbd>: see [F1](#f1).\n>\n> A second *paragraph*.\n\nAfter.\n",
-    );
+  test("a box is drawn only where a plug-in names it, and has a title", () => {
+    const src = "> [!DEMO] A title\n> A *body*.\n";
+    assert.match(render(src, md), /<blockquote>\n<p>\[!DEMO\] A title/);
+    const html = render(src, boxed);
     assert.match(
       html,
-      /<div class="ide-addin">\n<details open(="")?>\n<summary><span class="ide-addin-title">With the Help Add-In<\/span><\/summary>/,
+      /<div class="demo-box">\n<details open(="")?>\n<summary><span class="demo-box-title">A title<\/span><\/summary>/,
     );
-    assert.match(
-      html,
-      /<p>Press <kbd>F1<\/kbd>: see <a href="#f1">F1<\/a>\.<\/p>\n<p>A second <em>paragraph<\/em>\.<\/p>\n<\/details>\n<\/div>/,
-    );
-    assert.match(html, /<\/div>\n<p>After\.<\/p>/);
-    assert.doesNotMatch(html, /markdown-alert|\[!ADDIN\]|markdown="1"/);
-  });
-
-  test("a box is no callout: a label-like title is its text, and it needs one", () => {
-    assert.match(render("> [!ADDIN] BETA 1005\n> body\n"), /<span class="ide-addin-title">BETA 1005<\/span>/);
-    assert.throws(() => render("> [!ADDIN]\n> body\n"), /needs a title/);
-    assert.deepEqual(calloutLabelsOf("> [!ADDIN] With the Help Add-In\n> body\n"), []);
-  });
-
-  test("a box in a code sample is left as written", () => {
-    const src = "```md\n> [!ADDIN] With the Help Add-In\n> body\n```\n";
-    assert.equal(applyPreRenderRewrites(src, boxed), src);
+    assert.match(html, /<p>A <em>body<\/em>\.<\/p>\n<\/details>\n<\/div>/);
+    assert.throws(() => render("> [!DEMO]\n> body\n", boxed), /needs a title/);
   });
 });
 

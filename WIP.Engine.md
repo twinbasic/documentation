@@ -152,7 +152,7 @@ an engine file with a twinBASIC or site part. Each phase takes these:
 | 3, done | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
 | 4 | done |
 | 5 | done but `nav.mjs`'s permalink rule, which phase 4's `pageUrls` made harmless to a site whose URLs a plug-in gives |
-| 6 | the gates: `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
+| 6 | the gates: `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
 
 **Any site text in the config is a string or an anchored link to a markdown file:**
 `texts.md#title` takes what is under the `title` heading, up to the next heading of the same or
@@ -536,6 +536,12 @@ early, not after it has set.
    - **Step 5, the command-line cases**: `cli-cases.mjs` holds the engine's tools' cases,
      `site-cli-cases.mjs`, which `cliCases` names, the site's, and `cli-case-kit.mjs` what both are
      made with. The cases are the same set as before, each compared.
+   - **Step 6, the engine's tests**: `test/render.test.mjs` and `test/search.test.mjs` import no
+     plug-in and nothing of `eval/`. The twinBASIC plug-in's labels, box and search names have a file
+     of their own, `test/twinbasic-plugin.test.mjs`, a new gate, and the engine tests a label and a
+     box with a plug-in made up in the test. The replica of the page's query left
+     `eval/site_search.mjs` for `scripts/lib/search-query.mjs`: it mirrors the docs theme's script,
+     and most of the search test runs on it.
 
    **Where it starts** (read 2026-12-29):
    - The ties to remove are the table's row 6 above, and each file's reason is its **A, mixed** row in

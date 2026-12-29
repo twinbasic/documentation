@@ -478,7 +478,7 @@ export function checkIndexTerms(entries) {
 }
 
 // The id prefix of a term anchor (termAnchorPlugin in render.mjs). The page's
-// search code and eval/site_search.mjs spell it out: isTermEntry().
+// search code and scripts/lib/search-query.mjs spell it out: isTermEntry().
 export const TERM_ID_PREFIX = "term:";
 
 const TERM_ANCHOR = new RegExp(`<(dt|li|tr) id="(${TERM_ID_PREFIX}[^"]*)"[^>]*>`, "g");

@@ -110,7 +110,7 @@ built site: three Windows API names the site does not index, 49 characters and
 distance 5, froze the page for 5.1 s and took the JS heap to 1.6 GB; four, 70
 characters and distance 6, never answered within 60 s. Capped, both answer in
 about 10 ms. A query of 15 characters or fewer is unaffected, since the formula
-gives at most 2 there. [`eval/site_search.mjs`](../../../../../eval/site_search.mjs)
+gives at most 2 there. [`scripts/lib/search-query.mjs`](../../../../../scripts/lib/search-query.mjs)
 replicates the query logic and carries the same cap; it is where the defect
 was found, when re-measuring an evaluator's search ran the replica out of
 memory.
@@ -131,7 +131,7 @@ it would for any other query with no hits. (The trim also lets `Date$` find
 offline build's AST patcher (`deriveOfflineJtdJs` in
 [`offline-js.mjs`](../../offline-js.mjs)) replaces; `update()` and `searchLoaded()`
 pass through untouched, so the offline build inherits this fix for free.
-[`eval/site_search.mjs`](../../../../../eval/site_search.mjs) mirrors the same
+[`scripts/lib/search-query.mjs`](../../../../../scripts/lib/search-query.mjs) mirrors the same
 filter, so the replica returns what the site does.
 
 **The page no longer builds the search index.** The build does, in
@@ -170,7 +170,7 @@ keeps `1.0`, `3.9`, `e.g.` and `i.e.` from adding noise. The fuzzy fallback
 reuses the same expanded token list. `update()` is not one of the two
 functions the offline AST patcher replaces, so the offline build inherits
 this for free, same as the asterisk guard above.
-[`eval/site_search.mjs`](../../../../../eval/site_search.mjs) mirrors the split
+[`scripts/lib/search-query.mjs`](../../../../../scripts/lib/search-query.mjs) mirrors the split
 exactly, and `test/search.test.mjs` checks that every field either queries
 is a field of the build's index.
 
@@ -395,14 +395,14 @@ tells an entry made for a label (its URL holds `#term:`, see
 [`builder/search.mjs`](../../../../search.mjs)'s `termSections`) from a section.
 `doSearch()` does not let one count as naming the thing a query names, so an
 IDE command called `Continue` does not stop `Continue statement` from
-falling back to the optional kind word. `eval/site_search.mjs` has the same
+falling back to the optional kind word. `scripts/lib/search-query.mjs` has the same
 function. See [`WIP.Search.md`](../../../../../WIP.Search.md)'s "Term entries".
 
 **A question's leading words were required.** `QUESTION_LEAD` drops a leading
 `how do I`, `how can you`, `how to` and the like from the query before it is
 tokenized, only when something follows, so `how do I close a panel` is
 `close a panel`. A lookahead, not a lookbehind (the smart dot split's reason).
-`eval/site_search.mjs` has the same expression.
+`scripts/lib/search-query.mjs` has the same expression.
 
 **The index was fetched and built synchronously on every page load, even
 for readers who never opened search.** `initSearch()` now only defines *how*

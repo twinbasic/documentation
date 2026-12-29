@@ -131,7 +131,7 @@ export function decodeTokenEntities(token) {
 // them, so `{1 -> 656}` and `{1 -> 6, 5 -> 6}` both key as `01656`: the token
 // set then holds words no entry has and loses real ones. A `,` after each id
 // keeps the keys apart. The build never makes a token set, but a query of the
-// index this file makes (eval/site_search.mjs) does, in Index.load.
+// index this file makes (scripts/lib/search-query.mjs) does, in Index.load.
 function separateTokenSetKeys(lunr) {
   if (lunr.TokenSet.prototype.toString.separated) return;
   const separated = function () {
