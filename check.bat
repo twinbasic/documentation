@@ -8,7 +8,7 @@
 @rem of this file interrogates docs/ or the tree built from it, so this is
 @rem the file a content-only change needs and the only one it needs.
 @rem
-@rem The gates are the check set of scripts/lib/gates.mjs, each with the
+@rem The gates are the check set of twindocs.site.mjs, each with the
 @rem reason for it, and scripts/run_gates.mjs runs them several at a time:
 @rem check_tree_fresh.mjs first, which refuses a tree older than its
 @rem sources, and the others once it has passed. Under Drover where the

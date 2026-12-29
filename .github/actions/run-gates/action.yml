@@ -10,17 +10,17 @@
 # installed, and the site built into docs/_site*, as both workflows do before
 # calling it.
 name: Run the gates
-description: The gates both workflows run, every gate of scripts/lib/gates.mjs, read by check_ci_workflows.mjs.
+description: The gates both workflows run, every gate of twindocs.site.mjs, read by check_ci_workflows.mjs.
 runs:
   using: composite
   steps:
-    # Every gate of both sets of scripts/lib/gates.mjs, the ones test.bat and
+    # Every gate of both sets of twindocs.site.mjs, the ones test.bat and
     # check.bat run, on as many lanes as the runner has logical CPUs:
     # check_tree_fresh.mjs first, then the rest, the longest started first.
     # Each gate's output is printed whole when it ends, a folded group for one
     # that passed and an error annotation for one that failed; every gate runs
     # to its end, so the step lists every failure. Why each gate exists is in
-    # gates.mjs. check_ci_workflows.mjs reads this step as the gates of both
+    # twindocs.site.mjs and scripts/lib/gates.mjs. check_ci_workflows.mjs reads this step as the gates of both
     # sets.
     #
     # On CI a gate prints its failures and one summary line (lib/ci.mjs).
@@ -46,7 +46,7 @@ runs:
     # scripts/check_links.mjs -- still the tool for a tree the build did not
     # produce, and the oracle the fused path is defined against -- cannot rot
     # unnoticed. ~0.3 s, no site files touched. It is in neither set of
-    # gates.mjs, so the runner does not run it.
+    # twindocs.site.mjs, so the runner does not run it.
     #
     # The full script-vs-fused comparison over the real trees stays a manual
     # gate (`check_links_diff.mjs --a script --b fused`): running it here would

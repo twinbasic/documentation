@@ -1,0 +1,19 @@
+// What the site tells the engine's gates and tools about itself: the default
+// export of `twindocs.site.mjs` at the project root, read once, here. A gate
+// that needs a fact about the site takes it from SITE, so that the gate itself
+// names no page, folder or tool of any one site (WIP.Engine.md, phase 6).
+//
+//   gates    `test` and `check`, the two sets run_gates.mjs runs, each gate what
+//            follows `node` on its command line. The engine's own are in
+//            gates.mjs, for the site to take in. `longest` names the site's
+//            gates to start early: a script's file name, or a test file's path.
+
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+
+/** The site module's name, at the project root. */
+export const SITE_FILE = "twindocs.site.mjs";
+
+/** The site's own statement; see the opening comment for its parts. */
+export const { default: SITE } = await import(pathToFileURL(path.join(REPO_ROOT, SITE_FILE)).href);

@@ -17,7 +17,7 @@ import { spawn, spawnSync } from "node:child_process";
  */
 export function planGates(gates, { preconditions = [], first = [], known = gates.map((g) => g.script) } = {}) {
   for (const name of [...preconditions, ...first]) {
-    if (!known.includes(name)) throw new Error(`run_gates names ${name}, which no set of gates.mjs lists`);
+    if (!known.includes(name)) throw new Error(`run_gates names ${name}, which is not a gate`);
   }
   const byName = new Map(gates.map((g) => [g.script, g]));
   const pre = preconditions.filter((n) => byName.has(n)).map((n) => byName.get(n));

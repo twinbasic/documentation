@@ -28,7 +28,7 @@
 // checks every gate count they state, wherever it is stated.
 //
 // **The gate list is the source of truth, not the documentation.** The two
-// sets of scripts/lib/gates.mjs are what run_gates.mjs runs, test.bat runs the
+// sets of twindocs.site.mjs are what run_gates.mjs runs, test.bat runs the
 // test set through it and check.bat the check set, and this gate checks that
 // each wrapper does that and runs no gate of its own. A gate that compared the
 // two pages against each other would be satisfied by two pages that agree and
@@ -364,7 +364,7 @@ function proseFindings(src, file, counts) {
 
 /**
  * Whether a wrapper runs its own set through the gate runner and no gate of its
- * own: its gates are gates.mjs's, so a gate line in the wrapper would run
+ * own: its gates are twindocs.site.mjs's, so a gate line in the wrapper would run
  * outside every list this gate compares.
  * @returns {string[]} findings, empty when it does
  */
@@ -375,7 +375,7 @@ function wrapperFindings({ bat, set }, batSrc) {
   else if (sets.length !== 1 || sets[0] !== set)
     findings.push(`${bat}: runs the gate runner over ${sets.join(" and ")}, not over its own set, ${set}.`);
   const own = gatesFromBat(batSrc);
-  if (own.length) findings.push(`${bat}: runs ${own.join(", ")} itself; a gate goes in scripts/lib/gates.mjs.`);
+  if (own.length) findings.push(`${bat}: runs ${own.join(", ")} itself; a gate goes in twindocs.site.mjs.`);
   return findings;
 }
 

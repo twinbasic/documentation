@@ -59,7 +59,7 @@ The documentation is rendered to HTML by `tbdocs`, a Node.js static site generat
 
 Do not drop `--check-audit-index` when typing the underlying build command: without it the link check silently does not run (see [Building](#building)).
 
-`check.bat` and `test.bat` run their gates, the check set and the test set of `scripts/lib/gates.mjs`, through [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates), several at a time, and print each gate's output whole when it ends. [`check_tree_fresh`](Tools-Site-Checks#check-tree-fresh) runs first and alone, so a stale tree fails before anything reads it; the longest gates start next. Where the Lanes clone is usable, the runner runs them under Drover. On POSIX:
+`check.bat` and `test.bat` run their gates, the check set and the test set of `twindocs.site.mjs`, through [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates), several at a time, and print each gate's output whole when it ends. [`check_tree_fresh`](Tools-Site-Checks#check-tree-fresh) runs first and alone, so a stale tree fails before anything reads it; the longest gates start next. Where the Lanes clone is usable, the runner runs them under Drover. On POSIX:
 
     node scripts/run_gates.mjs --set check
 

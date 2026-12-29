@@ -52,6 +52,7 @@ until then the plug-ins are these files:
 |---|---|---|
 | `README.md`, `REVIEW.md`, `LICENSE`, `CNAME` | Site | twinDocs takes a copy of the licence at extraction |
 | `.gitignore`, `.gitattributes`, `.git-blame-ignore-revs`, `.gitmodules` | Site | |
+| `twindocs.site.mjs` | Site | what the engine's gates and tools need to know of this site: its gates, for now |
 | `biome.jsonc` | Site | the lint scope of the whole repository; twinDocs gets its own in phase 6 |
 | `package.json`, `package-lock.json` | Site | twinDocs gets its own in phase 6 |
 | `build.bat`, `serve.bat`, `check.bat`, `test.bat` | Site | the site's wrappers around the engine and its gates |
@@ -154,7 +155,8 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `scripts/lib/axe-scan.mjs` | A, mixed | `SAMPLE_PAGES` and `FULL_NAV_PAGE` are this site's pages; the site should configure them |
 | `scripts/lib/png.mjs`, `webp.mjs` | A | codecs with nothing twinBASIC in them; an engine test (`test/render.test.mjs`) uses them, as do the bug reproducers and the screenshots |
 | `scripts/lib/gate-probes.mjs`, `gate-roster.mjs`, `gate-runner.mjs` | A | |
-| `scripts/lib/gates.mjs` | A, mixed | the one list of every gate, of every class |
+| `scripts/lib/gates.mjs` | A | the engine's own gates, which the site's list takes in |
+| `scripts/lib/site.mjs` | A | loads `twindocs.site.mjs` |
 | `scripts/lib/cli-cases.mjs` | A, mixed | the recorded command-line cases of every tool, of every class |
 | `scripts/lib/lanes.mjs`, `drover-one.mjs`, `record-lines.mjs` | A | the PicoLanes client, which C shares |
 | `scripts/lib/attribute-probe-kit.mjs`, `attribute-sites.mjs`, `attribute-sweep.mjs`, `attributes-doc.mjs`, `census-scan.mjs` | B tool | |

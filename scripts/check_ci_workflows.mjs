@@ -4,7 +4,7 @@
 // Nothing else reads a workflow. A step dropped from one, a gate added to a
 // wrapper and never to CI, or a lost --check-audit-index would leave CI green
 // over a check it had stopped making. This reads the two sets of gates of
-// scripts/lib/gates.mjs, which the wrappers run through scripts/run_gates.mjs,
+// twindocs.site.mjs, which the wrappers run through scripts/run_gates.mjs,
 // build.bat, and the build job of each workflow, and requires:
 //
 //   1. each workflow runs every gate of both sets, with the same arguments,
@@ -136,7 +136,7 @@ function removeEach(list, drop) {
 
 /**
  * The findings for one set of inputs, as {kind, where, text}. Pure, so that the
- * probes can run it on synthetic sets. `sets` maps each set of gates.mjs (test,
+ * probes can run it on synthetic sets. `sets` maps each set of gates (test,
  * check) to its gates, as `{script, args}`. `workflows` maps a file name to its
  * parsed YAML, and `actions` maps a local action's `uses:` path to its parsed
  * action.yml; a workflow step that uses one is read as that action's steps.
@@ -499,6 +499,6 @@ const gateCount = Object.values(sets)
   .flat()
   .filter((s) => !(s.script in ALLOWED.localOnly)).length;
 console.log(
-  `check_ci_workflows: both workflows run the ${gateCount} gates of gates.mjs, build as build.bat does, ` +
+  `check_ci_workflows: both workflows run the ${gateCount} gates of twindocs.site.mjs, build as build.bat does, ` +
     `and set ${Object.keys(ALLOWED.requiredJobEnv).join(", ")} for their build job`,
 );

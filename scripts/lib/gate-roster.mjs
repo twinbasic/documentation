@@ -1,7 +1,7 @@
 // The gates, and what a text or a CI workflow runs of them.
 //
-// scripts/lib/gates.mjs lists the gates in two sets, `test` and `check`, each
-// gate what follows `node` on its command line; `setGates` reads them. test.bat
+// The site's twindocs.site.mjs lists the gates in two sets, `test` and `check`,
+// each gate what follows `node` on its command line; `setGates` reads them. test.bat
 // and check.bat run their set through scripts/run_gates.mjs (`--set test`,
 // `--set check`), and CI runs both sets with it.
 //
@@ -17,7 +17,7 @@
 // check_gate_lists.mjs compares the sets with Tools.md's numbered lists, and
 // check_ci_workflows.mjs compares them with the two workflows.
 
-import { GATES } from "./gates.mjs";
+import { SITE, SITE_FILE } from "./site.mjs";
 
 const GATE_LINE =
   /^\s*@?node\s+(?:scripts[\\/]([A-Za-z0-9_-]+\.mjs)|--test\s+test[\\/]([A-Za-z0-9_.-]+\.mjs))[ \t]*(.*?)\s*$/;
@@ -54,13 +54,13 @@ export function gatesFromBat(src) {
 /**
  * The gates of the sets named, in their order, each as `{script, args, argv,
  * set}`: `argv` is what follows `node`, split on white space. `gates` is the
- * list, scripts/lib/gates.mjs's by default.
+ * list, the site's by default.
  */
-export function setGates(sets = Object.keys(SETS), gates = GATES) {
+export function setGates(sets = Object.keys(SETS), gates = SITE.gates) {
   return sets.flatMap((set) =>
     (gates[set] ?? []).map((command) => {
       const [step] = gateSteps(`node ${command}`);
-      if (!step) throw new Error(`gates.mjs: ${set}: \`${command}\` is not a gate's command line`);
+      if (!step) throw new Error(`${SITE_FILE}: gates.${set}: \`${command}\` is not a gate's command line`);
       return { ...step, argv: command.split(/\s+/), set };
     }),
   );

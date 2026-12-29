@@ -129,6 +129,7 @@ if (nativeBin && !process.env.RECHECK_BIN) {
 }
 
 const SOURCE_GLOBS = [
+  "*.mjs",
   "builder/**/*.mjs",
   "scripts/**/*.mjs",
   "lib/**/*.mjs",

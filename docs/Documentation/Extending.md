@@ -835,7 +835,7 @@ Then build the site with `--check`, and read a page of each tree. A change to th
 
 ## Adding a verification gate
 
-A gate runs after the build and decides whether what the build produced is acceptable. They are listed in `scripts/lib/gates.mjs`, in two sets, and two batch wrappers run them, each its set: [`check.bat`](Tools#checkbat) and [`test.bat`](Tools#testbat), through [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates). The entries on [Tools and Scripts](Tools) document which gate each set holds, in order, and `check_gate_lists.mjs` holds them to the list. Give a new gate its own entry on that page in the same change.
+A gate runs after the build and decides whether what the build produced is acceptable. They are listed in `twindocs.site.mjs` at the repository root, in two sets, and two batch wrappers run them, each its set: [`check.bat`](Tools#checkbat) and [`test.bat`](Tools#testbat), through [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates). The entries on [Tools and Scripts](Tools) document which gate each set holds, in order, and `check_gate_lists.mjs` holds them to the list. Give a new gate its own entry on that page in the same change.
 
 **First decide whether it is a gate at all.** The link and integrity check runs inside the build because both trees' final HTML is already decoded in worker memory when `flush:i` runs; checking it on disk would mean writing ~270 MB out to read it back. A check is a gate if it needs something the build does not hold: a browser, a real font, a second implementation to compare against, a tree from an earlier run. Otherwise it is a pipeline task, and the walkthroughs above apply.
 
@@ -889,7 +889,7 @@ The rule applies to every tool under `builder/`, `scripts/`, `book/`, `eval/` an
 
 **Register it everywhere a gate is listed.** A `node --test test/<name>.test.mjs` file is a gate too, registered the same way, named by its path.
 
-- **`scripts/lib/gates.mjs`**, in the set it belongs to (`test` or `check`), with a comment saying what the gate protects against. Nothing else runs it: both wrappers and both CI workflows run the sets through `run_gates.mjs`. A gate that is long goes into the runner's `FIRST` list too, so that it starts early.
+- **`twindocs.site.mjs`**, in the set it belongs to (`gates.test` or `gates.check`), with a comment saying what the gate protects against. A gate of the build engine itself goes in `scripts/lib/gates.mjs` instead, which that file takes in. Nothing else runs it: both wrappers and both CI workflows run the sets through `run_gates.mjs`. A gate that is long goes into `gates.longest` too, so that it starts early.
 - **[Tools and Scripts](Tools)**: the gate's own entry under CLI tools (with its `{: #check-... }` anchor and its exit codes), a line in its set's numbered list in [`check.bat`](Tools#checkbat) or [`test.bat`](Tools#testbat), and the step count that section states.
 - **`WIP.Build.md`**, the maintainers' notes on the build: the gate's row in its gate roster.
 

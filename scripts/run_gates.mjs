@@ -4,7 +4,7 @@
 // set (--set check), and CI both, in one step of
 // .github/actions/run-gates/action.yml.
 //
-// scripts/lib/gates.mjs is the list, read through gate-roster.mjs's setGates,
+// The site's twindocs.site.mjs is the list, read through gate-roster.mjs's setGates,
 // so a gate added there runs here, from both wrappers and in CI, with nothing
 // else to change. check_ci_workflows.mjs reads a step that runs this tool as
 // the gates of the sets its --set names. The tool takes no other option that
@@ -24,11 +24,13 @@
 // PRECONDITIONS run first, and if one fails no other gate starts:
 // check_tree_fresh.mjs, since every gate that reads the built tree would
 // otherwise read a stale one and pass. FIRST are started next, in this order,
+// and after them the site's `gates.longest`,
 // because they are the longest, and a long gate started last makes the whole
 // run as long as it; the summary names each run's longest gates, so the list
 // can be kept in step. Under Drover they are listed first, which orders them
-// until Warden has their times. A name in either list that gates.mjs does not
-// list is refused; one whose set was not chosen is passed over.
+// until Warden has their times. A name in FIRST or `longest` that is no gate is
+// refused; an engine's gate the site does not list, or one whose set was not
+// chosen, is passed over.
 //
 // Every gate runs to its end even when another fails, so one run reports every
 // failure (WIP.Build.md, "The gate runner").
@@ -42,12 +44,14 @@ import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { A11Y_WORKERS } from "./lib/a11y-workers.mjs";
 import { SETS, filterGates, setGates } from "./lib/gate-roster.mjs";
 import { planGates, runGates } from "./lib/gate-runner.mjs";
+import { ENGINE_GATES } from "./lib/gates.mjs";
 import { droverNodeModule, lanesRefusal, relayRun, startDroverRun } from "./lib/lanes.mjs";
+import { SITE, SITE_FILE } from "./lib/site.mjs";
 
 exitOnCrash();
 
 const PRECONDITIONS = ["check_tree_fresh.mjs"];
-const FIRST = ["check_a11y.mjs", "check_cli.mjs", "test/ide-folders.test.mjs"];
+const FIRST = ["check_a11y.mjs", "check_cli.mjs"];
 const DEFAULT_TIMEOUT_S = 900;
 const JOB_FILE = "gates.job.json";
 // Under Drover: the stand-in's command line, a JSON array, for the process Drover starts.
@@ -56,7 +60,7 @@ const SUMMARY_UNIT = "summary";
 
 const USAGE = `usage: node scripts/run_gates.mjs [--set test|check|all] [--only <gate>] [--except <gate>] [--jobs <n>] [--timeout <seconds>] [--no-drover] [--list] [-h, --help]
 
-Runs the gates of scripts/lib/gates.mjs, several at a time, and prints the
+Runs the gates of twindocs.site.mjs, several at a time, and prints the
 output of each gate whole when it ends: test.bat runs the test set, check.bat
 the check set. check_tree_fresh.mjs, of the check set, runs first; if it fails,
 no other gate runs. Every other gate runs to its end, so a run reports every
@@ -121,15 +125,16 @@ try {
   const known = setGates().map((g) => g.script);
   for (const name of [...(values.only ?? []), ...(values.except ?? [])]) {
     if (!known.includes(name))
-      throw new Error(`run_gates: --only and --except name ${name}, which no set of gates.mjs lists`);
+      throw new Error(`run_gates: --only and --except name ${name}, which is no gate of ${SITE_FILE}`);
   }
   // A precondition is not narrowed: the gates after it read what it checks.
   const chosen = setGates(set === "all" ? Object.keys(SETS) : [set]);
   const narrowed = filterGates(chosen, { only: values.only, except: values.except });
   plan = planGates([...chosen.filter((g) => PRECONDITIONS.includes(g.script) && !narrowed.includes(g)), ...narrowed], {
     preconditions: PRECONDITIONS,
-    first: FIRST,
-    known,
+    first: [...FIRST, ...(SITE.gates.longest ?? [])],
+    // The engine's gates too, since a site need not run them all.
+    known: [...known, ...setGates(Object.keys(ENGINE_GATES), ENGINE_GATES).map((g) => g.script)],
   });
 } catch (err) {
   console.error(err.message);

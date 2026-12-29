@@ -124,7 +124,7 @@ describe("planGates", () => {
   });
 
   test("a name no set lists is refused, so a stale list cannot pass unnoticed", () => {
-    assert.throws(() => planGates(gates, { first: ["gone.mjs"] }), /run_gates names gone\.mjs, which no set/);
+    assert.throws(() => planGates(gates, { first: ["gone.mjs"] }), /run_gates names gone\.mjs, which is not a gate/);
     assert.throws(() => planGates(gates, { preconditions: ["gone.mjs"] }), /gone\.mjs/);
   });
 

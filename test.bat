@@ -16,7 +16,7 @@
 @rem unconditionally, so a tooling regression cannot reach staging by
 @rem someone skipping it.
 @rem
-@rem The gates are the test set of scripts/lib/gates.mjs, each with the
+@rem The gates are the test set of twindocs.site.mjs, each with the
 @rem reason for it, and scripts/run_gates.mjs runs them several at a time:
 @rem under Drover where the Lanes clone is usable (WIP.md, Lanes), and on
 @rem as many lanes as this machine has logical CPUs otherwise. Every gate
