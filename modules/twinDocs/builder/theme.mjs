@@ -44,9 +44,10 @@
 //                                            is the way from the page to the tree's
 //                                            root, "" or "../" and so on
 //               A picture is still named as the renderer wrote it in all three.
-//   prepare     ({ site }) => object: what `html` needs that is the same for
-//               every page, made once on the main thread, after the nav tree. It
-//               goes to the lanes as JSON.
+//   prepare     ({ site, staticFiles }) => object: what `html` needs that is the
+//               same for every page, made once on the main thread, after the nav
+//               tree. `staticFiles` is the files the site has beside its pages.
+//               It goes to the lanes as JSON.
 //   styles      ({ srcRoot }) => { rel, sources, loadPaths }: the stylesheet
 //               compiled from SCSS (scss.mjs). `rel` is its path in the site,
 //               `sources` the .scss files it is joined from, in order, each
@@ -86,7 +87,7 @@ const OWN_THEMES = {
  * @property {string} page
  * @property {boolean} [search]
  * @property {boolean} [controls]
- * @property {(o: { site: any }) => object} [prepare]
+ * @property {(o: { site: any, staticFiles: any[] }) => object} [prepare]
  * @property {(o: { srcRoot: string }) => { rel: string, sources: string[], loadPaths?: string[] }} [styles]
  * @property {string[]} [assets]
  * @property {{ online?: Record<string, (o: { site: any }) => string>,

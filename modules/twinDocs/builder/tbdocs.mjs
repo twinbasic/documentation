@@ -723,7 +723,7 @@ const TASKS = {
     expected: ["nav"],
     runOnMain: true,
     execute(_, _ctx, state) {
-      return { themeData: state.theme.prepare?.({ site: state.site }) ?? {} };
+      return { themeData: state.theme.prepare?.({ site: state.site, staticFiles: state.staticFiles }) ?? {} };
     },
     submit() {},
   },

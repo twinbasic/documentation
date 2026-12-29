@@ -26,7 +26,7 @@ import { highlightCssRel, outputsOf } from "../../outputs.mjs";
 import { formatDate } from "../../strftime.mjs";
 
 // What every page's document has the same, once a build (theme.mjs, prepare).
-export function buildInit(site) {
+export function buildInit(site, staticFiles) {
   if (site.config.just_the_docs?.collections) {
     throw new Error("_config.yml: just_the_docs.collections is set, and the docs theme has no collections");
   }
@@ -34,7 +34,7 @@ export function buildInit(site) {
     svgSprites: buildSvgSprites(site.config),
     header: renderHeader(site),
     searchFooter: renderSearchFooter(site),
-    faviconLink: buildFaviconLink(site.config),
+    faviconLink: buildFaviconLink(site.config, staticFiles),
     gaSnippet: buildGaSnippet(site.config),
     searchEnabled: site.config.search_enabled !== false,
     sidebar: renderSidebar(site),
@@ -295,7 +295,9 @@ function jsonLd(page, site) {
 // trailing space-before-`>` artifact from the Liquid source's
 // multi-line `<link ... href="..." >` shape (compress collapses the
 // internal whitespace to a single space).
-function buildFaviconLink(config) {
+// A site with no favicon.png has no link to one.
+function buildFaviconLink(config, staticFiles) {
+  if (!staticFiles.some((f) => f.destRel === "favicon.png")) return "";
   const bu = String(config.baseurl ?? "");
   return `<link rel="shortcut icon" type="image/png" href="${relativeUrl("/favicon.png", bu)}" >\n`;
 }

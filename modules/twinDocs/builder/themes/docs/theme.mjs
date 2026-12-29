@@ -18,7 +18,7 @@ export default {
   page: new URL("./page.mjs", import.meta.url).href,
   // The chrome every page has: the sidebar with the whole nav tree, the
   // header, the icons.
-  prepare: ({ site }) => buildInit(site),
+  prepare: ({ site, staticFiles }) => buildInit(site, staticFiles),
   // The light palette with everything the two share, then the dark one.
   // A site adds its rules in a `_sass/custom/custom.scss` of its own, which takes the
   // place of just-the-docs' empty one.
