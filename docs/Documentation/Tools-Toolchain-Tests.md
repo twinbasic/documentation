@@ -27,7 +27,8 @@ A clean build shows only that nothing in `docs/` is refused, which an allowlist 
 - six must keep publishing: `.png`, `.PNG`, `.woff2`, `.txt`, `.html`, `CNAME`;
 - `bundle_extra` exemptions stay scoped to the exact declared path, not the extension everywhere;
 - the [help add-in's project file](Tools-Build#the-help-add-ins-project-file) publishes from the output trees at its declared path, and a `.twinproj` nowhere else;
-- `SOURCE_EXTENSIONS` and `BUILD_EXTENSIONS` stay disjoint. Folding them together would make a stray `docs/secrets.json` publishable without failing any other assertion.
+- `SOURCE_EXTENSIONS` and `BUILD_EXTENSIONS` stay disjoint. Folding them together would make a stray `docs/secrets.json` publishable without failing any other assertion;
+- `publish_types:` in `_config.yml` adds only the types it names, and `docs/_config.yml` does not set it, since each type it names publishes every such file.
 
 It also checks the refusal *message* for a `.md`, which says the opening `---` must be the first line. That advice is right only because the other likely causes are handled elsewhere: a UTF-8 BOM is stripped before parsing, and malformed YAML aborts with its own error. All three behaviours are asserted against real files.
 
@@ -242,7 +243,8 @@ They give it small plug-ins of their own, and check:
 - a config that names no plug-in, and one that names several, which load in its order;
 - the refusal of a module that is no plug-in, and of a name, task, lane handler, option or written file that already exists;
 - where a plug-in's task goes among the builder's, and which of the builder's tasks wait for it;
-- the IDs of the lane handlers, which follow the builder's own.
+- the IDs of the lane handlers, which follow the builder's own;
+- the URLs a plug-in gives the pages, the page it leaves out, and the URLs that are refused.
 
 One test loads the plug-ins that `docs/_config.yml` names.
 

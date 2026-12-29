@@ -32,7 +32,7 @@ The inventory creates one page object per `.md` or `.html` source file with pars
 | `frontmatter` | `discover` | `object` | Parsed YAML frontmatter. A leading UTF-8 BOM is stripped first (it would otherwise hide the frontmatter and file the page as a static asset). An unquoted value that ends in `#` gets a `discover:` warning naming its file and line, since YAML reads `#` after a space as a comment. Only named keys are read, so an unrecognised key such as a package page's `indexed_from` is inert. |
 | `rawContent` | `discover` | `string` | Body text after the frontmatter block. |
 | `contentLine` | `discover` | `number` | The 1-based line of the source file on which `rawContent` starts. `validateCountNames` adds it to a line of `rawContent`, so its messages name the line of the file. |
-| `permalink` | `discover` | `string` | URL path from `frontmatter.permalink`. `computePermalink` falls back to `/<srcRel>.html`, but `nav`'s `validatePermalinks` aborts the build first: the file tree does not mirror the URL tree. |
+| `permalink` | `discover` | `string` | URL path from `frontmatter.permalink`. `computePermalink` falls back to `/<srcRel>.html`, but `nav`'s `validatePermalinks` aborts the build first: the file tree does not mirror the URL tree. A plug-in's [`pageUrls`](Extending#3-use-the-other-hooks) gives a page another. |
 | `destPath` | `discover` | `string` | Filesystem path within the output root, e.g. `Reference/Core/Dim.html`. |
 | `layoutDefault` | `discover` | `boolean` | `true` when frontmatter has no explicit `layout:` key. |
 | `imageScope` | `discover` | `boolean` | `true` when `srcRel` contains an `Images/` segment. Phase 3 uses this to validate image paths. |
@@ -293,7 +293,7 @@ Builds the link tables (`buildLinkTables(state.pages)`) and derives the `{{tbdoc
 
 It also checks the downloads that `{{tbdocs:size:<site path>}}` and `{{tbdocs:packageTestRows}}` state (`deriveDownloads`, then `checkPlaceholders`, which throws on a path the build does not publish or cannot size). A static file's size is known here. The contributed packages' test projects and published tools are not packed yet: [`packTests`](#packtests-worker) packs them on a lane, and this task does not wait for it. It takes their paths from the twinBASIC plug-in (`packs.rels`, a listing of their folders), accepts a placeholder that names one, and records each page that states such a size or lists the test projects as a **late page**, in `state.site.latePages`. Only the sizes the pages ask for travel to the workers, as `state.site.downloads`; [`downloadSizes`](#downloadsizes-main) adds the packed files' sizes for the late pages.
 
-It then instantiates the shared markdown-it (`createMarkdownIt({ highlighter: null, linkTables, baseurl, staticFiles, vendoredVideos, vendoredImages, counts, ...markdownSettings(config) })`), serializes the link tables (`serializeLinkTables(linkTables)`) for the workers, and computes site-level SEO (`computeSiteSeo(state.site.config, state.site.markdown)`). It writes `counts`, `markdown`, `linkTablesSerialized`, `seoSiteTitle` and `seoLogoUrl` to `state.site`. Per-page SEO is **not** computed here; each render worker does it via `computeChunkSeo`.
+It then instantiates the shared markdown-it (`createMarkdownIt({ highlighter: null, linkTables, baseurl, staticFiles, vendoredVideos, vendoredImages, counts, ...markdownSettings(config) })`), puts the plug-ins' own rules on it (`useMarkdownModules`), serializes the link tables (`serializeLinkTables(linkTables)`) for the workers, and computes site-level SEO (`computeSiteSeo(state.site.config, state.site.markdown)`). It writes `counts`, `markdown`, `linkTablesSerialized`, `seoSiteTitle` and `seoLogoUrl` to `state.site`. Per-page SEO is **not** computed here; each render worker does it via `computeChunkSeo`.
 
 ### `deriveRedirects` (main)
 
@@ -409,7 +409,7 @@ Per-lane render environment setup. Handler:
 2. Unpacks the shared payload via `unpackShared(_sharedSAB)`.
 3. Awaits `initHighlighter()`.
 4. Rebuilds the link-table `Map`s from the serialized pair arrays, and the `svgContents`, `vendoredVideos` and `vendoredImages` `Map`s from their serialized objects.
-5. Builds the worker's own markdown-it via `createMarkdownIt({...})`, passing those maps in. They let `figurePlugin`, `videoLinkPlugin` and `remoteImagePlugin` resolve a reference without touching the filesystem.
+5. Builds the worker's own markdown-it via `createMarkdownIt({...})`, passing those maps in, and puts the plug-ins' own rules on it (`useMarkdownModules`). They let `figurePlugin`, `videoLinkPlugin` and `remoteImagePlugin` resolve a reference without touching the filesystem.
 6. Builds the offline base state (site-paths set, normalised baseurl) when `!skipOffline`.
 7. When `checkTrees` is set, imports `check.mjs` dynamically (`htmlparser2` costs ~23 ms, which a build without `--check` should not pay on every lane) and builds this lane's per-tree check environment (`root`, `tree`, `basePath`, and a `treeIndexFor` index per tree) into `_checkEnv`.
 8. Stores the result in the worker's module-scope `_renderEnv`.
@@ -590,8 +590,8 @@ writeAux.expected = ["writeAssets", "searchData", "flushJoin", "renderJoin", "de
 In parallel:
 
 - `writeRedirects(state.pages, state.site, destRoot, stubs)` from `redirects.mjs` --- one HTML stub per `redirect_from:` entry, each with `<script>location=…</script>`, `<meta http-equiv="refresh">`, `<link rel="canonical">` and a noscript `<a>` fallback.
-- `writeSitemap(state.pages, state.site, destRoot, urls)` from `sitemap.mjs` --- `sitemap.xml` and `robots.txt` with a `Sitemap:` reference.
-- `writeLlmsTxt(state.pages, state.site, destRoot)` from `llms-txt.mjs` --- `llms.txt`, from the nav tree and each listed page's `renderedContent`.
+- `writeSitemap(state.pages, state.site, destRoot, urls, given)` from `sitemap.mjs` --- `sitemap.xml` and `robots.txt` with a `Sitemap:` reference, less one that a plug-in writes (`given`).
+- `writeLlmsTxt(state.pages, state.site, destRoot)` from `llms-txt.mjs` --- `llms.txt`, from the nav tree and each listed page's `renderedContent`, unless the site turns it off or a plug-in writes it.
 - `renderNavTreePage(state.site, renderFullNav(state.site))` from `template.mjs`, written as `nav.html` --- the whole nav tree, which an online page's `nav-tree.js` grafts in and its "Contents" link opens.
 
 Returns `{ redirectStats, sitemapStats, llmsStats, navTree, searchStats }` (the search stats come from the `searchData` input; `navTree` is `nav.html`'s text, which `linkJoin` checks with the online tree's redirect stubs).
@@ -776,7 +776,7 @@ The link and integrity check over rendered pages, which the standalone [`scripts
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `deriveTreeRels` | `(which, …) → string[]` | Every relative path the build believes it emitted into a given tree: pages, redirect stubs, auxiliaries, static files, theme assets, generated DOT SVGs, minus offline exclusions. The check's oracle uses it instead of the filesystem; `auditIndex` verifies it. |
+| `deriveTreeRels` | `(which, …) → string[]` | Every relative path the build believes it emitted into a given tree: pages, redirect stubs, auxiliaries, static files, theme assets, generated DOT SVGs, minus offline exclusions and the files of an output the site turns off (`outputs.mjs`). The check's oracle uses it instead of the filesystem; `auditIndex` verifies it. |
 | `posix` | `(p) → string` | Backslash-to-slash path normalisation. |
 
 ### `fnmatch.mjs`
@@ -850,14 +850,14 @@ The allowlist of file types that may reach a published tree. Every non-page unde
 | `SOURCE_EXTENSIONS` | `Set<string>` | Extensions a file discovered under `docs/` may carry. |
 | `BUILD_EXTENSIONS` | `Set<string>` | Extensions the build itself emits, additionally allowed in a tree inventory. |
 | `EXTENSIONLESS_FILENAMES` | `Set<string>` | Exact basenames allowed with no extension (`CNAME`). |
-| `publishPolicyFor` | `(config, { generated? }) → { declared, generated }` | Reads `bundle_extra` into `declared`, the set of individually declared published paths, which are exempt by path rather than by extension on both surfaces. `generated` holds the paths the plug-ins write or pack, exempt on the tree surface only. |
+| `publishPolicyFor` | `(config, { generated? }) → { declared, generated, types }` | Reads `bundle_extra` into `declared`, the set of individually declared published paths, which are exempt by path rather than by extension on both surfaces. `generated` holds the paths the plug-ins write or pack, exempt on the tree surface only. `types` holds the extensions of `publish_types:`, which a site adds to `SOURCE_EXTENSIONS`; this site names none, and `check_publish_policy.mjs` refuses one. |
 | `unpublishableSourceFiles` | `(staticFiles, policy) → findings[]` | Source sweep. Each finding has `rel`, `from` (the path on disk) and `why`. |
 | `unpublishableTreePaths` | `(rels, policy) → findings[]` | Tree sweep over a `deriveTreeRels` inventory. |
 | `formatPublishRefusal` | `(findings, { surface, label }) → string` | The abort message: every finding named, plus the fix appropriate to the surface. |
 
 ### `nav.mjs`
 
-Runs two build-aborting integrity checks before building the tree: `validatePermalinks` (every page declares its own URL) and `validateNavIntegrity` (every `parent:` resolves to exactly one page). Both failures would otherwise be silent: a page at a URL nobody chose, or a page missing from the sidebar.
+Runs two build-aborting integrity checks before building the tree: `validatePermalinks` (every page declares its own URL, or a plug-in gives it one) and `validateNavIntegrity` (every `parent:` resolves to exactly one page). Both failures would otherwise be silent: a page at a URL nobody chose, or a page missing from the sidebar.
 
 | Symbol | Signature | Description |
 |---|---|---|
@@ -955,8 +955,9 @@ Both HTML escapers convert a value that is not a string with `String` first.
 | `renderPhase` | `(pages, site, staticFiles?) → Promise<void>` | Renders each page's `rawContent` to `renderedContent` via the supplied site's markdown-it. Skips `layout: book-combined`. |
 | `applyPreRenderRewrites` | `(rawContent, md) → string` | The pre-render source rewrite chain the render stage applies to each page before parsing: normalises line endings to LF, masks code with `maskCode` from `lib/markdown.mjs` using the site's markdown-it instance `md`, runs the four kramdown-parity rewrites, restores the code, then runs `rewriteAdmonitions` with the same instance. Throws a `TypeError` when `md` is omitted. Exported so `check_code_regions.mjs` and `check_examples.mjs` test the real chain. |
 | `applyPostRenderRewrites` | `(html) → string` | The rewrites over a page's rendered HTML after parsing: `normaliseVoidTags` writes each void tag self-closed and in lower case (`<BR>` becomes `<br />`), then `padEmptyCells` puts a no-break space in each empty table cell. Both go through `replaceOutsideCode`. Exported for `scripts/check_code_regions.mjs`. |
-| `createMarkdownIt` | `({ highlighter, linkTables, baseurl, staticFiles, svgContents?, vendoredVideos?, vendoredImages?, counts?, shortcutScheme?, hiddenFences?, calloutLabel?, boxes? }) → MarkdownIt` | Builds the configured markdown-it instance: the plugins tabulated below, in their fixed order, plus renderer-rule overrides. `svgContents` is a `Map<srcRel, string>` of pre-read SVG file contents; when present, `figurePlugin` replaces a diagram (a lone `.svg` image) with a figure holding the inline SVG. `vendoredVideos` and `vendoredImages` are the maps `videoLinkPlugin` and `remoteImagePlugin` resolve against, and `counts` is the registry `countPlugin` substitutes from. See [Extending](Extending#adding-a-markdown-it-plugin) for how to add a plugin. |
-| `markdownSettings` | `(config) → { shortcutScheme, hiddenFences }` | What `_config.yml`'s `markdown:` says of the site's own markup, for `createMarkdownIt`: the scheme of a [page shortcut](Authoring#page-shortcuts), and the words that leave a fence out of the page. A tool that renders this site's pages passes them too. |
+| `createMarkdownIt` | `({ highlighter, linkTables, baseurl, staticFiles, svgContents?, vendoredVideos?, vendoredImages?, counts?, shortcutScheme?, hiddenFences?, dialect?, headingIds?, calloutLabel?, boxes? }) → MarkdownIt` | Builds the configured markdown-it instance: the plugins tabulated below, in their fixed order, plus renderer-rule overrides. `svgContents` is a `Map<srcRel, string>` of pre-read SVG file contents; when present, `figurePlugin` replaces a diagram (a lone `.svg` image) with a figure holding the inline SVG. `vendoredVideos` and `vendoredImages` are the maps `videoLinkPlugin` and `remoteImagePlugin` resolve against, and `counts` is the registry `countPlugin` substitutes from. See [Extending](Extending#adding-a-markdown-it-plugin) for how to add a plugin. |
+| `useMarkdownModules` | `(md, modules, config) → Promise<MarkdownIt>` | Puts the plug-ins' own markdown-it rules (`markdown`, [Writing a plug-in](Extending#writing-a-plug-in)) on an instance, after the builder's. |
+| `markdownSettings` | `(config) → { shortcutScheme, hiddenFences, dialect, headingIds }` | What `_config.yml`'s `markdown:` says of the site's own markup, for `createMarkdownIt`: the scheme of a [page shortcut](Authoring#page-shortcuts), the words that leave a fence out of the page, the `dialect` (`kramdown`, the default, or `commonmark`, which turns off everything that only matches kramdown), and whether a heading gets an id from its text (`heading_ids`). A tool that renders this site's pages passes them too. |
 | `initHighlighter` | (re-export from `highlight.mjs`) | See [`highlight.mjs`](#highlightmjs). |
 | `buildLinkTables` | `(pages) → { byPath, byUrl, byRedirect }` | Map lookups keyed by `srcRel`, `permalink`, and `redirect_from` entries. |
 | `serializeLinkTables` | `(lt) → { byPath, byUrl, byRedirect }` | Serializes the Maps to `[key, permalink]` pair arrays for structured-clone transfer to workers. |
@@ -1105,7 +1106,7 @@ For **renderer rules**, order inverts. Both image plugins capture the current `m
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `writeSitemap` | `(pages, site, destRoot, urls?) → Promise<{ entries }>` | Writes `sitemap.xml` + `robots.txt`. Accepts pre-computed URL list from `deriveSitemap`. |
+| `writeSitemap` | `(pages, site, destRoot, urls?, given?) → Promise<{ entries, robots, xml }>` | Writes `sitemap.xml` + `robots.txt`, less those `given` names, which a plug-in writes. Accepts pre-computed URL list from `deriveSitemap`. |
 | `deriveSitemapUrls` | `(pages, site) → string[]` | Sorted absolute URL list. Filters `sitemap: false` and `/404.html`. |
 | `sitemapIncludes` | `(page) → boolean` | The opt-out predicate on its own: `frontmatter.sitemap !== false && permalink !== "/404.html"`. Exported so `linkJoin` exempts the same pages the generator skipped. |
 
@@ -1308,9 +1309,17 @@ The handler table is built from the imported `HANDLERS` constant:
 | `composeTasks` | `(tasks, plugins) → object` | `TASKS` with the plug-ins' tasks added, each where its `declaredBefore` puts it, and with `checkReport`, `searchEntries` and `downloadSizes` waiting for the tasks that ask for it. |
 | `laneHandlers` | `(plugins) → Promise<{ ids, modules }>` | The IDs of the plug-ins' lane handlers, and the modules a lane imports them from. |
 | `onlineFilesOf` | `(plugins, { config, srcRoot }) → { rel, unsized }[]` | The files the plug-ins write into the online tree. |
+| `givePageUrls` | `(plugins, pages, config) → pages` | The pages with the URLs the plug-ins give them, without those a plug-in leaves out. |
+| `markdownModulesOf` | `(plugins) → { name, url }[]` | The plug-ins' markdown modules, for `useMarkdownModules`. |
 | `packerOf` | `(plugins) → Plugin\|null` | The plug-in that packs files. |
 
 [Writing a plug-in](Extending#writing-a-plug-in) describes what a plug-in exports.
+
+### `outputs.mjs`
+
+| Symbol | Signature | Description |
+|---|---|---|
+| `outputsOf` | `(config) → { markdownCopies, llmsTxt, search }` | Whether the site has each output: `markdown_copies`, `llms_txt` and `search_enabled` in `_config.yml`, each on unless it is `false`. `llms.txt` lists the markdown copies, so a site without them has none. |
 
 ### The twinBASIC plug-in's modules
 

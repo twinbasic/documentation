@@ -90,7 +90,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `builder/offline-archive-step.mjs` | A | the offline archive, which `_config.yml`'s `offline_archive:` turns on; the docs' is the help add-in's, and the twinBASIC plug-in refuses one that holds a download (`refuseArchive`) |
 | `builder/plugins.mjs` | A | loads the plug-ins `_config.yml`'s `plugins:` names and adds their tasks to the graph |
 | `builder/template.mjs` | A, mixed | the docs theme's page template; the name of the stylesheet it links to, `tb-highlight.css`, is the twinBASIC layer's |
-| `builder/nav.mjs` | A, mixed | the docs theme's nav; its rule that every page has a permalink rests on this site's layout and the help add-in |
+| `builder/nav.mjs` | A, mixed | the docs theme's nav; its rule that every page has a permalink, unless a plug-in gives the page its URL, rests on this site's layout and the help add-in |
 
 ## lib/ and book/
 

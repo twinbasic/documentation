@@ -83,7 +83,7 @@ or directly, from the repository root:
 
 `--check-audit-index` implies `--check`. Without it the build produces the same three trees but runs no [link check](#checking-link-integrity).
 
-The `also_build_offline` and `also_build_pdf` keys in `_config.yml` toggle the sibling outputs; so do the `--no-offline` and `--no-pdf` flags, if you only want `_site/`. The `also_build_book` key and the `--no-book` flag leave out the PDF book's volumes; setting the book is most of a full build's time. `--book-html` also writes the book's source, `book.html`, and its pictures into `_site-pdf/`, and checks its links ([Checking the book's source](PDF-Generation#checking-the-books-source)).
+The `also_build_offline` and `also_build_pdf` keys in `_config.yml` toggle the sibling outputs; so do the `--no-offline` and `--no-pdf` flags, if you only want `_site/`. The `also_build_book` key and the `--no-book` flag leave out the PDF book's volumes; setting the book is most of a full build's time. A site with no `_book.yml` has no `_site-pdf/` unless it sets `also_build_pdf: true`. Three more keys turn off a part of `_site/`: `markdown_copies: false` the pages' markdown copies, and `llms.txt` with them; `llms_txt: false` that file alone; and `search_enabled: false` the search and its index. `--book-html` also writes the book's source, `book.html`, and its pictures into `_site-pdf/`, and checks its links ([Checking the book's source](PDF-Generation#checking-the-books-source)).
 
 Every build writes `add-in/Resources/HELP/site.zip`, an archive of the offline tree that the IDE help add-in embeds, and prints one line for it. The file is not committed. `--no-offline-archive` turns the step off. [Build and Generation Tools](Tools-Build#the-help-archive) describes the archive.
 

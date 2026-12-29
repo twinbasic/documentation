@@ -6,9 +6,8 @@ plug-ins, while the twinBASIC documentation's three output trees stay byte for b
 are at every step. The plan was settled with the owner on 2026-12-28.
 
 **Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
-steps and [the spike on the page's content](#the-spike-on-the-pages-content), which built the page
-byte for byte with a patched copy of the engine. **Next are the steps the spike adds to phase 4**,
-listed at the end of that phase. Three add-in lanes fail on BETA 1064
+steps, [the spike on the page's content](#the-spike-on-the-pages-content) and the steps it added to
+phase 4, so phase 4 is done. **Next is phase 5, the docs theme.** Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
@@ -396,12 +395,27 @@ early, not after it has set.
      steps 2 to 18; and `test/plugins.test.mjs`, a gate.
    - **Left:** `nav-tree.js`'s comment and `theme-toggle.js`'s still name the help add-in; they go
      with phase 5, which moves those files.
-   - **The spike is done** ([its findings](#the-spike-on-the-pages-content)). **Next: the steps it
-     adds to this phase**, in this order, each to compare identical: `publish_types:`; `pageUrls`;
-     `markdown` in the `render` module, with the setting that turns the kramdown rules off; the
-     markdown copies, `llms.txt` and the search index each turned off by the site; a plug-in's file
-     in place of the engine's `sitemap.xml` or `robots.txt`.
-   - **How a step is checked.** Before the commit, three runs at the same time:
+   - **The spike is done** ([its findings](#the-spike-on-the-pages-content)). Steps 20 to 24
+     are what it added, each compared identical:
+     - **20, `publish_types:`** in `_config.yml` adds file types to the publish allowlist (owner,
+       2026-12-29). The docs name none, and `check_publish_policy.mjs` fails if they do.
+     - **21, `pageUrls`**, a hook of the plug-in: it gives pages their URLs, or leaves one out.
+     - **22, the parser:** `markdown`, the URL of a module that puts a site's own markdown-it rules on
+       it. It is a hook of its own, not part of the `render` module, because the main thread's parser
+       takes it too. `markdown.dialect: commonmark` turns off all that only makes a page kramdown's,
+       and `markdown.heading_ids: false` the ids headings get.
+     - **23, the outputs:** `markdown_copies`, `llms_txt` and `search_enabled`, each `false` to leave
+       the output out (`builder/outputs.mjs`). A site with no `_book.yml` has no PDF tree.
+     - **24, a plug-in's file in place of the engine's:** `sitemap.xml`, `robots.txt` or `llms.txt`,
+       by naming it in `onlineFiles`.
+     - **Checked on the page:** the unpatched engine, with these and a plug-in of the page's, gave
+       every file of the page's `dist/`, its HTML made by the plug-in's `page` hook from the page's own
+       templates, since the template hook is phase 5's. A draft was left out. What was left over was
+       the docs theme's: `just-the-docs.js`, `vendor/`, `nav.html`, the stylesheets that fail to
+       compile, and the two stylesheets that are in the index and are not written.
+   - **How a step is checked.** For a run of steps that each compare identical, build the before side
+     once: `compare_trees.mjs --keep`, its `.compare-trees/before/.compare-out` copied out, then
+     `--before-tree <copy>/site` for each step. Before the commit, three runs at the same time:
      `node scripts/drover_one.mjs -- node scripts/compare_trees.mjs` (it compares with `HEAD`; not
      `--wide`, whose `--jobs` it does not take); a build,
      `node scripts/drover_one.mjs -- node builder/tbdocs.mjs --src docs --check-audit-index`; and
@@ -461,7 +475,7 @@ page. With four small changes in a copy of the engine and one plug-in, every HTM
 own `dist/`. What still differed was files the engine adds and a site cannot turn off. The page's
 frontmatter reads the same through js-yaml as through gray-matter.
 
-**The four changes the build needed**, none of which the interface has:
+**The four changes the build needed**, of which the second is still to do, in phase 5:
 
 1. **`pageUrls({ pages, config }) => Map<page, url>`**, called in `discover` over all the pages at
    once, since a project page's URL depends on its index page. It must also be able to leave a page
@@ -508,8 +522,7 @@ frontmatter reads the same through js-yaml as through gray-matter.
   `pdf.mjs`), and `injectGanttChart` looks for `/Documentation/Development/BuildInfo`.
 
 **What follows from it.** Changes 1, 3 and 4, the markdown setting, the outputs a site turns off and
-the files a plug-in gives in place of the engine's are steps of phase 4, before phase 5: none
-depends on how the theme is cut out. The template, and all that the docs theme always writes, are
+the files a plug-in gives in place of the engine's are phase 4's steps 20 to 24. The template, and all that the docs theme always writes, are
 phase 5's: the template hook is what a theme is. The offline tree, the source folders and `--serve`
 wait for phase 7, where the page needs them. Each leaves the docs' bytes as they are.
 
