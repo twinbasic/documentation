@@ -27,7 +27,9 @@ Right-click the file in the **PROJECT EXPLORER**, point at **File storage**, and
 
 ![The right-click menu of Startup.twin with the File storage submenu open beside it, Embedded In Project ticked above Linked File.](Images/FileStorage_Menu.png){:width="425" height="372"}
 
-**File storage** is on the menu of a file, not of a folder, and not of a read-only file such as the files of a package. Like **Open with**, it shows only for a file that some editor is offered for. With the add-ins that ship with the IDE that is every file, because the Hex Editor offers itself for all of them.
+**File storage** is on the menu only in the [file view](Project-Explorer#the-two-views), the tree of files and folders. When the panel lists **Modules**, **Classes** and **Forms** instead, it is in the object view: press <kbd>Ctrl</kbd>+<kbd>R</kbd> to switch to the file view.
+
+In the file view, **File storage** is on the menu of a file, not of a folder, and not of a read-only file such as the files of a package. Like **Open with**, it shows only for a file that some editor is offered for. With the add-ins that ship with the IDE that is every file, because the Hex Editor offers itself for all of them.
 
 The **Store as Linked File** dialog opens.
 
