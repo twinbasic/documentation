@@ -35,6 +35,7 @@ import { fnmatchPathname, matchesAny } from "../builder/fnmatch.mjs";
 import { computeNav } from "../builder/nav.mjs";
 import { sectionText, siteText } from "../builder/site-text.mjs";
 import { loadData } from "../builder/data.mjs";
+import { pageRoots, pageSources, sourceFolders } from "../scripts/lib/source-roots.mjs";
 
 // A PNG's first 24 bytes, which is all the build reads of one.
 function pngHeader(width, height) {
@@ -204,6 +205,23 @@ describe("the source tree's inventory", () => {
     // A message about the frontmatter names the file by where it is, not by its place in the site.
     const warnings = results.flatMap((r) => r.warnings);
     assert.ok(warnings.some((w) => w.startsWith("discover: ../engine/Guide/Deep/Topic.md:2:")));
+  });
+
+  test("the gates find the pages of a source folder with pages, and name them by where they are", async () => {
+    put(
+      "gates/docs/_config.yml",
+      "source_folders:\n  - { src: ../engine, dest: E, pages: true }\n  - { src: ../assets, dest: '' }\n",
+    );
+    for (const rel of ["docs/a.md", "docs/_site/no.md", "engine/deep/b.md", "assets/c.md"]) put(`gates/${rel}`, "x");
+    const root = path.join(top, "gates");
+    const docs = path.join(root, "docs");
+    assert.deepEqual(
+      (await pageSources(docs, root)).map((p) => p.name),
+      ["docs/a.md", "engine/deep/b.md"],
+    );
+    assert.deepEqual(await pageRoots(docs), [docs, path.join(root, "engine")]);
+    // The freshness check asks of every folder's files.
+    assert.deepEqual(await sourceFolders({ docs }), [path.join(root, "engine"), path.join(root, "assets")]);
   });
 
   test("a diagram of a source folder has its SVG at its path under the folder's dest", async () => {

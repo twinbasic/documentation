@@ -42,14 +42,13 @@
 // hazard was real; it never fired only because the tree has been clean.
 
 import { promises as fs } from "node:fs";
-import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { createMarkdownIt } from "../builder/render.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { blockRegions, mapLines, splitCodeSpans } from "../lib/markdown.mjs";
-import { markdownFiles } from "../lib/markdown-files.mjs";
-import { DOCS_DIR, engineRel } from "../lib/repo-paths.mjs";
+import { engineRel } from "../lib/repo-paths.mjs";
+import { pageSources } from "./lib/source-roots.mjs";
 
 const EM_DASH = "—";
 const EN_DASH = "–";
@@ -126,8 +125,9 @@ function byPathParts(a, b) {
 
 const USAGE = `usage: node ${engineRel("scripts/convert_em_dash_separators.mjs")} [--check] [-h, --help]
 
-Rewrites literal en- and em-dashes in docs/ markdown source to the ASCII forms
-the typographer converts at build time, leaving code as it is.
+Rewrites literal en- and em-dashes in the markdown source, under docs/ and in the
+folders of source_folders: with pages, to the ASCII forms the typographer converts
+at build time, leaving code as it is.
 
   --check     report the files that hold a literal dash and change nothing
   -h, --help  print this text and exit
@@ -152,17 +152,16 @@ async function main(argv) {
   let en = 0;
   const md = createMarkdownIt({ highlighter: null, linkTables: null, baseurl: "", staticFiles: new Set() });
 
-  for (const rel of (await markdownFiles(DOCS_DIR)).sort(byPathParts)) {
-    const abs = path.join(DOCS_DIR, rel);
-    const r = convertText(await fs.readFile(abs, "utf8"), md);
+  for (const { file, name } of (await pageSources()).sort((a, b) => byPathParts(a.name, b.name))) {
+    const r = convertText(await fs.readFile(file, "utf8"), md);
     if (r.sep + r.em + r.en === 0) continue;
 
-    if (!check) await fs.writeFile(abs, r.text, "utf8");
+    if (!check) await fs.writeFile(file, r.text, "utf8");
     files++;
     sep += r.sep;
     em += r.em;
     en += r.en;
-    console.log(`  docs/${rel}: sep=${r.sep}, prose-em=${r.em}, en=${r.en}`);
+    console.log(`  ${name}: sep=${r.sep}, prose-em=${r.em}, en=${r.en}`);
   }
 
   console.log();

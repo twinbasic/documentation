@@ -97,9 +97,9 @@ import { injectAnchorHeadings } from "../builder/themes/docs/template.mjs";
 import { parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { parseFrontmatter, unquotedHashValues } from "../lib/frontmatter.mjs";
 import { blockRegions, mapLines, maskCode, splitCodeSpans, splitOnMarker } from "../lib/markdown.mjs";
-import { markdownFiles } from "../lib/markdown-files.mjs";
 import { DOCS_DIR, engineRel } from "../lib/repo-paths.mjs";
 import { convertText } from "./convert_em_dash_separators.mjs";
+import { pageSources } from "./lib/source-roots.mjs";
 
 // A bare CommonMark parser: this gate asks what the *source* says is code, so
 // it must not inherit the site's plugin stack (which rewrites content itself).
@@ -862,11 +862,11 @@ async function main(argv) {
     console.log("ok    1 probe: discover warns about an unquoted value that ends in #");
   }
 
-  const files = await markdownFiles(DOCS_DIR);
+  const files = await pageSources();
   let touched = 0;
   let fences = 0;
-  for (const rel of files) {
-    const src = await fs.readFile(path.join(DOCS_DIR, rel), "utf8");
+  for (const { file, name: rel } of files) {
+    const src = await fs.readFile(file, "utf8");
     const parsed = parsedRegions(src);
     const found = regionsOf(src);
     fences += parsed.filter((r) => r.startsWith("fence ")).length;

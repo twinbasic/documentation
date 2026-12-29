@@ -28,7 +28,8 @@ import { listDotSources } from "../builder/dot.mjs";
 import { withBrowser } from "./lib/browser.mjs";
 import { openInterPage } from "./lib/inter-page.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { DOCS_DIR, REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
+import { pageRoots } from "./lib/source-roots.mjs";
 
 exitOnCrash();
 
@@ -64,7 +65,8 @@ const verbose = cli.values.verbose === true;
 
 // The committed SVG of every diagram the build renders, found as it finds them.
 const svgs = [];
-for (const dot of await listDotSources(DOCS_DIR)) {
+const dots = (await Promise.all((await pageRoots()).map(listDotSources))).flat();
+for (const dot of dots) {
   const svg = dot.replace(/\.dot$/, ".svg");
   if (
     await fs.stat(svg).then(
