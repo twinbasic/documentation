@@ -6,11 +6,11 @@ plug-ins, while the twinBASIC documentation's three output trees stay byte for b
 are at every step. The plan was settled with the owner on 2026-12-28.
 
 **Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
-steps, all on `staging`. **Next is the last piece of phase 4, [the spike on the page's
-content](#the-spike-on-the-pages-content)**; it is not started. The owner was asked whether to
-start it or to look first into three add-in lanes that fail on BETA 1064
-([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)), which the engine did not
-cause, and has not answered.
+steps and [the spike on the page's content](#the-spike-on-the-pages-content), which built the page
+byte for byte with a patched copy of the engine. **Next are the steps the spike adds to phase 4**,
+listed at the end of that phase. Three add-in lanes fail on BETA 1064
+([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
+and nobody has looked into it yet.
 
 - **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`, level
   with `staging`), built, with its `node_modules` junction. The owner has the finished steps
@@ -396,8 +396,11 @@ early, not after it has set.
      steps 2 to 18; and `test/plugins.test.mjs`, a gate.
    - **Left:** `nav-tree.js`'s comment and `theme-toggle.js`'s still name the help add-in; they go
      with phase 5, which moves those files.
-   - **Next: [the spike on the page's content](#the-spike-on-the-pages-content)**, whose findings
-     change the interface before phase 5.
+   - **The spike is done** ([its findings](#the-spike-on-the-pages-content)). **Next: the steps it
+     adds to this phase**, in this order, each to compare identical: `publish_types:`; `pageUrls`;
+     `markdown` in the `render` module, with the setting that turns the kramdown rules off; the
+     markdown copies, `llms.txt` and the search index each turned off by the site; a plug-in's file
+     in place of the engine's `sitemap.xml` or `robots.txt`.
    - **How a step is checked.** Before the commit, three runs at the same time:
      `node scripts/drover_one.mjs -- node scripts/compare_trees.mjs` (it compares with `HEAD`; not
      `--wide`, whose `--jobs` it does not take); a build,
@@ -433,16 +436,11 @@ early, not after it has set.
 
 ## The spike on the page's content
 
-**What it is for:** to build the page's content with the engine's core and the page's own
-templates, and list what the core assumes that the page does not have. The list is the result; the
-trial site is thrown away. Its findings change the plug-in interface before phase 5 sets the docs
-theme apart.
-
-**Where:** a folder under `%TEMP%`, with a copy of the page's `content/`, `config/` and
-`templates/`. The page's checkout (`LOCAL.md`) is only read. The engine runs from this worktree,
-`node <worktree>/builder/tbdocs.mjs --src <src>`, started in the trial's folder, which is then the
-project root (`builder/project-root.mjs`) that `plugins:` is relative to. Change the engine for a
-finding only in a step of its own, checked as above.
+A trial build of the page's content with the engine's core and the page's own templates, to list
+what the core assumes that the page does not have. The trial site, its plug-in and its copy of the
+engine were in `%TEMP%` and are thrown away; the page's checkout (`LOCAL.md`) was only read. To
+repeat it, start the build in the trial's folder, which is then the project root that `plugins:` is
+relative to, and compare with what the page's own `build({ outDir })` (`src/build.js`) writes.
 
 **What the page is** (read 2026-12-29):
 
@@ -457,19 +455,63 @@ finding only in a step of its own, checked as above.
 - `templates/` is JavaScript, `(page, site) => string`; its markdown has `:::` directives; its
   `static/` is copied as it is.
 
-**What to try, in order:** the content with a minimal `_config.yml` and nothing else, noting each
-refusal and each file the output should not have; then the page's templates in place of
-`template.mjs`, for which there is no hook yet; then a plug-in for the URLs from `lang` and `slug`,
-and one for a `:::` directive, for which there is no hook either.
+**The result** (2026-12-29, against `a3eda58b3` and the page's `c1ce534`): the engine can build the
+page. With four small changes in a copy of the engine and one plug-in, every HTML page, `404.html`,
+`.htaccess`, `sitemap.xml`, `robots.txt` and every static file came out byte-identical to the page's
+own `dist/`. What still differed was files the engine adds and a site cannot turn off. The page's
+frontmatter reads the same through js-yaml as through gray-matter.
 
-**Found already:**
+**The four changes the build needed**, none of which the interface has:
 
-- A site with no `highlight:` still has `assets/css/tb-highlight.css` in its index and in each
-  page's head, and writes none (met on `test/fixtures/check-src`).
-- `nav.mjs` refuses a page with no permalink (its row in
-  [WIP.EngineBoundary.md](WIP.EngineBoundary.md)).
-- A plug-in cannot register a markdown-it plug-in, which phase 4 set out to allow: `render` has
-  `page`, `calloutLabel` and `boxes` alone. Nothing of the twinBASIC layer needed it.
+1. **`pageUrls({ pages, config }) => Map<page, url>`**, called in `discover` over all the pages at
+   once, since a project page's URL depends on its index page. It must also be able to leave a page
+   out: the page has `draft: true`, and the engine has no way to drop a page. `nav.mjs`'s refusal of
+   a page with no permalink then applies only to a site that gives URLs in the frontmatter.
+2. **The site's template**, a function `(page, data, site) => html` in the `render` module, called
+   on the lane in place of `computeChunkSeo` and `templatePhase`. What the page's templates need of
+   other pages (the nav, the languages of a page, the project cards) came through `pageData` as it
+   is.
+3. **`markdown(md)` in the `render` module**, called once a lane with the site's parser: the `:::`
+   directives installed through it unchanged. A rule finds its page in `env.page`.
+4. **The file types a site publishes**, `publish_types:` in `_config.yml`, added to
+   `SOURCE_EXTENSIONS`: the page has `.pdf`, `.ico`, `.webmanifest` and a `.json`.
+
+**What the engine assumes of every site:**
+
+- **The markdown is kramdown's.** The page's text differs only by `typographer`, `xhtmlOut`, the
+  `header-id` rule, the `kramdown-*` rules and the class on inline code; its plug-in turned those
+  off by name. The source rewrites before the parse changed nothing. Fences and tables, whose HTML
+  is the docs theme's too, are not on the page, so they were not tried. This wants a setting, not a
+  plug-in that knows the engine's rule names.
+- **The docs theme is always there.** `scssLight` and `scssDark` fail the build of a site with no
+  `just-the-docs-combined.scss`; `just-the-docs.js`, `lunr.min.js`, `nav.html` and `nav.js` are
+  written; `just-the-docs-combined.css` and `tb-highlight.css` are in both trees' index and written
+  by neither, so `--check-audit-index` fails.
+- **Outputs that decision 13 lets a site turn off cannot be:** the markdown copies, `llms.txt` and
+  the search index. `search_enabled: false` only takes the box out of the template. Without a book
+  the build fails until `also_build_pdf: false`; a site with no `_book.yml` should have none.
+- **`sitemap.xml` and `robots.txt` are the engine's.** The page's plug-in wrote over them after
+  `writeAux`. A plug-in should be able to give the file, and the engine then not write its own.
+- **The text of `llms.txt` and the copies is the docs'.** It says that each page's HTML names its
+  markdown, which is the docs theme's doing; it lists the three languages in one list, by title; and
+  a directive goes into a markdown copy as its source.
+- **The offline tree does not work for the page.** The site's own CSS is copied, not rewritten, so
+  its fonts are at `/assets/...`; so are the paths in `data-zoom-base`. The link check reads neither
+  and reports nothing. It does refuse the `canonical` and `hreflang` links, which name the website
+  on purpose. `offline_exclude` also has to name the engine's own `search-data.json`.
+- **One source tree, which is the site's shape.** The page has `content/`, `assets/` and `static/`;
+  the trial copied them into one folder. `bundle_extra` takes single files only.
+- **`exclude:` has to name `_config.yml`,** or the build refuses its own config file.
+- **`--serve` watches the source tree alone,** and a lane keeps a module it has imported, so a
+  change to a template or a plug-in needs a restart.
+- **Messages name `docs/` and `scripts/impexp.py`** (`publish-policy.mjs`, `vendor-assets.mjs`,
+  `pdf.mjs`), and `injectGanttChart` looks for `/Documentation/Development/BuildInfo`.
+
+**What follows from it.** Changes 1, 3 and 4, the markdown setting, the outputs a site turns off and
+the files a plug-in gives in place of the engine's are steps of phase 4, before phase 5: none
+depends on how the theme is cut out. The template, and all that the docs theme always writes, are
+phase 5's: the template hook is what a theme is. The offline tree, the source folders and `--serve`
+wait for phase 7, where the page needs them. Each leaves the docs' bytes as they are.
 
 ## Open
 
