@@ -7,12 +7,13 @@ are at every step. The plan was settled with the owner on 2026-12-28.
 
 **Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
 steps, [the spike on the page's content](#the-spike-on-the-pages-content) and the steps it added to
-phase 4, so phase 4 is done. **Next is phase 5, the docs theme.** Three add-in lanes fail on BETA 1064
+phase 4, so phase 4 is done. **Phase 5, the docs theme, is under way on the branch
+`engine-plugin-files`**, in the worktree below, ahead of `staging`: read this file there, whose
+phase 5 says what is done and what is left. Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
-- **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`, level
-  with `staging`), built, with its `node_modules` junction. The owner has the finished steps
+- **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), built, with its `node_modules` junction. The owner has the finished steps
   fast-forwarded to `staging` as they are done (2026-12-29); pushing is the owner's.
 - **The help add-in's lanes passed after phase 4** (2026-12-29, BETA 1067): `help`, `help-offline`,
   `keys-help` and `symbols`. Run them again after a step that touches what the add-in reads.
