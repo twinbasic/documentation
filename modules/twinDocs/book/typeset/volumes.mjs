@@ -25,7 +25,7 @@
 // with every lane (BookSource), with where each picture's file is in the source tree. The
 // PDF tree holds the volumes and the report (builder/pdf.mjs).
 
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deserialize, serialize } from "node:v8";
 import { bookIds } from "../../builder/book-typeset.mjs";
@@ -125,6 +125,7 @@ export async function setPiece({ source, plan, chunk, out, edit = null, baked = 
  * @param {object} o
  * @param {import("./book-source.mjs").BookSource} o.source the book
  * @param {string} o.pdfRoot the PDF tree, which the volume is written into
+ * @param {string | null} [o.siteFolder] a folder of the online tree it is written into as well
  * @param {{ headEnd: number, tailStart: number, creator?: string | null, volumes: object[] }} o.plan
  *   bookChunks's plan, with the PDF's creator (the site's book config)
  * @param {number} o.v the volume, counted from 0
@@ -133,7 +134,7 @@ export async function setPiece({ source, plan, chunk, out, edit = null, baked = 
  *   otherwise `{ volume, file, pages, bytes, ms, problems, sections, remote, named }`,
  *   `named` an array
  */
-export async function joinVolume({ source, pdfRoot, plan, v, pieces }) {
+export async function joinVolume({ source, pdfRoot, siteFolder = null, plan, v, pieces }) {
   const started = performance.now();
   faces ??= new Faces();
   const chunks = pieces.map((file) => deserialize(readFileSync(file)));
@@ -160,7 +161,7 @@ export async function joinVolume({ source, pdfRoot, plan, v, pieces }) {
     : "";
   const result = joinChunks(chunks, {
     title: volume.title,
-    lang: first.lang,
+    lang: volume.lang ?? first.lang,
     creator: plan.creator ?? null,
     faces,
     elsewhere: (id) => {
@@ -170,6 +171,10 @@ export async function joinVolume({ source, pdfRoot, plan, v, pieces }) {
     startPart,
   });
   writeFileSync(join(pdfRoot, file), result.bytes);
+  if (siteFolder !== null) {
+    mkdirSync(siteFolder, { recursive: true });
+    writeFileSync(join(siteFolder, file), result.bytes);
+  }
   if (new Set(ids.files.map((f) => f.toLowerCase())).size < ids.files.length)
     result.problems.push("two volumes of the book name the same file");
   const label = plan.volumes.length > 1 ? `${file}: ` : "";

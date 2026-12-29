@@ -121,6 +121,19 @@ function copyLink(entry, fragment, baseurl) {
   return `${baseurl}${encodeSpaces(url)}${fragment ? `#${fragment}` : ""}`;
 }
 
+/**
+ * A page's source with the plug-ins' `copy` applied, and nothing else changed but that a page
+ * with no level-1 heading gets one, from its title: what the book sets of a page on a site
+ * whose own markup the typesetter's reader has no rule for (cpu-worker.mjs, render).
+ */
+export function plainSource(page, md) {
+  const code = maskCode(page.rawContent.replace(/\r\n?/g, "\n"), { md, indented: true });
+  let work = code.masked;
+  for (const copy of md.copyRewrites ?? []) work = copy(work, page);
+  const body = code.restore(work).replace(/^\s*\n/, "");
+  return startsWithTitle(body) ? body : `# ${page.frontmatter?.title ?? ""}\n\n${body}`;
+}
+
 // ── hidden fences ───────────────────────────────────────────────────────
 
 /**

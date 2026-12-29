@@ -6,10 +6,10 @@
 //   node --test test/typeset.test.mjs
 
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { describe, test } from "node:test";
 import { brotliCompressSync, crc32, deflateSync, inflateSync } from "node:zlib";
 import { parseDocument } from "htmlparser2";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
@@ -26,6 +26,8 @@ import {
 import { groupGanttTimings, renderGantt } from "../builder/gantt.mjs";
 import { readGif, readPng } from "../book/typeset/bitmap.mjs";
 import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
+import { assembleBook, bookCoverage, bookFiles, bookSiteFolder, resolveBookChapters } from "../builder/book.mjs";
+import { withStandIns } from "../builder/pdf.mjs";
 import { bookVolumes, typesetBook } from "../book/typeset/book.mjs";
 import { Faces } from "../book/typeset/faces.mjs";
 import { Font } from "../book/typeset/font.mjs";
@@ -566,6 +568,7 @@ test("the reader gives a book's sections", () => {
     type: "title-page",
     id: "title-page",
     file: null,
+    lang: null,
     title: [text("Book")],
     subtitle: [text("Sub & title")],
     footer: [[text("Built today")], [text("Copyright")]],
@@ -803,7 +806,7 @@ test("the reader refuses what it has no rule for, and says where each fault is",
         "<video></video>" +
         "loose text" +
         '<p id="ch-a-dup">a</p><p id="ch-a-dup">b</p>' +
-        '<p><a href="#ch-a-nowhere">gone</a> <a href="mailto:a@example.com">post</a> <em><span>z</span></em></p>' +
+        '<p><a href="#ch-a-nowhere">gone</a> <a href="ftp://a.example/">post</a> <em><span>z</span></em></p>' +
         '<table><thead><tr><th>h</th></tr></thead><tbody><tr><td style="color: red">c</td></tr></tbody></table>' +
         '<div class="language-tb highlighter-rouge"><div class="highlight"><pre class="highlight"><code>' +
         '<span class="code-line">a\nb<span class="w">\n</span></span></code></pre></div></div>' +
@@ -822,7 +825,7 @@ test("the reader refuses what it has no rule for, and says where each fault is",
   found(/^text where <article> holds only blocks: "loose text"/);
   found(/^the id "ch-a-dup" is on more than one element: <p> "b"/);
   found(/^the link goes to "#ch-a-nowhere", which no element has as its id: <a> "gone" \(in "Running head"/);
-  found(/^a link to "mailto:a@example.com", which is neither in the book nor on the web/);
+  found(/^a link to "ftp:\/\/a.example\/", which is neither in the book nor on the web/);
   found(/^an element a line of text has no rule for: <span> "z"/);
   found(/^the style "color: red" is not an alignment: <td> "c"/);
   found(/^a line of code that holds a line break/);
@@ -1617,14 +1620,16 @@ const TWO_VOLUMES = `<html lang="en"><head><title>Two volumes</title></head><bod
 test("a book in volumes: each from its title page, its links to another volume opening that file", async () => {
   const book = readBook(TWO_VOLUMES);
   assert.deepEqual(bookVolumes(book), [
-    { file: "one.pdf", title: "Book, Volume 1: First", from: 1, to: 2 },
-    { file: "two.pdf", title: "Book, Volume 2: Second", from: 3, to: 4 },
+    { file: "one.pdf", lang: null, title: "Book, Volume 1: First", from: 1, to: 2 },
+    { file: "two.pdf", lang: null, title: "Book, Volume 2: Second", from: 3, to: 4 },
   ]);
   // Each id is noted with the section it is in.
   assert.equal(book.ids.get("ch-b-t"), 3);
   assert.equal(book.ids.get("title-page-1"), 0);
   // A book with no title page is one volume, with the book's title and no file.
-  assert.deepEqual(bookVolumes(readBook(bookOf("<p>x</p>"))), [{ file: null, title: "A book", from: 1, to: 1 }]);
+  assert.deepEqual(bookVolumes(readBook(bookOf("<p>x</p>"))), [
+    { file: null, lang: null, title: "A book", from: 1, to: 1 },
+  ]);
 
   const elsewhere = (files) => (id) => files[book.ids.get(id) < 2 ? 0 : 1];
   const first = typesetBook(book, {
@@ -2807,4 +2812,98 @@ test("the volumes' links to one another are checked, and the report is written b
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+describe("several books in one site (books: in _book.yml)", () => {
+  const page = (permalink, renderedContent) => ({
+    permalink,
+    srcRel: `${permalink}x.md`,
+    frontmatter: { title: `T ${permalink}` },
+    renderedContent,
+  });
+  const PAGES = [
+    page("/", '<h1>Hjem</h1><p><a href="/om/">om</a> <a href="/en/">en</a></p>'),
+    page("/om/", "<h1>Om</h1><h2>To</h2>"),
+    page("/en/", '<h1>Home</h1><p><a href="/">no</a> <a href="/f.zip">f</a></p>'),
+  ];
+  const book = (extra = {}) => ({ lang: "nb", title: "Bok", file: "no.pdf", chapters: ["/", "/om/"], ...extra });
+  const manifest = (...books) => ({ books });
+  const assemble = (bookData) => {
+    resolveBookChapters(bookData, PAGES);
+    const site = { bookData, config: { url: "https://e.test" }, buildInfo: { commit: "abc", commitDate: "d" } };
+    return { ...assembleBook(site, PAGES), coverage: bookCoverage(bookData, PAGES) };
+  };
+  const two = () =>
+    manifest(book({ build_line: "Bygget {date}, {commit}.", copyright: "©" }), {
+      lang: "en-GB",
+      title: "Book",
+      subtitle: "S & T",
+      file: "en.pdf",
+      chapters: ["/en/"],
+    });
+
+  test("each has a title page of its own, in its language, and its pages in order with no divider", () => {
+    const { bookHtml, coverage } = assemble(two());
+    const read = readBook(bookHtml);
+    assert.deepEqual(
+      read.sections.map((s) => [s.type, s.id, s.lang ?? null]),
+      [
+        ["title-page", "title-page-1", "nb"],
+        ["page", "ch-home", null],
+        ["page", "ch-om", null],
+        ["title-page", "title-page-2", "en-GB"],
+        ["page", "ch-en", null],
+      ],
+    );
+    assert.deepEqual(
+      bookVolumes(read).map(({ file, lang, title }) => [file, lang, title]),
+      [
+        ["no.pdf", "nb", "Bok"],
+        ["en.pdf", "en-GB", "Book, S & T"],
+      ],
+    );
+    assert.match(bookHtml, new RegExp(`Bygget \\d+\\. [a-z]+ ${new Date().getFullYear()}, abc\\.`));
+    assert.match(bookHtml, /<h1>Om<\/h1>/);
+    assert.deepEqual(coverage.unlisted, []);
+  });
+
+  test("a link within a book stays in it, and one to another book or to no book goes to the website", () => {
+    const { bookHtml } = assemble(two());
+    assert.match(bookHtml, /<a href="#ch-om">om<\/a> <a href="https:\/\/e\.test\/en\/">en<\/a>/);
+    assert.match(bookHtml, /<a href="https:\/\/e\.test\/">no<\/a> <a href="https:\/\/e\.test\/f\.zip">f<\/a>/);
+  });
+
+  test("a book that lacks a key, has another, or stands beside volumes is refused", () => {
+    const refused = (data, why) => assert.throws(() => resolveBookChapters(data, PAGES), why);
+    refused(manifest(book({ lang: undefined })), /book 1 needs a lang, a title, a file and chapters/);
+    refused(manifest(book({ parts: [] })), /book 1 has parts, which is no key of a book/);
+    refused(manifest(book({ chapters: ["om"] })), /the chapter "om" is not a page's URL/);
+    refused({ ...manifest(book()), parts: [] }, /do not go beside books:/);
+  });
+
+  test("the files the site offers, and their folder", () => {
+    assert.deepEqual(bookFiles(two()), ["no.pdf", "en.pdf"]);
+    assert.deepEqual(bookFiles({ parts: [] }), []);
+    assert.equal(bookSiteFolder({ site_folder: "a/b" }), "a/b");
+    assert.equal(bookSiteFolder({}), null);
+    for (const site_folder of ["/a", "a/", "../a", "a/../b", ""]) {
+      assert.throws(() => bookSiteFolder({ site_folder }), /is not a folder's path in the site/);
+    }
+  });
+
+  test("a picture the typesetter cannot read has a PNG that stands for it, and its size", () => {
+    const dir = mkdtempSync(join(tmpdir(), "typeset-stand-ins-"));
+    try {
+      mkdirSync(join(dir, "print", "img"), { recursive: true });
+      const png = join(dir, "print", "img", "a b.png");
+      copyFileSync(new URL("fixtures/pictures/5x3.png", import.meta.url), png);
+      const html = '<img src="img/a%20b.webp" alt=""><img src="img/c.webp" alt=""><img src="img/a%20b.svg" alt="">';
+      const { bookHtml, standIns } = withStandIns(html, "print", dir);
+      assert.deepEqual([...standIns], [["img/a%20b.webp", png]]);
+      assert.equal(bookHtml, html.replace("<img", '<img width="5" height="3"'));
+      assert.equal(withStandIns(html, undefined, dir).bookHtml, html);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

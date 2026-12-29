@@ -96,7 +96,7 @@ import { checkPlaceholders, deriveCounts, deriveDownloads, packedDownloads } fro
 import { computeNav } from "./nav.mjs";
 import { vendorAssets } from "./vendor-assets.mjs";
 import { computeSiteSeo } from "./seo.mjs";
-import { prerenderPartText, resolveBookChapters } from "./book.mjs";
+import { bookFiles, bookSiteFolder, prerenderPartText, resolveBookChapters } from "./book.mjs";
 import { packBookPayload } from "./book-payload.mjs";
 import { loadData } from "./data.mjs";
 import {
@@ -913,7 +913,7 @@ const TASKS = {
     // bookPayload waits for it. Its git process takes up to 0.6 s in a
     // one-off build on Windows, and every render waited for it. The buildInfo
     // task waits for this one, only to start the process after it.
-    expected: ["nav", "buildInit", "dot", "deriveRedirects", "markdownInit"],
+    expected: ["nav", "buildInit", "dot", "deriveRedirects", "markdownInit", "loadData"],
     runOnMain: true,
     async execute(
       { buildInit: { themeData }, dot: _dotSignal, markdownInit: _markdownInitSignal, deriveRedirects: { stubs } },
@@ -958,7 +958,10 @@ const TASKS = {
       const pluginFiles = [...state.site.onlineFiles.map((f) => f.rel), ...state.site.packedRels];
       // So is the offline archive, on a site that offers it (offline-archive-step.mjs, site_path).
       const archiveRel = archiveRelOf(state.site.config);
-      const lateFiles = archiveRel === null ? pluginFiles : [...pluginFiles, archiveRel];
+      // And the book's files, where the site offers them (book.mjs, bookSiteFolder).
+      const bookFolder = skipsBook(ctx, state) ? null : bookSiteFolder(state.site.bookData);
+      state.bookRels = bookFolder === null ? [] : bookFiles(state.site.bookData).map((f) => `${bookFolder}/${f}`);
+      const lateFiles = [...pluginFiles, ...(archiveRel === null ? [] : [archiveRel]), ...state.bookRels];
       // And each page's markdown copy, which the render lanes write beside the page
       // (markdown-copy.mjs). The publish allowlist refuses a .md file anywhere else.
       const outputs = outputsOf(state.site.config);
@@ -1200,6 +1203,7 @@ const TASKS = {
                 throw new Error(`render:${i} returned a page the build does not know: ${r.destPath}`);
               }
               p.renderedContent = r.renderedContent;
+              if (r.bookContent !== undefined) p.bookContent = r.bookContent;
               if (r.offlineMisses !== undefined) p.offlineMisses = r.offlineMisses;
               // What the plug-ins' render modules read of the page, with what pageData stamped.
               if (r.pluginData !== undefined) p.pluginData = r.pluginData;
@@ -1410,6 +1414,7 @@ const TASKS = {
       const joinPlan = {
         ...where,
         creator: state.site.bookData?.creator ?? null,
+        siteFolder: bookSiteFolder(state.site.bookData),
         volumes: plan.volumes.map((v) => ({ startPart: v.startPart })),
       };
       const pieces = plan.volumes.flatMap((volume, v) =>
@@ -2082,7 +2087,10 @@ const TASKS = {
       if (ctx.opts.auditIndex) {
         for (const [which, { rels }] of Object.entries(state.checkTrees)) {
           const root = ctx.destRoot + TREES[which].suffix;
-          const { missing, spurious } = await auditIndex(root, rels);
+          // The book's files are not written yet: bookChart waits for this task, and a piece
+          // of the book for bookChart.
+          const written = rels.filter((rel) => !state.bookRels.includes(rel));
+          const { missing, spurious } = await auditIndex(root, written);
           parts.push(
             `  ${TREES[which].label.padEnd(14)} index audit: ` +
               `${missing.length} on disk but not indexed, ` +

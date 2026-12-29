@@ -7,8 +7,9 @@
 // The document (readBook's result):
 //
 //   book      { lang, title, sections, ids }   ids: each id under its section's number, from 0
-//   section   { type: "title-page", id, file, title, subtitle, footer }
-//               a title page begins a volume; file is the PDF it is set as, or null
+//   section   { type: "title-page", id, file, lang, title, subtitle, footer }
+//               a title page begins a volume; file is the PDF it is set as, or null; lang is
+//               its language where it is not the book's, or null
 //             { type: "part", id, silent, running, number, title, subtitle }
 //             { type: "chapter-divider", id, silent, title, subtitle }
 //             { type: "page", role, subChapter, chaptered, id, closed, running, blocks }
@@ -244,11 +245,12 @@ class Reader {
 
   // A title page begins a volume; `data-file` names the file the volume is set as.
   titlePage(node) {
-    this.check(node, { classes: ["title-page"], attrs: ["id", "data-file"] });
+    this.check(node, { classes: ["title-page"], attrs: ["id", "data-file", "data-lang"] });
     const file = node.attribs["data-file"] ?? null;
     if (file !== null && !/^[^\\/:*?"<>|]+\.pdf$/i.test(file))
       this.problem(node, `the volume's file "${file}" is not the name of a PDF file in a folder`);
-    const section = { type: "title-page", id: this.id(node), file, title: [], subtitle: [], footer: [] };
+    const lang = node.attribs["data-lang"] ?? null;
+    const section = { type: "title-page", id: this.id(node), file, lang, title: [], subtitle: [], footer: [] };
     for (const div of this.elements(node)) {
       const cls = classesOf(div);
       this.check(div, { classes: ["title-block", "title-footer"] });
@@ -648,6 +650,11 @@ class Reader {
         if (node.children.some((c) => c.type !== "text")) this.problem(node, "code in a line of text holds only text");
         return { type: "code", text: this.text(node), hidden: "" };
       }
+      // The commonmark dialect gives its code no class.
+      if (node.children.every((c) => c.type === "text")) {
+        this.check(node);
+        return { type: "code", text: this.text(node), hidden: "" };
+      }
       // A command's name on the Keyboard Shortcuts page: its prefix is there for a search and is not shown.
       this.check(node);
       const prefix = node.children[0];
@@ -684,7 +691,7 @@ class Reader {
       } else if (href.startsWith("#")) {
         link.to = href.slice(1);
         this.targets.push({ node, to: link.to, place: this.place() });
-      } else if (!/^https?:\/\//.test(href))
+      } else if (!/^(?:https?:\/\/|mailto:)/.test(href))
         this.problem(node, `a link to "${href}", which is neither in the book nor on the web`);
       return link;
     }

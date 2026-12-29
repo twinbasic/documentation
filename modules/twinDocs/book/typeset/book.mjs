@@ -61,7 +61,7 @@ function outlineTree(entries) {
  * section is no title page is one volume. `file` is the name the title page gives, or null.
  *
  * @param {{ title: string, sections: object[] }} book read.mjs's readBook result
- * @returns {{ file: string | null, title: string, from: number, to: number }[]} each volume's
+ * @returns {{ file: string | null, lang: string | null, title: string, from: number, to: number }[]} each volume's
  *   sections, counted from 1 as typesetBook's `sections` counts them
  */
 export function bookVolumes(book) {
@@ -72,7 +72,7 @@ export function bookVolumes(book) {
         section.type === "title-page"
           ? [plainText(section.title), plainText(section.subtitle)].filter(Boolean).join(", ")
           : book.title;
-      volumes.push({ file: section.file ?? null, title, from: at + 1, to: at + 1 });
+      volumes.push({ file: section.file ?? null, lang: section.lang ?? null, title, from: at + 1, to: at + 1 });
     }
     volumes.at(-1).to = at + 1;
   });

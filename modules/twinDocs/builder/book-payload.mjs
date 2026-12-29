@@ -24,7 +24,7 @@ function pageProjection(p) {
     srcRel: p.srcRel,
     destPath: p.destPath,
     frontmatter: p.frontmatter,
-    renderedContent: p.renderedContent,
+    renderedContent: p.bookContent ?? p.renderedContent,
   };
 }
 

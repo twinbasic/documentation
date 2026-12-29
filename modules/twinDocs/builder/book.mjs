@@ -75,6 +75,7 @@ export function resolveBookChapters(bookData, pages) {
 // JSON (book-payload.mjs), which would copy an entry that two lists hold. A manifest with
 // no `volumes:` is one volume.
 export function flattenVolumes(bookData) {
+  if (bookData?.books && !bookData._flattened) booksAsVolumes(bookData);
   if (!bookData?.volumes || bookData._flattened) return;
   if (bookData.front_matter || bookData.parts) {
     throw new Error("_book.yml: front_matter and parts go under volumes:, not beside it");
@@ -91,6 +92,58 @@ export function flattenVolumes(bookData) {
   bookData._flattened = true;
 }
 
+// Several books in place of one, for a site in several languages: `books:` in _book.yml.
+// Each is set as a volume is, a PDF of its own, but stands alone: its title page has its
+// own title and names no volume, there is no list of the volumes, and a link to a page of
+// another book goes to the website. Its `chapters:` are its pages, each by its URL, in
+// order, with no part or divider. The keys of a book:
+//
+//   lang, title, file, chapters   the language, as a BCP 47 tag, for the PDF and the date
+//   subtitle, copyright           lines of the title page; copyright replaces the site's
+//                                 footer_content
+//   build_line                    the title page's line on the build, in the book's
+//                                 language: {date}, {commit} and {commit_date} stand for
+//                                 the build's; "Built {date}." without it
+const BOOK_KEYS = ["lang", "title", "file", "chapters", "subtitle", "copyright", "build_line"];
+
+function booksAsVolumes(bookData) {
+  if (bookData.volumes || bookData.front_matter || bookData.parts) {
+    throw new Error("_book.yml: volumes, front_matter and parts do not go beside books:");
+  }
+  bookData.volumes = bookData.books.map((book, i) => {
+    const { lang, title, file, chapters, ...rest } = book;
+    if (!lang || !title || !file || !Array.isArray(chapters) || !chapters.length) {
+      throw new Error(`_book.yml: book ${i + 1} needs a lang, a title, a file and chapters`);
+    }
+    const unknown = Object.keys(book).filter((key) => !BOOK_KEYS.includes(key));
+    if (unknown.length)
+      throw new Error(`_book.yml: book ${i + 1} has ${unknown.join(", ")}, which is no key of a book`);
+    const parts = chapters.map((url) => {
+      if (typeof url !== "string" || !url.startsWith("/")) {
+        throw new Error(`_book.yml: book ${i + 1}: the chapter ${JSON.stringify(url)} is not a page's URL`);
+      }
+      return { bare: true, title: url === "/" ? "home" : url, page: url, no_descent: true };
+    });
+    return { ...rest, lang, title, file, parts };
+  });
+}
+
+// The files the book is set as, by their names, in the manifest's order: the volumes', or
+// the books'. None for a manifest that names no file.
+export const bookFiles = (bookData) =>
+  (bookData?.books ?? bookData?.volumes ?? []).map((b) => b.file).filter((f) => typeof f === "string");
+
+// The folder of the online tree that each of them is also put in, for a page to offer
+// (`site_folder:` in _book.yml), with forward slashes, or null.
+export function bookSiteFolder(bookData) {
+  const folder = bookData?.site_folder;
+  if (folder === undefined || folder === null) return null;
+  if (typeof folder !== "string" || !/^[^/\\]+(?:\/[^/\\]+)*$/.test(folder) || /(?:^|\/)\.+(?:\/|$)/.test(folder)) {
+    throw new Error(`_book.yml: site_folder: ${JSON.stringify(folder)} is not a folder's path in the site`);
+  }
+  return folder;
+}
+
 // The volumes as assembleBook writes them: each with its title, subtitle and file, its
 // front matter and its parts. A manifest with no `volumes:` is one volume with neither a
 // title nor a file.
@@ -99,6 +152,7 @@ function bookVolumes(bookData) {
   const parts = bookData.parts ?? [];
   if (!bookData.volumes) return [{ title: null, subtitle: null, file: null, frontMatter, parts }];
   return bookData.volumes.map((v, i) => ({
+    ...(bookData.books ? { book: v } : {}),
     title: String(v.title),
     subtitle: v.subtitle == null ? null : String(v.subtitle),
     file: String(v.file),
@@ -722,7 +776,7 @@ export function assembleBook(site, pages, staticFiles = null) {
     let partIdx = 0;
     volumes.forEach((volume, v) => {
       out.push(renderTitlePage(site, siteTitle, volume, v));
-      if (volumes.length > 1) out.push(renderVolumesPage(volumes, v, bookData.volumes_intro));
+      if (volumes.length > 1 && !bookData.books) out.push(renderVolumesPage(volumes, v, bookData.volumes_intro));
       emitFrontMatter(out, volume.frontMatter, baseurl, imagePaths);
       for (const part of volume.parts) emitPart(out, part, partIdx++, site, baseurl, imagePaths);
     });
@@ -785,6 +839,7 @@ function renderTitlePage(site, title, volume = { title: null, file: null }, v = 
   // whitespace-eaters around it).
   const id = volume.title ? titlePageId(v) : "title-page";
   const file = volume.file ? ` data-file="${escapeMarkupAndQuotes(volume.file)}"` : "";
+  if (volume.book) return renderBookTitlePage(site, volume.book, id, file);
   const subtitle = volume.title ? volumeName(volume, v) : site.bookData?.subtitle;
   const subtitleLine = subtitle == null ? "" : `\n    <p class="book-subtitle">${escapeMarkup(subtitle)}</p>`;
   return `<section class="title-page" id="${id}"${file}>
@@ -793,6 +848,33 @@ function renderTitlePage(site, title, volume = { title: null, file: null }, v = 
   </div>
   <div class="title-footer"><p class="build-info">${buildLine}</p>
     <p class="copyright-line">${copyright}</p>
+  </div>
+</section>`;
+}
+
+// The title page of one of several books (booksAsVolumes): its own title, language and
+// words. The build's date is written as the book's language writes one.
+function renderBookTitlePage(site, book, id, file) {
+  const { commit = "unknown", commitDate = "unknown" } = site.buildInfo ?? {};
+  const words = {
+    date: new Intl.DateTimeFormat(book.lang, { dateStyle: "long" }).format(new Date()),
+    commit,
+    commit_date: commitDate,
+  };
+  const buildLine = String(book.build_line ?? "Built {date}.").replace(
+    /\{(date|commit|commit_date)\}/g,
+    (_, name) => words[name],
+  );
+  const subtitle =
+    book.subtitle == null ? "" : `\n    <p class="book-subtitle">${escapeMarkup(String(book.subtitle))}</p>`;
+  const copyright = book.copyright ?? site.config?.footer_content;
+  const copyrightLine =
+    copyright == null ? "" : `\n    <p class="copyright-line">${escapeMarkup(String(copyright))}</p>`;
+  return `<section class="title-page" id="${id}"${file} data-lang="${escapeMarkupAndQuotes(String(book.lang))}">
+  <div class="title-block">
+    <h1 class="book-title">${escapeMarkup(String(book.title))}</h1>${subtitle}
+  </div>
+  <div class="title-footer"><p class="build-info">${escapeMarkup(buildLine)}</p>${copyrightLine}
   </div>
 </section>`;
 }
@@ -957,6 +1039,16 @@ function emitFrontMatter(out, frontMatter, baseurl, imagePaths) {
 // content. The sub-page state machine resets per chapter (chaptered)
 // or runs across the whole part (flat).
 function emitPart(out, part, partIdx, site, baseurl, imagePaths) {
+  // A chapter of one of several books (booksAsVolumes): the page alone, its headings as
+  // they are.
+  if (part.bare) {
+    for (const chapter of part._chapters ?? []) {
+      const chapterAnchorOverride = chapterAnchorFromUrl(chapter.permalink, part.title);
+      const opts = { chapterAnchorOverride, skipSubPageDetection: true, skipBaseHeadingShift: true };
+      emitChapter(out, chapter, opts, {}, baseurl, imagePaths);
+    }
+    return;
+  }
   const partNum = partIdx + 1;
   out.push(renderPartDivider(part, partNum, site));
 
@@ -1079,6 +1171,7 @@ export function rewriteBookHrefs(html, site, pages) {
   if (urlToAnchor.size === 0) return html;
   const anchorToParent = buildAnchorToParent(bookData, pagesWithStubs);
   const stripTargets = buildLandingStripTargets(bookData);
+  const volumeOf = bookData.books ? buildAnchorToVolume(bookData, pagesWithStubs) : null;
 
   return html.replace(
     /(<article[^>]*id="(ch-[^"]+)"[^>]*>)([\s\S]*?)(<\/article>)/g,
@@ -1093,7 +1186,14 @@ export function rewriteBookHrefs(html, site, pages) {
       }
       const parentUrl = anchorToParent.get(anchorId);
       if (parentUrl) {
-        body = rewriteBodyHrefs(body, parentUrl, urlToAnchor, baseurl, siteUrl);
+        // Of several books each stands alone: a page of another is not in this one.
+        const here = volumeOf
+          ? {
+              get: (url) =>
+                volumeOf.get(urlToAnchor.get(url)) === volumeOf.get(anchorId) ? urlToAnchor.get(url) : null,
+            }
+          : urlToAnchor;
+        body = rewriteBodyHrefs(body, parentUrl, here, baseurl, siteUrl);
       }
       return open + body + close;
     },
@@ -1295,6 +1395,17 @@ function buildUrlToAnchor(bookData, pages) {
       map.set(page.permalink.replace(/\.html$/, ""), canonicalAnchor);
     } else {
       map.set(page.permalink + ".html", canonicalAnchor);
+    }
+  }
+  return map;
+}
+
+// Which of several books each chapter is in, by its anchor.
+function buildAnchorToVolume(bookData, pages) {
+  const map = new Map();
+  for (const entry of bookEntries(bookData)) {
+    for (const page of entryPages(entry, pages)) {
+      map.set(chapterAnchorFromUrl(page.permalink, entry.title), entry._volume);
     }
   }
   return map;

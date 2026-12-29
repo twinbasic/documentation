@@ -24,13 +24,14 @@
 //   §D  Copy pass (book.html + images)
 //   §E  Missing-image reporting (port of pdfify.rb's strict mode)
 
-import { promises as fs, statSync } from "node:fs";
+import { existsSync, promises as fs, readFileSync, statSync } from "node:fs";
 
 import path from "node:path";
 
 import { packBookText } from "../book/typeset/book-source.mjs";
 import { assembleBook, bookCoverage, formatBookCoverage } from "./book.mjs";
 import { bookChunks, bookPictures } from "./book-typeset.mjs";
+import { replaceOutsideCode } from "./code-guard.mjs";
 import { WRITE_LIMIT, mkdirRec, runLimited, safeWrite, writeFileMkdirp } from "./write.mjs";
 
 const PDF_SUFFIX = "-pdf";
@@ -49,10 +50,11 @@ const LIMIT = WRITE_LIMIT;
  *   to it; the plan (the pictures with their sizes, which the bakes share out, and
  *   bookChunks's pieces, which typesetPlan fans out); and what the summary says
  */
-export function assembleBookSource(pages, staticFiles, site, { tolerateMissingImages = false } = {}) {
-  resolveBookPage(pages); // existence check; throws if missing or duplicated
+export function assembleBookSource(pages, staticFiles, site, { tolerateMissingImages = false, srcRoot = "" } = {}) {
+  checkBookPage(pages);
 
-  const { bookHtml, imagePaths } = deriveBookOutputs(pages, site, staticFiles);
+  const { bookHtml: assembled, imagePaths } = deriveBookOutputs(pages, site, staticFiles);
+  const { bookHtml, standIns } = withStandIns(assembled, site.bookData?.stand_ins, srcRoot);
   const staticByDestRel = new Map(staticFiles.map((s) => [s.destRel.replaceAll("\\", "/"), s]));
   const missingPaths = imagePaths.filter((rel) => !staticByDestRel.has(rel.replaceAll("\\", "/")));
   const counters = {
@@ -71,7 +73,7 @@ export function assembleBookSource(pages, staticFiles, site, { tolerateMissingIm
   // which is at the root of the PDF tree, where the static files' paths are relative to.
   const files = [];
   const pictures = bookPictures(bookHtml).map((src) => {
-    const file = staticByDestRel.get(decodeURIComponent(src).replaceAll("\\", "/"))?.srcPath;
+    const file = standIns.get(src) ?? staticByDestRel.get(decodeURIComponent(src).replaceAll("\\", "/"))?.srcPath;
     if (!file) return { src, bytes: 0 };
     files.push([src, file]);
     let bytes = 0;
@@ -131,24 +133,42 @@ function deriveBookOutputs(pages, site, staticFiles) {
   return assembleBook(site, pages, staticFiles);
 }
 
-// Locate the one `layout: book-combined` page. Throws on
-// zero or multiple matches. Held for assertion only -- the actual
-// assembly walks `site.bookData` directly.
-function resolveBookPage(pages) {
+/**
+ * The pictures the typesetter cannot read, each with the file that stands for it.
+ * `stand_ins:` in _book.yml names a folder, relative to the source tree, that holds a PNG for
+ * each such picture at the picture's own path in the site: `img/a.webp` has `img/a.png` there.
+ * A picture that gives no size gets the PNG's, which the reader needs.
+ *
+ * @returns {{ bookHtml: string, standIns: Map<string, string> }} the book, and each
+ *   picture's address in it with its PNG
+ */
+export function withStandIns(bookHtml, folder, srcRoot) {
+  const standIns = new Map();
+  if (!folder) return { bookHtml, standIns };
+  const root = path.resolve(srcRoot, String(folder));
+  const html = replaceOutsideCode(bookHtml, /<img\b[^>]*?\ssrc="([^"]*)"[^>]*>/g, (tag, address) => {
+    const src = address.replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+    const file = path.join(root, decodeURIComponent(src).replace(/\.[^./]+$/, ".png"));
+    if (/\.(?:png|svg)$/i.test(src) || !existsSync(file)) return tag;
+    standIns.set(src, file);
+    if (/\swidth="/.test(tag)) return tag;
+    const header = readFileSync(file).subarray(16, 24);
+    return tag.replace(/^<img/, `<img width="${header.readUInt32BE(0)}" height="${header.readUInt32BE(4)}"`);
+  });
+  return { bookHtml: html, standIns };
+}
+
+// The one `layout: book-combined` page a site may have: book.html's place in the source
+// tree, where the docs' links to the combined page once went. The assembly walks
+// `site.bookData` directly and needs none, so a site without one is no fault.
+function checkBookPage(pages) {
   const matches = pages.filter((p) => p.frontmatter?.layout === "book-combined");
-  if (matches.length === 0) {
-    throw new Error(
-      "Phase 8: no page with `layout: book-combined` found. " +
-        "Expected docs/book.html with this frontmatter; check the source tree.",
-    );
-  }
   if (matches.length > 1) {
     const list = matches.map((p) => p.srcRel).join(", ");
     throw new Error(
       `Phase 8: multiple pages with \`layout: book-combined\` found: ${list}. ` + "Only one is supported.",
     );
   }
-  return matches[0];
 }
 
 // ---------------------------------------------------------------------------
