@@ -5,17 +5,17 @@
 //   §A  HTTP server, answering with static-files.mjs
 //   §B  HTML inject middleware (SSE client script)
 //   §C  SSE endpoint (/_tbdocs/reload)
-//   §D  Watcher loop (node:fs/promises watch, recursive)
+//   §D  Watcher (source-watch.mjs)
 //   §E  Rebuild queue (single-flight + one-pending-slot, debounced)
 //   §F  Lifecycle (SIGINT → close server + abort watcher + drain SSE)
 
 import { createServer } from "node:http";
-import { watch } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { isOutputTree } from "../lib/markdown-files.mjs";
 import { createSseChannel } from "../lib/sse.mjs";
 import { readSiteConfig } from "./plugins.mjs";
+import { watchFolder, watchSources } from "./source-watch.mjs";
 import { loadTheme, themeFolders } from "./theme.mjs";
 import { runBuild, createWorkerPool, EXIT_ERROR } from "./tbdocs.mjs";
 import { createStaticHandler } from "./static-files.mjs";
@@ -43,12 +43,12 @@ function notifyReload() {
 // --dest docs/_site-basepath writes, so such a build would start a rebuild
 // here. The two names below are not output trees.
 const IGNORED_DIRS = ["node_modules", ".git"];
+const isIgnoredFolder = (name) => isOutputTree(name) || IGNORED_DIRS.includes(name);
 const IGNORED_BASENAME_RE = /^\.|~$|\.tmp$|\.swp$|^4913$/;
 
 function shouldRebuild(filename, srcRoot) {
-  if (!filename) return false;
   const segs = filename.split(/[/\\]/);
-  if (isOutputTree(segs[0]) || IGNORED_DIRS.includes(segs[0])) return false;
+  if (isIgnoredFolder(segs[0])) return false;
   if (IGNORED_BASENAME_RE.test(segs.at(-1) ?? "")) return false;
   // Graphviz renders <name>.dot → <name>.svg back under srcRoot, beside the
   // source. The .dot is the source of truth; the .svg is the build artifact.
@@ -177,25 +177,26 @@ export async function runServe(opts) {
     }
   }
 
-  // §D — Watcher loop
+  // §D — Watcher
   const ac = new AbortController();
-  const watchFolder = async (root, name = "") => {
-    try {
-      for await (const event of watch(root, { recursive: true, signal: ac.signal })) {
-        if (!shouldRebuild(event.filename, root)) continue;
-        changedFiles.add(name + event.filename.replaceAll("\\", "/"));
-        schedule();
-      }
-    } catch (err) {
-      if (err.name !== "AbortError") throw err;
-    }
-  };
-  watchFolder(srcRoot);
+  // What a watch on `root` does with a change; `name` goes before the file's in the log.
+  const rebuildOn = (root, name = "") => ({
+    signal: ac.signal,
+    ignored: isIgnoredFolder,
+    onChange(filename) {
+      if (filename !== null && !shouldRebuild(filename, root)) return;
+      changedFiles.add(name + (filename?.replaceAll("\\", "/") ?? "(files the system did not name)"));
+      schedule();
+    },
+  });
+  watchSources(srcRoot, rebuildOn(srcRoot));
   // The theme's stylesheets and assets, which each build reads again. Its modules
   // it does not: a change to one needs a restart, as the builder's do.
   const theme = await loadTheme(await readSiteConfig(srcRoot));
   for (const folder of themeFolders(theme, srcRoot)) {
-    if (path.relative(srcRoot, folder).startsWith("..")) watchFolder(folder, `${path.basename(folder)}/`);
+    if (path.relative(srcRoot, folder).startsWith("..")) {
+      watchFolder(folder, rebuildOn(folder, `${path.basename(folder)}/`));
+    }
   }
 
   // §F — Lifecycle (SIGINT)

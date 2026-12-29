@@ -1309,6 +1309,13 @@ The handler table is built from the imported `HANDLERS` constant:
 |---|---|---|
 | `runServe` | `(opts) → Promise<void>` | Long-lived dev server: an initial build, then HTTP, a recursive watcher over the source tree and the theme's folders, and SSE reload. The worker pool is created once and reused across rebuilds. Writes to `<srcRoot>/_serve/`. Skips the offline and PDF passes by default. |
 
+### `source-watch.mjs`
+
+| Symbol | Signature | Description |
+|---|---|---|
+| `watchSources` | `(root, { signal, onChange, ignored }) → Promise<void>` | Calls `onChange(name)` for each change under `root`, less its folders that `ignored(name)` names. The root has a watch of its own and each of its other folders a recursive one, so a rebuild's writes to an output tree cannot overflow the watch and hide an edit. `name` is `null` when the system lost the names of changes in a folder. |
+| `watchFolder` | `(folder, { signal, onChange, recursive? }) → Promise<void>` | The same for one folder, which `serve.mjs` uses for the theme's. |
+
 ### `static-files.mjs`
 
 | Symbol | Signature | Description |

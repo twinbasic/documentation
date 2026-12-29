@@ -272,6 +272,23 @@ No browser, no built tree, about a second.
 
 Exit codes: **0** every test passed, **1** a test failed.
 
+## source-watch.test.mjs
+{: #source-watch-test }
+
+    node --test test/source-watch.test.mjs
+
+Unit tests for `builder/source-watch.mjs`, through which `serve.bat` hears that a source file changed. A rebuild writes thousands of files under `docs/_serve/`, inside the folder being watched, and on Windows so many changes overflow the watcher and hide the author's own. The module therefore never watches an output tree.
+
+On a small tree in a temporary folder, they check that:
+
+- an edit is reported in the root, deep in a folder, and while an output tree is being written;
+- no file of the output tree is reported;
+- a folder made later is watched, and one that is deleted and made again.
+
+No browser, no built tree, about two seconds.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
 ## strftime.test.mjs
 {: #strftime-test }
 

@@ -594,10 +594,5 @@ wait for phase 7, where the page needs them. Each leaves the docs' bytes as they
   whether any built page or chart says "lane", which would make it a commit that changes output.
 - **"PicoLanes" in the prose** (decision 6). `WIP.md`'s section is still headed "Lanes", and code
   comments cite it as "WIP.md, Lanes"; the heading's anchor is linked from other notes.
-- **`--serve` can lose an edit saved while a rebuild is writing.** Seen on 2026-12-29 with
-  `docs/_sass/custom/custom.scss`: no "Changed" line came, then or later, and the same edit made while
-  the server was idle was served. The rebuild writes its thousands of files under `docs/_serve`, which
-  the watch on `docs/` covers, so the likely cause is an overflow of the watcher's buffer; that is not
-  confirmed. Phase 5 did not change that watch.
 - **`docs/book.html`'s body** is a stale comment from the Jekyll build; the book's assembler
   needs only its frontmatter.

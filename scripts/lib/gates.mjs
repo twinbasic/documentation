@@ -70,6 +70,10 @@ export const GATES = {
     // for the bare theme. The site uses the docs theme, so its build reaches
     // neither the refusals nor the bare page. No tree, no browser, about a second.
     "--test test/theme.test.mjs",
+    // Unit tests for builder/source-watch.mjs, by which serve hears of an edit, on a
+    // small tree in a temporary folder. No gate runs the dev server. No tree, no
+    // browser, about 2 s.
+    "--test test/source-watch.test.mjs",
     // Unit tests for builder/strftime.mjs, the footer's date formatter,
     // which no build calls today because no page sets a date for it.
     // No tree, no browser, well under a second.

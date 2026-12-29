@@ -164,7 +164,7 @@ To *look* at a change --- a styling change, a new page's layout, a diagram in co
 
     serve.bat
 
-This runs `tbdocs --serve`. After an initial build, an HTTP server binds to port 4000 (`--port <N>` changes it). A recursive source-tree watcher starts a debounced rebuild on each file change, and any browser tab open on the page reloads after each successful rebuild. Only failures (4xx, 5xx, server exceptions) are logged. Ctrl+C exits.
+This runs `tbdocs --serve`. After an initial build, an HTTP server binds to port 4000 (`--port <N>` changes it). A watcher on the source tree starts a debounced rebuild on each file change, one made during a rebuild included, and any browser tab open on the page reloads after each successful rebuild. Only failures (4xx, 5xx, server exceptions) are logged. Ctrl+C exits.
 
 `serve.bat` does not set the PDF book. `serve.bat --serve-book` does, on each rebuild, into `docs/_serve-pdf/`.
 
