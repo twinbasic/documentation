@@ -336,8 +336,10 @@ const TASKS = {
   // The theme's stylesheet (builder/theme.mjs, styles): each of its sources is
   // compiled in a lane task of its own, scssSource:i. The docs theme's two, light
   // and dark, take some 700 ms one after the other.
+  // After discoverList, as every early lane task is, so that the first lanes read
+  // the source tree.
   scssPlan: {
-    expected: ["config"],
+    expected: ["discoverList"],
     runOnMain: true,
     execute(_, ctx, state) {
       return themeStyles(state.theme, ctx.srcRoot);
