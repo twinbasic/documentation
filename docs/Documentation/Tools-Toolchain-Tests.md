@@ -163,7 +163,7 @@ Exit codes: **0** every gate passed; **1** a gate failed, was ended at the timeo
     node scripts/check_lint.mjs
     node scripts/check_lint.mjs --staged
 
-Runs Biome, pinned to an exact version, over the tooling: `builder/`, `scripts/`, `lib/`, `book/`, `eval/`, `wisdom/`, `indexer/`, `test/` and the site's scripts in `docs/assets/js/`, less the exceptions that `biome.jsonc` at the repository root lists and explains. It runs `biome check`, which lints and checks formatting in one pass. No browser, no built tree, a fraction of a second.
+Runs Biome, pinned to an exact version, over the tooling: `builder/`, `scripts/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/`, `indexer/`, `test/` and the site's scripts in `docs/assets/js/`, less the exceptions that `biome.jsonc` at the repository root lists and explains. It runs `biome check`, which lints and checks formatting in one pass. No browser, no built tree, a fraction of a second.
 
 The lint rules are Biome's correctness and suspicious groups, which find defects; none is about style. `biome.jsonc` names the few it turns off and the one it adds, `noUndeclaredVariables`, each with its reason. It declares the page globals --- `axe`, `Paged` --- only for the files whose code runs in that page.
 
@@ -225,6 +225,26 @@ They cover the ellipsis plugin, which keeps the dots past the third in a run suc
 - a link in neither tree stays as written and is counted.
 
 And they cover the links of a page's [markdown copy](Building#markdown-for-agents): a `tb:` shortcut, a path from the source file's folder, a path from the page's URL, a `redirect_from:` alias, a folder-style page, the home page and a reference definition each go to the copy of the page they reach, with their fragment; an image, a fragment of the page itself, another site, a path that is no page and a footnote's text stay as the HTML has them. Each runs twice: with the main thread's link tables, which hold the pages, and with a worker's, which hold the stubs `serializeLinkTables` ships.
+
+No browser, no built tree, well under a second.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
+## plugins.test.mjs
+{: #plugins-test }
+
+    node --test test/plugins.test.mjs
+
+Unit tests for `builder/plugins.mjs`, the interface through which a site adds its own work to the build (see [Writing a plug-in](Extending#writing-a-plug-in)). The build loads one plug-in, which is in order, so it never reaches a refusal.
+
+They give it small plug-ins of their own, and check:
+
+- a config that names no plug-in, and one that names several, which load in its order;
+- the refusal of a module that is no plug-in, and of a name, task, lane handler, option or written file that already exists;
+- where a plug-in's task goes among the builder's, and which of the builder's tasks wait for it;
+- the IDs of the lane handlers, which follow the builder's own.
+
+One test loads the plug-ins that `docs/_config.yml` names.
 
 No browser, no built tree, well under a second.
 

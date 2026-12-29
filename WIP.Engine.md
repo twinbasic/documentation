@@ -5,8 +5,8 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first seventeen
-steps are done, and what is left is under *Next* in its list. The worktree they were made in,
+**Where things stand:** phases 1 to 3 are done; phase 4 is under way: its first nineteen
+steps are done, and the spike on the page's content is left. The worktree they were made in,
 `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), is still there, built,
 and can take the next.
 
@@ -141,7 +141,7 @@ an engine file with a twinBASIC or site part. Each phase takes these:
 | Phase | The ties it removes |
 |---|---|
 | 3, done | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
-| 4 | done, but for the B modules' move to `plugins/twinbasic/` |
+| 4 | done |
 | 5 | the docs theme's site parts: `docs/_sass/`, `nav.mjs`'s permalink rule, the name `tb-highlight.css` in `template.mjs` |
 | 6 | the gates: `scripts/lib/gates.mjs`, `cli-cases.mjs`, `axe-scan.mjs`, `check_tree_fresh.mjs`, `pick_a11y_sample.mjs`, `check_links_diff.mjs`, `check_publish_policy.mjs`, `check_gate_lists.mjs`, `check_ci_workflows.mjs`, `build-speed/parts.mjs`, `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
 
@@ -378,16 +378,19 @@ early, not after it has set.
      Step 4 had left `test/addin/help.test.mjs` importing a name it removed, so the help lanes
      did not load; no gate runs them. **A step that removes an export greps `test/addin/` and
      `test/ide/` for it.**
-   - **Left by steps 11 to 16, for the commit that changes the Documentation pages:** Building.md,
-     Builder.md, Pipeline-Stages.md and Tools-Build.md describe these as they were;
-     `nav-tree.js`'s and `theme-toggle.js`'s comments name the help add-in, and are published; the
-     generated stylesheet's heading says "running build.bat".
-   - **Next, one per commit, in this order:**
-     1. The commit that documents the interface, moves the B modules of `builder/` and `lib/`, the
-        grammar and the themes to `plugins/twinbasic/`, and adds the unit test of `plugins.mjs`.
-        It is meant to change output: the Documentation pages, and the stylesheet's heading, which
-        names the themes' folder.
-     2. The spike on the page's content, whose findings change the interface before phase 5.
+   - **Step 18, the move** (2026-12-29): the B modules of `builder/` and `lib/`, the grammar and the
+     themes are in `plugins/twinbasic/`; `lib/package-tests.mjs` is `package-test-projects.mjs`
+     there, since `builder/package-tests.mjs` kept its name. The import rules of `biome.jsonc` (no
+     `scripts/` but `impexp.mjs`, no thread, no process) cover `plugins/` too. Output changed where
+     a page names a path, in the stylesheet's heading and in `tbKMode-verifier.zip`'s own comment.
+   - **Step 19, the interface documented:** Extending.md, "Writing a plug-in", whose example was
+     built on a fixture as printed; Builder.md's and Pipeline-Stages.md's tables, brought up to
+     steps 2 to 18; and `test/plugins.test.mjs`, a gate.
+   - **Left:** `nav-tree.js`'s comment and `theme-toggle.js`'s still name the help add-in; they go
+     with phase 5, which moves those files.
+   - **Next: the spike on the page's content**, whose findings change the interface before phase 5.
+     Found already, on a fixture: a site with no `highlight:` still has `assets/css/tb-highlight.css`
+     in its index and in each page's head, and writes none.
    - **How a step is checked**, all at once where the machine allows:
      `node scripts/drover_one.mjs -- node scripts/compare_trees.mjs` before the commit (it
      compares with `HEAD`; not `--wide`, whose `--jobs` it does not take), `test.bat`, and a

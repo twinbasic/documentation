@@ -54,6 +54,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/search.test.mjs` | the search entries, the page's tokenizer and query code, and the index all behave as the build's (a `node --test` line is a gate, named by its path) |
 | `test.bat` | `test/search-index.test.mjs` | the search index built on several threads is, byte for byte, the one `lunr()` builds on one |
 | `test.bat` | `test/render.test.mjs` | `builder/render.mjs`'s markdown-it plugins, and the links of a page's markdown copy, on inputs no page holds |
+| `test.bat` | `test/plugins.test.mjs` | `builder/plugins.mjs`'s loading and refusals of plug-ins, where their tasks go in the graph, and their lane handlers' ids: the build loads one plug-in, which is in order |
 | `test.bat` | `test/strftime.test.mjs` | `builder/strftime.mjs`'s `formatDate`, which no build calls |
 | `test.bat` | `test/compact-image.test.mjs` | what an embedded image keeps (`scripts/lib/compact-image.mjs`), and, with `IMAGESTRIP_EXE` set, that `scripts/imagestrip/` does the same |
 | `test.bat` | `test/svgshot.test.mjs` | the SVG screenshot converter, its bundles and font cuts, and the shared screenshot modules (`shot-change`, `shot-settle`, `shot-queue`, `shot-stage`, `shot-policy`, `shot-manifest`, `shot-revision`), and that those usable outside Node import nothing that needs it |

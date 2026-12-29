@@ -99,7 +99,8 @@ const NUMBER_WORDS = [
   "twenty-one", "twenty-two", "twenty-three", "twenty-four", "twenty-five", "twenty-six",
   "twenty-seven", "twenty-eight", "twenty-nine", "thirty",
   "thirty-one", "thirty-two", "thirty-three", "thirty-four", "thirty-five", "thirty-six",
-  "thirty-seven", "thirty-eight", "thirty-nine", "forty",
+  "thirty-seven", "thirty-eight", "thirty-nine", "forty", "forty-one", "forty-two",
+  "forty-three", "forty-four", "forty-five", "forty-six", "forty-seven", "forty-eight", "forty-nine", "fifty",
 ];
 // Longest first, so that "twenty-one" is not read as "twenty" where a word
 // boundary follows the number, as in "of the twenty-one".

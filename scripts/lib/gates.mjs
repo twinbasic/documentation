@@ -62,6 +62,10 @@ export const GATES = {
     // the corpus does not hold, so a plugin that is wrong only there still
     // fails. No tree, no browser, well under a second.
     "--test test/render.test.mjs",
+    // Unit tests for builder/plugins.mjs, the interface to the site's
+    // plug-ins. The build loads one that is in order, so it never reaches a
+    // refusal. No tree, no browser, well under a second.
+    "--test test/plugins.test.mjs",
     // Unit tests for builder/strftime.mjs, the footer's date formatter,
     // which no build calls today because no page sets a date for it.
     // No tree, no browser, well under a second.
