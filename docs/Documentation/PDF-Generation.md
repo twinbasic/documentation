@@ -10,7 +10,7 @@ permalink: /Documentation/Development/PDF-Generation
 
 Internals of the two-stage PDF pipeline: `tbdocs` Phase 8 assembles the book's source, `book.html`, in memory, then the same build sets the book from it with the book's typesetter, the modules under `book/typeset/`, and writes the volumes into `_site-pdf/` as PDFs, one per volume. The typesetter is Node code in this repository. It starts no browser and uses no layout or PDF library. Read this when changing the book's look, adding a construct the book's pages may hold, or modifying the typesetter.
 
-Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`. The commands are run from that folder too. `docs/` stands for the site's source folder.
 
 * TOC goes here
 {:toc}
@@ -113,7 +113,7 @@ The problems that come from a page, and what to do about each:
 
 ### Exit codes
 
-A book the reader refused, or one whose layout reported a problem, makes the build exit with 1, as a broken link does. The volumes the build could set are written. The build's exit codes are listed under [`build.bat`](Tools#buildbat) and at the end of `node modules/twinDocs/builder/tbdocs.mjs --help`.
+A book the reader refused, or one whose layout reported a problem, makes the build exit with 1, as a broken link does. The volumes the build could set are written. The build's exit codes are listed under [`build.bat`](Tools#buildbat) and at the end of `node builder/tbdocs.mjs --help`.
 
 ## In the workflows
 
@@ -184,9 +184,9 @@ A section's blocks become a column of **rows**, the rows are cut into pages, and
 
 The book uses the site's three families: Source Serif 4 for body text, Inter for headings, running heads and diagram labels, and Cascadia Mono for code.
 
-A PDF cannot hold a variable font, and the site's webfonts are variable. So the book has its own static instances, one `.ttf` per weight and style, committed under `book/fonts/`. `modules/twinDocs/scripts/build_book_fonts.py` writes them from the committed webfonts in `builder/themes/docs/assets/fonts/`:
+A PDF cannot hold a variable font, and the site's webfonts are variable. So the book has its own static instances, one `.ttf` per weight and style, committed under `book/fonts/`. `scripts/build_book_fonts.py` writes them from the committed webfonts in `builder/themes/docs/assets/fonts/`:
 
-    python modules/twinDocs/scripts/build_book_fonts.py
+    python scripts/build_book_fonts.py
 
 The script needs Python with fontTools. It is run only when the webfonts change or the design asks for a new weight or style; a build and the typesetter read the committed files. The same webfonts give the same bytes on every run.
 
@@ -263,21 +263,21 @@ When the reader refuses something a page needs:
 
 1. Add a rule for it to `read.mjs`: the tag, its classes and attributes, and the block or inline kind it becomes. Describe the kind in the comment at the top of the file.
 2. Where the kind is new, set it in `blocks.mjs` or `lines.mjs`, and give its sizes, spaces and colours to `style.mjs`. Give each line it places the element of the structure it is content of (`node`), or none where the line is an artifact.
-3. Add tests to `modules/twinDocs/test/typeset.test.mjs`, which [`test.bat`](Tools#testbat) runs: the reader's result for the new markup, and the rows the layout makes of it.
+3. Add tests to `test/typeset.test.mjs`, which [`test.bat`](Tools#testbat) runs: the reader's result for the new markup, and the rows the layout makes of it.
 
 ### Adding a face
 
-1. Add the family, weight and style to `FAMILIES` in `modules/twinDocs/scripts/build_book_fonts.py`.
+1. Add the family, weight and style to `FAMILIES` in `scripts/build_book_fonts.py`.
 2. Run the script and commit the new file under `book/fonts/`.
 3. Name the face in `style.mjs`.
 
 ### Checking a change
 
-`node --test modules/twinDocs/test/typeset.test.mjs` runs the typesetter's unit tests: the font reader and shaper, the PDF writer, the reader, each layout module, and a small book set whole. See [`typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test).
+`node --test test/typeset.test.mjs` runs the typesetter's unit tests: the font reader and shaper, the PDF writer, the reader, each layout module, and a small book set whole. See [`typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test).
 
 Then run `build.bat` and read the `volumes:` lines of its summary. A change that should not alter the book leaves the PDFs' bytes the same as before, because the writer is deterministic.
 
-`python modules/twinDocs/perf/inventory-tags.py <file.pdf>` checks a tagged PDF's structure against its pages, and lists its elements by type. It needs PyMuPDF. It exits with 1 where an element is not under the parent it names, where a page's marked content and the structure disagree, where a page draws anything outside marked content, where a figure has no description, or where a heading skips a level.
+`python perf/inventory-tags.py <file.pdf>` checks a tagged PDF's structure against its pages, and lists its elements by type. It needs PyMuPDF. It exits with 1 where an element is not under the parent it names, where a page's marked content and the structure disagree, where a page draws anything outside marked content, where a figure has no description, or where a heading skips a level.
 
 ## See Also
 

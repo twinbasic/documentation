@@ -11,7 +11,7 @@ permalink: /Documentation/Development/Tools-Site-Checks
 
 Checks a built site: its links, its freshness against the sources, its diagrams, and its accessibility. The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
 
-Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`. The commands are run from that folder too. `docs/` stands for the site's source folder.
 
 * TOC goes here
 {:toc}
@@ -19,7 +19,7 @@ Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build en
 ## check_links.mjs
 {: #check-links }
 
-    node modules/twinDocs/scripts/check_links.mjs [pass-args...] [/sep/ [pass-args...] ...]
+    node scripts/check_links.mjs [pass-args...] [/sep/ [pass-args...] ...]
 
 Offline (filesystem-only) link checker plus optional integrity checks. Multiple `/sep/`-separated passes run in parallel through `worker_threads`. The relevant flags:
 
@@ -49,7 +49,7 @@ Exit codes: **0** every check passed, or `--no-fail` turned the findings into 0;
 ## crawl_check.mjs
 {: #crawl-check }
 
-    node modules/twinDocs/scripts/crawl_check.mjs <start-url> [--concurrency N] [--timeout MS] [--skip-external]
+    node scripts/crawl_check.mjs <start-url> [--concurrency N] [--timeout MS] [--skip-external]
 
 Online link crawler for the deployed site. Use it after a manual `workflow_dispatch` deploy to verify the published site. `check_links.mjs` covers the local filesystem; `crawl_check.mjs` covers the live site.
 
@@ -64,14 +64,14 @@ Exit codes: **0** every link is reachable and every anchor exists, **1** a link 
 ## check_a11y.mjs
 {: #check-a11y }
 
-    node modules/twinDocs/scripts/check_a11y.mjs [--root-dir <path>] [--theme light|dark|both] [--viewport desktop|mobile|both]
+    node scripts/check_a11y.mjs [--root-dir <path>] [--theme light|dark|both] [--viewport desktop|mobile|both]
                                 [--workers <n>] [--stock-axe] [--minified]
 
-Automated accessibility scan of the built site, and the last of `check.bat`'s steps. It loads `axe-core` into headless Chromium (via `puppeteer`) and runs it against a sample of pages in both themes at two viewports, plus state audits that open a disclosure first. The page list is derived, and [`modules/twinDocs/scripts/pick_a11y_sample.mjs`](#pick-a11y-sample) keeps it representative.
+Automated accessibility scan of the built site, and the last of `check.bat`'s steps. It loads `axe-core` into headless Chromium (via `puppeteer`) and runs it against a sample of pages in both themes at two viewports, plus state audits that open a disclosure first. The page list is derived, and [`scripts/pick_a11y_sample.mjs`](#pick-a11y-sample) keeps it representative.
 
 It audits several pages at once, each in a browser context of its own: four, or one for each logical processor on CI, where it runs in a step of its own after the other gates. Under Drover its unit holds as many lanes as it runs audits. The audits end in any order, and the report is printed afterwards in the order of the page list.
 
-This script only reports. The scan itself --- page list, themes and viewports, blocked requests, axe run options, source patches and state audits --- lives in [`modules/twinDocs/scripts/lib/axe-scan.mjs`](#axe-scan), shared with `sweep_a11y.mjs` and `check_a11y_fingerprint.mjs`. Change the scan there, not here.
+This script only reports. The scan itself --- page list, themes and viewports, blocked requests, axe run options, source patches and state audits --- lives in [`scripts/lib/axe-scan.mjs`](#axe-scan), shared with `sweep_a11y.mjs` and `check_a11y_fingerprint.mjs`. Change the scan there, not here.
 
 The scan uses the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa` rule tags, plus the `heading-order` best-practice rule. All five WCAG tags must be listed because axe matches tags literally: a rule tagged only `wcag21aa` does not match `wcag22aa`. Incomplete (needs-review) results are reported but do not fail the run.
 
@@ -98,7 +98,7 @@ Exit codes: **0** no page has a violation (incomplete checks are reported but do
 ## pick_a11y_sample.mjs
 {: #pick-a11y-sample }
 
-    node modules/twinDocs/scripts/pick_a11y_sample.mjs [--check|--propose|--census] [--fresh]
+    node scripts/pick_a11y_sample.mjs [--check|--propose|--census] [--fresh]
 
 Derives the accessibility scan's page list, and checks that it still covers every construct the site uses. The scan reads a sample of pages out of {{tbdocs:pages}}. If the list stops being representative, nothing fails: the rule for a construct no sample page carries never runs.
 
@@ -112,7 +112,7 @@ Two modes together are refused. `--fresh` applies to `--propose` only: by defaul
 
 **`--check` cannot report a construct nobody has registered.** When the docs start using a new construct, nothing prompts you to register its family.
 
-A family is one entry in the `FAMILIES` object at the top of the script, or, for markup that only this site has, in `a11y.families` in `twindocs.site.mjs` at the repository root. It is keyed by a short name and has three fields:
+A family is one entry in the `FAMILIES` object at the top of the script, or, for markup that only this site has, in `a11y.families` in `twindocs.site.mjs` at the root of the site's repository. It is keyed by a short name and has three fields:
 
     kbd: { re: /<kbd[\s>]/g, min: 2, why: "color-contrast on inline key caps" },
 
@@ -124,20 +124,20 @@ Then run `--check`. If the new family is uncovered, it names the cheapest page t
 
     "/Documentation/Development/Pipeline-Stages.html",
 
-Then run [`modules/twinDocs/scripts/sweep_a11y.mjs`](#sweep-a11y) once over the whole site, to see what the new construct does on the pages that already have it. [`check_a11y_fingerprint.mjs`](#check-a11y-fingerprint) cannot vouch for the change, because it compares against a baseline produced by the same page set.
+Then run [`scripts/sweep_a11y.mjs`](#sweep-a11y) once over the whole site, to see what the new construct does on the pages that already have it. [`check_a11y_fingerprint.mjs`](#check-a11y-fingerprint) cannot vouch for the change, because it compares against a baseline produced by the same page set.
 
 Exit codes: **0** the mode ran (with `--check`, every construct family in use is covered); **1** with `--check`, a construct family has no sample page, or a sample page is not in the built tree; **2** a refused command line, no built tree (run `build.bat` first), or a crash.
 
 ## check_links_diff.mjs
 {: #check-links-diff }
 
-    node modules/twinDocs/scripts/check_links_diff.mjs [--a SIDE] [--b SIDE] [--case NAME ...]
+    node scripts/check_links_diff.mjs [--a SIDE] [--b SIDE] [--case NAME ...]
                                       [--base-path-tree DIR] [--build-base-path]
                                       [--max-lines N] [-v]
-    node modules/twinDocs/scripts/check_links_diff.mjs --list
-    node modules/twinDocs/scripts/check_links_diff.mjs --self-test
+    node scripts/check_links_diff.mjs --list
+    node scripts/check_links_diff.mjs --self-test
 
-Differential harness for the link checker. The check has two front ends: the standalone [`modules/twinDocs/scripts/check_links.mjs`](#check-links), which reads a tree from disk, and the build's own `--check` pass, which checks the pages it holds in memory. A front end that silently checks less reports a clean pass, so this harness runs both over the same bytes and diffs their findings across the nine finding categories plus the per-run counts.
+Differential harness for the link checker. The check has two front ends: the standalone [`scripts/check_links.mjs`](#check-links), which reads a tree from disk, and the build's own `--check` pass, which checks the pages it holds in memory. A front end that silently checks less reports a clean pass, so this harness runs both over the same bytes and diffs their findings across the nine finding categories plus the per-run counts.
 
 `--list` prints the two registries that decide a run. **Sides** are the implementations being compared, named by `--a` and `--b`:
 
@@ -160,16 +160,16 @@ Both sides default to `script`, and a bare invocation is refused.
 | `book` | `_site-pdf/book.html` --- fragments and `--forbid`, `--no-fail` | yes |
 | `basepath` | a tree built with `--baseurl`, checked with the matching `--base-path` | yes |
 | `fixture` | a synthetic tree written at run time, carrying one fault of every kind | no |
-| `fixture-built` | `modules/twinDocs/test/fixtures/check-src` built by `tbdocs` --- the online tree | yes |
+| `fixture-built` | `test/fixtures/check-src` built by `tbdocs` --- the online tree | yes |
 | `fixture-built-offline` | the same build's offline tree, which has the forbidden prefix the online tree lacks | yes |
 
 Under `--b fused`, the two cases with no fused equivalent are skipped, and a `skipped:` line names them: the build's pass checks only what the build produced. The real-tree cases are empty in nearly every category on a healthy site, so the fault-carrying cases give the comparison its content. `fixture-built` and `fixture-built-offline` are two cases because no single tree `tbdocs` produces carries all nine categories: the online tree has the sitemap, search and canonical checks, and the offline tree has the forbidden prefix.
 
-CI never runs the harness over the real site, only over [the fixtures](#the-link-checker-parity-fixtures). Run the full `--a script --b fused` over the real trees by hand after touching `builder/link-check.mjs`, `builder/check.mjs` or `modules/twinDocs/scripts/check_links.mjs`; it builds the site itself.
+CI never runs the harness over the real site, only over [the fixtures](#the-link-checker-parity-fixtures). Run the full `--a script --b fused` over the real trees by hand after touching `builder/link-check.mjs`, `builder/check.mjs` or `scripts/check_links.mjs`; it builds the site itself.
 
 `--self-test` runs `check_links.mjs`'s own regression guards, then diffs the `script` side against a corrupted copy, and fails unless the difference is reported. It proves the harness can see a difference at all.
 
-Before editing the fixtures, read [`test/README.md`](https://github.com/twinbasic/documentation/blob/main/test/README.md). It covers what each page under `check-src/` provokes, and the hard-coded per-category counts (`FIXTURE_EXPECTED`, `FIXTURE_BUILT_ONLINE`, `FIXTURE_BUILT_OFFLINE`) asserted after every run.
+Before editing the fixtures, read the twinBASIC documentation's own [`test/README.md`](https://github.com/twinbasic/documentation/blob/main/test/README.md). It covers what each page under `check-src/` provokes, and the hard-coded per-category counts (`FIXTURE_EXPECTED`, `FIXTURE_BUILT_ONLINE`, `FIXTURE_BUILT_OFFLINE`) asserted after every run.
 
 **The fixture is built by the real `tbdocs`, so a template change can turn this gate red without anyone touching the fixture or the checker.** Adding the self-hosted fonts put two `<link rel="preload">` tags on every page; `check-src/` had no `assets/fonts/`, and its `broken` count went from 3 to 9. Fix that by adding the stub asset the template now expects, never by raising the expected count.
 
@@ -182,7 +182,7 @@ The standalone checker and the pass fused into the build run the same functions 
 | Invocation | Where | What it holds to the comparison |
 |---|---|---|
 | `--case fixture --a script --b index` | every workflow | The standalone checker against itself with the index oracle substituted, over a small synthetic tree. ~0.3 s. |
-| `--case fixture-built --case fixture-built-offline --a script --b fused` | the pull-request workflow | The standalone checker against the *build's own* pass, over a small tree the build produces from `modules/twinDocs/test/fixtures/check-src`. One extra build, ~1 s. |
+| `--case fixture-built --case fixture-built-offline --a script --b fused` | the pull-request workflow | The standalone checker against the *build's own* pass, over a small tree the build produces from `test/fixtures/check-src`. One extra build, ~1 s. |
 
 Neither touches the real site. On a healthy tree almost every findings category compares empty against empty, which asserts nothing, so the fixtures provoke one fault of each kind.
 
@@ -191,7 +191,7 @@ The second row runs on pull requests to catch a fault before a merge. The full s
 ## axe-scan.mjs
 {: #axe-scan }
 
-Not a command --- `modules/twinDocs/scripts/lib/axe-scan.mjs` is the shared module that **defines** the accessibility scan, imported by [`check_a11y.mjs`](#check-a11y), [`pick_a11y_sample.mjs`](#pick-a11y-sample), [`sweep_a11y.mjs`](#sweep-a11y), [`check_a11y_fingerprint.mjs`](#check-a11y-fingerprint) and [`check_axe_patch_equiv.mjs`](Tools-Toolchain-Tests#check-axe-patch-equiv). It holds `SAMPLE_PAGES`, `THEMES`, `VIEWPORTS`, `STATE_AUDITS`, `BLOCKED_REQUESTS`, `NAV_SCRIPT` and `FULL_NAV_PAGE`, `AXE_RUN_OPTIONS`, `SOURCE_PATCHES` and the `SCHEMES` registry, plus the `runMatrix` / `buildMatrix` drivers and the page discovery the sampler and the sweep share: `discoverPages`, and `STUB_TAG_CEILING`, below which a page is a redirect stub neither audits.
+Not a command --- `scripts/lib/axe-scan.mjs` is the shared module that **defines** the accessibility scan, imported by [`check_a11y.mjs`](#check-a11y), [`pick_a11y_sample.mjs`](#pick-a11y-sample), [`sweep_a11y.mjs`](#sweep-a11y), [`check_a11y_fingerprint.mjs`](#check-a11y-fingerprint) and [`check_axe_patch_equiv.mjs`](Tools-Toolchain-Tests#check-axe-patch-equiv). It holds `SAMPLE_PAGES`, `THEMES`, `VIEWPORTS`, `STATE_AUDITS`, `BLOCKED_REQUESTS`, `NAV_SCRIPT` and `FULL_NAV_PAGE`, `AXE_RUN_OPTIONS`, `SOURCE_PATCHES` and the `SCHEMES` registry, plus the `runMatrix` / `buildMatrix` drivers and the page discovery the sampler and the sweep share: `discoverPages`, and `STUB_TAG_CEILING`, below which a page is a redirect stub neither audits.
 
 Any change to *what the scan runs* belongs here, and most must go through the [fingerprint gate](#check-a11y-fingerprint) first. `SAMPLE_PAGES`, `STATE_AUDITS` and `FULL_NAV_PAGE` are the site's choices, which the module takes from `a11y` in `twindocs.site.mjs`. **`a11y.samplePages`, the list most often edited, is the exception**: the gate cannot vouch for a change to which pages are walked. Run [`sweep_a11y.mjs`](#sweep-a11y) once, and use the gate's A/A control (`--baseline production --candidate production`) only to show the matrix is still deterministic.
 
@@ -200,18 +200,18 @@ axe never walks a closed `<details>` subtree (`notRendered`). `STATE_AUDITS` ent
 ## check_tree_fresh.mjs
 {: #check-tree-fresh }
 
-    node modules/twinDocs/scripts/check_tree_fresh.mjs [--tree DIR] [--source DIR ...]
+    node scripts/check_tree_fresh.mjs [--tree DIR] [--source DIR ...]
 
 `check.bat`'s first gate. It refuses a built tree older than the sources that produced it, by comparing the newest mtime under the sources with the built tree's `index.html`. Without it, editing a page and running `check.bat` without rebuilding audits the *previous* build and passes. CI never hits this because it builds in the same job; a development box hits it whenever the two commands run out of order. The message for a stale tree names `build.bat`.
 
-The sources are `docs/`, `builder/` and `lib/`; `book/`, the typesetter and fonts with which the build sets the PDF book; the folders of `source_folders:` in `_config.yml`; and what `freshness` in `twindocs.site.mjs` at the repository root adds for this site, among them `plugins/` and the two inputs of the help add-in's project file: `add-in/`, less the help archive and the add-in's copy of the symbol index, which the build writes, and `scripts/impexp.mjs`. The build's own output trees under `docs/` are not sources; `lib/markdown-files.mjs` decides which folders those are, the same list [`check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) uses.
+The sources are `docs/`, `builder/` and `lib/`; `book/`, the typesetter and fonts with which the build sets the PDF book; the folders of `source_folders:` in `_config.yml`; and what `freshness` in `twindocs.site.mjs` at the root of the site's repository adds for the site. The twinBASIC documentation adds, among others, its `plugins/` and the two inputs of the help add-in's project file: its `add-in/`, less the help archive and the add-in's copy of the symbol index, which the build writes, and its own `scripts/impexp.mjs`. The build's own output trees under `docs/` are not sources; `lib/markdown-files.mjs` decides which folders those are, the same list [`check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) uses.
 
 Exit codes: **0** the tree is at least as new as its inputs; **1** the tree is stale (run `build.bat`); **2** the check could not run: a refused command line, no built tree or marker file, or a crash.
 
 ## check_dot_fit.mjs
 {: #check-dot-fit }
 
-    node modules/twinDocs/scripts/check_dot_fit.mjs [--verbose]
+    node scripts/check_dot_fit.mjs [--verbose]
 
 Renders every committed diagram, those in the folders of `source_folders:` with `pages: true` included, with the real webfont and fails if a label sits outside the box Graphviz drew for it. Graphviz lays out boxes from a width table while the browser paints text with an actual font, and nothing in the build compares the two. When they disagree the SVG is still well-formed and the build still green; the only symptom is a label hanging past its edge. axe does not evaluate SVG `<text>` geometry. `builder/dot-metrics.mjs` fixes the cause; this gate proves it stays fixed.
 
@@ -222,8 +222,8 @@ Exit codes: **0** every diagram's text fits its boxes, or no diagram was found; 
 ## check_a11y_fingerprint.mjs
 {: #check-a11y-fingerprint }
 
-    node modules/twinDocs/scripts/check_a11y_fingerprint.mjs --list
-    node modules/twinDocs/scripts/check_a11y_fingerprint.mjs [--candidate <scheme>] [--baseline <scheme>]
+    node scripts/check_a11y_fingerprint.mjs --list
+    node scripts/check_a11y_fingerprint.mjs [--candidate <scheme>] [--baseline <scheme>]
                                             [--patches <name>] [--unminified]
                                             [--root-dir <path>] [--pages <list>]
                                             [--theme <t>] [--viewport <v>] [--out <file>]
@@ -242,10 +242,10 @@ Exit codes: **0** every fingerprint is identical, or `--list` printed the scheme
 ### Upgrading axe-core
 {: #upgrading-axe-core }
 
-`modules/twinDocs/package.json` pins `axe-core` exactly, with no caret, because the source patches are pinned to the bundle's current text and the line citations in `builder/PLAN-axe-perf.md` to its current layout. A bump needs **both** gates, and neither implies the other. Each needs Chromium and an up-to-date `_site-offline/`:
+`package.json` pins `axe-core` exactly, with no caret, because the source patches are pinned to the bundle's current text and the line citations in `builder/PLAN-axe-perf.md` to its current layout. A bump needs **both** gates, and neither implies the other. Each needs Chromium and an up-to-date `_site-offline/`:
 
-    node modules/twinDocs/scripts/check_a11y_fingerprint.mjs --patches plain-color-fields
-    node modules/twinDocs/scripts/check_axe_patch_equiv.mjs
+    node scripts/check_a11y_fingerprint.mjs --patches plain-color-fields
+    node scripts/check_axe_patch_equiv.mjs
 
 The first asks whether the patched bundle still *finds* what the stock one finds, across the full matrix. `--patches` makes it ask that: without the flag every scheme inherits `DEFAULT_PATCHES`, so both sides would share a bundle. With it, the baseline runs stock axe and the candidate the named patches. The flag also selects the unminified bundle for the patched side, so `--unminified` is not part of this run.
 
@@ -258,7 +258,7 @@ Each substitution inside a patch also asserts its target was found, so a bump th
 ## sweep_a11y.mjs
 {: #sweep-a11y }
 
-    node modules/twinDocs/scripts/sweep_a11y.mjs [--theme <t>] [--viewport <v>] [--filter <substr>]
+    node scripts/sweep_a11y.mjs [--theme <t>] [--viewport <v>] [--filter <substr>]
                                 [--limit N] [--resume] [--report] [--out FILE]
                                 [--root-dir DIR] [--stock-axe] [--recycle-every N]
 

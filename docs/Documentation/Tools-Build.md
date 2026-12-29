@@ -11,12 +11,12 @@ permalink: /Documentation/Development/Tools-Build
 
 Builds the site and the PDF book, compares two builds, and regenerates the committed files that the build or a maintainer reads: the webfonts, the book's fonts and the diagram font metrics. The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
 
-Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`. The commands are run from that folder too, except [`tbdocs.mjs`](#tbdocs). `docs/` stands for the site's source folder. `plugins/twinbasic/` and `add-in/` are folders of the twinBASIC documentation's repository.
 
 * TOC goes here
 {:toc}
 
-## tbdocs --- node modules/twinDocs/builder/tbdocs.mjs
+## tbdocs --- builder/tbdocs.mjs
 {: #tbdocs }
 
 Entry point for the static site generator. Each caller adds its own flags to the bare `--src docs`, so take the invocation from the caller:
@@ -27,21 +27,23 @@ Entry point for the static site generator. Each caller adds its own flags to the
 | `checks.yml` (PR checks) | `--src docs --no-fetch-assets --check-audit-index` |
 | `tbdocs-gh-pages.yml` (deploy) | the same, plus `--url` and `--baseurl` from the Pages environment |
 
+It is started in the root of the site's repository, not in the engine's folder, because it takes the working directory as that root: the paths of plug-ins and of a theme in `_config.yml` start there. `<engine>` stands for the path from the root to the engine's folder, `modules/twinDocs` in a site's repository and `.` in the engine's own.
+
 Full invocation:
 
-    node modules/twinDocs/builder/tbdocs.mjs [--src <path>] [--dest <path>]
-                            [--baseurl <prefix>] [--url <origin>]
-                            [--dry-run]
-                            [--no-offline] [--no-pdf] [--no-book] [--no-offline-archive]
-                            [--tolerate-missing-images]
-                            [--fetch-assets] [--no-fetch-assets]
-                            [--profile-offline]
-                            [--check] [--no-check] [--check-audit-index]
-                            [--check-findings <path>]
-                            [--update-page-baseline] [--update-symbol-baseline]
-                            [--symbol-gaps <path>]
-                            [--serve] [--port <N>]
-                            [--stall-timeout <seconds>]
+    node <engine>/builder/tbdocs.mjs [--src <path>] [--dest <path>]
+                                     [--baseurl <prefix>] [--url <origin>]
+                                     [--dry-run]
+                                     [--no-offline] [--no-pdf] [--no-book] [--no-offline-archive]
+                                     [--tolerate-missing-images]
+                                     [--fetch-assets] [--no-fetch-assets]
+                                     [--profile-offline]
+                                     [--check] [--no-check] [--check-audit-index]
+                                     [--check-findings <path>]
+                                     [--update-page-baseline] [--update-symbol-baseline]
+                                     [--symbol-gaps <path>]
+                                     [--serve] [--port <N>]
+                                     [--stall-timeout <seconds>]
 
 A flag that takes a value accepts it as the next argument or as `--flag=value`; as the next argument, the value may not start with a dash.
 
@@ -62,7 +64,7 @@ A flag that takes a value accepts it as the next argument or as `--flag=value`; 
 | `--check` | Run the link and site-integrity check over every tree the build produced. A failing check does not abort the build; it sets the exit code to 1, and its summary lines say whether links, integrity or both failed. |
 | `--no-check` | Turn the check off again. Flags are read in order, so this wins over the `--check` in `build.bat`. |
 | `--check-audit-index` | Implies `--check`, and also diffs the tree index the build derives from its own records against what was written to disk. A spurious entry would make the link check answer "exists" for a path that 404s in production. `build.bat` passes this. |
-| `--check-findings <path>` | Implies `--check`, and writes the findings as JSON. Used by [`modules/twinDocs/scripts/check_links_diff.mjs`](Tools-Site-Checks#check-links-diff). |
+| `--check-findings <path>` | Implies `--check`, and writes the findings as JSON. Used by [`scripts/check_links_diff.mjs`](Tools-Site-Checks#check-links-diff). |
 | `--update-page-baseline` | Record this build's page and static-file counts in `docs/_page-baseline.json` as the drift guard's new baseline. An ordinary build raises the baseline itself, so only a **fall** needs this flag. See [the page-count drift guard](Running-Builds#the-page-count-drift-guard). |
 | `--update-symbol-baseline` | An option of the twinBASIC [plug-in](Extending#writing-a-plug-in). Record this build's symbol-index URLs in `plugins/twinbasic/symbol-baseline.json`. An ordinary build records new URLs, so only a URL the index has **stopped** publishing needs this flag --- and usually a pinned heading id instead. |
 | `--symbol-gaps <path>` | An option of the twinBASIC plug-in. Write the public symbols no page documents to a JSON file: each one's package, container, name, kind, and the page its container is on. Names in a package's `exclude_from_docs:` list are left out. |
@@ -121,7 +123,7 @@ Each file, or piece, is inflated again after it is deflated and compared with th
 {: #build-fonts }
 
     python -m pip install "fonttools[woff]"
-    python modules/twinDocs/scripts/build_fonts.py
+    python scripts/build_fonts.py
 
 Regenerates the subset webfonts under `builder/themes/docs/assets/fonts/` from pinned upstream releases (SHA-256 verified), pinning the optical-size axis and keeping `wght` variable. The `.woff2` files are committed, so `build.bat` needs neither Python nor a network.
 
@@ -133,7 +135,7 @@ Exit codes: **0** the faces were written; **1** a dependency is missing, an arch
 {: #build-book-fonts }
 
     python -m pip install "fonttools[woff]"
-    python modules/twinDocs/scripts/build_book_fonts.py
+    python scripts/build_book_fonts.py
 
 Writes the static fonts the PDF book embeds, under `book/fonts/`, from the committed webfonts in `builder/themes/docs/assets/fonts/`. A PDF cannot hold a variable font, so the book has one `.ttf` for each family, weight and style its design sets text in. The script pins the weight axis of each webfont, converts Source Serif 4's outlines to TrueType ones, and names each font. It downloads nothing. [Fonts](PDF-Generation#fonts) on the PDF Generation page explains each step.
 
@@ -144,8 +146,8 @@ Exit codes: **0** the fonts were written; **1** a webfont is not as the script e
 ## build_dot_metrics.mjs
 {: #build-dot-metrics }
 
-    node modules/twinDocs/scripts/build_dot_metrics.mjs            # regenerate
-    node modules/twinDocs/scripts/build_dot_metrics.mjs --check    # fail if stale
+    node scripts/build_dot_metrics.mjs            # regenerate
+    node scripts/build_dot_metrics.mjs --check    # fail if stale
 
 Measures Inter's advance widths in a browser, from the committed `.woff2` files, and writes `builder/inter-metrics.json`, the table `builder/dot-metrics.mjs` installs into Graphviz before any layout runs. The JSON is committed and the build never runs the generator.
 
@@ -156,8 +158,8 @@ Exit codes: **0** the table was written or is unchanged (with `--check`, it is c
 ## convert_em_dash_separators.mjs
 {: #convert-em-dash-separators }
 
-    node modules/twinDocs/scripts/convert_em_dash_separators.mjs            # rewrite in place
-    node modules/twinDocs/scripts/convert_em_dash_separators.mjs --check    # report, change nothing
+    node scripts/convert_em_dash_separators.mjs            # rewrite in place
+    node scripts/convert_em_dash_separators.mjs --check    # report, change nothing
 
 Converts literal en-dash and em-dash characters in markdown source, under `docs/` and in the folders of `source_folders:` with `pages: true`, to the ASCII forms (`--` for en-dash, `---` for em-dash) that markdown-it's typographer converts at build time. The site forbids literal `–` and `—` in source, and this is the fixer if any slip back in.
 
@@ -168,9 +170,9 @@ Exit codes: **0** the dashes were converted (with `--check`, there were none); *
 ## survey_tooling.mjs
 {: #survey-tooling }
 
-    node modules/twinDocs/scripts/survey_tooling.mjs                  # the summary, then every listing
-    node modules/twinDocs/scripts/survey_tooling.mjs --summary        # the summary only
-    node modules/twinDocs/scripts/survey_tooling.mjs --root <dir>     # measure another checkout
+    node scripts/survey_tooling.mjs                  # the summary, then every listing
+    node scripts/survey_tooling.mjs --summary        # the summary only
+    node scripts/survey_tooling.mjs --root <dir>     # measure another checkout
 
 Measures the repository's own tooling for repetition and structure:
 
@@ -187,11 +189,11 @@ Exit codes: **0** the survey was printed, **2** a refused command line, a folder
 ## compare_trees.mjs
 {: #compare-trees }
 
-    node modules/twinDocs/scripts/compare_trees.mjs                      # HEAD against the working tree
-    node modules/twinDocs/scripts/compare_trees.mjs --before <ref>       # any commit against the working tree
-    node modules/twinDocs/scripts/compare_trees.mjs --keep               # leave both trees and both build logs
-    node modules/twinDocs/scripts/compare_trees.mjs -- --baseurl /docs   # extra tbdocs arguments, for both builds
-    node modules/twinDocs/scripts/compare_trees.mjs --before-tree <dir>  # a tree kept from an earlier run against the working tree
+    node scripts/compare_trees.mjs                      # HEAD against the working tree
+    node scripts/compare_trees.mjs --before <ref>       # any commit against the working tree
+    node scripts/compare_trees.mjs --keep               # leave both trees and both build logs
+    node scripts/compare_trees.mjs -- --baseurl /docs   # extra tbdocs arguments, for both builds
+    node scripts/compare_trees.mjs --before-tree <dir>  # a tree kept from an earlier run against the working tree
 
 Builds the site twice and compares the online, offline and PDF trees byte for byte. One build is at a commit (`HEAD` unless `--before` names another), the other from the working tree as a commit would hold it, untracked files included. Use it on a change to `builder/` that should leave the output alone, or change it only where intended.
 
@@ -208,12 +210,12 @@ Exit codes: **0** the trees match; **1** the trees differ; **2** a refused comma
 ## build_speed.mjs
 {: #build-speed }
 
-    node modules/twinDocs/scripts/build_speed.mjs bench [--tree <dir>]... [--runs <n>] [--cpus all,4] [--task a,b] [--out <dir>]
-    node modules/twinDocs/scripts/build_speed.mjs serve [--tree <dir>]... [--builds <n>] [--task a,b] [--out <dir>]
-    node modules/twinDocs/scripts/build_speed.mjs times <gantt.svg>... [--task a,b]
-    node modules/twinDocs/scripts/build_speed.mjs png <gantt.svg>...
-    node modules/twinDocs/scripts/build_speed.mjs profile <file.cpuprofile> --fn <name,name> [--depth <n>]
-    node modules/twinDocs/scripts/build_speed.mjs part <name> [--tree <dir>] [--file <file>]
+    node scripts/build_speed.mjs bench [--tree <dir>]... [--runs <n>] [--cpus all,4] [--task a,b] [--out <dir>]
+    node scripts/build_speed.mjs serve [--tree <dir>]... [--builds <n>] [--task a,b] [--out <dir>]
+    node scripts/build_speed.mjs times <gantt.svg>... [--task a,b]
+    node scripts/build_speed.mjs png <gantt.svg>...
+    node scripts/build_speed.mjs profile <file.cpuprofile> --fn <name,name> [--depth <n>]
+    node scripts/build_speed.mjs part <name> [--tree <dir>] [--file <file>]
 
 Measures the build, for work on its speed: how long it takes, where in it the time is, and what one part of it costs alone. The times come from each build's [Gantt chart](BuildInfo), since the build writes no timings file.
 
@@ -232,7 +234,7 @@ A tree is a checkout: the one the tool is in, unless `--tree` names another. Rep
 
 Take a profile for `profile` with Node's own option; the main thread's file is the one whose name ends `.0.001.cpuprofile`:
 
-    node --cpu-prof --cpu-prof-interval 100 --cpu-prof-dir <dir> builder/tbdocs.mjs --src docs
+    node --cpu-prof --cpu-prof-interval 100 --cpu-prof-dir <dir> <engine>/builder/tbdocs.mjs --src docs
 
 The parts `part` knows:
 

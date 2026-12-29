@@ -631,7 +631,7 @@ function parseArgs(argv) {
         b: { type: "string", default: "script" },
         case: { type: "string", multiple: true },
         "max-lines": { type: "string", default: "12" },
-        "base-path-tree": { type: "string", default: DEFAULT_BASEPATH_TREE },
+        "base-path-tree": { type: "string" },
         "build-base-path": { type: "boolean" },
         "self-test": { type: "boolean" },
         list: { type: "boolean" },
@@ -655,7 +655,8 @@ function parseArgs(argv) {
     verbose: values.verbose,
     list: values.list,
     maxLines,
-    basePathTree: values.basePathTree,
+    // Resolved before main() moves to the repository root.
+    basePathTree: values.basePathTree ? path.resolve(values.basePathTree) : DEFAULT_BASEPATH_TREE,
     buildBasePath: values.buildBasePath,
     selfTest: values.selfTest,
     help: values.help,
@@ -720,6 +721,8 @@ function main() {
     printHelp();
     return 0;
   }
+  // The cases name their trees from the repository root, where the builds run.
+  process.chdir(REPO_ROOT);
   if (opts.selfTest) return selfTest(opts);
 
   if (opts.list) {

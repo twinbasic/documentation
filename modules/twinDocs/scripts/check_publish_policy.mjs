@@ -27,7 +27,7 @@ import {
   BUILD_EXTENSIONS,
 } from "../builder/publish-policy.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { engineRel } from "../lib/repo-paths.mjs";
+import { DOCS_DIR, REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
@@ -36,7 +36,7 @@ const USAGE = `usage: node ${engineRel("scripts/check_publish_policy.mjs")} [--s
 Checks that the publish allowlist of builder/publish-policy.mjs still refuses
 the file types it should, and that the source tree holds nothing it refuses.
 
-  --src DIR   the source tree to check (default docs)
+  --src DIR   the source tree to check (default the docs/ of the repository)
   -h, --help  print this text and exit
 
 Exit codes:
@@ -46,12 +46,14 @@ Exit codes:
 
 const { values } = withUsageError(() =>
   parseCli(process.argv.slice(2), {
-    options: { src: { type: "string", default: "docs" }, help: { type: "boolean", short: "h" } },
+    options: { src: { type: "string" }, help: { type: "boolean", short: "h" } },
     stopAt: ["help"],
   }),
 );
 if (values.help) printHelpAndExit(USAGE);
-const SRC = values.src;
+// The site's own docs/ from any folder, not a docs/ of the working directory's: the
+// engine's folder has one too, and checking that one would pass and say nothing.
+const SRC = values.src ?? (path.relative(process.cwd(), DOCS_DIR).replaceAll(path.sep, "/") || ".");
 
 // Each probe names why refusing it matters. A probe that starts passing
 // is the allowlist having been widened -- deliberately or not -- and the
@@ -93,7 +95,9 @@ const fail = (msg) => {
 // ── 1. The real source tree is clean ────────────────────────────────
 const config = yaml.load(await fs.readFile(path.join(SRC, "_config.yml"), "utf8"));
 // The files the plug-ins' tasks write, as the build's dispatch task names them.
-const pluginFiles = onlineFilesOf(await loadPlugins(config), { config, srcRoot: path.resolve(SRC) }).map((f) => f.rel);
+const pluginFiles = onlineFilesOf(await loadPlugins(config, REPO_ROOT), { config, srcRoot: path.resolve(SRC) }).map(
+  (f) => f.rel,
+);
 const policy = publishPolicyFor(config, { generated: pluginFiles });
 const { staticFiles } = await discover(SRC, config.exclude ?? []);
 for (const entry of config.bundle_extra ?? []) {

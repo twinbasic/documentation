@@ -10,8 +10,8 @@ steps, a trial build of the page and the steps it added to phase 4, so phase 4 i
 phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. **Phase 7 is
 done too**: the page is built, served and checked with the engine, and has markdown copies, an offline
 tree and a PDF in each of its languages. **Phase 8, the engine's own repository, has begun**: the
-engine passes its own gates alone, over a small site of its own, and its steps 1 to 6 are done. **The next
-one is step 7**, the paths in the engine's pages: "Next, in this order" at the end of
+engine passes its own gates alone, over a small site of its own, and its steps 1 to 7 are done. **The next
+one is step 8**, the move of the public pages to the engine's `docs/`: "Next, in this order" at the end of
 [Phases](#phases) plans it, after the rules for a page both sites publish. Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
@@ -718,6 +718,20 @@ early, not after it has set.
      `gates.job.json` and `axe-parallel-timing.job.json` alone. The project's name in Warden's history is
      the one `jobs/gates.job.json` of the repository says (`projectName` in `lib/drover-one.mjs`), so the
      engine's repository needs that file for `drover_one.mjs` to run at all.
+   - **Step 7, the paths**, meant to change output: the engine's pages give paths and commands from the
+     engine's folder, and say so in the paragraph above their contents list. `modules/twinDocs/` is left in
+     that paragraph, in one sentence on `Tools-Build.md`, and in GitHub URLs, which wait for the engine's
+     repository to be pushed.
+     - **`tbdocs.mjs` is written `node <engine>/builder/tbdocs.mjs`**, `<engine>` standing for the path
+       from the site's root, since it starts there. `tbdocs` on `Tools-Build.md` explains it, and
+       `Running-Builds.md` says that the build's own message prints the real path.
+     - A path of this site's in a folder whose name the engine has too (`scripts/impexp.mjs`,
+       `test/README.md`) is called the twinBASIC documentation's.
+     - **Two tools did not run from the engine's folder.** `check_publish_policy.mjs` checked the engine's
+       own `docs/` there and passed, and `check_links_diff.mjs` built one tree and read another. Both now
+       take the repository's root from `lib/repo-paths.mjs`. A new tool has to run from there too.
+     - The search for a task's name on `Extending.md` is `git grep` from the root of the repository, which
+       is right wherever the pages are.
 
    **Next, in this order:**
    - **To try the engine's own site**: a scratch folder outside the repository with a `docs/` of the
@@ -728,24 +742,7 @@ early, not after it has set.
      Start `node <engine>/builder/tbdocs.mjs --src docs --no-pdf --no-offline --no-fetch-assets --check` in
      the scratch folder, since a build cleans no folder outside the one it starts in. It lists the links
      that break.
-   - **Step 7, the paths** are shortened: `modules/twinDocs/` goes from the pages' text and commands, and
-     each page says once where its paths start. The pages are the **A** rows of `docs/Documentation/` in
-     [WIP.EngineBoundary.md](WIP.EngineBoundary.md#docs). Not started. Read on 2026-12-30:
-     - All of them but `Book-Configuration.md` and `BuildInfo.md` have the prefix. In `Builder.md` most of
-       it is in GitHub URLs, which keep it until the engine's repository is pushed: only the text changes.
-     - Each page that has it also has a sentence near its top, "Paths that start with `builder/`, `lib/`,
-       `book/` or `perf/` are in the build engine's folder". It is where the page says it, and has to take in
-       `scripts/` and `test/`. This site has folders of those names too, and some of these pages name its
-       files (`scripts/shoot_docs.mjs`, `plugins/twinbasic/`, `test/README.md`): each such path has to say it
-       is this site's, or go.
-     - A command that runs `tbdocs.mjs` starts in the site's root, so it cannot simply lose the prefix. How
-       to write it so that it reads correctly in both sites is not decided.
-     - `Running-Builds.md` quotes the build's own message, which prints the prefix here and not in the
-       engine's repository (`acceptCommands` in `builder/baseline.mjs`).
-     - `Tools.md`, `Authoring.md`, `Building.md` and `Tools-Documentation.md` are this site's, and keep it.
-     - `check_gate_lists.mjs` reads these pages for gate counts, and recognises a wrapper's section by its
-       command line, so run it after the change.
-   - **The public pages** move to the engine's `docs/`: the **A** rows of `docs/Documentation/` in
+   - **Step 8, the public pages** move to the engine's `docs/`: the **A** rows of `docs/Documentation/` in
      [WIP.EngineBoundary.md](WIP.EngineBoundary.md#docs). The engine's site needs pages of its own titled
      "Documentation Development" and "Tools and Scripts", at the URLs they have here, for the nav and the
      links, and `**/*.dot` in its `exclude:`. `check_gate_lists.mjs` reads `docs/Documentation/` for gate

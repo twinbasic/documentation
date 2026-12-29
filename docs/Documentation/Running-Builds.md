@@ -10,7 +10,7 @@ permalink: /Documentation/Development/Running-Builds
 
 Describes how a `tbdocs` build behaves for the person who runs it: how to read a build that stops, what it refuses to publish, how it notices lost pages, and the markdown it writes for agents. [Build and Generation Tools](Tools-Build#tbdocs) lists the command's flags, and [Page Features](Page-Features) describes what a page may use.
 
-`docs/` stands for the site's source folder on this page, and `_config.yml` is the configuration file in it. Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+`docs/` stands for the site's source folder on this page, and `_config.yml` is the configuration file in it. Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`.
 
 * TOC goes here
 {:toc}
@@ -64,7 +64,7 @@ When the first check refuses a file of yours, the message names three ways forwa
 
 [What may live in docs/](Page-Features#what-may-live-in-docs) gives the `bundle_extra` syntax. A refusal from the second check means nothing in `docs/` produced that file, and the message names `BUILD_EXTENSIONS` instead.
 
-`test.bat` runs [`modules/twinDocs/scripts/check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy) first. It asserts against named probes that a `.bak`, a `.pem`, a `.docx` and a frontmatter-less `.md` are refused and that a `.png`, a `.woff2` and `CNAME` still publish. A clean build alone cannot show this, since an allowlist widened until it refuses nothing also builds clean.
+`test.bat` runs [`scripts/check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy) first. It asserts against named probes that a `.bak`, a `.pem`, a `.docx` and a frontmatter-less `.md` are refused and that a `.png`, a `.woff2` and `CNAME` still publish. A clean build alone cannot show this, since an allowlist widened until it refuses nothing also builds clean.
 
 ## The page-count drift guard
 {: #the-page-count-drift-guard }
@@ -75,7 +75,9 @@ The build counts the pages it discovered and the static files it copied, and com
            Something stopped being discovered, or content was removed on purpose.
            If the removal is intended, record it in the same commit:
              build.bat --update-page-baseline
-             node modules/twinDocs/builder/tbdocs.mjs --src docs --check-audit-index --update-page-baseline
+             node <engine>/builder/tbdocs.mjs --src docs --check-audit-index --update-page-baseline
+
+Where `<engine>` stands here, the message has the path from the root of the site's repository to the engine's folder. Run either command in that root.
 
 A **rise** needs nothing: an ordinary local build rewrites the file and says so, and you commit it with the pages. Only a **fall** needs the flag. Both printed forms are a full build with the link and integrity check, so nothing needs rebuilding afterwards.
 
@@ -96,7 +98,7 @@ A tight constant would fail on every legitimate removal, and a gate that fails o
 
   A fall fails such a build as it fails any other. `--update-page-baseline` writes the file whatever the destination, because it is asked for.
 
-[`modules/twinDocs/scripts/check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) skips this file, or the build writing a raised baseline would make the tree it just produced report as stale.
+[`scripts/check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) skips this file, or the build writing a raised baseline would make the tree it just produced report as stale.
 
 ## Markdown for agents
 {: #markdown-for-agents }

@@ -10,7 +10,7 @@ permalink: /Documentation/Development/Page-Features
 
 Describes what `tbdocs` offers to the author of a page, beyond plain markdown: the files that may sit beside the pages, index entries for the search, counts the build fills in, page shortcuts, diagrams and pictures. [Running a Build](Running-Builds) describes what a build does with the pages.
 
-`docs/` stands for the site's source folder on this page, and `_config.yml` is the configuration file in it. Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+`docs/` stands for the site's source folder on this page, and `_config.yml` is the configuration file in it. Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`.
 
 * TOC goes here
 {:toc}
@@ -90,7 +90,7 @@ built site, and the page links to it. A `src` that does not exist aborts the bui
 **Prefer `bundle_extra` unless you are adding a type.** Widening
 `SOURCE_EXTENSIONS` to `.json` for one download makes every stray `.json` under
 `docs/` publishable again --- a `docs/secrets.json` would reach a public URL.
-`modules/twinDocs/scripts/check_publish_policy.mjs` asserts that a `bundle_extra` exemption stays
+`scripts/check_publish_policy.mjs` asserts that a `bundle_extra` exemption stays
 pinned to its declared path and never leaks to the extension.
 
 How the refusal is enforced is in
