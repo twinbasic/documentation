@@ -2,13 +2,13 @@
 
 Branch `staging` · reviewed 2026-09-24 · 11 cases
 
-The ninth round of [the harness in `eval/`](../../../eval/README.md), and the second with isolated
+The ninth round of [the harness in `eval/`](../README.md), and the second with isolated
 evaluators. The seven re-runs round 8 named --- UC-55, UC-59, UC-60 and UC-61 against its fixes,
 UC-14, UC-15 and UC-16 against the three `##` sections written for them --- and four new site
 cases: UC-62, the Git case round 8 asked for, kept **with the IDE's Export Project**; UC-63, a
 VBA error handler that tests `Err.Number`; UC-64, the Windows API; and UC-65, generics. Four of
 the eleven were executed. The corpus was built at `d4b37ec`, round 8's last commit, and the
-[Round 9 section of eval/usecases.md](../../../eval/usecases.md) records the goals verbatim.
+[Round 9 section of eval/usecases.md](../usecases.md) records the goals verbatim.
 
 ## Verdict
 

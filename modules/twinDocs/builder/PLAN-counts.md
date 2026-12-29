@@ -22,7 +22,7 @@ extra)` computes each name the way the pages themselves are computed.
 a human to check it belongs in prose, where a reader can see it is a claim.
 
 The names live in `deriveCounts` (`pages`, `staticFiles`, `redirectStubs`) and
-in the twinBASIC plug-in's [counts.mjs](../../../plugins/twinbasic/counts.mjs), which
+in the twinBASIC plug-in's `plugins/twinbasic/counts.mjs`, which
 counts what the reference section holds; read them rather than a copy here.
 `redirectStubs` comes from `deriveRedirects`, not `discover`, so `markdownInit`'s
 `expected` has a third entry for that one name. A name with no uses is fine and

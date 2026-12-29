@@ -2,11 +2,11 @@
 
 Branch `staging` · reviewed 2026-09-23 · 8 cases
 
-The seventh round of [the harness in `eval/`](../../../eval/README.md). Round 6's three named
+The seventh round of [the harness in `eval/`](../README.md). Round 6's three named
 re-runs (UC-40, UC-49, UC-53), plus five new cases: two on the site-entry protocol (UC-54,
 UC-55) and three on the repository protocol (UC-56, UC-57, UC-58). `WIP.md`, the other
 `WIP.*.md` files and all six prior reviews withheld as usual. The corpus was built from
-`60bb6f5` plus two edits made for the round and named in [eval/usecases.md](../../../eval/usecases.md#round-7--the-re-runs-round-6-asked-for-and-the-surface-opened-since):
+`60bb6f5` plus two edits made for the round and named in [eval/usecases.md](../usecases.md#round-7--the-re-runs-round-6-asked-for-and-the-surface-opened-since):
 the UC-40 section, and one stale clause in `Tools.md`.
 
 ## Verdict
@@ -323,7 +323,7 @@ trees): 987 readable prose files, 275 sources stubbed unreadable, `WIP.md` and e
 corpus and every evaluator queried the snapshot through `--site`, so rebuilds made during
 the round by the concurrent fix work could not move a rank mid-evaluation.
 
-Evaluator instructions were the evaluator-facing half of [protocol.md](../../../eval/protocol.md)
+Evaluator instructions were the evaluator-facing half of [protocol.md](../protocol.md)
 only. The history paragraph of the site-entry variant names round 6's broken ListView and
 `Event` samples, which would have told the UC-49 and UC-53 re-runs what they were
 measuring. One line was added: opening a search result means finding the file whose

@@ -2,14 +2,14 @@
 
 Branch `staging` · reviewed 2026-09-24 · 9 cases
 
-The eleventh round of [the harness in `eval/`](../../../eval/README.md), and the fourth with isolated
+The eleventh round of [the harness in `eval/`](../README.md), and the fourth with isolated
 evaluators. It ran the five re-runs round 10 named --- UC-62 and UC-66 against *Keeping a project
 in Git from the IDE*, UC-69 against the DLL section, UC-67 against the callback section, UC-55
 against the single export command --- and UC-65 against its `Max` sample, made a whole file. It
 opened three surfaces no case had read, each executed: a command-line tool built and run at a
 command prompt (UC-70), two calculations on threads (UC-71), and an IDE add-in built, loaded and
 clicked in a private copy of the install (UC-72). The corpus was built at `4a67e09`, round 10's
-last commit. The [Round 11 section of eval/usecases.md](../../../eval/usecases.md) records the goals
+last commit. The [Round 11 section of eval/usecases.md](../usecases.md) records the goals
 verbatim.
 
 ## Verdict

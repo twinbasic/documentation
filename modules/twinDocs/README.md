@@ -3,7 +3,8 @@
 The engine that builds the twinBASIC documentation: a static site generator with an
 online tree, an offline copy and a PDF book, and the tools that check, compare and
 measure what it builds. It is developed here, in the documentation's repository, and
-is to become a repository of its own ([WIP.Engine.md](../../WIP.Engine.md)).
+is to become a repository of its own ([WIP.Engine.md](WIP.Engine.md)). The maintainers' notes start at
+[WIP.md](WIP.md).
 
 | Folder | What it holds |
 |---|---|

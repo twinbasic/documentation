@@ -85,7 +85,7 @@ consumer. Both are where the repository's most expensive historical failures sit
 
 ## Round 3 --- the fixes, and gates that report success
 
-**Run 2026-09-21 at `cd141f1`** --- [builder/REVIEW-USECASES-cd141f1.md](../modules/twinDocs/builder/REVIEW-USECASES-cd141f1.md).
+**Run 2026-09-21 at `cd141f1`** --- [reviews/REVIEW-USECASES-cd141f1.md](reviews/REVIEW-USECASES-cd141f1.md).
 Round 2's own ~35 commits of fixes had had no equivalent of the measurement
 round 2 gave round 1, which is the only direct evidence a documentation change works: five
 independent evaluators cited `Authoring.md:185-192` unprompted, a section that had not
@@ -132,7 +132,7 @@ more than one that finds a broken link.
 
 ## Round 4 --- recovery from a gate, and the boundary
 
-**Run 2026-09-21 at `4f97bac`** --- [builder/REVIEW-USECASES-4f97bac.md](../modules/twinDocs/builder/REVIEW-USECASES-4f97bac.md).
+**Run 2026-09-21 at `4f97bac`** --- [reviews/REVIEW-USECASES-4f97bac.md](reviews/REVIEW-USECASES-4f97bac.md).
 Round 3 closed thirteen findings and added two gates; this
 round asks whether the prose those fixes produced is *reachable*, and samples the one
 category round 3 named and could not cover: a gate that fails with no "when this fails"
@@ -208,7 +208,7 @@ successful run, not a wasted one.
 
 ## Round 5 --- the fixes again, and three surfaces no round has read
 
-**Run 2026-09-21 at `4b50c0c`** --- [builder/REVIEW-USECASES-4b50c0c.md](../modules/twinDocs/builder/REVIEW-USECASES-4b50c0c.md).
+**Run 2026-09-21 at `4b50c0c`** --- [reviews/REVIEW-USECASES-4b50c0c.md](reviews/REVIEW-USECASES-4b50c0c.md).
 Round 4 found that six of its fourteen findings were
 introduced by round 3's own fix pass, seven hours old, and that re-running a case is the
 only instrument that catches either a fix working or a fix pass damaging what it touched.
@@ -364,7 +364,7 @@ started; a re-run would re-measure the same absence.
 
 ## Round 8 --- isolated evaluators, and the re-runs round 7 named
 
-**Run 2026-09-24 at `5b4cd37`** --- [builder/REVIEW-USECASES-5b4cd37.md](../modules/twinDocs/builder/REVIEW-USECASES-5b4cd37.md).
+**Run 2026-09-24 at `5b4cd37`** --- [reviews/REVIEW-USECASES-5b4cd37.md](reviews/REVIEW-USECASES-5b4cd37.md).
 The corpus was built at `5de91d0`, which rebasing `staging` onto the IDE help add-in branch
 (`9c733b2c`) turned into `5b4cd37`. It therefore lacks that branch's
 changes to `Tools.md` and `BUGS-TO-REPORT.md`, the only two corpus files it touched that are
@@ -437,7 +437,7 @@ read the IDE section.
 
 ## Round 9 --- the re-runs round 8 named, and four new site cases
 
-**Run 2026-09-24 at `d4b37ec`** --- [builder/REVIEW-USECASES-d4b37ec.md](../modules/twinDocs/builder/REVIEW-USECASES-d4b37ec.md).
+**Run 2026-09-24 at `d4b37ec`** --- [reviews/REVIEW-USECASES-d4b37ec.md](reviews/REVIEW-USECASES-d4b37ec.md).
 Round 8's last commit, with its fixes in. One session, every case in parallel through
 `eval/run_case.mjs`, on the same model and Claude Code build as round 8.
 
@@ -491,7 +491,7 @@ End Function
 
 ## Round 10 --- the re-runs round 9 named, a fresh clone, and three surfaces no case has read
 
-**Run 2026-09-24 at `16969e5`** --- [builder/REVIEW-USECASES-16969e5.md](../modules/twinDocs/builder/REVIEW-USECASES-16969e5.md).
+**Run 2026-09-24 at `16969e5`** --- [reviews/REVIEW-USECASES-16969e5.md](reviews/REVIEW-USECASES-16969e5.md).
 Round 9's last commit, with its fixes in. One session, every case in parallel through
 `eval/run_case.mjs`, on the model and Claude Code build of rounds 8 and 9. That build is the
 desktop app's bundled 2.1.280, passed with `--claude`: the `claude` on `PATH` had become 2.1.212
@@ -522,7 +522,7 @@ called from Excel VBA, built and called.
 
 ## Round 11 --- the re-runs round 10 named, and three surfaces no case has read
 
-**Run 2026-09-24 at `4a67e09`** --- [builder/REVIEW-USECASES-4a67e09.md](../modules/twinDocs/builder/REVIEW-USECASES-4a67e09.md).
+**Run 2026-09-24 at `4a67e09`** --- [reviews/REVIEW-USECASES-4a67e09.md](reviews/REVIEW-USECASES-4a67e09.md).
 Round 10's last commit, with its fixes in. One session, every case in parallel through
 `eval/run_case.mjs`, on the model and Claude Code build of rounds 8--10: `claude-sonnet-5`
 through the desktop app's bundled 2.1.280, passed with `--claude`.

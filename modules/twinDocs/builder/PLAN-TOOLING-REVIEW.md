@@ -26,7 +26,7 @@ Made on 2026-09-25, before the review started.
    not run the dash check unless the owner asks.
 5. **`impexp.py` and `impexp.mjs` both stay**: both are published for readers' convenience.
    **`build_fonts.py` stays**: a JavaScript port is blocked by harfbuzzjs
-   ([WIP.Fonts.md](../../../WIP.Fonts.md)). **The standalone link checker stays, as a thin wrapper**:
+   ([WIP.Fonts.md](../WIP.Fonts.md)). **The standalone link checker stays, as a thin wrapper**:
    `scripts/check_links.mjs` keeps its command line and its own reading of a tree from disk, and
    calls the functions `builder/check.mjs` exports for everything else; `check_links_diff.mjs`
    then compares one implementation reading a tree two ways.

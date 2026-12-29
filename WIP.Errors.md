@@ -332,7 +332,7 @@ has no file for.
 
 ## How a batch runs
 
-Read first: [WIP.Harness.md](WIP.Harness.md) (`tbbuild`, `tbrun`), [WIP.Build.md](WIP.Build.md)
+Read first: [WIP.Harness.md](WIP.Harness.md) (`tbbuild`, `tbrun`), [WIP.Build.md](modules/twinDocs/WIP.Build.md)
 (gates), [WIP.Authoring.md](WIP.Authoring.md) (page template, *Cross-section linking*,
 *twinBASIC deviations from VBA to flag*), and `scripts/lib/vb6.mjs`'s opening comment
 (driving VB6).

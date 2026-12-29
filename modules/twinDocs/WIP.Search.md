@@ -1,8 +1,12 @@
-# twinBASIC Documentation — Site search design notes
+# twinDocs — Site search design notes
 
 Why a search for a member such as `PaintPicture` needs the design below, and the
-design. Companion to [builder/search.mjs](modules/twinDocs/builder/search.mjs), whose header
+design. Companion to [builder/search.mjs](builder/search.mjs), whose header
 describes the search-data generator.
+
+Paths are from the engine's folder, but for those of the twinBASIC documentation, the site these notes
+mean by "this site": a path in the text that starts with `docs/`, `eval/`, `plugins/`, `indexer/` or
+`add-in/` is that site's.
 
 Like WIP.md, this file is not rendered through tbdocs, so literal dashes are fine here.
 
@@ -128,15 +132,15 @@ page for words it doesn't contain. So authors mark index entries by hand
   (`MaxHeight property`) with the committed replica and the candidate:
   `eval/search-experiments/probes/spaced.mjs` and `kinds.mjs`, run once
   against a copy of the committed `site_search.mjs`.
-- `modules/twinDocs/scripts/lib/search-query.mjs` is the replica of the client search, and
+- `scripts/lib/search-query.mjs` is the replica of the client search, and
   `eval/site_search.mjs` its command line. The site's
   client and `builder/themes/docs/offline-js.mjs`'s `initSearch` must stay identical to it;
-  `modules/twinDocs/test/search.test.mjs` fails if their fields or pipeline drift apart.
-- Build first with `node modules/twinDocs/builder/tbdocs.mjs --src docs --no-check --no-offline --no-pdf`.
+  `test/search.test.mjs` fails if their fields or pipeline drift apart.
+- Build first with `node <engine>/builder/tbdocs.mjs --src docs --no-check --no-offline --no-pdf`.
 - The research scripts and their records are in
-  [eval/search-experiments/](eval/search-experiments/README.md).
+  `eval/search-experiments/`.
 - Measure a candidate change with temporary knobs in the replica (an `EXP`
-  environment variable read by `modules/twinDocs/scripts/lib/search-query.mjs`), then restore the file
+  environment variable read by `scripts/lib/search-query.mjs`), then restore the file
   from git and write the chosen version cleanly into all three copies.
 - Check anything in the client in a real browser. `.claude/launch.json` has
   `docs-serve` (port 4001) and `docs-offline` (port 4002; build without
@@ -150,7 +154,7 @@ page for words it doesn't contain. So authors mark index entries by hand
   `node scripts/check_examples.mjs --only "^Reference/Core/Sub\.md"`. To
   confirm what it prints, put the code in a source tree with a
   `[RunAfterBuild]` Sub that starts with `Debug.Cls`, and run
-  `node scripts/tbrun.mjs <tree>`; `--keep` on `check_examples` leaves a
+  the twinBASIC documentation's `node scripts/tbrun.mjs <tree>`; `--keep` on `check_examples` leaves a
   project whose `Settings` and `tbxMain.twin` make a starting tree. No
   `MsgBox` in a probe: it hangs invisibly.
 - Every title as a query: load `eval/site_search.mjs` from a throwaway script
@@ -222,7 +226,7 @@ page for words it doesn't contain. So authors mark index entries by hand
 inside `## Methods`. Every member documented at `###` shares the situation.
 Three things make such a member hard to find, and each shapes the design:
 
-1. **Granularity.** [builder/search.mjs](modules/twinDocs/builder/search.mjs) splits a page into
+1. **Granularity.** [builder/search.mjs](builder/search.mjs) splits a page into
    one entry per heading up to `search.heading_level`. At level 2 a `###`
    member is part of the text of its parent `##` entry, often 5 to 16 KB
    long, and a search shows it as an entry titled just "Methods" that links
@@ -234,7 +238,7 @@ Three things make such a member hard to find, and each shapes the design:
    `Form.PaintPicture` is the single token `form.paintpicture`, which occurs
    nowhere. Splitting on `.` is therefore part of query construction (Design §3).
 
-The render step `headingLevelNormalizePlugin` ([builder/render.mjs](modules/twinDocs/builder/render.mjs))
+The render step `headingLevelNormalizePlugin` ([builder/render.mjs](builder/render.mjs))
 matters here: on a page with `#` and `###` but no `##` (mostly
 `Reference/Core`), it promotes `###` to `##`. Search sees the promoted form.
 No page sets a heading id by hand; `uniqueSlug` suffixes repeated headings
@@ -246,8 +250,8 @@ members (`## Methods > ### Initialize, ### See Also`) or under a member
 
 A harness replays the client's search in Node: the same lunr build, boosts,
 query construction and capped fuzzy fallback, against a built
-`search-data.json`. It is [eval/search_quality.mjs](eval/search_quality.mjs);
-its baseline is [eval/search_baseline.json](eval/search_baseline.json) (how to
+`search-data.json`. It is `eval/search_quality.mjs`;
+its baseline is `eval/search_baseline.json` (how to
 run it: Tools, above). The base ground truth is `tB/symbols.json`:
 
 - bare names (`PaintPicture`). A result counts as correct if it is any
@@ -340,29 +344,29 @@ In the client's `update()`, for each token the tokenizer produces:
 ### 4. The index's one definition, and the two copies of the client
 
 The index is built by the build, in
-[builder/search-index.mjs](modules/twinDocs/builder/search-index.mjs) ("The pre-built index",
+[builder/search-index.mjs](builder/search-index.mjs) ("The pre-built index",
 below): its fields and boosts (`FIELDS`), what fills each field, and the
-patches to lunr that decide what a word becomes. The replica, `modules/twinDocs/scripts/lib/search-query.mjs`,
+patches to lunr that decide what a word becomes. The replica, `scripts/lib/search-query.mjs`,
 imports it. Nothing else declares a field.
 
 The online client is the vendored
 `builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js`, patched in place.
 Every change goes on the patch list in its README. It loads the index and
 queries it; it keeps copies of what a query needs (the tokenizer patches,
-`exactName()`, `phraseKey()`, `indexTermKey()`), which `modules/twinDocs/test/search.test.mjs`
+`exactName()`, `phraseKey()`, `indexTermKey()`), which `test/search.test.mjs`
 runs beside the build's on the same inputs. The offline build replaces
 `initSearch` with its own copy, `JTD_INITSEARCH_FN_REPLACEMENT` in
-[builder/themes/docs/offline-js.mjs](modules/twinDocs/builder/themes/docs/offline-js.mjs), which loads the same index from a
+[builder/themes/docs/offline-js.mjs](builder/themes/docs/offline-js.mjs), which loads the same index from a
 script instead of fetching it. It uses the query code in `update()`
 unchanged, so it inherits query changes.
 
 ### 5. Tests and tooling
 
-- `modules/twinDocs/test/search.test.mjs` checks what `search.mjs` emits: the h3 split,
+- `test/search.test.mjs` checks what `search.mjs` emits: the h3 split,
   folding (including a generic section that comes first on a page), the
   symbols join and URL normalisation, and byte stability when `symbols` is
   empty. (`checkSearch` checks only URL coverage; it strips `#`.)
-- `modules/twinDocs/scripts/lib/search-query.mjs` must reproduce the client exactly, including
+- `scripts/lib/search-query.mjs` must reproduce the client exactly, including
   `lunr.tokenizer.separator` (without it the replica tokenises with lunr's
   default `/[\s\-]+/` and cannot show the `*` crash) and every field and
   query rule.
@@ -387,7 +391,7 @@ unchanged, so it inherits query changes.
 
 Independent changes, in both client copies and the eval replica. Each is
 also on the patch list in
-[builder/themes/docs/vendor/just-the-docs/README.md](modules/twinDocs/builder/themes/docs/vendor/just-the-docs/README.md),
+[builder/themes/docs/vendor/just-the-docs/README.md](builder/themes/docs/vendor/just-the-docs/README.md),
 which describes the mechanism; what follows is what that list does not say.
 
 ### A. Keep lunr's stop words in the index
@@ -490,7 +494,7 @@ count and each field's length, computes `lunr.idf` and the averages (the
 `index` field's pinned at 1), and each slice's lane makes its entries' vectors
 with lunr's own `createFieldVectors`. The result is byte for byte
 `JSON.stringify(lunr(config))` for any number of slices, checked on the site
-(`compare_trees`) and by `modules/twinDocs/test/search-index.test.mjs`'s fixture, which fails
+(`compare_trees`) and by `test/search-index.test.mjs`'s fixture, which fails
 when the pinned average or the term order is broken.
 
 The slices are of about equal text, not of equal entries, since adding an
@@ -577,7 +581,7 @@ statements with several pages (`For`, `GoSub`, `On`, `Input`), plus `Line` and
 be argued.
 
 The experiments' copy of the tiers is
-[eval/search-experiments/intent/intent_gt.mjs](eval/search-experiments/intent/intent_gt.mjs).
+`eval/search-experiments/intent/intent_gt.mjs`.
 
 ### Ground truth sets
 
@@ -638,11 +642,11 @@ The index's one definition and the client's two copies are under Design §4.
 Everything else the search uses sits outside `initSearch()`
 (`doSearch()`, `exactName()`, `indexField()`, `qualifiedField()`,
 `stemTwins()`, `boostWholeTitles()`, `namesTheThing()` and the lunr patches),
-so the offline page shares it. `modules/twinDocs/scripts/lib/search-query.mjs` is the replica, which
+so the offline page shares it. `scripts/lib/search-query.mjs` is the replica, which
 mirrors all of it. A change to `doSearch()` or a helper is therefore two
 copies (client, replica).
 
-`modules/twinDocs/test/search.test.mjs` has one guard per topic below (reader intent,
+`test/search.test.mjs` has one guard per topic below (reader intent,
 qualified names and stem twins, index marks and the index terms, token-set
 keys, whole titles, entities, set union, kind words). Each compares the online
 client, the offline copy where it has its own, and the replica, by pattern or
@@ -1204,7 +1208,7 @@ form the page reads with no parsing, typed arrays over one `ArrayBuffer`
 (the term list, the postings, the vectors), in place of lunr's object graph.
 Loading would take tens of milliseconds and little heap, on every page,
 with nothing kept between pages. It means replacing lunr's `Index` and its
-query code, and `modules/twinDocs/scripts/lib/search-query.mjs` must follow exactly, so that
+query code, and `scripts/lib/search-query.mjs` must follow exactly, so that
 `eval/search_quality.mjs`'s baseline still measures what a reader gets. What
 it must reproduce: BM25 with lunr's `k1` 1.2 and `b` 0.75, each field's
 boost, the trailing wildcard and edit-distance expansion over the token

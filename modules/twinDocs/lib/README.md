@@ -45,7 +45,7 @@ command-line cases.
 
 [ci.mjs](ci.mjs) says whether a run is on CI (`inCi`), where a gate prints
 its failures and one summary line and leaves out what passed
-([WIP.Build.md](../../../WIP.Build.md#a-gate-on-ci-prints-what-failed-and-one-summary-line)).
+([WIP.Build.md](../WIP.Build.md#a-gate-on-ci-prints-what-failed-and-one-summary-line)).
 
 [zip.mjs](zip.mjs) writes and reads a deflated zip with `node:zlib` alone
 (`zipFiles`, `readZip`, `fileEntry`): `scripts/bug_repro.mjs` zips a

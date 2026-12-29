@@ -2,13 +2,13 @@
 
 Branch `staging` · reviewed 2026-09-24 · 13 cases
 
-The eighth round of [the harness in `eval/`](../../../eval/README.md), and the first run with
+The eighth round of [the harness in `eval/`](../README.md), and the first run with
 evaluators that cannot see `WIP.md`. Round 7's four named re-runs (UC-55, UC-56, UC-57,
 UC-50) and two more of its cases (UC-54, UC-58); round 1's four lowest-scoring cases, never
 re-measured since (UC-06, UC-14, UC-15, UC-16); and three new site cases (UC-59, UC-60,
 UC-61). The corpus was built at `5de91d0`, which rebasing `staging` onto the IDE help add-in
 branch turned into `5b4cd37`; the round ran in two sessions, and the Round 8 section of
-[eval/usecases.md](../../../eval/usecases.md) records both.
+[eval/usecases.md](../usecases.md) records both.
 
 ## Verdict
 
@@ -85,7 +85,7 @@ tutorial's F5 does not run a test --- and because UC-60's question has no answer
 **Every re-run rose or held on completeness and discoverability, with the notes removed**,
 and on actionability all but UC-55 and UC-54, which verification lowered from their evaluators'
 4 to 3 (*Corrections*, below). Rounds 1--7 ran their evaluators as
-subagents, which carried `WIP.md` in their context ([eval/README.md](../../../eval/README.md#why-an-evaluator-is-a-separate-process));
+subagents, which carried `WIP.md` in their context ([eval/README.md](../README.md#why-an-evaluator-is-a-separate-process));
 round 8's could not. Removing the notes can only have made a case harder, so the rise is the
 fixes' --- mixed with the model, which round 7 recorded only as Sonnet and rounds 1--6 not at
 all.

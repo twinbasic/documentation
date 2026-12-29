@@ -131,7 +131,7 @@ difference and exiting non-zero on any. Findings come from `runCheck(argv,
   alt, empty anchor, empty href, sitemap-missing, search-missing, canonical
   mismatch) and asserts the expected count per category: the real site is clean,
   so the real cases compare empty against empty. See `FIXTURE_EXPECTED`;
-  [test/README.md](../../../test/README.md) says why a template change can turn it red.
+  the twinBASIC documentation's `test/README.md` says why a template change can turn it red.
 - **`--self-test`** diffs `script` against a deliberately corrupted side and fails
   unless all three detectors fire: an extra entry, a check that stopped running
   (`null` against `[]`), and files never looked at (a count difference).

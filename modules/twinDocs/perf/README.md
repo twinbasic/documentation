@@ -12,7 +12,7 @@ Results go under `perf/results/`, which git ignores.
 
 The book is made by the build, with the typesetter under `book/typeset/` (see
 [PDF Generation](../docs/Documentation/PDF-Generation.md));
-[WIP.BookTypeset.md](../../../WIP.BookTypeset.md) has what these tools found and
+[WIP.BookTypeset.md](../WIP.BookTypeset.md) has what these tools found and
 says when to run each. Run `build.bat` first: most read `docs/_site-pdf/`.
 
 | File | Role |
@@ -135,7 +135,7 @@ it as the headline with mean and SD beside it.
 
 `axe-compat/` runs the scan in jsdom or happy-dom and compares it, rule by
 rule and property by property, with Chromium.
-[WIP.AxeCompat.md](../../../WIP.AxeCompat.md) has what it found and lists the
+[WIP.AxeCompat.md](../WIP.AxeCompat.md) has what it found and lists the
 files; `axe-compat/hosts.mjs` says how to install the two hosts, which are
 not dependencies of the repository.
 

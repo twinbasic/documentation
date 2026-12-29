@@ -2,7 +2,7 @@
 
 Branch `staging` · reviewed 2026-09-21 · 8 cases
 
-The sixth round of [the harness in `eval/`](../../../eval/README.md). Round 5's three
+The sixth round of [the harness in `eval/`](../README.md). Round 5's three
 discoverability-1 cases re-run unchanged, plus five new ones --- four of them on the
 **site-entry protocol**, which starts navigation at the published welcome page and confines
 the evaluator to `docs/`. `WIP.md` and all five prior reviews withheld as usual.
@@ -123,7 +123,7 @@ blocks carried that label, rendered to readers as body text.
 the part readers copy, and nothing tests them", and every gate this repository owns was green
 over all three defects: they are inside fenced `tb` blocks, which `check_code_regions.mjs`
 protects the *contents* of and never evaluates. The reference ships ~3,000 indexed sections
-of code samples with no execution path at all --- and [`scripts/tbbuild.mjs`](../../../scripts/tbbuild.mjs)
+of code samples with no execution path at all --- and [`scripts/tbbuild.mjs`](../../scripts/tbbuild.mjs)
 exists, compiles a project unattended in 8--11 seconds, and is pointed at none of them.
 
 ## Tier 2 --- contradictions and convention breaches, each verified

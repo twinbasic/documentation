@@ -10,9 +10,9 @@ steps, a trial build of the page and the steps it added to phase 4, so phase 4 i
 phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. **Phase 7 is
 done too**: the page is built, served and checked with the engine, and has markdown copies, an offline
 tree and a PDF in each of its languages. **Phase 8, the engine's own repository, has begun**: the
-engine passes its own gates alone, over a site of its own that holds its public pages, and its steps 1 to 8 are done. **The next
-one is step 9**, the notes: "Next, in this order" at the end of [Phases](#phases) plans it. Three add-in lanes fail on BETA 1064
-([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
+engine passes its own gates alone, over a site of its own that holds its public pages, and its steps 1 to 9 are done. **The next
+one is step 10**, the jobs: "Next, in this order" at the end of [Phases](#phases) plans it. Three add-in lanes fail on BETA 1064
+(the twinBASIC documentation's `WIP.BugHunt.md`); the engine did not cause it,
 and nobody has looked into it yet.
 
 - **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), built,
@@ -29,9 +29,12 @@ and nobody has looked into it yet.
   Bash, start them with `node scripts/addin_test.mjs --drover --only '^(help|...)$'`: `cmd` cuts the
   wrapper's command line at the `|`.
 
+Paths in this file's text are from the root of the twinBASIC documentation's repository, which holds the
+engine as `modules/twinDocs`; the target of a link is from the engine's folder.
+
 ## Scope
 
-[WIP.EngineBoundary.md](WIP.EngineBoundary.md) puts every tracked file in a class, and
+The twinBASIC documentation's `WIP.EngineBoundary.md` puts every tracked file in a class, and
 `scripts/check_engine_boundary.mjs` keeps it true:
 
 | Class | What it is | In this arc |
@@ -92,7 +95,7 @@ byte-identical, and `modules/twinDocs/scripts/compare_trees.mjs` proves it.
 - **A dependency change** is compared across the change with `--before-tree`: run
   `compare_trees.mjs --keep` before it, copy `.compare-trees/before/.compare-out` outside
   `.compare-trees/`, and after it run `compare_trees.mjs --before-tree <copy>/site`
-  ([Tools-Build](modules/twinDocs/docs/Documentation/Tools-Build.md#compare-trees)).
+  ([Tools-Build](docs/Documentation/Tools-Build.md#compare-trees)).
 - **The page gets the same treatment once it is ported.** Its `dist/`, compared with its own
   generator's at the same content commit, is the gate for each step of its port.
 - **Small steps.** One coupling point is removed per commit, so a difference points at the one
@@ -134,7 +137,7 @@ takes them without the rest of the twinBASIC layer.
 
 ## Where the engine is tied to this repository
 
-The rows of [WIP.EngineBoundary.md](WIP.EngineBoundary.md) marked **A, mixed** are the ties:
+The rows of the twinBASIC documentation's `WIP.EngineBoundary.md` marked **A, mixed** are the ties:
 an engine file with a twinBASIC or site part. Each phase takes these:
 
 | Phase | The ties it removes |
@@ -158,7 +161,7 @@ early, not after it has set.
    4.0.1, then markdown-it-footnote 4.2.0 and markdown-it-attrs 5.0.1, each its own commit.
    Only markdown-it itself changed output: three pages whose image alt text holds a Windows path,
    whose backslashes markdown-it 14 dropped. `compare_trees.mjs --before-tree` was added for it.
-2. **Draw the boundary. Done.** [WIP.EngineBoundary.md](WIP.EngineBoundary.md), with B split
+2. **Draw the boundary. Done.** The twinBASIC documentation's `WIP.EngineBoundary.md`, with B split
    into the plug-ins the build loads and the tools it does not, and "content" as the Site class;
    `check_engine_boundary.mjs` keeps it true.
 3. **Paths and literals to config. Done.** Each step is one commit, and each compared identical;
@@ -579,7 +582,7 @@ early, not after it has set.
 
    **Where it started** (read 2026-12-29):
    - The ties to remove are the table's row 6 above, and each file's reason is its **A, mixed** row in
-     [WIP.EngineBoundary.md](WIP.EngineBoundary.md).
+     the twinBASIC documentation's `WIP.EngineBoundary.md`.
    - `builder/` and `book/` import each other, and `builder/` imports `lib/`, so the engine's folder
      holds all three, or the parts of `lib/` that are the engine's.
    - One mixed gate at a time, and the move to the engine's folder last.
@@ -626,7 +629,7 @@ early, not after it has set.
      the archive is then a file of the online tree, in a build into any folder. The add-in's, which has a
      `dest`, is still written by a build into `docs/_site` alone.
    - **Step 9, several books in one site**: `books:` in `_book.yml`
-     ([Book Configuration](modules/twinDocs/docs/Documentation/Book-Configuration.md#several-books)). Each is set as a
+     ([Book Configuration](docs/Documentation/Book-Configuration.md#several-books)). Each is set as a
      volume is, so the typesetter learned only a volume's language, `mailto:` links and the commonmark
      dialect's inline code. A page with a site's own markup is set from the text `copy` gives, since the
      typesetter's reader takes a closed vocabulary. `site_folder` puts the files into the online tree too;
@@ -748,16 +751,28 @@ early, not after it has set.
      - The GitHub links of the pages, and `gh_edit_source`, lead to this repository until the engine's is
        pushed.
 
+   - **Step 9, the notes** are in `modules/twinDocs/`, beside its `README.md`, and change output on the two
+     public pages that name them.
+     - **`WIP.Build.md` is cut in two.** What only this site has (its gates' rows, the tools that are not
+       JavaScript, the symbol index, the Downloads page, the help add-in's project file, its counts) is
+       `WIP.SiteBuild.md`, a name of its own so that a comment that cites `WIP.Build.md` means one file.
+       "The help archive" went with the engine, whose `offline-archive-step.mjs` it explains.
+     - **The engine has a `WIP.md` of its own**, since its comments cite sections of one ("Lanes", "The
+       gates, and where their internals are"). While it is a folder here, a rule both files hold is changed
+       in both.
+     - **A moved note has no link to a file of this site**: it names the file as the twinBASIC
+       documentation's.
+     - `WIP.EngineBoundary.md` stays, since it classes this repository's files, and goes at the cut. The
+       `REVIEW-USECASES-*.md` reports are about this documentation, so they moved to `eval/reviews/`.
+     - `eval/build_corpus.mjs` withholds the notes in the engine's folder too: they are the answer key.
+
    **Next, in this order:**
    - **To try the engine as a repository of its own**: copy what `git ls-files` lists in
      `modules/twinDocs` to a scratch folder, take `"root": false` out of its `biome.jsonc`, give it a
      `node_modules` junction, `git init` and commit. Then, there: `node builder/tbdocs.mjs --src docs
      --no-fetch-assets --check-audit-index`, and `node scripts/run_gates.mjs` with `--set test` and with
      `--set check`. Take the junction away on its own before the folder.
-   - **Step 9, the notes** move to the engine's folder, and `WIP.Build.md` is cut in two. The engine's comments
-     cite `WIP.md` sections (Lanes, "The gates, and where their internals are") that stay here. The
-     `builder/REVIEW-USECASES-*.md` reports are about this documentation, not the engine, so they stay.
-   - **The jobs** of class A (`gates.job.json`, `axe-parallel-timing.job.json`) get copies of the engine's
+   - **Step 10, the jobs** of class A (`gates.job.json`, `axe-parallel-timing.job.json`) get copies of the engine's
      own, with its own project name, and its repository PicoLanes as a submodule.
    - **The history**: the engine's paths, the ones its files had before phase 6, and the engine's files
      deleted since, rewritten to the engine's root. `git filter-repo` is not installed here.

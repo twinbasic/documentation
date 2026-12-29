@@ -1,29 +1,33 @@
-# twinBASIC Documentation — Font subsetting notes
+# twinDocs — Font subsetting notes
 
 Companion to [WIP.Typography.md](WIP.Typography.md), which covers *using* the faces. This file
 covers *producing* the committed `.woff2` files under `builder/themes/docs/assets/fonts/`: the generator, why
 the Unicode coverage and the axis pinning are what they are, and why the generator is still
 Python.
 
+Paths are from the engine's folder, but for those of the twinBASIC documentation, the site these notes
+mean by "this site": a path in the text that starts with `docs/`, `eval/`, `plugins/`, `indexer/` or
+`add-in/` is that site's.
+
 ## Regenerating the fonts
 
-[modules/twinDocs/scripts/build_fonts.py](modules/twinDocs/scripts/build_fonts.py) downloads the pinned upstream releases
+[scripts/build_fonts.py](scripts/build_fonts.py) downloads the pinned upstream releases
 (SHA-256 verified), pins the optical-size axis, subsets, and writes `builder/themes/docs/assets/fonts/`. It is
 dev tooling: `build.bat` needs neither Python nor a network connection.
 
 ```sh
 python -m pip install "fonttools[woff]"
-python modules/twinDocs/scripts/build_fonts.py
+python scripts/build_fonts.py
 ```
 
 **Regenerating Inter means regenerating the diagram metrics too**: `builder/inter-metrics.json`
 is measured from these exact `.woff2` files, so a new subset leaves it stale.
 
 ```sh
-node modules/twinDocs/scripts/build_dot_metrics.mjs      # or --check, which fails if stale
+node scripts/build_dot_metrics.mjs      # or --check, which fails if stale
 ```
 
-Stale widths move the boxes, and `modules/twinDocs/scripts/check_dot_fit.mjs` (in `check.bat` and the PR checks
+Stale widths move the boxes, and `scripts/check_dot_fit.mjs` (in `check.bat` and the PR checks
 workflow, not the deploy workflow) fails as soon as a label outgrows one. See [Teaching Graphviz
 what Inter measures](WIP.Typography.md#teaching-graphviz-what-inter-measures).
 

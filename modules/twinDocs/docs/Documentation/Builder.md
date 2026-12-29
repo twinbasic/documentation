@@ -573,7 +573,7 @@ There is no template engine, framework, bundler or postinstall hook. What each p
 - `axe-core` --- the scan injects a copy of its bundle patched at source level, and its rules decide the accessibility gate's verdict. [PLAN-axe-perf.md](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/PLAN-axe-perf.md) records the reasoning.
 - `pdf-lib` --- the typesetter's tests read its files back with this release and report what it finds in them. pdf-lib is no longer maintained, so the pin costs no update.
 - `puppeteer` --- the accessibility gate and the diagram-fit check measure what its Chromium renders.
-- `recheck` --- the regex-safety gate reports its analysis and finds its native backend itself, because this release cannot find it on Windows; [WIP.Build.md](https://github.com/twinbasic/documentation/blob/main/WIP.Build.md) records the workaround.
+- `recheck` --- the regex-safety gate reports its analysis and finds its native backend itself, because this release cannot find it on Windows; [WIP.Build.md](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/WIP.Build.md) records the workaround.
 
 `@hpcc-js/wasm-graphviz` is patched too but takes a caret range: [`dot-metrics.mjs`](#diagram-geometry) finds Graphviz's width table by an exact signature match and fails the build when a new release moves it. A change to twinDocs' `package.json` updates this section in the same commit.
 

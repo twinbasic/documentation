@@ -2,9 +2,9 @@
 
 Branch `staging` · reviewed 2026-09-21 · 8 cases
 
-The third round of [the harness in `eval/`](../../../eval/README.md), run against the documentation
+The third round of [the harness in `eval/`](../README.md), run against the documentation
 after round 2's ~35 commits of fixes. Six new cases from
-[eval/usecases.md](../../../eval/usecases.md#round-3--the-fixes-and-gates-that-report-success),
+[eval/usecases.md](../usecases.md#round-3--the-fixes-and-gates-that-report-success),
 plus round 2's two worst-scoring cases re-run unchanged. Method unchanged: a mirror with all
 source stubbed unreadable, `WIP.md` and both prior reviews withheld, search and navigation
 scored as separate channels.
@@ -122,7 +122,7 @@ is wrong.
 Round 2 already found this defect --- "`test.bat` was documented as three gates when it had
 four" --- and fixed it in `Tools.md`. `Building.md`'s parallel copy was not touched, and has
 since drifted further as a fifth gate landed. This is the exact failure
-[protocol.md](../../../eval/protocol.md)'s fix-pass note warns about: two near-parallel copies, one
+[protocol.md](../protocol.md)'s fix-pass note warns about: two near-parallel copies, one
 canonical decision never made.
 
 **3. `Extending.md`, the page written to guide adding a gate, is wrong about which wrapper
@@ -303,12 +303,12 @@ is the least accurate of the three.
 
 ## Method
 
-Unchanged from round 2 and retained in [eval/](../../../eval/). Corpus built at `cd141f1` from a
+Unchanged from round 2 and retained in [eval/](../). Corpus built at `cd141f1` from a
 current build (908 pages, 3,741 index entries): 982 readable prose files, 253 sources stubbed
 unreadable, `WIP.md` + the twelve `WIP.*.md` + both prior `REVIEW-USECASES-*.md` withheld.
 Eight independent evaluators, one goal each, never told what the case tested or that a hazard
-existed. Protocol in [eval/protocol.md](../../../eval/protocol.md), catalogue in
-[eval/usecases.md](../../../eval/usecases.md).
+existed. Protocol in [eval/protocol.md](../protocol.md), catalogue in
+[eval/usecases.md](../usecases.md).
 
 Search ranks quoted in the Verdict were re-measured by the orchestrator against
 `eval/site_search.mjs` directly, not taken from evaluator reports.
@@ -323,7 +323,7 @@ one sentence copied across three pages in each case.
 
 Two things came out of it that the review did not anticipate.
 
-**A gate now enforces the gate lists.** [`scripts/check_gate_lists.mjs`](../scripts/check_gate_lists.mjs)
+**A gate now enforces the gate lists.** [`scripts/check_gate_lists.mjs`](../../modules/twinDocs/scripts/check_gate_lists.mjs)
 parses `check.bat` and `test.bat` and checks `Tools.md`'s two numbered lists and both stated
 step counts against them, plus every `&&`-chained command block under `docs/Documentation/`
 --- which is how `Building.md`'s POSIX equivalents stay honest. It is `test.bat`'s second
@@ -406,7 +406,7 @@ as-of or give them names (finding 9).
   evaluator who reads one would have acted on the wrong one.
 
 **6. The tail, carried forward unchanged from round 2.**
-[PLAN-counts.md](PLAN-counts.md)'s Phase 3 is four call sites against ~270 numeric claims in
+[PLAN-counts.md](../../modules/twinDocs/builder/PLAN-counts.md)'s Phase 3 is four call sites against ~270 numeric claims in
 `docs/Documentation/` prose --- findings 6 and 9 are both instances of it.
-[PLAN-checks.md](PLAN-checks.md)'s `pick_a11y_sample --check` census and the axe scan's
+[PLAN-checks.md](../../modules/twinDocs/builder/PLAN-checks.md)'s `pick_a11y_sample --check` census and the axe scan's
 orchestration remain designed and not implemented.

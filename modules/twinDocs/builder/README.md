@@ -16,8 +16,8 @@ npm ci                                    # from the repository root
 node builder/tbdocs.mjs --src docs        # -> docs/_site/, _site-offline/, _site-pdf/
 ```
 
-The day-to-day drivers are [build.bat](../../../build.bat), [serve.bat](../../../serve.bat)
-and [check.bat](../../../check.bat), all at the repository root -- they invoke
+The day-to-day drivers are [build.bat](../build.bat), `serve.bat`
+and [check.bat](../check.bat), all at the repository root -- they invoke
 `tbdocs` with the right arguments and route the browser-dependent gates behind
 the same wrappers. A build also sets the PDF book, on its lanes.
 `build.bat` passes `--check-audit-index`, so an ordinary build also
@@ -106,7 +106,7 @@ render-worker sub-stage.
 | 3 | [render.mjs](render.mjs) + [highlight.mjs](highlight.mjs) + [highlight-theme.mjs](highlight-theme.mjs) | Markdown -> HTML body |
 | 4 | [template.mjs](themes/docs/template.mjs) + [compress.mjs](compress.mjs) | Wrap in layout, anchor-heading injection, whitespace compress |
 | 5 | [write.mjs](write.mjs) | Write `_site/` |
-| 6 | [redirects.mjs](redirects.mjs) / [sitemap.mjs](sitemap.mjs) / [search.mjs](search.mjs) / [symbols.mjs](../../../plugins/twinbasic/symbols.mjs) + [symbol-baseline.mjs](../../../plugins/twinbasic/symbol-baseline.mjs) + [addin-index.mjs](../../../plugins/twinbasic/addin-index.mjs) | Auxiliaries (stubs, sitemap.xml, search-data.json, tB/symbols.json, the drift guard on its URLs and the help add-in's copy of it) |
+| 6 | [redirects.mjs](redirects.mjs) / [sitemap.mjs](sitemap.mjs) / [search.mjs](search.mjs) / `plugins/twinbasic/symbols.mjs` + `plugins/twinbasic/symbol-baseline.mjs` + `plugins/twinbasic/addin-index.mjs` | Auxiliaries (stubs, sitemap.xml, search-data.json, tB/symbols.json, the drift guard on its URLs and the help add-in's copy of it) |
 | 7 | [offline.mjs](offline.mjs) | Mirror to `_site-offline/` with `file://` URL rewrites |
 | 8 | [pdf.mjs](pdf.mjs) + [book.mjs](book.mjs) (renderer half) | The book's source, book.html, assembled in memory for the typesetter; with `--book-html`, written into `_site-pdf/` with its images |
 
@@ -173,7 +173,7 @@ workflow invokes it directly any more -- both reach it through
 `check_links_diff.mjs`, which runs it in-process against the fixtures.
 [scripts/check_links_diff.mjs](../scripts/check_links_diff.mjs) is the
 gate that says the two agree -- run it whenever any of the three
-changes; [test/README.md](../../../test/README.md) covers the fixtures that
+changes; the twinBASIC documentation's `test/README.md` covers the fixtures that
 give it something to disagree about, the exact finding counts they must
 keep provoking, and why a template change can turn the gate red without
 touching the fixture or the checker. See
@@ -184,13 +184,12 @@ tools (`_triage.mjs`, `_diff.mjs`, etc.) were retired in the Phase 10
 cutover; they asserted byte-equivalence with Jekyll, which is no
 longer the acceptance bar.
 
-Every gate above checks the site. [eval/](../../../eval/) checks the
+Every gate above checks the site. The twinBASIC documentation's `eval/` checks the
 *documentation about* the site: it hands an evaluator a goal and a
 mirror of the repository with all source stubbed unreadable, and asks
 whether the goal can be reached. That is a different question from
 whether the prose is accurate, and it catches a class of defect no gate
 here can see -- a page can be true in every sentence and still send a
-reader to the wrong remedy. See [eval/README.md](../../../eval/README.md) for
-how to run a round, and
-[REVIEW-USECASES-874896e.md](REVIEW-USECASES-874896e.md) for what the
-first one found.
+reader to the wrong remedy. The
+folder's `README.md` says how to run a round, and `eval/reviews/` has what each
+round found.

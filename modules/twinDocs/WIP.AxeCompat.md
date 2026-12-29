@@ -1,10 +1,14 @@
-# twinBASIC Documentation --- Running axe without Chromium
+# twinDocs --- Running axe without Chromium
 
 Could the accessibility scan run axe-core in Node, against a DOM library patched where it
 falls short, instead of in Chromium? Investigated on 2026-12-25 against axe-core 4.13.0,
 jsdom 31.3.0 and happy-dom 21.0.4, and **parked**: the owner turned to making the Chromium
 scan faster ([Where the next work starts](#where-the-next-work-starts)). The scan itself is
-[WIP.A11y.md](WIP.A11y.md); its cost model is [builder/PLAN-axe-perf.md](modules/twinDocs/builder/PLAN-axe-perf.md).
+[WIP.A11y.md](WIP.A11y.md); its cost model is [builder/PLAN-axe-perf.md](builder/PLAN-axe-perf.md).
+
+Paths are from the engine's folder, but for those of the twinBASIC documentation, the site these notes
+mean by "this site": a path in the text that starts with `docs/`, `eval/`, `plugins/`, `indexer/` or
+`add-in/` is that site's.
 
 **The short answer.** The cascade is nearly solved; layout is the whole problem. jsdom, with
 two patches, gives Chromium's result for every rule of the scan that needs no geometry, on

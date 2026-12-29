@@ -1,12 +1,16 @@
-# twinBASIC Documentation --- The book's typesetter
+# twinDocs --- The book's typesetter
 
 How the PDF book is made: a typesetter in Node that reads `book.html` and writes the PDF
-itself. [WIP.md](WIP.md) points here.
+itself.
+
+Paths are from the engine's folder, but for those of the twinBASIC documentation, the site these notes
+mean by "this site": a path in the text that starts with `docs/`, `eval/`, `plugins/`, `indexer/` or
+`add-in/` is that site's.
 
 **It is how the book is made** (owner, 2026-12-24), **by the build** (owner, 2026-12-27):
 `build.bat` and both workflows set the book on the build's lanes, a task for each volume. The renderer before it, headless Chromium with a forked paged.js and
 pdf-lib, is gone, with its stylesheet `print.css`, its gate, its public pages and its
-measuring tools. [PDF Generation](modules/twinDocs/docs/Documentation/PDF-Generation.md) is the public page:
+measuring tools. [PDF Generation](docs/Documentation/PDF-Generation.md) is the public page:
 what a contributor needs to run the typesetter, read its refusals and change it. This file
 has the owner's decisions, the reasons, and the measurements. Neighbours:
 [WIP.Typography.md](WIP.Typography.md) (the faces) and [WIP.Fonts.md](WIP.Fonts.md) (the
@@ -52,7 +56,7 @@ Owner's decisions, of 2026-12-23 unless a date is given:
   the files it publishes. `check_ci_workflows.mjs` refuses `--no-pdf` and `--no-book` there. A page with a new construct, a character
   no face has, or a picture with an emoji in it therefore fails a pull request until the
   page is changed or the typesetter is taught ([PDF Generation, When the book
-  fails](modules/twinDocs/docs/Documentation/PDF-Generation.md#book-troubleshooting)). That the workflows
+  fails](docs/Documentation/PDF-Generation.md#book-troubleshooting)). That the workflows
   should fail, and not only warn, was chosen in the session that changed over, and is the
   owner's to change.
 
@@ -78,10 +82,10 @@ Owner's decisions, of 2026-12-23 unless a date is given:
   own lanes, which is not a Drover job (above). Each of the other book tools
   is a job named by the tool:
   - `perf/pictures-pdf.mjs --drover`, by hand (`droverOption`,
-    `modules/twinDocs/scripts/lib/drover-one.mjs`).
+    `scripts/lib/drover-one.mjs`).
   - Any other book tool, the Python ones of `perf/` (`compare-pictures.py`,
     `inventory-tags.py`, `check-woff2.py`) and a scratch script among them:
-    `node modules/twinDocs/scripts/drover_one.mjs -- <command>`. **This session's own measuring runs
+    `node scripts/drover_one.mjs -- <command>`. **This session's own measuring runs
     go that way too**; the runs of 2026-12-24 before the rule did not.
 - **A run that checks a PDF in Acrobat may change Acrobat's own settings**, its list of recent
   files for one. This is the owner's leave for Acrobat, not for any other program, and is an
@@ -95,20 +99,20 @@ How the work is approached:
   in JavaScript, not a parsed stylesheet. `book.html` names no stylesheet and its tree has no
   font: `builder/pdf.mjs` writes the book and its pictures, and nothing else.
 - **Every font the book embeds is a static instance under `book/fonts/`**, written by
-  `python modules/twinDocs/scripts/build_book_fonts.py` from the committed webfonts and committed like them. A
+  `python scripts/build_book_fonts.py` from the committed webfonts and committed like them. A
   PDF cannot hold a variable font. The typesetter uses no font of the machine it runs on: a
   character that no face of the book has is a decision to make, not a fallback to find.
 - **A face the layout asks for is in `FAMILIES` of `build_book_fonts.py`.** A new weight or
   style in the style table needs its instance made first; `faces.mjs` refuses one without.
 - **The public pages are kept in step.** A change to what the reader accepts, what a problem
   says, the command line or the exit codes is a change to
-  [PDF Generation](modules/twinDocs/docs/Documentation/PDF-Generation.md), and the last two to
-  [Tools-Build](modules/twinDocs/docs/Documentation/Tools-Build.md#typeset) and the cases in
-  `modules/twinDocs/scripts/lib/cli-cases.mjs` as well.
+  [PDF Generation](docs/Documentation/PDF-Generation.md), and the last two to
+  [Tools-Build](docs/Documentation/Tools-Build.md#typeset) and the cases in
+  `scripts/lib/cli-cases.mjs` as well.
 
 ## What is there
 
-- `modules/twinDocs/scripts/build_book_fonts.py` and its output, `book/fonts/`.
+- `scripts/build_book_fonts.py` and its output, `book/fonts/`.
 - `book/typeset/font.mjs`: one static font read for the typesetter (`Font`: `glyphOf`,
   `covers`, `kern`, `shape`, `describeLayout`). `faces.mjs` finds the font of a family, weight
   and style, and refuses a face the book has no instance of.
@@ -132,7 +136,7 @@ How the work is approached:
   work; `builder/book-typeset.mjs`, the build's plan of the pieces (`bookChunks`), the ids of
   the book (`bookIds`) and the chart for paper put into `book.html`. See
   [In the build](#in-the-build).
-- `modules/twinDocs/test/typeset.test.mjs`, the unit tests of all of these, which `test.bat` and CI run
+- `test/typeset.test.mjs`, the unit tests of all of these, which `test.bat` and CI run
   (owner, 2026-12-23: the typesetter is gated from the start). A new module of
   `book/typeset/` gets its tests there.
 - The measuring tools, in `perf/`. Each says in its first lines what it prints and how to
@@ -152,7 +156,7 @@ draw yet is listed under [Not set yet](#not-set-yet).
 
 **A book with PNG pictures** is what `picture_svg.book: false` gives, and the committed
 `_config.yml` says `true`. To make one: set it to `false` in the working tree, run
-`node modules/twinDocs/builder/tbdocs.mjs --src docs --no-offline --no-offline-archive`, and restore the file
+`node <engine>/builder/tbdocs.mjs --src docs --no-offline --no-offline-archive`, and restore the file
 (`git checkout docs/_config.yml`). The build refuses a `--dest` outside the project, so the
 volumes are the usual `docs/_site-pdf`; build again with the committed setting before
 `check.bat`.
@@ -296,7 +300,7 @@ are processes, not threads in one: `typesetBook` is synchronous and holds the wh
 a process each keeps their memory apart and lets Warden count a lane for each.
 
 **Several books.** A site in several languages has `books:` in place of `volumes:`
-([Book Configuration](modules/twinDocs/docs/Documentation/Book-Configuration.md#several-books)). Each is set as a
+([Book Configuration](docs/Documentation/Book-Configuration.md#several-books)). Each is set as a
 volume is; `booksAsVolumes` (`builder/book.mjs`) makes them volumes, and WIP.Engine.md, phase 7, step 9
 says what differs.
 
@@ -338,7 +342,7 @@ follow them.
 
 ## What the book uses
 
-`node modules/twinDocs/perf/inventory-book.mjs docs/_site-pdf/book.html`, on the book of 2026-12-23 (27 MB,
+`node perf/inventory-book.mjs docs/_site-pdf/book.html`, on the book of 2026-12-23 (27 MB,
 9.1 million characters of text):
 
 - **Blocks**: headings, paragraphs, lists (at most three deep), definition lists, tables,
@@ -402,7 +406,7 @@ words and 2,000 lines of prose in each text face:
 - Source Serif 4 also kerns through chained-context lookups, which are not read. No string of
   the book needed them.
 
-`node modules/twinDocs/perf/describe-fonts.mjs` lists, for each instance, the features on by default and the
+`node perf/describe-fonts.mjs` lists, for each instance, the features on by default and the
 types of their lookups, and what of the kerning is not applied (nothing: every pair value is
 an advance on the first glyph).
 
@@ -458,13 +462,13 @@ is made in `pdf.mjs` and nowhere else.
   between the advance the layout gave a glyph and the width the font gives it. Letter-spacing
   goes the same way.
 
-**It is drawn the same by three engines.** `node modules/twinDocs/perf/pdf-specimen.mjs <out.pdf>` writes two
+**It is drawn the same by three engines.** `node perf/pdf-specimen.mjs <out.pdf>` writes two
 pages with a line in every face, kerning and ligatures on and off, both kinds of link, an
 outline and a screenshot with transparency. On 2026-12-23 Poppler, MuPDF and PDFium, which is
 Chromium's own, drew it alike and as meant, gave back its text with the ligatures as letters,
 and found its links and outline.
 
-**Firefox reads it too.** `node modules/twinDocs/perf/view-pdf-firefox.mjs <file.pdf> <out-dir>` opens a PDF in
+**Firefox reads it too.** `node perf/view-pdf-firefox.mjs <file.pdf> <out-dir>` opens a PDF in
 the installed Firefox's own viewer, pdf.js, headless and with a profile of its own, and writes
 each page as a picture and its text. On 2026-12-23, Firefox 162: the pages, the text with its
 ligatures as letters, both links and the outline with its folded entry are all found, every
@@ -578,7 +582,7 @@ Measured on 2026-12-24, on the book of that day (4,944 pages from 1,845 sections
     stream's table of its objects' numbers and places, which deflate cannot shrink: six
     digits an object, and 295,000 objects. Fewer elements is the only further saving,
     and every one is a standard part of a list, a table or a link.
-- **`python modules/twinDocs/perf/inventory-tags.py <file.pdf>`** finds no fault in it (48 s): every element
+- **`python perf/inventory-tags.py <file.pdf>`** finds no fault in it (48 s): every element
   is reached once and names its parent; every piece of marked content is a kid of the
   element the parent tree gives for it, and the reverse; every link's rectangle likewise,
   and each says where it goes; nothing is drawn outside marked content, no piece is inside
@@ -618,7 +622,7 @@ Measured on 2026-12-23, on the book of that day: **31,820 names**, which is ever
 element outside a diagram (26,721 since the lists of contents were left out). Poppler
 (`pdfinfo -dests`) and MuPDF list them all. Firefox 162,
 opened at `#nameddest=` with an ordinary name and with one that has a space, begins its
-window at the named place: `node modules/twinDocs/perf/view-pdf-firefox.mjs <file.pdf> <out-dir> --at <name>`
+window at the named place: `node perf/view-pdf-firefox.mjs <file.pdf> <out-dir> --at <name>`
 checks that. **PDFium finds the names** (2026-12-24, PDFium 151 through pypdfium2): it
 counts all 26,721 of that day's book, and of 539 asked for by name, those with a space
 among them, each is on the page MuPDF gives. That is PDFium's library; an address ending
@@ -654,7 +658,7 @@ as Type 3 fonts. [WIP.Fonts.md](WIP.Fonts.md) records a declined proposal to swi
 **web** font to Source Serif's glyf cut; that was to suit a tool's defect, and is a different
 question.
 
-**Speed**, on 2026-12-23, one thread, `node modules/twinDocs/perf/bench-writer.mjs`: all the text of the book,
+**Speed**, on 2026-12-23, one thread, `node perf/bench-writer.mjs`: all the text of the book,
 8.9 million characters, cut into lines with no layout, takes 2.4 to 4.4 s to shape (two runs)
 and 3.4 s to write as 1,906 pages, a file of 6.8 MB. Shaping has no cache of words yet, and the book has
 48,000 distinct ones.
@@ -669,7 +673,7 @@ Not written yet:
 `readBook(html)` in `read.mjs` gives `book.html` as plain data: sections (the title page, a
 part's divider, a chapter's divider, a page), each page's blocks, and each block's inline
 content. The comment at the top of `read.mjs` lists every kind and its fields, and is the
-contract the layout is written against. `node modules/twinDocs/perf/read-book.mjs docs/_site-pdf/book.html`
+contract the layout is written against. `node perf/read-book.mjs docs/_site-pdf/book.html`
 reads the built book and counts what it holds; on 2026-12-23 that took 5 s for 27.5 MB, most
 of it the HTML parser.
 
@@ -890,25 +894,25 @@ to 42 s; the pictures themselves are 11.9 MB, where the book's PNGs were about 3
 - `book/typeset/picture-bake.mjs` works out what a PDF has no operator for: a filter that
   changes colours as a function of a colour, and a blurred shape as a picture of the blur.
 - `book/typeset/bitmap.mjs` reads the bitmaps a picture embeds: a PNG of any kind, and a GIF.
-  `scripts/lib/png.mjs` reads the 8-bit PNGs the screenshot tools write and refuses the rest
+  the twinBASIC documentation's `scripts/lib/png.mjs` reads the 8-bit PNGs the screenshot tools write and refuses the rest
   on purpose; an icon of the IDE may be one bit to a pixel or 16 bits to a channel.
 - `book/typeset/woff2.mjs` unpacks a WOFF2 file as the font file it packs, which `font.mjs`
   reads: a picture's SVG embeds a WOFF2 subset of each font its text is drawn in. It puts
   back the three tables WOFF2 packs in a form of its own (glyf, loca, hmtx).
-  `python modules/twinDocs/perf/check-woff2.py <dir>` compares what it unpacks with what fontTools unpacks,
+  `python perf/check-woff2.py <dir>` compares what it unpacks with what fontTools unpacks,
   table by table and glyph by glyph: on 2026-12-23, the same for all 812 fonts of the
   pictures. fontTools packs hmtx only when asked, so no picture's font has it packed;
-  `modules/twinDocs/test/fixtures/typeset/inter-few.woff2` (`python modules/twinDocs/perf/make-woff2-fixture.py`) is a font
+  `test/fixtures/typeset/inter-few.woff2` (`python perf/make-woff2-fixture.py`) is a font
   that has, for the unit test.
 - `book/typeset/joined-font.mjs` (`JoinedFonts`) makes one font of the PDF of the subsets
   of a face that the pictures embed ([The pictures' fonts are joined](#the-pictures-fonts-are-joined)).
   The same script writes `inter-more.woff2`, a second cut of the same face that numbers
   its glyphs otherwise, for its test.
-- `node modules/twinDocs/perf/inventory-pictures.mjs docs/_site-pdf` says what the pictures ask of something
+- `node perf/inventory-pictures.mjs docs/_site-pdf` says what the pictures ask of something
   that draws them. Its figures of 2026-12-23 are under
   [What an SVG picture holds](#what-an-svg-picture-holds).
-- `node modules/twinDocs/perf/pictures-pdf.mjs docs/_site-pdf docs -o <out.pdf> --list <out.json>` draws
-  every picture on a page of its own, and `python modules/twinDocs/perf/compare-pictures.py <out.pdf>
+- `node perf/pictures-pdf.mjs docs/_site-pdf docs -o <out.pdf> --list <out.json>` draws
+  every picture on a page of its own, and `python perf/compare-pictures.py <out.pdf>
   <out.json> <dir>` renders each page and compares it with the picture's PNG
   ([The pictures against their PNGs](#the-pictures-against-their-pngs)). **Run both after
   any change to the three modules**, and after pictures are retaken.
@@ -1033,7 +1037,7 @@ after:
 
 ### The pictures against their PNGs
 
-`python modules/twinDocs/perf/compare-pictures.py` renders each page of `perf/pictures-pdf.mjs`'s file at
+`python perf/compare-pictures.py` renders each page of `perf/pictures-pdf.mjs`'s file at
 its PNG's size and counts the pixels whose lightness is 96 levels or more from the PNG's
 at the same place and at the eight places round it, which is how `diffSvg` judges an SVG
 against its PNG; the bar there is a quarter of a percent. On 2026-12-23, 352 pictures:
@@ -1085,7 +1089,7 @@ there too**, which is the owner's to say each time.
 
 ### What an SVG picture holds
 
-`node modules/twinDocs/perf/inventory-pictures.mjs docs/_site-pdf`, on 2026-12-23: 352 pictures (the other
+`node perf/inventory-pictures.mjs docs/_site-pdf`, on 2026-12-23: 352 pictures (the other
 SVG files of the tree are diagrams, which the book has inline), and 76 distinct pictures
 nested in them as SVG of their own.
 
@@ -1128,7 +1132,7 @@ nested in them as SVG of their own.
 
 ### The rest, from the asset inventory
 
-`node modules/twinDocs/perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12-23:
+`node perf/inventory-assets.mjs docs/_site-pdf`, on 2026-12-23:
 
 - **The PNGs are taken at twice the size they are shown at**, about 192 dots an inch on the
   page, and are 8-bit RGBA. One picture is WebP.
@@ -1182,7 +1186,7 @@ were asked for the same day and are done, and the typesetter makes the book sinc
      bar its colour over white, and a band's name is set across a margin of 60 units where
      the website's is 24. So `svg.mjs` is unchanged, and nothing new is drawn by it. The
      website's chart is the same bytes as before (checked against the committed renderer
-     with made-up timings). `modules/twinDocs/test/typeset.test.mjs` reads a paper chart with `readDrawing`
+     with made-up timings). `test/typeset.test.mjs` reads a paper chart with `readDrawing`
      and wants no report.
    - **It fits the column**: 900 units wide, drawn at about 0.55, so its labels are about
      6pt. One page, Build Info, at the book's end. A page of its own, turned, was not done.

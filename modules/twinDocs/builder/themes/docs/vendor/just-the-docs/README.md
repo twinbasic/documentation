@@ -153,7 +153,7 @@ declares a field. This file keeps what a query needs: the tokenizer patches
 matching `this.add({...})`. The values come from `builder/search.mjs`'s
 `joinSymbolsToEntries`, which attaches bare symbol names (`names`) and their
 `Container.Name` forms (`qualified`) to each `search-data.json` entry at
-build time -- see [`WIP.Search.md`](../../../../../../../WIP.Search.md)'s
+build time -- see [`WIP.Search.md`](../../../../../WIP.Search.md)'s
 "Design" §2 for why they are two fields, not one.
 
 **Qualified names ("Form.PaintPicture") missed their target because the
@@ -181,7 +181,7 @@ query for `Do`, `For`, `If`, `Is`, `On`, `With` or `Each` still carried that
 exact token, which by then existed nowhere in the index (`Do` ranked 18th,
 `With` 55th, `Is` 177th). The fix is `pipeline.remove(lunr.stopWordFilter)`
 on the index's builder, now in `builder/search-index.mjs`'s `configure()`,
-which keeps stop words in the index instead. See [`WIP.Search.md`](../../../../../../../WIP.Search.md)'s
+which keeps stop words in the index instead. See [`WIP.Search.md`](../../../../../WIP.Search.md)'s
 "Design §5" for the queries this trades away (short common words, mostly
 other `vbXxx` prefixes, now crowd into a few more results than before).
 
@@ -204,7 +204,7 @@ checks that the two tokenize every text alike.
 
 **A reader typing a name got a longer name, a same-named member, or a
 section that only mentioned it.** Four changes, measured in
-[`WIP.Search.md`](../../../../../../../WIP.Search.md)'s "Reader intent":
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "Reader intent":
 
 - *Exact name.* `initSearch()` adds a field `exact`, boost 50, holding each
   of the entry's `names` as `exactName()` writes it: lowercased, every
@@ -247,7 +247,7 @@ section that only mentioned it.** Four changes, measured in
   property` found only pages mentioning both words, and never the
   `MaxHeight` section. Kept required otherwise, since `Mid function` needs
   the word to keep the `Mid =` statement out. See
-  [`WIP.Search.md`](../../../../../../../WIP.Search.md)'s "Kind words".
+  [`WIP.Search.md`](../../../../../WIP.Search.md)'s "Kind words".
 
 `exact` and `page` are derived when the index is built; `primary` is the one
 field `search-data.json` gained (23 KB raw, 4 KB gzipped). `exactName()`,
@@ -259,7 +259,7 @@ offline build inherits them.
 terms as index entries, in a page's frontmatter or on a heading (see
 `docs/Documentation/Authoring.md`, "Index entries for the site search"), and
 `search-data.json` carries them as `index` and `index_also` lists on the
-entry. [`WIP.Search.md`](../../../../../../../WIP.Search.md)'s "Hand-marked
+entry. [`WIP.Search.md`](../../../../../WIP.Search.md)'s "Hand-marked
 index entries":
 
 - *One field, both levels.* `initSearch()` adds a field `index`, boost 1000,
@@ -289,7 +289,7 @@ member of that name, first.** `FileListBox.Name` ranked the FileListBox
 page first, and `Slider.KeyDown`, documented under the heading `KeyDown,
 KeyPress, KeyUp`, ranked 20th. `qualified` held the right token, but at
 boost 50 it counted for less than a title naming the container. See
-[`WIP.Search.md`](../../../../../../../WIP.Search.md)'s "Qualified names and
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "Qualified names and
 stem twins":
 
 - *Boost 500.* `qualified` now weighs more than any text field, since
@@ -316,7 +316,7 @@ The query sits outside `initSearch()`, so the offline build inherits it.
 `Printer.Fonts` both stem to `printer.font`, so every clause scored them
 alike and `Printer.Fonts` came second; so did `Collection.Item`,
 `Global.Printers`, `OLE.Update`, `Report.Page` and both `GetHeaders`. See
-[`WIP.Search.md`](../../../../../../../WIP.Search.md)'s "Qualified names and stem twins":
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "Qualified names and stem twins":
 
 - *The twins are held whole.* `stemTwins(docs)` finds the qualified names
   whose stem another name shares (104, mostly a function and its `$`
@@ -346,7 +346,7 @@ replaces `TokenSet#toString()` with one that ends each id with `,`,
 installed once by `installSearchPatches()` beside the tokenizer wrapper,
 before `lunr.Index.load` makes the token set. It is a fix to lunr, not to
 this theme: drop it if a lunr upgrade fixes the key. See
-[`WIP.Search.md`](../../../../../../../WIP.Search.md)'s "lunr patches".
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "lunr patches".
 
 **Multi-word queries with a short word were slow.** `a page` took about
 800 ms per keystroke, `a p` 1.3 s. lunr 2.3.9's `Index#query` gathers the
@@ -361,7 +361,7 @@ lunr's own `length`, which `intersect()` uses to pick the set it walks.
 Every page and section title as a query ranks exactly as before, score for
 score. Installed once by `installSearchPatches()`.
 It is a fix to lunr, not to this theme: drop it if a lunr upgrade fixes
-`union`. See [`WIP.Search.md`](../../../../../../../WIP.Search.md)'s "lunr
+`union`. See [`WIP.Search.md`](../../../../../WIP.Search.md)'s "lunr
 patches".
 
 **Entities were indexed as written.** The search data keeps the page's
@@ -375,7 +375,7 @@ the tokenizer splits it (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`,
 position in the escaped text. The dot-run-split wrapper calls it, in
 `installSearchPatches()` and in the build's copy. A decoded separator (`&#45;`,
 a hyphen) doesn't split its token. See
-[`WIP.Search.md`](../../../../../../../WIP.Search.md)'s "lunr patches".
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "lunr patches".
 
 **A page's own title, typed whole, came second.** `Return Syntax` found
 the `Return` statement first, and `DTPicker Properties` the DTPicker
@@ -388,7 +388,7 @@ query (as `indexTermKey()` writes both) scores three times as much, and
 the results are sorted again. It adds no field and no index term; each
 entry's two keys are computed on its first appearance in a result and
 kept in `searchLoaded()`'s `titleKeys`. See
-[`WIP.Search.md`](../../../../../../../WIP.Search.md)'s "Whole titles". It sits outside `initSearch()`, so `offline-js.mjs` needs no change.
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "Whole titles". It sits outside `initSearch()`, so `offline-js.mjs` needs no change.
 
 **An entry of a label cancelled the kind-word fallback.** `isTermEntry()`
 tells an entry made for a label (its URL holds `#term:`, see
@@ -396,7 +396,7 @@ tells an entry made for a label (its URL holds `#term:`, see
 `doSearch()` does not let one count as naming the thing a query names, so an
 IDE command called `Continue` does not stop `Continue statement` from
 falling back to the optional kind word. `scripts/lib/search-query.mjs` has the same
-function. See [`WIP.Search.md`](../../../../../../../WIP.Search.md)'s "Term entries".
+function. See [`WIP.Search.md`](../../../../../WIP.Search.md)'s "Term entries".
 
 **A question's leading words were required.** `QUESTION_LEAD` drops a leading
 `how do I`, `how can you`, `how to` and the like from the query before it is
@@ -447,7 +447,7 @@ under `file://` can load a script but not fetch a file), and calls the same
 tree has no `search-data.js`. `test/search.test.mjs`'s loading guard checks
 that both copies take the entries and the index from the one file and that
 an index the page loads answers as the build's does;
-`test/search-index.test.mjs` checks the build's index is `lunr()`'s. See [`WIP.Search.md`](../../../../../../../WIP.Search.md)'s
+`test/search-index.test.mjs` checks the build's index is `lunr()`'s. See [`WIP.Search.md`](../../../../../WIP.Search.md)'s
 "The pre-built index".
 
 ## Licence
@@ -556,7 +556,7 @@ Bumping the just-the-docs version is a deliberate operation. Procedure:
    `initSearch()`/`searchLoaded()` split changed shape (a signature change,
    a rename), `deriveOfflineJtdJs`'s `JTD_INITSEARCH_FN_REPLACEMENT` and the
    offline `loadIndex()` it defines may need a matching update -- see
-   [`WIP.Search.md`](../../../../../../../WIP.Search.md)'s "The pre-built
+   [`WIP.Search.md`](../../../../../WIP.Search.md)'s "The pre-built
    index" for how the two functions divide the work now.
 
 6. Inspect the entry point at `builder/themes/docs/css/just-the-docs-combined.scss`

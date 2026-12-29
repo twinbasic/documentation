@@ -5,6 +5,10 @@ work that is open. What was done, and why each piece of the pipeline is built as
 [WIP.Build.md](WIP.Build.md#the-pipeline) and [WIP.Search.md](WIP.Search.md) (*The pre-built
 index*). History is in git.
 
+Paths are from the engine's folder, but for those of the twinBASIC documentation, the site these notes
+mean by "this site": a path in the text that starts with `docs/`, `eval/`, `plugins/`, `indexer/` or
+`add-in/` is that site's.
+
 The owner's standard for this work: "Our build's performance was achieved by relentlessly
 slicing every 0.1s off until it was perfect. So a 0.1s win is just fine in my book."
 
@@ -25,7 +29,7 @@ slicing every 0.1s off until it was perfect. So a 0.1s win is just fine in my bo
   paler stretch after its bar, not in `<task>=`.
 - **A task's time in a build is not its own work while the lanes boot.** Measure a function
   alone first, then in the build, and report both.
-- **The output must not change unless it is meant to.** `node modules/twinDocs/scripts/compare_trees.mjs` after
+- **The output must not change unless it is meant to.** `node scripts/compare_trees.mjs` after
   every change to `builder/` or `lib/`; then `build.bat`, `check.bat`, `test.bat` and lint. A
   rewrite of an inner loop is compared with the old code over every page first (import both
   checkouts' modules in one script).
@@ -36,22 +40,22 @@ slicing every 0.1s off until it was perfect. So a 0.1s win is just fine in my bo
   process: start it, keep the promise, and await it in the task that needs the answer
   ([WIP.Build.md](WIP.Build.md#git-is-started-by-the-main-thread-and-awaited-where-it-is-needed)).
 - **Separate commits for code and for docs**, and the developer pages
-  (`modules/twinDocs/docs/Documentation/Builder.md`, `Pipeline-Stages.md`, `Extending.md`) are updated with the
+  (`docs/Documentation/Builder.md`, `Pipeline-Stages.md`, `Extending.md`) are updated with the
   task graph.
 
 ## How to measure
 
-`node modules/twinDocs/scripts/build_speed.mjs` ([Tools-Build](modules/twinDocs/docs/Documentation/Tools-Build.md#build-speed))
+`node scripts/build_speed.mjs` ([Tools-Build](docs/Documentation/Tools-Build.md#build-speed))
 measures: `bench` and `serve` per tree, `times` and `png` on kept charts, `profile` by function,
 `part` for one part of the build alone on one thread. It is outside every gate and CI. A
-measuring run is a `timing` job: `node modules/twinDocs/scripts/drover_one.mjs --timing -- node
-modules/twinDocs/scripts/build_speed.mjs bench ...`.
+measuring run is a `timing` job: `node scripts/drover_one.mjs --timing -- node
+scripts/build_speed.mjs bench ...`.
 
 A base to compare with is the main checkout while the branch is ahead of it, or a detached
 worktree of the commit with a `node_modules` junction. `part --tree <dir>` runs that tree's
 modules, so a rewrite is timed against the old code by naming each checkout in turn.
 
-**A new part goes into `modules/twinDocs/scripts/build-speed/parts.mjs`** when a function is timed alone for the
+**A new part goes into `scripts/build-speed/parts.mjs`** when a function is timed alone for the
 second time; a one-off comparison of two checkouts' output over every page is a script in the
 session's scratchpad.
 

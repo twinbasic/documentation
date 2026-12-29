@@ -1,7 +1,7 @@
 # twinDocs: the boundary
 
 Every tracked file of the repository, by the layer it belongs to: phase 2 of
-[WIP.Engine.md](WIP.Engine.md). Later phases move files and cut mixed ones apart;
+[WIP.Engine.md](modules/twinDocs/WIP.Engine.md). Later phases move files and cut mixed ones apart;
 this table says where each is going.
 
 ## The classes
@@ -15,7 +15,7 @@ this table says where each is going.
 | **Site** | the twinBASIC documentation itself: its pages, pictures, config, notes, CI, and its own tools that are not twinBASIC-specific | stays |
 
 **Mixed** marks an A file with B or Site parts. The note says which parts, and phases 3 to 6
-take them out ([WIP.Engine.md](WIP.Engine.md#where-the-engine-is-tied-to-this-repository) says
+take them out ([WIP.Engine.md](modules/twinDocs/WIP.Engine.md#where-the-engine-is-tied-to-this-repository) says
 which phase takes which). A row ending in `/` covers the folder; a `*` stands for any characters within a
 name; a name with no `/` is in the folder of the path before it in the same cell. When several
 rows match a file, the most specific row wins: a file's own path, then a pattern, then the
@@ -32,7 +32,7 @@ commit that adds it.
 ## The engine's own plug-ins
 
 Class A is everything that ships with twinDocs: its core, and the plug-ins of its own that
-[WIP.Engine.md](WIP.Engine.md#plug-ins-by-level) names. Phases 4 and 5 make the cut between them;
+[WIP.Engine.md](modules/twinDocs/WIP.Engine.md#plug-ins-by-level) names. Phases 4 and 5 make the cut between them;
 until then the plug-ins are these files:
 
 | Plug-in | Its files now |
@@ -72,15 +72,13 @@ The job files under `jobs/` are of several classes: see [jobs](#jobs).
 | Path | Class |
 |---|---|
 | `WIP.md`, `WIP.Authoring.md`, `WIP.IDE.md`, `WIP.Wisdom.md` | Site |
-| `WIP.Engine.md`, `WIP.EngineBoundary.md` | A |
-| `WIP.Build.md` | A, mixed |
-| `WIP.BuildSpeed.md`, `WIP.BookTypeset.md`, `WIP.Typography.md`, `WIP.Fonts.md`, `WIP.A11y.md`, `WIP.AxeCompat.md`, `WIP.Search.md`, `WIP.TextBrowsers.md` | A |
+| `WIP.EngineBoundary.md`, `WIP.SiteBuild.md` | Site |
 | `WIP.Indexer.md`, `WIP.Errors.md`, `WIP.ExamplesBuild.md`, `WIP.Contributed.md`, `WIP.PackageTests.md`, `WIP.BugHunt.md`, `WIP.SampleBugs.md`, `WIP.NewBeta.md`, `WIP.HelpAddin.md` | B tool |
 | `WIP.*.md` of a package (the package API notes and the contributed packages' files) | B tool |
 | `WIP.Harness.md`, `WIP.Broker.md`, `WIP.Screenshots.md`, `WIP.ShotReview.md` | C |
 
-`WIP.Build.md` is the engine's, but its notes on rebuilding the twinBASIC programs, and the B and
-C gates in its gate roster, stay with the twinBASIC documentation.
+The engine's notes are in `modules/twinDocs/`. This table stays here, since it classes this repository's
+files, and goes when the engine is a submodule.
 
 ## modules/twinDocs/
 

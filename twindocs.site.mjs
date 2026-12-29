@@ -16,7 +16,7 @@ import { ENGINE_GATES } from "./modules/twinDocs/scripts/lib/gates.mjs";
 // The engine's own come first, from modules/twinDocs/scripts/lib/gates.mjs, whose opening comment
 // says what a gate may assume of the others. A new gate of this site goes into the
 // set it belongs to here, with the reason for it above it, a line in Tools.md's
-// list for that set and a row in WIP.Build.md's gate roster.
+// list for that set and a row in WIP.SiteBuild.md's gate roster.
 
 const gates = {
   // The tests the toolchain has to pass, and the reason they are apart from

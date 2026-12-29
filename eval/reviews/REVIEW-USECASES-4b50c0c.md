@@ -2,7 +2,7 @@
 
 Branch `staging` · reviewed 2026-09-21 · 8 cases
 
-The fifth round of [the harness in `eval/`](../../../eval/README.md). Round 4's three worst cases
+The fifth round of [the harness in `eval/`](../README.md). Round 4's three worst cases
 re-run unchanged, plus five new ones sampling surfaces no round had read. Method unchanged:
 a mirror with all source stubbed unreadable, `WIP.md` and all four prior reviews withheld,
 search and navigation scored as separate channels.

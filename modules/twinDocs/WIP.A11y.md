@@ -1,18 +1,22 @@
-# twinBASIC Documentation --- The Accessibility Scan
+# twinDocs --- The Accessibility Scan
 
 What the axe scan is, how its sample is chosen, and why tuning it is dangerous. The gate
 roster is in [WIP.Build.md](WIP.Build.md#the-gate-roster).
 
-`check.bat` runs [modules/twinDocs/scripts/check_tree_fresh.mjs](modules/twinDocs/scripts/check_tree_fresh.mjs) (refuses a tree
-older than its sources), [modules/twinDocs/scripts/check_dot_fit.mjs](modules/twinDocs/scripts/check_dot_fit.mjs),
-[modules/twinDocs/scripts/pick_a11y_sample.mjs --check](modules/twinDocs/scripts/pick_a11y_sample.mjs) (see
+Paths are from the engine's folder, but for those of the twinBASIC documentation, the site these notes
+mean by "this site": a path in the text that starts with `docs/`, `eval/`, `plugins/`, `indexer/` or
+`add-in/` is that site's.
+
+`check.bat` runs [scripts/check_tree_fresh.mjs](scripts/check_tree_fresh.mjs) (refuses a tree
+older than its sources), [scripts/check_dot_fit.mjs](scripts/check_dot_fit.mjs),
+[scripts/pick_a11y_sample.mjs --check](scripts/pick_a11y_sample.mjs) (see
 [Choosing the sample](#choosing-the-sample)) and
-[modules/twinDocs/scripts/check_a11y.mjs](modules/twinDocs/scripts/check_a11y.mjs), which runs puppeteer + axe-core over a sample
+[scripts/check_a11y.mjs](scripts/check_a11y.mjs), which runs puppeteer + axe-core over a sample
 of pages against WCAG 2.0/2.1/2.2 at Level A + AA (plus `heading-order`) and exits non-zero on
 any violation. It requires `build.bat` to have produced an up-to-date tree.
 
 What the scan *is* (page list, viewports, themes, blocked requests, axe run options) lives in
-[modules/twinDocs/scripts/lib/axe-scan.mjs](modules/twinDocs/scripts/lib/axe-scan.mjs), shared with the correctness gate and the
+[scripts/lib/axe-scan.mjs](scripts/lib/axe-scan.mjs), shared with the correctness gate and the
 measurement rig; `check_a11y.mjs` is only the reporting front end. All five WCAG tags
 (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`) must be listed: axe matches tags
 literally, with no version rollup.
@@ -48,7 +52,7 @@ What is easy to break:
   that opens pages through `newAuditPage` and `gotoPage` (`sweep_a11y.mjs` too, whose list
   includes the page) audits the whole nav exactly once; `buildMatrix` refuses a sample without
   the page and warns when `--pages` drops it.
-- **It audits `A11Y_WORKERS` pages at once** (4, `modules/twinDocs/scripts/lib/a11y-workers.mjs`; the owner's
+- **It audits `A11Y_WORKERS` pages at once** (4, `scripts/lib/a11y-workers.mjs`; the owner's
   limit, 2026-12-25), and under Drover `run_gates.mjs` gives its unit that many lanes. **On CI it
   audits one page per logical processor** (owner, the same day), in a step of its own after the
   other gates, so that its audits have the runner's processors to themselves (a trial:
@@ -66,7 +70,7 @@ What is easy to break:
 `target-size` measures rendered boxes, and an inline element's height is its font's content
 area, so it moves with whatever `system-ui` resolves to (15--19px at the mobile h3 size; see
 [WIP.Typography.md](WIP.Typography.md#why-this-is-not-only-a-cosmetic-change)).
-[Self-hosting the text face](WIP.md#typography) pins it at 17px, which makes a local pass match
+[Self-hosting the text face](WIP.Typography.md#rules) pins it at 17px, which makes a local pass match
 CI's. It does not licence trimming the paddings back: `font-display: swap` puts the first frames
 of a load, and a reader whose font request fails, on the fallback, so the 15--19px band is still
 the range a fix has to clear. Give a font-dependent measurement margin against the *smallest* of
@@ -87,7 +91,7 @@ Home" link has an author ring at `outline-offset: -2px` too
 
 ## Loading the offline tree over `file://`
 
-`file://` does work *through puppeteer*: `modules/twinDocs/scripts/check_a11y.mjs`, `modules/twinDocs/scripts/sweep_a11y.mjs` and
+`file://` does work *through puppeteer*: `scripts/check_a11y.mjs`, `scripts/sweep_a11y.mjs` and
 the `perf/` rigs all load `_site-offline/` over `file://` and get correct computed styles, which
 is the reason the offline tree exists.
 
@@ -99,14 +103,14 @@ screen reader's links list, named identically, with nothing marking it as a perm
 of extra links site-wide); axe would still pass `link-name`, because it asks only whether a name
 exists. It stays a real `<a href>` so right-click Copy Link Address, middle-click and the
 status-bar preview are untouched. The keyboard and screen-reader equivalent is
-`renderSectionLinks` in [builder/themes/docs/template.mjs](modules/twinDocs/builder/themes/docs/template.mjs): one
+`renderSectionLinks` in [builder/themes/docs/template.mjs](builder/themes/docs/template.mjs): one
 `<details class="section-links">` per page, listing every heading, at the top of the footer
 (`renderFooter`), omitted on a page with fewer than two headings. **A closed `<details>` subtree
 is `notRendered`**, so the feature costs one tab stop per page.
 
 - **It is emitted from the template, not from the markdown render.** The PDF book
-  (`page.renderedContent`, [book.mjs](modules/twinDocs/builder/book.mjs)) and the search index
-  ([search.mjs](modules/twinDocs/builder/search.mjs)) are upstream of the template, so the block reaches neither
+  (`page.renderedContent`, [book.mjs](builder/book.mjs)) and the search index
+  ([search.mjs](builder/search.mjs)) are upstream of the template, so the block reaches neither
   and nothing has to be marked or stripped downstream; the same holds for the anchor icons and
   `renderChildrenNav`. A future page-level addition that *does* need to reach the book goes in
   that field, not behind a marker attribute.
@@ -122,7 +126,7 @@ is `notRendered`**, so the feature costs one tab stop per page.
 
 **A closed `<details>` is invisible to the scan** (`notRendered`), so a defect inside it (say
 `target-size` on every link) would pass `check.bat`. `a11y.stateAudits` in
-[twindocs.site.mjs](twindocs.site.mjs) layers entries onto the page x theme x
+the site's `twindocs.site.mjs` layers entries onto the page x theme x
 viewport matrix that apply a DOM mutation from `PAGE_STATES` after navigation and before the
 audit.
 
@@ -144,7 +148,7 @@ audit.
 open state.
 
 Syntax-highlight token colours are kept above 4.5:1 by
-[builder/highlight-theme.mjs](modules/twinDocs/builder/highlight-theme.mjs), which clamps any colour of the
+[builder/highlight-theme.mjs](builder/highlight-theme.mjs), which clamps any colour of the
 vendored `.theme` files that fails against the code-block background, keeping hue and
 saturation; the vendored themes stay faithful to the IDE.
 
@@ -154,12 +158,12 @@ The scan audits a sample of the site's pages, so its page list decides what it c
 all, and a list that stops being representative fails *silently*: a sample with no table,
 image, `<details>` widget or video card leaves `image-alt`, the table rules and
 `scrollable-region-focusable` with nothing to run on, and the gate reports a clean pass. The
-full-site sweep ([modules/twinDocs/scripts/sweep_a11y.mjs](modules/twinDocs/scripts/sweep_a11y.mjs): every page, both themes,
+full-site sweep ([scripts/sweep_a11y.mjs](scripts/sweep_a11y.mjs): every page, both themes,
 both viewports, about 20 min) is the check on the sample.
 
-So the sample is derived, not hand-kept. [modules/twinDocs/scripts/pick_a11y_sample.mjs](modules/twinDocs/scripts/pick_a11y_sample.mjs)
+So the sample is derived, not hand-kept. [scripts/pick_a11y_sample.mjs](scripts/pick_a11y_sample.mjs)
 holds **construct families** (`FAMILIES`, with those of this site's own markup from `a11y.families` in
-[twindocs.site.mjs](twindocs.site.mjs), which also holds the sample itself): markup shapes some axe rule keys on, each recording
+its `twindocs.site.mjs`, which also holds the sample itself): markup shapes some axe rule keys on, each recording
 the rule that would otherwise have nothing to run on.
 
 - `--check` (default; `check.bat` and both CI workflows): every family the site uses is covered
@@ -182,7 +186,7 @@ see *less* and still report a clean pass. Blocking `just-the-docs.js` looks like
 and is one.
 
 So any change to *what the scan runs* goes through
-[modules/twinDocs/scripts/check_a11y_fingerprint.mjs](modules/twinDocs/scripts/check_a11y_fingerprint.mjs) first. It runs the full
+[scripts/check_a11y_fingerprint.mjs](scripts/check_a11y_fingerprint.mjs) first. It runs the full
 matrix twice, once under each of two named configurations of the scheme registry in
 `axe-scan.mjs`, against one build in one process, and diffs the findings audit by audit
 (`--list` names the schemes; `--candidate <scheme>`).
@@ -201,12 +205,12 @@ matrix twice, once under each of two named configurations of the scheme registry
 - **Every axe-core upgrade needs the fingerprint gate run across it**: axe ships new and revised
   WCAG rules between minors, and the patches are pinned to the bundle's text.
 - **`ab-axe.mjs` cannot resolve an effect under ~20 %** (tracer overhead and GC swamp the
-  signal). Use [perf/ab-axe-pages.mjs](modules/twinDocs/perf/ab-axe-pages.mjs) for anything modest, and run
+  signal). Use [perf/ab-axe-pages.mjs](perf/ab-axe-pages.mjs) for anything modest, and run
   `--scheme production` as an A/A control before believing a small delta. `config-only` is
   declined: `noHtml` and `selectors: false` remove the fields that say which element failed.
 
 Cost attribution lives in `perf/ab-axe.mjs`, `perf/probe-axe-dom.mjs` and
 `perf/probe-axe-scaling.mjs`; the investigation is
-[builder/PLAN-axe-perf.md](modules/twinDocs/builder/PLAN-axe-perf.md). Whether axe could run in Node instead
+[builder/PLAN-axe-perf.md](builder/PLAN-axe-perf.md). Whether axe could run in Node instead
 of Chromium, and what a faster Chromium scan starts from, is
 [WIP.AxeCompat.md](WIP.AxeCompat.md).

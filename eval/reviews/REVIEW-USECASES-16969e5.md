@@ -2,13 +2,13 @@
 
 Branch `staging` · reviewed 2026-09-24 · 9 cases
 
-The tenth round of [the harness in `eval/`](../../../eval/README.md), and the third with isolated
+The tenth round of [the harness in `eval/`](../README.md), and the third with isolated
 evaluators. It ran the five re-runs round 9 named: UC-55 against its export command, UC-62
 against the Git section's new warning, and UC-63, UC-64 and UC-65 against their fixes, executed
 again. It added the fresh-clone case round 9 asked for, UC-66, and opened three surfaces no case
 had read: delegates used as callbacks (UC-67) and a UTF-8 text file (UC-68), both executed, and a
 Standard DLL called from Excel VBA (UC-69), built and called. The corpus was built at `16969e5`,
-round 9's last commit. The [Round 10 section of eval/usecases.md](../../../eval/usecases.md) records
+round 9's last commit. The [Round 10 section of eval/usecases.md](../usecases.md) records
 the goals verbatim.
 
 ## Verdict

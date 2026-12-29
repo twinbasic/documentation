@@ -3,7 +3,7 @@
 Target: WCAG 2.2 AA conformance for the online site at `docs.twinbasic.com`, with
 text contrast taken to AAA (1.4.6). The work is done and gated: the axe scan
 (`scripts/check_a11y.mjs`, `scripts/lib/axe-scan.mjs`; see
-[WIP.A11y.md](../../../WIP.A11y.md)) reports no violations. This file records what the
+[WIP.A11y.md](../WIP.A11y.md)) reports no violations. This file records what the
 site does and why, so that a change does not undo it.
 
 ## Rule: no HTML in markdown
@@ -114,7 +114,7 @@ A violation exits 1. The sample of pages is `SAMPLE_PAGES`, derived by
 `scripts/pick_a11y_sample.mjs` from construct coverage; the pages once
 hand-picked sat between 2,175 and 2,694 elements and carried no table, image,
 disclosure widget or video card, so several rules had nothing to run on and the
-gate reported a clean pass anyway ([WIP.A11y.md](../../../WIP.A11y.md)).
+gate reported a clean pass anyway ([WIP.A11y.md](../WIP.A11y.md)).
 
 ## Phase 5 — the theme toggle
 

@@ -4,7 +4,7 @@ Branch `staging` · reviewed 2026-09-20 · 16 cases
 
 The companion to [REVIEW-USECASES-874896e.md](REVIEW-USECASES-874896e.md), run against the
 documentation **after** that round's 30 commits of fixes. Method unchanged and now retained
-in [eval/](../../../eval/): a mirror with all source stubbed unreadable, `WIP.md` withheld, and
+in [eval/](../): a mirror with all source stubbed unreadable, `WIP.md` withheld, and
 search and navigation scored as separate channels.
 
 Round 1 sampled what a person *does*. Round 2 samples what happens when something has
@@ -245,7 +245,7 @@ overstatements in round 1 and one here.
 
 ## Method
 
-See [eval/README.md](../../../eval/README.md). Corpus built by `eval/build_corpus.mjs`, search
+See [eval/README.md](../README.md). Corpus built by `eval/build_corpus.mjs`, search
 measured with `eval/site_search.mjs` against the real index, protocol in
 `eval/protocol.md`, catalogue in `eval/usecases.md`.
 
@@ -268,11 +268,11 @@ have thought to name in advance, and any of which would have silently become rea
 > Items 2 and 3 are carried forward there.
 
 **1. Run round 3.** Six new cases are written into
-[eval/usecases.md](../../../eval/usecases.md#round-3--the-fixes-and-gates-that-report-success),
+[eval/usecases.md](../usecases.md#round-3--the-fixes-and-gates-that-report-success),
 along with the two of round 2's to re-run unchanged. This round's ~35 commits of fixes have
 had no equivalent of the measurement round 2 gave round 1 --- which remains the only direct
 evidence a documentation change works. The harness is intact and the run is two commands,
-given in [eval/README.md](../../../eval/README.md#running-a-round):
+given in [eval/README.md](../README.md#running-a-round):
 
 ```sh
 node builder/tbdocs.mjs --src docs
@@ -293,9 +293,9 @@ Gates that can fail somebody's build with no "when this fails" passage anywhere:
 `check_regex_safety`, `check_code_regions`, `check_a11y`, `pick_a11y_sample`, and nav
 integrity.
 
-**3. The tail.** [PLAN-counts.md](PLAN-counts.md)'s Phase 3 is four call sites converted
+**3. The tail.** [PLAN-counts.md](../../modules/twinDocs/builder/PLAN-counts.md)'s Phase 3 is four call sites converted
 against ~270 numeric claims in `docs/Documentation/` prose.
-[PLAN-checks.md](PLAN-checks.md)'s `pick_a11y_sample --check` census and the axe scan's
+[PLAN-checks.md](../../modules/twinDocs/builder/PLAN-checks.md)'s `pick_a11y_sample --check` census and the axe scan's
 orchestration are designed and not implemented.
 
 ## Open at handoff
@@ -317,11 +317,11 @@ Everything above was fixed unless listed here. This section is the queue, not a 
 > exactly the builds that had added a page. A third was already there: the old guard assigned
 > `process.exitCode = 1` after the link check had set bits 1 and 2, so a build with an
 > integrity failure *and* a page drop reported only the drop. Recorded in
-> [WIP.md](../../../WIP.md#the-page-count-drift-guard).
+> [WIP.md](../../WIP.md#the-page-count-drift-guard).
 >
 > *Two `Tools.md` gaps fell out of the same commit*, and they are the shape of Tier 2 item 12
 > rather than of this one: `test.bat` was documented as three gates when it had four, and
-> [`check_code_regions.mjs`](../scripts/check_code_regions.mjs) --- added in this review's own
+> [`check_code_regions.mjs`](../../modules/twinDocs/scripts/check_code_regions.mjs) --- added in this review's own
 > follow-on audit --- had no entry on the page at all. Adding a gate is exactly the code change
 > that page has no obligation to notice.
 >
@@ -399,11 +399,11 @@ Everything above was fixed unless listed here. This section is the queue, not a 
 > *And putting the attribute in front of the compiler no longer has to be done by hand.*
 > The IDE's UI is a WebView2 page, WebView2 honours `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`,
 > so the IDE can be started with a DevTools port and driven over CDP ---
-> [scripts/tbbuild.mjs](../../../scripts/tbbuild.mjs). It loads a project, waits for the background
+> [scripts/tbbuild.mjs](../../scripts/tbbuild.mjs). It loads a project, waits for the background
 > compile to settle, and prints the DIAGNOSTICS pane. The 32-probe exploratory project below
 > is one ten-second command now, and every result it records was re-run through it from the
 > committed generator rather than transcribed. See [Compiling a twinBASIC project without
-> the IDE in front of you](../../../WIP.md#compiling-a-twinbasic-project-without-the-ide-in-front-of-you).
+> the IDE in front of you](../../WIP.md#compiling-a-twinbasic-project-without-the-ide-in-front-of-you).
 
 - ~~**`ConstantFoldableNumericsOnly`** carries the same unqualified *Applicable to:
   **Function*** that `ConstantFoldable` did. The sibling turned out to be module-scoped only.
@@ -683,7 +683,7 @@ member that does nothing and is about to go. Recorded so the next census does no
 **`ImplementsViaPrivateFriendlies` belongs on an `Implements ... Via` statement.** Every
 earlier probe put it on a plain `Implements`, on the Class, or on the Interface. The
 composition-delegation form --- `Implements <Class> Via <field> = <expr>`, documented on
-[Inheritance](../../../docs/Features/Language/Inheritance.md) and used throughout WinEventLogLib ---
+[Inheritance](../../docs/Features/Language/Inheritance.md) and used throughout WinEventLogLib ---
 was never tried, and it is the target:
 
 | probe | result |
@@ -707,7 +707,7 @@ module: clean without the attribute, `TB5027 Unrecognized member` with it. The s
 called from inside the class: clean either way, through `Me` and unqualified. A `Public`
 member: unaffected. So the attribute keeps the delegate's `Friend` members private to the
 delegating class instead of re-exposing them project-wide --- the name is literal. Written up
-at [`#implementsviaprivatefriendlies`](../../../docs/Reference/Attributes.md).
+at [`#implementsviaprivatefriendlies`](../../docs/Reference/Attributes.md).
 
 **One trap on the way, recorded because it read as a discovery for several minutes.**
 `Implements IFoo Via PrivateFriendlies` compiles, and means nothing at all: `Via` is the
@@ -852,16 +852,16 @@ The session that closed the items above also asked a question this round did not
 *build-time rewrite* silently corrupts the content it passes over. It does, and the findings
 are not use-case findings, so they live with the code rather than here:
 
-- **[WIP.md](../../../WIP.md), "Never rewrite markdown source without knowing what is code"** --- four
+- **[WIP.md](../../WIP.md), "Never rewrite markdown source without knowing what is code"** --- four
   rewrites that ran over raw markdown with no idea what was code, and the same class on
   rendered HTML in `book.mjs`. Shipped consequences included a language reference printing its
   `If`/`ElseIf`/`Else` bodies flush left, and six corrupted code spans in the published PDF.
 - **`scripts/check_code_regions.mjs`** --- the gate that would have caught all of it, now in
   `test.bat` and both CI workflows.
-- **[builder/PLAN-counts.md](PLAN-counts.md)** --- a design for giving build-time counts names
+- **[builder/PLAN-counts.md](../../modules/twinDocs/builder/PLAN-counts.md)** --- a design for giving build-time counts names
   in prose, motivated by the stale figures this round found. **Implemented since**:
   `{{tbdocs:pages}}` in a page renders as the current figure, from
-  [builder/counts.mjs](counts.mjs), with nine names live and four call sites converted ---
+  [builder/counts.mjs](../../modules/twinDocs/builder/counts.mjs), with nine names live and four call sites converted ---
   including the two in `Authoring.md` the plan opens with. The stale figures this round
   found are the argument for it, and Tier 3 item 19's complaint that there is no way to
   answer *"did that number change"* by comparison is what it removes: a derived number

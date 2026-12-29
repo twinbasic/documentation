@@ -370,7 +370,7 @@ learn of it through `buildDone`, which they check in the pull loop.
 - **Worker crash.** The crashed worker is not respawned; the pool degrades. Its in-progress
   task stays CLAIMED, so no successor is released; the main thread detects the stalled build
   through the worker's `exit` event or the stall timeout
-  ([WIP.Build.md](../../../WIP.Build.md#a-hung-build-times-out-and-says-where-it-hung)).
+  ([WIP.Build.md](../WIP.Build.md#a-hung-build-times-out-and-says-where-it-hung)).
 
 ## Timing
 

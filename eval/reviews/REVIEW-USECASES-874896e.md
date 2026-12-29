@@ -7,7 +7,7 @@ Scope: **developer documentation only** — `README.md`, `builder/*.md`, `perf/*
 touched only as worked examples, except where a measurement below counts them.
 
 This is the usability companion to
-[REVIEW-DOCS-c9f2dfe0-a9d7638.md](REVIEW-DOCS-c9f2dfe0-a9d7638.md), which asked whether the
+[REVIEW-DOCS-c9f2dfe0-a9d7638.md](../../modules/twinDocs/builder/REVIEW-DOCS-c9f2dfe0-a9d7638.md), which asked whether the
 prose still describes the code. **The two questions are orthogonal, and most findings below
 involve sentences that are individually true.** A page can pass a drift review completely and
 still fail every reader who arrives with a goal.

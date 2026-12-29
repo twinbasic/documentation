@@ -83,7 +83,8 @@ const EXCLUDED_PATHS = [
  *  the experiment's design, not incidental filters. */
 const WITHHELD = [
   {
-    match: (rel) => rel === "WIP.md" || /^WIP\..+\.md$/.test(rel),
+    // The engine's notes are in its own folder.
+    match: (rel) => /^(?:modules\/twinDocs\/)?WIP(?:\.[^/]+)?\.md$/.test(rel),
     why:
       "maintainer's private notes -- withheld so that \"the answer exists " +
       'only in WIP.md" is a measurable outcome rather than an invisible rescue',
