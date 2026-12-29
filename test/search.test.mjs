@@ -578,7 +578,7 @@ describe("one index definition: the build, the page, the offline copy and the re
   test("only builder/search-index.mjs declares the index's fields", () => {
     for (const rel of [
       "builder/vendor/just-the-docs/assets/js/just-the-docs.js",
-      "builder/offline.mjs",
+      "builder/themes/docs/offline-js.mjs",
       "eval/site_search.mjs",
     ]) {
       assert.doesNotMatch(read(rel), /\.field\(\s*['"]\w+['"]/, `${rel} declares a field of its own`);
@@ -2131,8 +2131,10 @@ describe("loading guard: the page loads what the build wrote", () => {
     assert.match(online, /'\/assets\/js\/search-index\.json'/);
     assert.doesNotMatch(online, /search-data/, "the page fetches the entries from a second file");
     assert.match(online, /onSuccess\(indexFromData\(data\), data\.docs\)/);
-    const offline = read("builder/offline.mjs").match(/const JTD_INITSEARCH_FN_REPLACEMENT = `[\s\S]*?\n\}`;/)?.[0];
-    assert.ok(offline, "offline.mjs has no JTD_INITSEARCH_FN_REPLACEMENT");
+    const offline = read("builder/themes/docs/offline-js.mjs").match(
+      /const JTD_INITSEARCH_FN_REPLACEMENT = `[\s\S]*?\n\}`;/,
+    )?.[0];
+    assert.ok(offline, "offline-js.mjs has no JTD_INITSEARCH_FN_REPLACEMENT");
     assert.match(offline, /'assets\/js\/search-index\.js'/);
     assert.doesNotMatch(
       offline,

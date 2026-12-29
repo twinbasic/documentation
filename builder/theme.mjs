@@ -11,6 +11,10 @@
 //       name: "docs",
 //       page: new URL("./page.mjs", import.meta.url).href,
 //       prepare({ site }) { return { sidebar: "..." }; },
+//       files: { online: { "nav.html": ({ site }) => "..." },
+//                offline: { "assets/js/nav.js": ({ site, relativeLinks }) => "..." } },
+//       offlineAssets: { "assets/js/site.js": (text) => ({ text, warnings: [] }) },
+//       llmsNote({ config, url }) { return `${url("/nav.html")} lists every page.`; },
 //     };
 //
 //   page        the URL of a module the render lanes import. Its default export's
@@ -29,6 +33,15 @@
 //   prepare     ({ site }) => object: what `html` needs that is the same for
 //               every page, made once on the main thread, after the nav tree. It
 //               goes to the lanes as JSON.
+//   files       the files a tree has besides its pages and assets, by path, each
+//               a function that gives its text, called on the main thread after
+//               the pages are written. `relativeLinks(html)` gives HTML the
+//               links a page at the offline tree's root has. The link check reads
+//               an online file that is HTML.
+//   offlineAssets
+//               the assets that differ in the offline tree, each a function from
+//               the online file's text to { text, warnings }.
+//   llmsNote    as a plug-in's (plugins.mjs), after the plug-ins' own.
 
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -44,6 +57,10 @@ const OWN_THEMES = {
  * @property {string} name
  * @property {string} page
  * @property {(o: { site: any }) => object} [prepare]
+ * @property {{ online?: Record<string, (o: { site: any }) => string>,
+ *   offline?: Record<string, (o: { site: any, relativeLinks: (html: string) => string }) => string> }} [files]
+ * @property {Record<string, (text: string) => { text: string, warnings: string[] }>} [offlineAssets]
+ * @property {(o: { config: any, url: (sitePath: string) => string }) => string} [llmsNote]
  */
 
 /**

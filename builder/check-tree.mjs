@@ -16,23 +16,20 @@
 
 // Aux files the online tree receives after the pages are written. llms.txt is for agents
 // reading the site, and links to the markdown copies, which only it has.
-// nav.html is the whole nav tree, which only an online page fetches; an
-// offline page has it from nav.js.
+// The theme's own files (theme.mjs, files) come in `themeFiles`.
 import { matchesAny } from "./fnmatch.mjs";
 
 const ONLINE_AUX = [
   "sitemap.xml",
   "robots.txt",
   "llms.txt",
-  "nav.html",
   "assets/js/search-data.json",
   "assets/js/search-index.json",
 ];
 // The offline tree carries no sitemap, and the search index (with the search
 // entries in it) not as JSON but as a script, search-index.js, since a page
-// under file:// can load a script but not fetch a file; and the nav.js that
-// puts the whole nav tree in place of a page's part of it.
-const OFFLINE_AUX = ["assets/js/search-index.js", "assets/js/nav.js"];
+// under file:// can load a script but not fetch a file.
+const OFFLINE_AUX = ["assets/js/search-index.js"];
 
 // Those of them a site that turns an output off does not get (outputs.mjs).
 const AUX_OF = {
@@ -44,11 +41,12 @@ const AUX_OF = {
 // the PDF tree's contents come from writePdf, which knows them exactly.
 // `onlineOnlyRels` are files the online tree receives and the offline one
 // does not: those a plug-in's tasks write (onlineFiles) or pack (packs,
-// builder/plugins.mjs) and the pages' markdown copies. `outputs` is what
+// builder/plugins.mjs) and the pages' markdown copies. `themeFiles` are the
+// paths the theme adds to each tree, by its name. `outputs` is what
 // outputs.mjs says the site has; without it, every output.
 export function deriveTreeRels(
   which,
-  { pages, staticFiles, stubs, themeAssetRels, excludePatterns, onlineOnlyRels = [], outputs = null },
+  { pages, staticFiles, stubs, themeAssetRels, excludePatterns, onlineOnlyRels = [], themeFiles = {}, outputs = null },
 ) {
   const rels = new Set();
   const add =
@@ -68,6 +66,7 @@ export function deriveTreeRels(
   for (const rel of themeAssetRels) add(rel);
   const off = new Set(outputs ? Object.keys(AUX_OF).flatMap((name) => (outputs[name] ? [] : AUX_OF[name])) : []);
   for (const rel of which === "offline" ? OFFLINE_AUX : ONLINE_AUX) if (!off.has(rel)) add(rel);
+  for (const rel of themeFiles[which] ?? []) add(rel);
   if (which !== "offline") for (const rel of onlineOnlyRels) add(rel);
 
   return [...rels];

@@ -101,7 +101,6 @@ import {
 } from "./render.mjs";
 import { isPictureSvg, pictureSvgOutputs, unpairedLightPictures } from "./theme-pictures.mjs";
 import { loadHighlightTheme } from "./highlight-theme.mjs";
-import { NAV_SCRIPT_REL, NAV_TREE_REL, renderFullNav, renderNavTreePage } from "./template.mjs";
 import {
   writePhase,
   destinationTrees,
@@ -935,10 +934,15 @@ const TASKS = {
         ...(state.site.config.highlight?.themes ? ["assets/css/tb-highlight.css"] : []),
         "assets/css/just-the-docs-combined.css",
       ];
-      // sitePaths is what the offline tree holds, and only it has nav.js.
+      // What the theme adds to each tree (builder/theme.mjs, files).
+      const themeFiles = {
+        online: Object.keys(state.theme.files?.online ?? {}),
+        offline: Object.keys(state.theme.files?.offline ?? {}),
+      };
+      // sitePaths is what the offline tree holds.
       const sitePaths = buildSitePathsSync(state.pages, state.staticFiles, excludePatterns, stubs, [
         ...themeAssetRels,
-        NAV_SCRIPT_REL,
+        ...themeFiles.offline,
       ]);
       state.sitePaths = sitePaths;
       const skipOffline = skipsOffline(ctx, state);
@@ -952,6 +956,7 @@ const TASKS = {
         staticFiles: state.staticFiles,
         stubs,
         themeAssetRels,
+        themeFiles,
         excludePatterns,
         onlineOnlyRels: [...pluginFiles, ...markdownCopies],
         outputs,
@@ -1665,30 +1670,36 @@ const TASKS = {
     submit() {},
   },
 
-  // Write redirect stubs + sitemap/robots + llms.txt + nav.html. Waits for
+  // Write redirect stubs + sitemap/robots + llms.txt + the theme's online files. Waits for
   // writeAssets (theme on disk), searchData, deriveRedirects, and
   // deriveSitemap; and for renderJoin, since llms.txt takes each page's note
   // from its renderedContent. Passes searchStats through, for the summary line
-  // and the link check, and nav.html's text, which linkJoin checks.
+  // and the link check, and the text of the theme's HTML files, which linkJoin checks.
   writeAux: {
     expected: ["writeAssets", "searchData", "flushJoin", "renderJoin", "deriveRedirects", "deriveSitemap"],
     runOnMain: true,
     async execute({ searchData: searchStats, deriveRedirects: { stubs }, deriveSitemap: { urls } }, ctx, state) {
       if (ctx.opts.dryRun) {
-        return { redirectStats: null, sitemapStats: null, llmsStats: null, navTree: null, searchStats };
+        return { redirectStats: null, sitemapStats: null, llmsStats: null, themePages: [], searchStats };
       }
-      const navTree = renderNavTreePage(state.site, renderFullNav(state.site));
+      const themeFiles = Object.entries(state.theme.files?.online ?? {}).map(([rel, make]) => ({
+        rel,
+        text: make({ site: state.site }),
+      }));
       // A plug-in that names one of these files in its onlineFiles writes it in the engine's place.
       const given = new Set(state.site.onlineFiles.map((f) => f.rel));
       const [redirectStats, sitemapStats, llmsStats] = await Promise.all([
         writeRedirects(state.pages, state.site, ctx.destRoot, stubs),
         writeSitemap(state.pages, state.site, ctx.destRoot, urls, given),
         outputsOf(state.site.config).llmsTxt && !given.has(LLMS_TXT_REL)
-          ? writeLlmsTxt(state.pages, state.site, ctx.destRoot, state.plugins)
+          ? writeLlmsTxt(state.pages, state.site, ctx.destRoot, [...state.plugins, state.theme])
           : null,
-        writeFileMkdirp(path.join(ctx.destRoot, NAV_TREE_REL), navTree),
+        ...themeFiles.map(({ rel, text }) => writeFileMkdirp(path.join(ctx.destRoot, rel), text)),
       ]);
-      return { redirectStats, sitemapStats, llmsStats, navTree, searchStats };
+      const themePages = themeFiles
+        .filter((f) => f.rel.endsWith(".html"))
+        .map((f) => ({ destPath: f.rel, html: f.text }));
+      return { redirectStats, sitemapStats, llmsStats, themePages, searchStats };
     },
     submit() {},
   },
@@ -1705,6 +1716,7 @@ const TASKS = {
       if (ctx.opts.dryRun || skipOffline) return null;
       const auxStats = { redirects: redirectStats, sitemap: sitemapStats };
       return writeOffline(state.staticFiles, state.site, ctx.destRoot, {
+        theme: state.theme,
         auxStats,
         sitePaths: state.sitePaths,
         onlineSitePaths: state.onlineSitePaths,
@@ -1811,10 +1823,10 @@ const TASKS = {
       // Redirect stubs never went through flush -- writeRedirects and
       // writeOfflineRedirects emit them -- so they are one extra chunk
       // per tree, checked here on main. 290 tiny files.
-      // nav.html rides along with the online tree's stubs: like them it is
+      // The theme's HTML files ride along with the online tree's stubs: like them they are
       // written on main, and nothing else would check its links.
       const stubHtml = {
-        online: [...stubs, ...(writeAux?.navTree ? [{ destPath: NAV_TREE_REL, html: writeAux.navTree }] : [])],
+        online: [...stubs, ...(writeAux?.themePages ?? [])],
         offline: offlineResult?.checkStubs ?? [],
       };
 

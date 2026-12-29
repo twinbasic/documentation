@@ -15,6 +15,46 @@ function navOf(site) {
   return nav;
 }
 
+const SEO_BLOCK_RE = /<!-- Begin Jekyll SEO tag.*?<!-- End Jekyll SEO tag -->/s;
+
+// A font preload is fetched in CORS mode -- that is why template.mjs marks it
+// `crossorigin`, so the online preload is actually reused by the later
+// @font-face fetch instead of the file being downloaded twice.  Under
+// `file://` there is no origin to match, so Chrome fails the preload with
+// ERR_FAILED and logs it.  The @font-face fetch itself still succeeds and the
+// faces still load, so the preload buys the offline reader nothing and costs
+// two red lines in the console.  Drop it from this tree.
+const FONT_PRELOAD_RE = /[ \t]*<link rel="preload"[^>]*as="font"[^>]*>\r?\n?/g;
+
+const TITLE_RE = /<title>.*?<\/title>/s;
+
+// stripFontPreloads -- see FONT_PRELOAD_RE.
+function stripFontPreloads(html) {
+  if (!html.includes('as="font"')) return html;
+  return html.replace(FONT_PRELOAD_RE, "");
+}
+
+// stripSeo -- drop the jekyll-seo-tag block, keep its <title>.
+function stripSeo(html) {
+  if (!html.includes("<!-- Begin Jekyll SEO tag")) return html;
+  return html.replace(SEO_BLOCK_RE, (block) => {
+    const titleMatch = block.match(TITLE_RE);
+    return titleMatch ? titleMatch[0] : "";
+  });
+}
+
+const JTD_SCRIPT_TAG_RE = /<script\s+src="([^"]*)just-the-docs\.js"/;
+
+// injectSiteRoot -- a <script> tag before the just-the-docs.js tag
+// carries the per-page relative site-root. The search data and index are
+// not loaded here: the offline initSearch() adds their scripts to the page
+// on the first keystroke, from that root (offline-js.mjs).
+function injectSiteRoot(html, root) {
+  return html.replace(JTD_SCRIPT_TAG_RE, (match) => {
+    return `<script>window.OFFLINE_SITE_ROOT="${root}";</script>\n` + match;
+  });
+}
+
 export default {
   html: templatePage,
 
@@ -25,7 +65,8 @@ export default {
     return withOnlineNav(html, page, site, full, version);
   },
 
-  offline(html, page, site) {
-    return withPartialNav(html, page, site, navOf(site).full);
+  offline(html, page, site, { root }) {
+    const partial = withPartialNav(html, page, site, navOf(site).full);
+    return injectSiteRoot(stripFontPreloads(stripSeo(partial)), root);
   },
 };
