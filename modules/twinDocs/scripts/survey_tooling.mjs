@@ -125,8 +125,14 @@ function gitFiles(...args) {
   }
 }
 
-// Top-level directory, with scripts/lib/ told apart from the tools that use it.
-const areaOf = (f) => (f.startsWith("scripts/lib/") ? "scripts/lib" : f.split("/")[0]);
+// Top-level directory, with scripts/lib/ told apart from the tools that use it; for a file of
+// the engine's, the directory in the engine's folder, after that folder's name.
+const ENGINE = `${engineRel("")}/`;
+function areaOf(f) {
+  const own = f.startsWith(ENGINE) ? ENGINE : "";
+  const rel = f.slice(own.length);
+  return own + (rel.startsWith("scripts/lib/") ? "scripts/lib" : rel.split("/")[0]);
+}
 
 // ------------------------------------------------------------------ parsing
 
@@ -146,12 +152,14 @@ const parsed = new Map(); // file -> { tokens: [{ kind, line, text }], ast }
 for (const f of files) {
   const src = readFileSync(path.join(ROOT, f), "utf8");
   // A page script injected into a browser is not a module; try it as both.
+  // The tokens come from the parse: a tokenizer on its own cannot always tell a regex from a
+  // division, or where a template literal resumes.
   let ast = null;
-  let sourceType = null;
+  let onToken = [];
   for (const type of ["module", "script"]) {
     try {
-      ast = acorn.parse(src, { ...ACORN_OPTIONS, sourceType: type });
-      sourceType = type;
+      onToken = [];
+      ast = acorn.parse(src, { ...ACORN_OPTIONS, sourceType: type, onToken });
       break;
     } catch {
       // try the other source type
@@ -162,7 +170,8 @@ for (const f of files) {
     continue;
   }
   const tokens = [];
-  for (const tok of acorn.tokenizer(src, { ...ACORN_OPTIONS, sourceType })) {
+  for (const tok of onToken) {
+    if (tok.type === acorn.tokTypes.eof) continue;
     tokens.push({ kind: tokenKind(tok), line: tok.loc.start.line, text: src.slice(tok.start, tok.end) });
   }
   parsed.set(f, { tokens, ast });
