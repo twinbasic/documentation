@@ -292,7 +292,7 @@ buildInit.expected = ["nav"]
 buildInit.execute() → { themeData }
 ```
 
-Calls the theme's `prepare({ site: state.site })`, which makes once what every page's HTML has in common. The docs theme's (`buildInit` in its `template.mjs`) renders the SVG sprites, the header, the search footer, the favicon link, the analytics snippet and the sidebar with the whole nav tree. `dispatch` puts `themeData` in the shared payload. It is `{}` for a theme with no `prepare`.
+Calls the theme's `prepare({ site: state.site, staticFiles: state.staticFiles })`, which makes once what every page's HTML has in common. The docs theme's (`buildInit` in its `template.mjs`) renders the SVG sprites, the header, the search footer, the link to `favicon.png` when the site has one, the analytics snippet and the sidebar with the whole nav tree. `dispatch` puts `themeData` in the shared payload. It is `{}` for a theme with no `prepare`.
 
 ### `markdownInit` (main)
 
@@ -1081,7 +1081,7 @@ The docs theme's templates. Its `page.mjs`, which the render lanes import, calls
 | Symbol | Signature | Description |
 |---|---|---|
 | `templatePage` | `(page, site, init) → string` | A page's whole document: its `renderedContent` in the just-the-docs layout, through `compressHtml`. The theme's `html`. |
-| `buildInit` | `(site) → object` | What every page's document has in common: the SVG sprites, header, search footer, favicon link, analytics snippet and sidebar. The theme's `prepare`, which the `buildInit` task calls. |
+| `buildInit` | `(site, staticFiles) → object` | What every page's document has in common: the SVG sprites, header, search footer, favicon link, analytics snippet and sidebar. The theme's `prepare`, which the `buildInit` task calls. |
 | `renderFullNav` | `(site) → string` | The whole nav tree's list, compressed as a page is. |
 | `withPartialNav` | `(html, page, site, fullNav) → string` | An offline page's HTML before its rewrite: the whole nav tree swapped for the page's part of it, and `nav.js` loaded after the nav. |
 | `withOnlineNav` | `(html, page, site, fullNav, version) → string` | An online page's HTML: the whole nav tree swapped for the page's part of it, a "Contents" link to `nav.html` after the part, and `nav-tree.js` loaded after the nav, which grafts the rest of the tree in from `nav.html`. |

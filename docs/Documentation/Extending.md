@@ -812,7 +812,7 @@ Write each URL from the site's root, with the config's `baseurl` before it, as t
 |---|---|---|
 | `search` | `true` | The theme's pages have a search box. The build then writes the search entries and their index, unless `search_enabled: false` turns them off. |
 | `controls` | `true` | The theme has the scripts and icons that a code block's Copy button and a figure's bar of buttons need. Without it the builder writes neither. |
-| `prepare` | `({ site }) => object` | Makes once, on the main thread, what every page's document has in common. It reaches the lanes as JSON. |
+| `prepare` | `({ site, staticFiles }) => object` | Makes once, on the main thread, what every page's document has in common. `staticFiles` is the files the site has beside its pages. The result reaches the lanes as JSON. |
 | `styles` | `({ srcRoot }) => { rel, sources, loadPaths }` | A stylesheet compiled from SCSS. `rel` is its path in the site, `sources` are the files it is joined from, each compiled on its own, and `loadPaths` are the folders of their partials. |
 | `assets` | a list of folders | Their files are at the same paths under `/assets/`. |
 | `files` | `{ online, offline }` | The files a tree has besides its pages and assets, by path, each a function that returns the text. |

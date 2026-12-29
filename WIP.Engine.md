@@ -9,8 +9,8 @@ are at every step. The plan was settled with the owner on 2026-12-28.
 steps, a trial build of the page and the steps it added to phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too, and so is
 phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. **Phase 7 is
 done too**: the page is built, served and checked with the engine, and has markdown copies, an offline
-tree and a PDF in each of its languages. Phase 8, the engine's own repository, is next
-([Phases](#phases)). Three add-in lanes fail on BETA 1064
+tree and a PDF in each of its languages. **Phase 8, the engine's own repository, has begun**: the
+engine passes its own gates alone, over a small site of its own ([Phases](#phases)). Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
@@ -636,6 +636,45 @@ early, not after it has set.
 8. **Extract.** The engine moves to its own repository, MIT with this repository's notice, and
    both sites take it as a submodule pinned at a tag, as they do PicoLanes. Its documentation and
    WIP files go with it.
+
+   **What the owner decided** (2026-12-29):
+   - **The repository** is <https://github.com/Sunderland-Ober-Consulting/twinDocs>, public and empty,
+     whose clone `LOCAL.md` names. Pushing is the owner's.
+   - **The engine's public pages move to it, and docs.twinbasic.com still publishes them** at the same
+     URLs, from the submodule. So each has to read correctly in both sites.
+   - **A session may tag a release and move this repository's pin** when `compare_trees.mjs` shows
+     identical output and every gate passes. A pin that changes the output is the owner's word.
+
+   **What each step decided:**
+   - **A trial first**: the engine's folder alone, copied to a scratch repository with a site of its own,
+     builds, and passes its gates but three, which wanted what a repository has: `check_gate_lists.mjs`
+     and `check_ci_workflows.mjs` the wrappers, a list page and a workflow, and `check_lint.mjs` a root
+     config. With `"root": false` and none above it, Biome drops the engine's config and lints
+     everything with its defaults.
+   - **Step 1, a site of its own**, compared identical: `twindocs.site.mjs`, `docs/`, the three
+     wrappers and `.github/workflows/checks.yml` in the engine's folder, none of them read while it is
+     a folder here. `REPO_ROOT` was the nearest folder with a `twindocs.site.mjs`, which would now be
+     the engine's own; it is the repository that holds the engine as `modules/<name>`, or else the
+     engine's folder (`siteRootOf`). Checked by the trial again, with `"root": false` taken out.
+   - **Step 2, the favicon**: the docs theme linked `/favicon.png` in a site that has none, a broken
+     link in the engine's own. A theme's `prepare` is given the site's files, and it links the one
+     that is there. Output differs on the two pages that describe `prepare`.
+
+   **Next, in this order:**
+   - **Pages from another folder.** `source_folders:` publishes a markdown file as a file, not as a
+     page, so the engine has no way yet to publish the submodule's pages in this site.
+   - **The public pages** move to the engine's `docs/`: the **A** rows of `docs/Documentation/` in
+     [WIP.EngineBoundary.md](WIP.EngineBoundary.md#docs). `Tools.md` stays, and so does what the others
+     say of this site's own gates and tools, `Tools-Toolchain-Tests.md` above all. Their paths say
+     `modules/twinDocs/...` now, and they link to pages that stay here.
+   - **The notes** move to the engine's folder, and `WIP.Build.md` is cut in two. The engine's comments
+     cite `WIP.md` sections (Lanes, "The gates, and where their internals are") that stay here. The
+     `builder/REVIEW-USECASES-*.md` reports are about this documentation, not the engine, so they stay.
+   - **The jobs** of class A get copies of the engine's own, and its repository PicoLanes as a submodule.
+   - **The history**: the engine's paths, the ones its files had before phase 6, and the engine's files
+     deleted since, rewritten to the engine's root. `git filter-repo` is not installed here.
+   - **The cut**: `"root": false` goes, a lock file comes, and `modules/twinDocs` here becomes the
+     submodule, with CI checking it out.
 
 ## Open
 
