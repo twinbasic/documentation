@@ -401,7 +401,12 @@ checkout is `D:\wc\test-resources`.
   command that runs several processes at once). **A run whose result is a time is a job of
   priority `timing`** (owner, the same day), as in the bullet on `timing` below. CI is the
   exception: it has no Drover, so what CI runs keeps a path without it (owner, the same day).
-- **The jobs:** `jobs/shots.job.json` runs `shoot_docs.mjs --drover`
+- **Every command has a job of its own** (owner, 2026-12-29: "so that the Warden's history can be
+  used to provide sensible estimates of how long a job may take"). `drover_one.mjs` and a tool's
+  `--drover` write the job file for the run: the job is named by the tool, its unit by the command
+  line, a path in it by its last part (`commandNames` in `modules/twinDocs/scripts/lib/drover-one.mjs`).
+  There is no generic job, so give a probe script a name that says what it does, not `probe.mjs`.
+- **The jobs in `jobs/`:** `jobs/shots.job.json` runs `shoot_docs.mjs --drover`
   ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)). It is not started by hand:
   `node scripts/shoot_docs.mjs --drover ...`, or a retake of the review tool with its Drover box
   ticked (`shot_review.mjs --drover`), starts Drover on it and stands in for the run
@@ -433,15 +438,15 @@ checkout is `D:\wc\test-resources`.
   package's `compile` and `exe` projects, its run-time cases split by fixture module, and each
   case that never returns, on each architecture, between a `prepare` unit and a `report` unit.
   `tbbuild`, `tbrun`, `bug_repro` and `check_examples` take `--drover` too, which runs the same
-  command line as the one unit of `jobs/one.job.json` (`bug_repro verify` and `check_examples`, which
-  run several IDEs at once, `jobs/one-wide.job.json`, whose width caps their `--jobs`); any other
+  command line as a job named by the tool (`bug_repro verify` and `check_examples`, which run several
+  IDEs at once, claim a width, which caps their `--jobs`); any other
   probe goes through `node modules/twinDocs/scripts/drover_one.mjs -- <command>`
   ([Tools-Compiler](docs/Documentation/Tools-Compiler.md#drover-one)). A tool used for the GdiPlus
   work that starts an IDE or the compiler and has neither gets `--drover` before it is used.
 - **Every run of the book's work goes under Drover, with no Drover in CI** (owner, 2026-12-24:
   "run all book work using Drover jobs, with a fallback for CI where there's no Drover"):
-  `perf/pictures-pdf.mjs --drover` by hand, as `jobs/book.job.json`; and any other book tool,
-  the Python ones of `perf/` among them, as `node modules/twinDocs/scripts/drover_one.mjs --book -- <command>`.
+  `perf/pictures-pdf.mjs --drover` by hand; and any other book tool, the Python ones of `perf/` among
+  them, as `node modules/twinDocs/scripts/drover_one.mjs -- <command>`.
   The book itself is set by the build, on its own lanes, since 2026-12-27 (owner: the book
   integrated into the build), so `book.bat` and the typesetter's `--drover` are gone
   ([WIP.BookTypeset.md](WIP.BookTypeset.md#rules)).

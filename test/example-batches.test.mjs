@@ -49,8 +49,8 @@ import { reproAnswersBoxes, reproProblem, vb6Probes } from "../scripts/lib/vb6.m
 import { embeddedFolders, settingsVersion, stageLocalPackage } from "../scripts/lib/local-package.mjs";
 import { APPLIES as BUG_REPRO_APPLIES, droverJobs, filedItem } from "../scripts/lib/bug-repro-cli.mjs";
 import {
-  BOOK_JOB,
-  TIMING_JOB,
+  commandJob,
+  commandNames,
   exitOf as droverOneExit,
   innerCommand,
 } from "../modules/twinDocs/scripts/lib/drover-one.mjs";
@@ -752,33 +752,66 @@ test("one command under Drover: its --jobs within the width, and its own exit co
   assert.equal(droverOneExit(3, 6), 6, "Warden lost after the command ended badly: its own, as it is higher");
 });
 
-// The book tools' work under Drover (WIP.BookTypeset.md, Rules): its own job. The book
-// itself is set by the build, on its lanes.
-test("the book tools run as a job of their own under Drover", () => {
-  const read = (file) => readFileSync(path.join(REPO_ROOT, file), "utf8");
-  const one = JSON.parse(read("jobs/one.job.json"));
-  const book = JSON.parse(read(`jobs/${BOOK_JOB.file}`));
-  assert.equal(book.job, "book", "a history of its own, apart from the ad-hoc job");
-  assert.deepEqual(book.processes, [{ ...one.processes[0], name: "book" }], "the one unit drover_one.mjs runs");
-  assert.equal(BOOK_JOB.variable, undefined, "the command goes where drover_one.mjs reads it");
+// Warden keeps a unit's times by its job's name and its own (WIP.md, Lanes), so the names say what
+// the command does, and are the same from run to run.
+test("one command under Drover: a job named by its tool, and a unit by its command line", () => {
+  const node = "C:\\Program Files\\nodejs\\node.exe";
+  const names = (command, options) => {
+    const { job, unit } = commandNames(command, options);
+    return [job, unit];
+  };
+  assert.deepEqual(names([node, "D:\\a\\scripts\\compare_trees.mjs"]), ["compare-trees", "compare-trees"]);
+  assert.deepEqual(names(["node", "modules/twinDocs/builder/tbdocs.mjs", "--src", "docs", "--no-book"]), [
+    "tbdocs",
+    "tbdocs --src docs --no-book",
+  ]);
+  assert.deepEqual(
+    names(["node", "scripts/tbbuild.mjs", "C:\\Temp\\run-1\\Thing.twinproj"]),
+    names(["node", "scripts/tbbuild.mjs", "C:/Temp/run-2/Thing.twinproj"]),
+    "one project in two temp folders is one unit",
+  );
+  assert.deepEqual(names(["x", "--out=C:/Temp/run-1/r.md"]), ["x", "x --out=r.md"]);
+  assert.deepEqual(names(["node", "--test", "test/png.test.mjs"]), ["png.test", "png.test"]);
+  assert.deepEqual(names(["python", "-m", "drover", "status"]), ["drover", "drover status"]);
+  assert.deepEqual(names(["build.bat", "--no-book"]), ["build", "build --no-book"]);
+  assert.equal(names(["node", "-e", "import './x.mjs'"])[0], "node", "code is no script");
+  assert.deepEqual(names(["x", "a|b", 'c"d']), ["x", "x a-b c-d"], "a log file is named by the unit");
+
+  const jobs = { option: "--jobs", default: 4 };
+  const plain = names(["x", "--only", "Core"], { jobs });
+  assert.deepEqual(names(["x", "--jobs", "6", "--only", "Core"], { jobs }), plain, "the width decides --jobs");
+  assert.deepEqual(names(["x", "--jobs=6", "--only", "Core"], { jobs }), plain);
+
+  const long = (end) => names(["x", "y".repeat(300) + end])[1];
+  assert.ok(long("1").length <= 120);
+  assert.notEqual(long("1"), long("2"), "two long command lines are two units");
 });
 
-// A command whose result is a time runs at Warden's priority timing (WIP.md, Lanes).
-test("a command whose result is a time runs as a timing job of its own under Drover", () => {
-  const read = (file) => readFileSync(path.join(REPO_ROOT, file), "utf8");
-  const one = JSON.parse(read("jobs/one.job.json"));
-  const timing = JSON.parse(read(`jobs/${TIMING_JOB.file}`));
-  assert.equal(timing.job, "one-timing", "a history of its own, apart from the ad-hoc job");
+test("one command under Drover: its job file, with a width or as a timing job", () => {
+  const cmd = ["node", "scripts/check_examples.mjs", "--only", "Core"];
+  const plain = commandJob(cmd);
+  const committed = JSON.parse(readFileSync(path.join(REPO_ROOT, "jobs/gates.job.json"), "utf8"));
+  assert.equal(plain.project, committed.project, "one project in Warden's history");
+  assert.equal(plain.job, "check-examples");
+  assert.equal(plain.priority, undefined);
+  const [p] = plain.processes;
+  assert.equal(p.plain, true);
+  assert.equal(p.width, undefined);
+  assert.ok(existsSync(p.run[1]), "the process is drover_one.mjs");
+
+  const wide = commandJob(cmd, { jobs: { option: "--jobs", default: 4 } });
+  assert.equal(wide.job, plain.job);
+  assert.deepEqual(wide.processes, [{ ...p, width: [1, 8] }]);
+
+  const timing = commandJob(cmd, { timing: true });
+  assert.equal(timing.job, "check-examples-timing", "a history apart from its other runs");
   assert.equal(timing.priority, "timing");
-  const { backstop, ...process } = timing.processes[0];
-  assert.ok(backstop > 0, "lanes held idle beside it");
-  assert.deepEqual(process, one.processes[0], "the one unit drover_one.mjs runs");
-  assert.equal(TIMING_JOB.variable, undefined, "the command goes where drover_one.mjs reads it");
+  assert.ok(timing.processes[0].backstop > 0, "lanes held idle beside it");
 });
 
-// bug_repro's --drover: only a command that takes --jobs is run as the wide job, so no other is
+// bug_repro's --drover: only a command that takes --jobs claims a width, so no other is
 // handed a --jobs it refuses ("--jobs does not apply to run", 2026-12-23).
-test("bug_repro --drover: only verify runs as the wide job, and every other command line is as given", () => {
+test("bug_repro --drover: only verify claims a width, and every other command line is as given", () => {
   assert.deepEqual(droverJobs("verify"), { option: "--jobs", default: 1 });
   for (const command of Object.keys(BUG_REPRO_APPLIES)) {
     const cmd = ["node", "scripts/bug_repro.mjs", command, "some-slug"];
@@ -786,7 +819,7 @@ test("bug_repro --drover: only verify runs as the wide job, and every other comm
     if (BUG_REPRO_APPLIES[command].includes("jobs")) {
       assert.deepEqual(inner, [...cmd, "--jobs", "1"], `${command}: its --jobs, within the width`);
     } else {
-      assert.equal(droverJobs(command), undefined, `${command}: the one unit of jobs/one.job.json`);
+      assert.equal(droverJobs(command), undefined, `${command}: no width`);
       assert.deepEqual(inner, cmd, `${command}: as given`);
     }
   }

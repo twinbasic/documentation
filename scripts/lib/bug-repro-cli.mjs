@@ -1,10 +1,10 @@
 // What each command of scripts/bug_repro.mjs takes on its command line, and so which of them its
-// --drover runs as the wide job.
+// --drover claims a width for.
 //
-// Only `verify` runs several IDEs at once, and only it takes --jobs. Its --drover is therefore
-// jobs/one-wide.job.json, whose width caps its --jobs (lib/drover-one.mjs); every other command
-// runs one IDE or none, and its --drover is the one unit of jobs/one.job.json, given the command
-// line as it was. Run as the wide job, a `run` was handed a --jobs it refuses.
+// Only `verify` runs several IDEs at once, and only it takes --jobs. Its --drover therefore claims
+// a width of Warden, which caps its --jobs (lib/drover-one.mjs); every other command runs one IDE
+// or none, and is given the command line as it was. With a width, a `run` was handed a --jobs it
+// refuses.
 
 /** What each command takes besides -h; anything else given is refused. Keyed as parseCli keys an option. */
 export const APPLIES = {
@@ -39,7 +39,7 @@ export function filedItem(n, existing = false) {
 
 /**
  * The `jobs` of `command`'s --drover (lib/drover-one.mjs): `{option, default}` for a command that
- * takes --jobs, which runs as the wide job; undefined for any other, which runs as the one unit.
+ * takes --jobs, which claims a width; undefined for any other.
  */
 export function droverJobs(command) {
   return Object.hasOwn(APPLIES, command) && APPLIES[command].includes("jobs")

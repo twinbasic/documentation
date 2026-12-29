@@ -1,22 +1,31 @@
 // One command under Drover (WIP.md, Lanes): a tool's --drover, and scripts/drover_one.mjs for any
-// other command. The process started by hand stands in for the run: it starts Drover on
-// jobs/one.job.json, whose one plain process is scripts/drover_one.mjs again, which runs the
-// command and passes its exit code back through a file; the stand-in relays what the run prints
-// and exits with that code.
+// other command. The process started by hand stands in for the run: it writes a job file for the
+// command beside the run's logs and starts Drover on it. The job's one plain process is
+// scripts/drover_one.mjs again, which runs the command and passes its exit code back through a
+// file; the stand-in relays what the run prints and exits with that code.
 //
-// A tool that runs several IDEs at once takes jobs/one-wide.job.json instead, whose process claims
-// a width of Warden: the tool's own option for how many it runs at once (`jobs.option`, --jobs) is
-// then at most that width, so the lanes Warden counts are the ones the tool uses.
+// **Each command is a job and a unit of its own** (owner, 2026-12-29), so that Warden's history
+// says how long it takes: Warden keeps the times of a unit by its job's name and its own. The job
+// is named by the tool and the unit by the command line (commandNames). The names have to be the
+// same from run to run, so a path in them is its last part alone: a folder under the temp folder
+// differs in every run.
 //
-// The command goes to the inner process in DROVER_ONE_ARGS, not as the job's parameters, which
-// would key Warden's history by every run's command line: every command run so is the one unit
-// `one` of its job, whose times in Warden's history are therefore of no single command.
+// A tool that runs several IDEs at once claims a width of Warden: the tool's own option for how
+// many it runs at once (`jobs.option`, --jobs) is then at most that width, so the lanes Warden
+// counts are the ones the tool uses.
+//
+// The command goes to the inner process in DROVER_ONE_ARGS, whole, since the names have not all of it.
 
-import { mkdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { REPO_ROOT } from "../../lib/repo-paths.mjs";
 import { lanesRefusal, relayRun, startDroverRun } from "./lanes.mjs";
+
+// The project in Warden's history: the one the repository's own job file of the gates names.
+const projectName = () => JSON.parse(readFileSync(path.join(REPO_ROOT, "jobs", "gates.job.json"), "utf8")).project;
 
 /** The command, a JSON array: the program and its arguments. */
 export const ARGS_VARIABLE = "DROVER_ONE_ARGS";
@@ -52,6 +61,84 @@ export function innerCommand(args, { jobs, width } = {}) {
   return [...out, jobs.option, String(n)];
 }
 
+const INTERPRETER = /^(node|python\d*|py|java)$/i;
+const SCRIPT = /\.(mjs|cjs|js|py|jar)$/i;
+// The last part of a path, whichever slashes it has, and the text itself when it is none.
+const lastPart = (s) =>
+  s
+    .replace(/[\\/]+$/, "")
+    .split(/[\\/]/)
+    .pop() || s;
+const NAME_LENGTH = 120;
+
+/**
+ * The names `command` (program and arguments) has in Warden's history: `{ job, unit }`. The job is
+ * the tool, `compare-trees` for `node scripts/compare_trees.mjs --keep`; the unit is the tool with
+ * its arguments, `compare-trees --keep`, each path as its last part, and without `jobs.option`,
+ * whose value the width decides. A `timing` run is a job apart, since less runs beside it. A
+ * process's name takes no slash, and names a log file, so what a file's name cannot hold is a dash.
+ */
+export function commandNames(command, { jobs, timing } = {}) {
+  const [program, ...rest] = command;
+  let tool = lastPart(program).replace(/\.(exe|cmd|bat)$/i, "");
+  let args = rest;
+  if (INTERPRETER.test(tool)) {
+    const at = rest[0] === "-m" ? 1 : rest.findIndex((a) => SCRIPT.test(a));
+    // `node -e <code>` has no script, though its code may end like one
+    if (at >= 0 && at < rest.length && !rest.slice(0, at).some((a) => /^(-e|-p|-c|--eval|--print)$/.test(a))) {
+      tool = lastPart(rest[at]).replace(SCRIPT, "");
+      args = rest.slice(at + 1);
+    }
+  }
+  tool =
+    tool
+      .toLowerCase()
+      .replace(/[^a-z0-9.]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "command";
+  const shown = [];
+  for (let i = 0; i < args.length; i++) {
+    if (jobs && args[i] === jobs.option) i++;
+    else if (!jobs || !args[i].startsWith(`${jobs.option}=`)) {
+      const eq = /^(--[\w-]+=)(.+)$/s.exec(args[i]);
+      shown.push(eq ? eq[1] + lastPart(eq[2]) : lastPart(args[i]));
+    }
+  }
+  let unit = [tool, ...shown]
+    .join(" ")
+    .replace(/[\p{Cc}<>:"/\\|?*]+/gu, "-")
+    .trim();
+  if (unit.length > NAME_LENGTH) {
+    const hash = createHash("sha256").update(unit).digest("hex").slice(0, 8);
+    unit = `${unit.slice(0, NAME_LENGTH - 9).trim()} ${hash}`;
+  }
+  return { job: timing ? `${tool}-timing` : tool, unit };
+}
+
+/**
+ * The job file of `command`: one plain process, drover_one.mjs. `jobs` gives it a width;
+ * `timing` is for a command whose result is a time: Warden's priority timing, and lanes held idle
+ * beside it (job-file.md sections 6e and 6f).
+ */
+export function commandJob(command, { jobs, timing } = {}) {
+  const { job, unit } = commandNames(command, { jobs, timing });
+  return {
+    project: projectName(),
+    job,
+    version: "0.19",
+    ...(timing ? { priority: "timing" } : {}),
+    processes: [
+      {
+        name: unit,
+        cwd: REPO_ROOT,
+        run: ["node", fileURLToPath(new URL("../drover_one.mjs", import.meta.url))],
+        plain: true,
+        ...(jobs ? { width: [1, 8] } : {}),
+        ...(timing ? { backstop: 7 } : {}),
+      },
+    ],
+  };
+}
+
 /**
  * The exit code of a command run under Drover: the command's own (`own`, null when it wrote none)
  * when the job ran it; Drover's `code` 0 or 1 says it did (1: the command's code was not 0). Any
@@ -64,27 +151,34 @@ export function exitOf(code, own) {
 
 /**
  * Runs `command` (program and arguments) under Drover and exits with its exit code: the stand-in.
- * `jobs`, for a command that runs several IDEs at once: `{option, default}`, which takes the wide
- * job. `job`, for a tool with a job file of its own, names the file and the variable its process
- * finds `command` in: `{file, variable}`; that process writes its exit code itself. Refused (exit
- * 2, on stderr) without a usable Lanes clone. Never returns.
+ * `jobs`, for a command that runs several IDEs at once: `{option, default}`, which claims a width.
+ * `timing`, for a command whose result is a time. `job`, for a tool with a job file of its own,
+ * names the file and the variable its process finds `command` in: `{file, variable}`; that process
+ * writes its exit code itself. Refused (exit 2, on stderr) without a usable Lanes clone. Never
+ * returns.
  */
-export async function runUnderDrover(command, { jobs, job, cwd = process.cwd(), print = console.log } = {}) {
+export async function runUnderDrover(command, { jobs, job, timing, cwd = process.cwd(), print = console.log } = {}) {
   const refusal = lanesRefusal();
   if (refusal) {
     console.error(`--drover: ${refusal}`);
     process.exit(2);
   }
-  const jobFile = job?.file ?? (jobs ? "one-wide.job.json" : "one.job.json");
   const logs = path.join(tmpdir(), "tb-drover-one", `${process.pid}-${Date.now()}`);
   mkdirSync(logs, { recursive: true });
   const exitFile = path.join(logs, "exit-code");
-  print(`under Drover: jobs/${jobFile}, its logs and result.json in ${logs}`);
+  let jobFile;
+  if (job) jobFile = path.join(REPO_ROOT, "jobs", job.file);
+  else {
+    const own = commandJob(command, { jobs, timing });
+    jobFile = path.join(logs, `${own.job}.job.json`);
+    writeFileSync(jobFile, `${JSON.stringify(own, null, 2)}\n`, "utf8");
+  }
+  print(`under Drover: ${job ? `jobs/${job.file}` : path.basename(jobFile)}, its logs and result.json in ${logs}`);
   process.on("SIGINT", () => console.error("Drover ends the job; waiting for it"));
   let child;
   try {
     child = startDroverRun({
-      job: path.join(REPO_ROOT, "jobs", jobFile),
+      job: jobFile,
       logs,
       env: {
         [job?.variable ?? ARGS_VARIABLE]: JSON.stringify(command),
@@ -117,18 +211,8 @@ export async function runUnderDrover(command, { jobs, job, cwd = process.cwd(), 
 /**
  * A tool's --drover: when `argv` holds `--drover`, the tool at `script` is run again under Drover
  * with the same arguments but that one, and this process exits with its code. Returns otherwise.
- * `job` is runUnderDrover's: a job file of the tool's own, whose one process is drover_one.mjs.
  */
-export async function droverOption(script, argv, { jobs, job, print } = {}) {
+export async function droverOption(script, argv, { jobs, print } = {}) {
   if (!argv.includes("--drover")) return;
-  await runUnderDrover([process.execPath, script, ...argv.filter((a) => a !== "--drover")], { jobs, job, print });
+  await runUnderDrover([process.execPath, script, ...argv.filter((a) => a !== "--drover")], { jobs, print });
 }
-
-/** The book's job (jobs/book.job.json), for the typesetter and the tools that measure the book. */
-export const BOOK_JOB = { file: "book.job.json" };
-
-/**
- * The job of a command whose result is a time (jobs/one-timing.job.json): Warden's priority
- * timing, and lanes held idle beside it (job-file.md sections 6e and 6f).
- */
-export const TIMING_JOB = { file: "one-timing.job.json" };

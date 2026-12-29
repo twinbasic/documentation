@@ -39,7 +39,7 @@ twinBASIC has no command-line build. None of the compiler executable's verbs ---
 | `--json` | Emit one JSON object instead of lines of text: the target, counts, diagnostic rows, the text of any alert the IDE opened (dismissed so the compile can go on), `built` (the file a build wrote, or null) and `buildLog`. |
 | `--keep` | Leave the IDE running and print its pid as `ide-pid: <n>`, then the `taskkill` command that ends it and every process it started, for cmd and PowerShell and for Git Bash (`//PID`). The IDE's registry entries for the project and its folders under `%TEMP%` are left as they are, since the IDE is still using them; ending it does not remove them, and the next run in the same slot empties them. The slot stays the kept IDE's until it is closed. |
 | `--show` / `--hide` | Run the IDE on your own desktop, where you can watch it, or on a private one, where it cannot take focus. Hidden is the default unless `TBBUILD_SHOW` is set to something other than `0`, `false` or `no`. |
-| `--drover` | Run under Drover, as [`drover_one.mjs`](#drover-one) runs a command: the same command line without this option, as the one unit of `jobs/one.job.json`. |
+| `--drover` | Run under Drover, as [`drover_one.mjs`](#drover-one) runs a command: the same command line without this option, as a job named `tbbuild`. |
 
 **Every limit comes from `test/harness.json`**, in seconds, which the twinBASIC launcher reads too; an option beats its `TB_<PHASE>` variable, which beats the file. [test/harness.md](https://github.com/twinbasic/documentation/blob/main/test/harness.md) is its contract.
 
@@ -207,7 +207,7 @@ A defect that is a compile-time diagnostic is a **compile case** instead: a line
 | `--no-reap` | Do not harvest automation servers the probe left behind. |
 | `--reap-images <a,b>` | Replace the harvested image list. Default: the Office suite. |
 | `--show` / `--hide` | As for [`tbbuild.mjs`](#tbbuild): your own desktop or a private one, with `TBBUILD_SHOW` setting the default. |
-| `--drover` | As for [`tbbuild.mjs`](#tbbuild): under Drover, as the one unit of `jobs/one.job.json`. |
+| `--drover` | As for [`tbbuild.mjs`](#tbbuild): under Drover, as a job named `tbrun`. |
 
 **A probe that activates a COM server can leak one per run.** `CreateObject("Excel.Application")`
 is activated by DCOM, so the `EXCEL.EXE` is a child of `svchost.exe`, out of reach of a tree
@@ -354,16 +354,16 @@ Exit codes: **0** done --- it runs (`start`), answered (`status`) or has stopped
 ## drover_one.mjs
 {: #drover-one }
 
-    node modules/twinDocs/scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>] | --book | --timing] -- <program> [<arg> ...]
+    node modules/twinDocs/scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>] | --timing] -- <program> [<arg> ...]
     node modules/twinDocs/scripts/drover_one.mjs --available
 
-Runs one command under Drover, the job runner of Lanes ([PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes), the submodule in `modules/PicoLanes`; `git submodule update --init modules/PicoLanes` checks it out), which shares the machine's processors among several projects' builds and tests. It is for a probe that no tool's own `--drover` covers. The command is the one unit of `jobs/one.job.json`. The tool prints what the command prints, and exits with the command's own exit code. A `stop` line on its standard input stops the job, as Drover's own standard input does.
+Runs one command under Drover, the job runner of Lanes ([PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes), the submodule in `modules/PicoLanes`; `git submodule update --init modules/PicoLanes` checks it out), which shares the machine's processors among several projects' builds and tests. It is for a probe that no tool's own `--drover` covers. The tool prints what the command prints, and exits with the command's own exit code. A `stop` line on its standard input stops the job, as Drover's own standard input does.
 
-`--wide` takes `jobs/one-wide.job.json` instead, for a command that runs several IDEs at once. That job asks for a width of the processors, and the command's option for how many it runs at once is set to at most the width given: `--jobs` unless `--jobs-option` names another, with `--jobs-default` as its value when the command gives none (default 1).
+**Each command is a job of its own,** so that the runner's history says how long it takes. The tool writes the job file beside the run's logs. The job has the tool's name, and its one unit has the command line, with each path cut to its last part: `node modules/twinDocs/builder/tbdocs.mjs --src docs --no-book` is the unit `tbdocs --src docs --no-book` of the job `tbdocs`. The history keeps times by these names, so give a probe script a name that says what it does.
 
-`--book` takes `jobs/book.job.json` instead, for work on the PDF book, so that the book's runs are a job of their own in Drover's history. `perf/pictures-pdf.mjs` takes `--drover`, which runs as this job; a book tool with no `--drover` of its own, such as `perf/compare-pictures.py` or `perf/inventory-tags.py`, runs as `node modules/twinDocs/scripts/drover_one.mjs --book -- python perf/<tool> ...`.
+`--wide` is for a command that runs several IDEs at once. Its job asks for a width of the processors, and the command's option for how many it runs at once is set to at most the width given: `--jobs` unless `--jobs-option` names another, with `--jobs-default` as its value when the command gives none (default 1). That option is left out of the unit's name.
 
-`--timing` takes `jobs/one-timing.job.json` instead, for a command whose result is a time, such as [`build_speed.mjs`](Tools-Build#build-speed). Its unit runs at Drover's priority `timing`, above normal priority, and holds seven more lanes idle beside its own, so that less runs beside it while it is timed.
+`--timing` is for a command whose result is a time, such as [`build_speed.mjs`](Tools-Build#build-speed). Its unit runs at Drover's priority `timing`, above normal priority, and holds seven more lanes idle beside its own, so that less runs beside it while it is timed. Its job's name ends in `-timing`, which keeps these times apart from the command's other runs.
 
 [`tbbuild.mjs`](#tbbuild), [`tbrun.mjs`](#tbrun), [`bug_repro.mjs`](Tools-Defects#bug-repro) and [`check_examples.mjs`](Tools-Samples#check-examples) take `--drover`, which runs the same command line through this tool. What runs several IDEs at once, `check_examples.mjs` and `bug_repro.mjs verify`, runs with `--wide`. Drover's logs and `result.json` go to a folder under `%TEMP%\tb-drover-one`, which the first line names. Without Lanes the option, and the tool, are refused.
 

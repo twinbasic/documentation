@@ -257,7 +257,7 @@ project's own test cases instead.
                       [TestFixture] Module, run in the compiler's test mode
   --only <names>      with --tests, only these cases: a comma-separated list of
                       Fixture.Sub names and compile case names
-  --drover            run under Drover (WIP.md, Lanes), as jobs/one.job.json
+  --drover            run under Drover (WIP.md, Lanes), as a job of its own
   -h, --help          print this text and exit
 
 Exit codes:

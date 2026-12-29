@@ -171,6 +171,6 @@ A path in the tables above that starts with `builder/`, `lib/` or `book/` is fro
 
 | Path | Class |
 |---|---|
-| `jobs/gates.job.json`, `one.job.json`, `one-wide.job.json`, `one-timing.job.json`, `book.job.json`, `axe-parallel-timing.job.json` | A |
+| `jobs/gates.job.json`, `axe-parallel-timing.job.json` | A |
 | `jobs/package-tests.job.json`, `sweep-protocol.job.json` | B tool |
 | `jobs/addin-test.job.json`, `ide-test.job.json`, `shots.job.json`, `shots-load.job.json`, `shots-timing.job.json` | C |

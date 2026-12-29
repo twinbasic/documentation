@@ -50,7 +50,7 @@ Each marked sample is generated into its own `Module tbx_<hash>`, packed with a 
 | `--fresh` | Start a new IDE for every project, as `tbbuild` does, instead of opening each lane's projects one after another in one IDE. It reports the same findings, more slowly. It cannot be given with `--census` or `--report`, which start no IDE. |
 | `--verbose` | Report warnings as well as errors. Only errors ever fail the run. |
 | `--json` | One object on stdout; every report line moves to stderr. |
-| `--drover` | Run under Drover, as [`drover_one.mjs`](Tools-Compiler#drover-one) runs a command, as the one unit of `jobs/one-wide.job.json`, which asks for a width of the processors: `--jobs` is then at most the width given. |
+| `--drover` | Run under Drover, as [`drover_one.mjs`](Tools-Compiler#drover-one) runs a command with `--wide`, in a job that asks for a width of the processors: `--jobs` is then at most the width given. |
 
 **Templates live in `test/example-projects/`**, one directory per template, each an exported project tree --- a `Settings` file and a `Sources/` folder. A fence names one with `project=`.
 

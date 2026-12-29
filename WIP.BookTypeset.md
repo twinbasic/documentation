@@ -75,13 +75,13 @@ Owner's decisions, of 2026-12-23 unless a date is given:
   converted ([why](#source-serif-4-has-truetype-outlines)).
 - **The book tools' work runs under Drover** (2026-12-24: "run all book work using Drover jobs,
   with a fallback for CI where there's no Drover"). The book itself is set by the build, on its
-  own lanes, which is not a Drover job (above). The other book tools' job is
-  `jobs/book.job.json`, whose one plain process is `modules/twinDocs/scripts/drover_one.mjs`:
-  - `perf/pictures-pdf.mjs --drover`, by hand (`droverOption` with `BOOK_JOB`,
+  own lanes, which is not a Drover job (above). Each of the other book tools
+  is a job named by the tool:
+  - `perf/pictures-pdf.mjs --drover`, by hand (`droverOption`,
     `modules/twinDocs/scripts/lib/drover-one.mjs`).
   - Any other book tool, the Python ones of `perf/` (`compare-pictures.py`,
     `inventory-tags.py`, `check-woff2.py`) and a scratch script among them:
-    `node modules/twinDocs/scripts/drover_one.mjs --book -- <command>`. **This session's own measuring runs
+    `node modules/twinDocs/scripts/drover_one.mjs -- <command>`. **This session's own measuring runs
     go that way too**; the runs of 2026-12-24 before the rule did not.
 - **A run that checks a PDF in Acrobat may change Acrobat's own settings**, its list of recent
   files for one. This is the owner's leave for Acrobat, not for any other program, and is an

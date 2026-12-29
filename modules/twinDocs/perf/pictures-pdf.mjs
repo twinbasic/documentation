@@ -5,14 +5,14 @@
 //   node perf/pictures-pdf.mjs docs/_site-pdf docs -o <out.pdf> --list <out.json> [--only <text>] [--drover]
 // --only keeps the pictures whose path holds the text, or one of several texts with
 // commas between them. A picture is an .svg of the built tree that has a .png of the same
-// name in the sources. --drover runs it under Drover as the book's job (WIP.md, Lanes).
+// name in the sources. --drover runs it under Drover (WIP.md, Lanes).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
 import { PictureDrawer } from "../book/typeset/picture.mjs";
 import { STYLE } from "../book/typeset/style.mjs";
-import { BOOK_JOB, droverOption } from "../scripts/lib/drover-one.mjs";
+import { droverOption } from "../scripts/lib/drover-one.mjs";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -23,7 +23,7 @@ const { values, positionals } = parseArgs({
     drover: { type: "boolean" },
   },
 });
-await droverOption(process.argv[1], process.argv.slice(2), { job: BOOK_JOB });
+await droverOption(process.argv[1], process.argv.slice(2));
 const [site, sources] = positionals;
 if (!site || !sources || !values.output || !values.list) {
   console.error("usage: node perf/pictures-pdf.mjs <site-pdf-dir> <docs-dir> -o <out.pdf> --list <out.json> [--only <text>]");
