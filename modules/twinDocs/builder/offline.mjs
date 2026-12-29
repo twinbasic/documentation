@@ -88,6 +88,8 @@ export async function writeOffline(
     // Those written already: by writeOfflineThemeAssets, and the stylesheet by scss.
     writtenAssets: new Set([...Object.keys(theme.offlineAssets ?? {}), ...(stylesheet ? [stylesheet] : [])]),
     checkStubs: check ? [] : null,
+    // --check: the site's own stylesheets as this tree has them.
+    checkStyles: check ? [] : null,
     offlineRoot: destRoot + OFFLINE_SUFFIX,
     counters: {
       html: 0,
@@ -148,7 +150,7 @@ export async function writeOffline(
     ]);
   }
 
-  return { ...deps.counters, subT, checkStubs: deps.checkStubs };
+  return { ...deps.counters, subT, checkStubs: deps.checkStubs, checkStyles: deps.checkStyles };
 }
 
 // The state the URL rewrite reads: the site-paths Set, the online tree's
@@ -187,7 +189,8 @@ async function writeOfflineRedirects(stubs, deps) {
   });
 }
 
-// §5.4  copyOfflineStatics -- mirror staticFiles[] minus offline_exclude.
+// §5.4  copyOfflineStatics -- mirror staticFiles[] minus offline_exclude. A
+// stylesheet of the site's own has its url(/...) made relative, as the theme's has.
 async function copyOfflineStatics(staticFiles, deps) {
   const { offlineRoot, excludePatterns, counters } = deps;
   await runLimited(staticFiles, LIMIT, async (file) => {
@@ -197,6 +200,14 @@ async function copyOfflineStatics(staticFiles, deps) {
       return;
     }
     const dest = path.join(offlineRoot, file.destRel);
+    if (destRel.endsWith(".css")) {
+      const { css, misses } = deriveOfflineCss(await fs.readFile(file.srcPath, "utf8"), destRel, deps);
+      await writeFileMkdirp(dest, css);
+      if (deps.checkStyles) deps.checkStyles.push({ destPath: destRel, css });
+      counters.css += 1;
+      counters.unresolved += misses;
+      return;
+    }
     await mkdirRec(path.dirname(dest));
     await safeWrite(dest, () => fs.copyFile(file.srcPath, dest));
     counters.statics += 1;

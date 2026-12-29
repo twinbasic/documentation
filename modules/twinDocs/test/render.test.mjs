@@ -28,10 +28,13 @@ import { pathToFileURL } from "node:url";
 import { describe, test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { Graphviz } from "@hpcc-js/wasm-graphviz";
+import { checkChunk, checkTreeFor, treeIndexFor } from "../builder/check.mjs";
 import { stripXmlPrologue } from "../builder/dot.mjs";
 import { inlineDiagram } from "../builder/inline-diagram.mjs";
 import { markdownCopy } from "../builder/markdown-copy.mjs";
 import { readPiece } from "../builder/discover-read.mjs";
+import { cssLinks } from "../builder/link-check.mjs";
+import { writeOffline } from "../builder/offline.mjs";
 import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-rewrite.mjs";
 import { permalinkToDestPath } from "../builder/paths.mjs";
 import { attributionOf, attributionsOf, earlyScript } from "../builder/themes/docs/template.mjs";
@@ -286,6 +289,42 @@ describe("rewriteHtml with a website behind the offline tree", () => {
 });
 
 // The site's colours, as the reader _config.yml names gives them.
+describe("a site's own stylesheet", () => {
+  const css = '/* url(/no.png) */ @font-face { src: url("/fonts/a-b.woff2") } a { background: url(../i.png#x) }';
+
+  test("its links are those of its url(), outside comments", () => {
+    assert.deepEqual(cssLinks(css), ["/fonts/a-b.woff2", "../i.png#x"]);
+    assert.deepEqual(cssLinks("a { b: url('c.png') url( d.png ) url() }"), ["c.png", "d.png"]);
+  });
+
+  test("the offline tree's has them relative, and the link check reads both", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "tb-offline-css-"));
+    try {
+      const srcPath = path.join(dir, "site.css");
+      writeFileSync(srcPath, css);
+      const root = path.join(dir, "out");
+      const { css: count, checkStyles } = await writeOffline([{ srcPath, destRel: "css/site.css" }], {}, root, {
+        theme: {},
+        sitePaths: new Set(["/css/site.css", "/fonts/a-b.woff2", "/i.png"]),
+        check: true,
+      });
+      assert.equal(count, 1);
+      const written = readFileSync(path.join(`${root}-offline`, "css/site.css"), "utf8");
+      assert.match(written, /url\("\.\.\/fonts\/a-b\.woff2"\)/);
+      assert.deepEqual(checkStyles, [{ destPath: "css/site.css", css: written }]);
+
+      const broken = (rels) => {
+        const env = { root, tree: checkTreeFor("offline"), basePath: "", index: treeIndexFor(root, rels) };
+        return checkChunk(checkStyles, env).broken.length / 3;
+      };
+      assert.equal(broken(["css/site.css", "fonts/a-b.woff2", "i.png"]), 0);
+      assert.equal(broken(["css/site.css", "i.png"]), 1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("loadHighlightTheme", () => {
   const readerIn = (t, source) => {
     const root = mkdtempSync(path.join(tmpdir(), "tb-highlight-"));

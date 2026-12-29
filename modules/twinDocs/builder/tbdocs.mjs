@@ -1862,9 +1862,15 @@ const TASKS = {
       // per tree, checked here on main. 290 tiny files.
       // The theme's HTML files ride along with the online tree's stubs: like them they are
       // written on main, and nothing else would check its links.
+      // So do the stylesheets the site has of its own (the theme's is the theme's to get right).
+      const styles = [];
+      for (const f of state.staticFiles) {
+        if (!f.destRel.endsWith(".css")) continue;
+        styles.push({ destPath: f.destRel, css: await fs.readFile(f.srcPath, "utf8") });
+      }
       const stubHtml = {
-        online: [...stubs, ...(writeAux?.themePages ?? [])],
-        offline: offlineResult?.checkStubs ?? [],
+        online: [...stubs, ...(writeAux?.themePages ?? []), ...styles],
+        offline: [...(offlineResult?.checkStubs ?? []), ...(offlineResult?.checkStyles ?? [])],
       };
 
       // A check that silently examined less than the whole site is the
