@@ -741,7 +741,7 @@ early, not after it has set.
      - A command that runs `tbdocs.mjs` starts in the site's root, so it cannot simply lose the prefix. How
        to write it so that it reads correctly in both sites is not decided.
      - `Running-Builds.md` quotes the build's own message, which prints the prefix here and not in the
-       engine's repository (`engineRel`).
+       engine's repository (`acceptCommands` in `builder/baseline.mjs`).
      - `Tools.md`, `Authoring.md`, `Building.md` and `Tools-Documentation.md` are this site's, and keep it.
      - `check_gate_lists.mjs` reads these pages for gate counts, and recognises a wrapper's section by its
        command line, so run it after the change.
