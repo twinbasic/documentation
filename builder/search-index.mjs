@@ -46,7 +46,9 @@ import { writeFileMkdirp } from "./write.mjs";
 const require = createRequire(import.meta.url);
 
 // The vendored lunr the site publishes as assets/js/vendor/lunr.min.js.
-export const LUNR_PATH = fileURLToPath(new URL("./vendor/just-the-docs/assets/js/vendor/lunr.min.js", import.meta.url));
+export const LUNR_PATH = fileURLToPath(
+  new URL("./themes/docs/vendor/just-the-docs/assets/js/vendor/lunr.min.js", import.meta.url),
+);
 
 // The index's fields, in order, at their boosts. `exact`, `primary` and
 // `index` are searched only by the clauses written for them (see doSearch() in

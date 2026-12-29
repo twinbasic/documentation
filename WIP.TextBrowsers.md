@@ -129,7 +129,7 @@ to the markdown copy: harmless. ELinks applied none of the CSS that hides things
 The build writes each into the HTML and each does nothing without its script: the menu button
 (`#menu-button`), the nav expanders (`.nav-list-expander`), the search box (`#search-input`), the
 theme toggle (`#theme-toggle`, written with `hidden`), the copy buttons (`.copy-code`) and the
-figure bar (`.fig-controls`, `docs/assets/js/figure.js`). lynx prints `(BUTTON)` for each; w3m
+figure bar (`.fig-controls`, `builder/themes/docs/assets/js/figure.js`). lynx prints `(BUTTON)` for each; w3m
 prints nothing for buttons, but an empty input and an empty list item for the search box and
 theme toggle.
 
@@ -157,7 +157,7 @@ and lynx, nothing in links2. The choices, which need the owner's decision:
 ### Item 4: runs and repeats
 
 Things only CSS keeps apart print as one run: the footer's actions (`.footer-actions`,
-`renderFooterCustom()` in `builder/template.mjs`) and legal line (`.footer-legal`), a download
+`renderFooterCustom()` in `builder/themes/docs/template.mjs`) and legal line (`.footer-legal`), a download
 card's buttons (`.download-actions` in `docs/Downloads/index.md`), and two images with no
 whitespace between them (item 1's glued copies). The fix is a `<ul>` the CSS lays out in a row,
 or a separator in the markup that the CSS hides. "twinBASIC Home" also prints twice on every

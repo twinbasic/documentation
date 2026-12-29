@@ -11,7 +11,7 @@
 // (relativeLinksPlugin, buildLinkTables); and for the links in a page's markdown
 // copy, which go to the copies of the pages the HTML's links reach
 // (builder/markdown-copy.mjs, copyHref); and for the source and licence a page
-// adapted from another source names in its footer (builder/template.mjs,
+// adapted from another source names in its footer (builder/themes/docs/template.mjs,
 // attributionOf).
 //
 // The build compares whole pages, so a plugin that goes wrong only on input
@@ -35,7 +35,7 @@ import { markdownCopy } from "../builder/markdown-copy.mjs";
 import { readPiece } from "../builder/discover-read.mjs";
 import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-rewrite.mjs";
 import { permalinkToDestPath } from "../builder/paths.mjs";
-import { attributionOf, attributionsOf, earlyScript } from "../builder/template.mjs";
+import { attributionOf, attributionsOf, earlyScript } from "../builder/themes/docs/template.mjs";
 import { calloutLabelsOf, packageVersionsOf, parseCalloutLabel } from "../plugins/twinbasic/callout-labels.mjs";
 import twinbasicRender from "../plugins/twinbasic/render.mjs";
 import {
@@ -1291,7 +1291,7 @@ describe("inlineDiagram", async () => {
 });
 
 // A page adapted from a source other than VBA-Docs names it in `attribution:`, a key of
-// _config.yml's attributions: (builder/template.mjs, attributionOf).
+// _config.yml's attributions: (builder/themes/docs/template.mjs, attributionOf).
 describe("a page's attribution", () => {
   const config = {
     baseurl: "",

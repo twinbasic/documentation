@@ -164,13 +164,13 @@ To *look* at a change --- a styling change, a new page's layout, a diagram in co
 
     serve.bat
 
-This runs `tbdocs --serve`. After an initial build, an HTTP server binds to port 4000 (`--port <N>` changes it). A recursive source-tree watcher starts a debounced rebuild on each file change, and any browser tab open on the page reloads after each successful rebuild. Only failures (4xx, 5xx, server exceptions) are logged. Ctrl+C exits.
+This runs `tbdocs --serve`. After an initial build, an HTTP server binds to port 4000 (`--port <N>` changes it). A watcher on the source tree starts a debounced rebuild on each file change, one made during a rebuild included, and any browser tab open on the page reloads after each successful rebuild. Only failures (4xx, 5xx, server exceptions) are logged. Ctrl+C exits.
 
 `serve.bat` does not set the PDF book. `serve.bat --serve-book` does, on each rebuild, into `docs/_serve-pdf/`.
 
 Serve writes to `docs/_serve/`, separate from `build.bat`'s `_site/` family. A one-off `build.bat` (to set the PDF book again, say) never touches the tree the preview is serving.
 
-The watcher is on `docs/`, and the worker pool outlives a rebuild, so a change under `builder/` needs Ctrl+C and a re-run before the preview shows it --- see [why `serve.bat` does not show a builder change](Extending#serve-does-not-reload). Page content and `docs/_sass/` are watched as normal.
+The watcher is on `docs/` and on the theme's stylesheets and assets under `builder/themes/docs/`. A change to any other file under `builder/` needs Ctrl+C and a re-run before the preview shows it, because the worker pool outlives a rebuild --- see [why `serve.bat` does not show a builder change](Extending#serve-does-not-reload).
 
 ### Why not just open the built files
 {: #why-not-file-urls }
@@ -204,7 +204,7 @@ A failing check does not abort the build, since a broken link still produces a s
 Every file under `docs/` that is not a page is copied into the published site unchanged. The build refuses any type not on an allowlist, [`builder/publish-policy.mjs`](Builder#module-map), so a stray `.bak`, `.pem`, `secrets.json` or frontmatter-less `.md` cannot reach the site. It checks at two points, and `--no-check` does not skip them:
 
 - the source inventory, before anything is written, naming the file on disk;
-- the inventory each output tree will receive, which covers redirect stubs, vendored theme assets, and the generated `sitemap.xml` and `search-data.json`.
+- the inventory each output tree will receive, which covers redirect stubs, the theme's assets and files, and the generated `sitemap.xml` and `search-data.json`.
 
 Unlike the link check, **a finding here aborts the build**. A broken link leaves a tree worth inspecting; a tree with a private key in it does not.
 

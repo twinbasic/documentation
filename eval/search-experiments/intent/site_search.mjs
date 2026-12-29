@@ -86,7 +86,7 @@ export function loadLunr(lunrPath) {
 // The two symbol-index fields (see builder/search.mjs's
 // joinSymbolsToEntries and WIP.Search.md's "Design" §2), at the same
 // boosts as both patched copies of just-the-docs.js
-// (builder/vendor/just-the-docs/assets/js/just-the-docs.js and
+// (builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js and
 // builder/offline.mjs's JTD_INITSEARCH_FN_REPLACEMENT). test/search.test.mjs
 // checks all three field lists agree.
 export function buildIndex(lunr, docs) {

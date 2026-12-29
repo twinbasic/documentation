@@ -54,8 +54,7 @@ about.
 | `fixture-built` / `fixture-built-offline` | `check-src/`, a real **tbdocs source tree** that the harness builds with `tbdocs` before checking. | `script` vs `fused` --- the only way the build's own checker can be held to the comparison at all, since it has nothing to say about a tree it did not write. |
 
 `check-src/` is therefore a minimal but genuine site: `_config.yml`, three content pages,
-a favicon, and placeholder CSS/JS/font files that the page template references
-unconditionally. Each content page deliberately provokes faults:
+and a favicon, which the page template references unconditionally. Each content page deliberately provokes faults:
 
 | File | Provokes |
 |---|---|
@@ -68,11 +67,11 @@ auto-closes the `<p>` the moment the `<div>` opens, so the finding is
 `html-closed-early: <p>` rather than the mis-nesting shape you might expect. The note
 beside `FIXTURE_EXPECTED` explains why the other shape is unreachable through this parser.
 
-The placeholder assets (`favicon.png`, `assets/js/theme-toggle.js`,
-`assets/css/*`, `assets/fonts/*.woff2`) are stubs, not real files. The checker only tests
-that a target **exists**, so a four-byte file is enough. They exist solely so that markup
-the template emits on every page does not register as a fault the fixture never meant to
-provoke.
+`favicon.png` is a stub, not a real picture. The checker only tests that a target
+**exists**, so a four-byte file is enough. It is there solely so that markup the template
+emits on every page does not register as a fault the fixture never meant to provoke. The
+stylesheets, scripts and fonts the pages name come with the docs theme
+(`builder/themes/docs/`), which the fixture's `_config.yml` names.
 
 ## Running it
 
@@ -109,14 +108,13 @@ harness comparing nothing says.
 
 **The subtler failure is that you do not have to touch `check-src/` to break it.** The
 fixture is built by the real `tbdocs`, so anything the page template emits on every page
-lands in the fixture's pages too. Adding self-hosted fonts put two
-`<link rel="preload" href="/assets/fonts/...">` tags on every page; `check-src/` had no
-`assets/fonts/`, so its `broken` count went from 3 to 9 and this gate went red --- in a
-commit that touched neither the fixture nor the checker.
+lands in the fixture's pages too. A stylesheet that every page named and only a site with
+highlighting colours had took its `broken` count from 3 to 6, and this gate went red --- in
+a commit that touched neither the fixture nor the checker.
 
-That is why the fixture carries stub CSS, JS and font files. When a template change
-introduces a new unconditional reference, the fix is almost always **to add the stub the
-template now expects**, not to raise the expected count: six accidental broken links
+When a template change introduces a new unconditional reference, the fix is almost always
+**for the theme or the build to supply the file**, or a stub in the fixture for one that is
+the site's, as the favicon is, not to raise the expected count: six accidental broken links
 dilute a category the fixture is supposed to hold at an exact, meaningful number.
 
 ## test/addin

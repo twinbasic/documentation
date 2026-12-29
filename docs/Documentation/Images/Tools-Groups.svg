@@ -198,7 +198,7 @@
 <!-- b6 -->
 <g id="node15" class="node">
 <title>b6</title>
-<g id="a_node15"><a xlink:href="Tools-Build#build-fonts" xlink:title="Regenerates the subset webfonts under docs/assets/fonts/ from pinned upstream releases, verified by SHA&#45;256. Needs Python and a network.">
+<g id="a_node15"><a xlink:href="Tools-Build#build-fonts" xlink:title="Regenerates the subset webfonts under builder/themes/docs/assets/fonts/ from pinned upstream releases, verified by SHA&#45;256. Needs Python and a network.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M604.12,-854C604.12,-854 531.88,-854 531.88,-854 528.28,-854 524.68,-850.4 524.68,-846.8 524.68,-846.8 524.68,-839.6 524.68,-839.6 524.68,-836 528.28,-832.4 531.88,-832.4 531.88,-832.4 604.12,-832.4 604.12,-832.4 607.72,-832.4 611.32,-836 611.32,-839.6 611.32,-839.6 611.32,-846.8 611.32,-846.8 611.32,-850.4 607.72,-854 604.12,-854"/>
 <text xml:space="preserve" text-anchor="middle" x="568" y="-839.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build_fonts.py</text>
 </a>

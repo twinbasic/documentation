@@ -10,10 +10,7 @@
 //                         computeWebsiteUrl, isWebsiteOnlyLink, websiteOf,
 //                         buildSegs, decode, fileDirSegsFromRel,
 //                         posixDirname, getPageCache)
-//   §D  HTML rewrite     (stripSeo, stripFontPreloads, rewriteHtml,
-//                         injectSearchSetup,
-//                         deriveOfflinePage, SEO_BLOCK_RE, TITLE_RE,
-//                         HTML_COMBINED_RE, JTD_SCRIPT_TAG_RE)
+//   §D  HTML rewrite     (rewriteHtml, deriveOfflinePage, HTML_COMBINED_RE)
 //   §E  CSS rewrite      (rewriteCss, CSS_URL_RE, deriveOfflineCss)
 //   §F  Redirect-stub    (deriveOfflineRedirect)
 
@@ -27,8 +24,7 @@ import { matchesAny } from "./fnmatch.mjs";
 // ---------------------------------------------------------------------------
 
 // Builds the URL resolver's "is the target real" Set. Takes an
-// explicit themeAssetRels array (from enumerateVendoredThemeAssets in
-// offline.mjs) instead of walking _site/assets/ --- so it can run
+// explicit themeAssetRels array (theme.mjs, themeAssets) instead of walking _site/assets/ --- so it can run
 // before the output tree exists.
 export function buildSitePathsSync(pages, staticFiles, excludePatterns, stubs, themeAssetRels) {
   const paths = new Set();
@@ -292,34 +288,6 @@ export function getPageCache(resultCache, fileDir) {
 // §D  HTML rewrite pipeline
 // ---------------------------------------------------------------------------
 
-export const SEO_BLOCK_RE = /<!-- Begin Jekyll SEO tag.*?<!-- End Jekyll SEO tag -->/s;
-
-// A font preload is fetched in CORS mode -- that is why template.mjs marks it
-// `crossorigin`, so the online preload is actually reused by the later
-// @font-face fetch instead of the file being downloaded twice.  Under
-// `file://` there is no origin to match, so Chrome fails the preload with
-// ERR_FAILED and logs it.  The @font-face fetch itself still succeeds and the
-// faces still load, so the preload buys the offline reader nothing and costs
-// two red lines in the console.  Drop it from this tree.
-export const FONT_PRELOAD_RE = /[ \t]*<link rel="preload"[^>]*as="font"[^>]*>\r?\n?/g;
-
-export const TITLE_RE = /<title>.*?<\/title>/s;
-
-// §6.2a  stripFontPreloads -- see FONT_PRELOAD_RE.
-export function stripFontPreloads(html) {
-  if (!html.includes('as="font"')) return html;
-  return html.replace(FONT_PRELOAD_RE, "");
-}
-
-// §6.2  stripSeo -- drop the jekyll-seo-tag block, keep its <title>.
-export function stripSeo(html) {
-  if (!html.includes("<!-- Begin Jekyll SEO tag")) return html;
-  return html.replace(SEO_BLOCK_RE, (block) => {
-    const titleMatch = block.match(TITLE_RE);
-    return titleMatch ? titleMatch[0] : "";
-  });
-}
-
 // Combined regex: three top-level alternatives -- <code> block, <pre>
 // block, or a real href|src attribute carrying either an absolute or
 // page-relative URL. The code/pre alternatives consume their bodies
@@ -382,21 +350,8 @@ export function rewriteHtml(html, fileDir, fileSegs, sitePaths, caches, baseurl,
   return { rewritten, misses, missed };
 }
 
-export const JTD_SCRIPT_TAG_RE = /<script\s+src="([^"]*)just-the-docs\.js"/;
-
-// §6.8  injectSearchSetup -- a <script> tag before the just-the-docs.js tag
-// carries the per-page relative site-root. The search data and index are
-// not loaded here: the offline initSearch() adds their scripts to the page
-// on the first keystroke, from that root (builder/offline.mjs).
-export function injectSearchSetup(html, fileSegs) {
-  return html.replace(JTD_SCRIPT_TAG_RE, (match) => {
-    const siteRoot = fileSegs.length === 0 ? "" : "../".repeat(fileSegs.length);
-    return `<script>window.OFFLINE_SITE_ROOT="${siteRoot}";</script>\n` + match;
-  });
-}
-
-// Pure-compute: apply strip + URL rewrite + script injection to a
-// single rendered page. Returns `{ html, misses }`. The page must
+// Pure-compute: rewrite the URLs of a single page, whose HTML is what the
+// theme gives the offline tree (builder/theme.mjs, offline). Returns `{ html, misses }`. The page must
 // have `page.html !== undefined`. The state's caches are mutated for
 // per-build reuse; pass a fresh state if cache pollution across pages
 // is a concern.
@@ -404,14 +359,9 @@ export function deriveOfflinePage(page, state) {
   const { sitePaths, caches, baseurl, website } = state;
   const fileDir = posixDirname(page.destPath);
   const fileSegs = fileDirSegsFromRel(page.destPath);
-  let html = page.html;
-  html = stripSeo(html);
-  html = stripFontPreloads(html);
-  const { rewritten, misses, missed } = rewriteHtml(html, fileDir, fileSegs, sitePaths, caches, baseurl, website);
-  html = rewritten;
-  html = injectSearchSetup(html, fileSegs);
+  const { rewritten, misses, missed } = rewriteHtml(page.html, fileDir, fileSegs, sitePaths, caches, baseurl, website);
   if (misses) warnMisses(page.destPath, misses, missed);
-  return { html, misses };
+  return { html: rewritten, misses };
 }
 
 // One line per file that left something unrewritten, naming the URLs.

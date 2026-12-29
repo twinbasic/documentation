@@ -14,7 +14,7 @@
 //
 // Inline `<code>` is therefore preserved too. Note this is necessary but
 // not sufficient: a browser collapses runs inside inline code by default,
-// so `_sass/custom/custom.scss` also gives it
+// so the docs theme's docs.scss also gives it
 // `white-space: pre-wrap`. Preserving the bytes here without that CSS
 // changes nothing on screen.
 

@@ -146,7 +146,7 @@ Each file, or piece, is inflated again after it is deflated and compared with th
     python -m pip install "fonttools[woff]"
     python scripts/build_fonts.py
 
-Regenerates the subset webfonts under `docs/assets/fonts/` from pinned upstream releases (SHA-256 verified), pinning the optical-size axis and keeping `wght` variable. The `.woff2` files are committed, so `build.bat` needs neither Python nor a network.
+Regenerates the subset webfonts under `builder/themes/docs/assets/fonts/` from pinned upstream releases (SHA-256 verified), pinning the optical-size axis and keeping `wght` variable. The `.woff2` files are committed, so `build.bat` needs neither Python nor a network.
 
 **Regenerating Inter means regenerating the diagram metrics too** --- see below. **Regenerating any face means regenerating the book's fonts too** --- see [`build_book_fonts.py`](#build-book-fonts). Changing a face, rather than refreshing one, reaches beyond this script; [Changing a typeface](Builder#changing-a-typeface) lists every place the build names one. The script takes no options except `-h` and `--help`, which print the usage and start nothing.
 
@@ -158,7 +158,7 @@ Exit codes: **0** the faces were written; **1** a dependency is missing, an arch
     python -m pip install "fonttools[woff]"
     python scripts/build_book_fonts.py
 
-Writes the static fonts the PDF book embeds, under `book/fonts/`, from the committed webfonts in `docs/assets/fonts/`. A PDF cannot hold a variable font, so the book has one `.ttf` for each family, weight and style its design sets text in. The script pins the weight axis of each webfont, converts Source Serif 4's outlines to TrueType ones, and names each font. It downloads nothing. [Fonts](PDF-Generation#fonts) on the PDF Generation page explains each step.
+Writes the static fonts the PDF book embeds, under `book/fonts/`, from the committed webfonts in `builder/themes/docs/assets/fonts/`. A PDF cannot hold a variable font, so the book has one `.ttf` for each family, weight and style its design sets text in. The script pins the weight axis of each webfont, converts Source Serif 4's outlines to TrueType ones, and names each font. It downloads nothing. [Fonts](PDF-Generation#fonts) on the PDF Generation page explains each step.
 
 The files are committed, so [the build's book](#the-pdf-book) needs neither Python nor this script. The same webfonts give the same bytes on every run. Run it after `build_fonts.py` has changed a webfont, or after adding a face to `FAMILIES`, the script's list of the faces the book uses. The script takes no options.
 

@@ -5,6 +5,7 @@
 title: Link-check fixture
 url: https://probe.invalid
 baseurl: ""
+theme: docs
 
 # Matches docs/_config.yml's list for the entries that matter here: the
 # offline tree writes search-data.js instead of search-data.json, so

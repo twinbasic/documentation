@@ -129,7 +129,7 @@ page for words it doesn't contain. So authors mark index entries by hand
   `eval/search-experiments/probes/spaced.mjs` and `kinds.mjs`, run once
   against a copy of the committed `site_search.mjs`.
 - `eval/site_search.mjs` is the replica of the client search. The site's
-  client and `builder/offline.mjs`'s `initSearch` must stay identical to it;
+  client and `builder/themes/docs/offline-js.mjs`'s `initSearch` must stay identical to it;
   `test/search.test.mjs` fails if their fields or pipeline drift apart.
 - Build first with `node builder/tbdocs.mjs --src docs --no-check --no-offline --no-pdf`.
 - The research scripts and their records are in
@@ -345,13 +345,13 @@ patches to lunr that decide what a word becomes. `eval/site_search.mjs`
 imports it. Nothing else declares a field.
 
 The online client is the vendored
-`builder/vendor/just-the-docs/assets/js/just-the-docs.js`, patched in place.
+`builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js`, patched in place.
 Every change goes on the patch list in its README. It loads the index and
 queries it; it keeps copies of what a query needs (the tokenizer patches,
 `exactName()`, `phraseKey()`, `indexTermKey()`), which `test/search.test.mjs`
 runs beside the build's on the same inputs. The offline build replaces
 `initSearch` with its own copy, `JTD_INITSEARCH_FN_REPLACEMENT` in
-[builder/offline.mjs](builder/offline.mjs), which loads the same index from a
+[builder/themes/docs/offline-js.mjs](builder/themes/docs/offline-js.mjs), which loads the same index from a
 script instead of fetching it. It uses the query code in `update()`
 unchanged, so it inherits query changes.
 
@@ -386,7 +386,7 @@ unchanged, so it inherits query changes.
 
 Independent changes, in both client copies and the eval replica. Each is
 also on the patch list in
-[builder/vendor/just-the-docs/README.md](builder/vendor/just-the-docs/README.md),
+[builder/themes/docs/vendor/just-the-docs/README.md](builder/themes/docs/vendor/just-the-docs/README.md),
 which describes the mechanism; what follows is what that list does not say.
 
 ### A. Keep lunr's stop words in the index
@@ -433,7 +433,7 @@ list:
   the iOS scroll workaround) and its keyboard/focus/blur listeners. The query
   part is `doSearch(input)`, gated behind
   `if (index === null) { loadIndexNow(); return; }`.
-- `builder/offline.mjs`'s `JTD_INITSEARCH_FN_REPLACEMENT` adds the offline
+- `builder/themes/docs/offline-js.mjs`'s `JTD_INITSEARCH_FN_REPLACEMENT` adds the offline
   tree's script to the page on the first keystroke.
 
 ## The pre-built index

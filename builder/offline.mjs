@@ -4,9 +4,9 @@
 // canonical Jekyll reference.
 //
 // One entry point: writeOffline(staticFiles, site, destRoot,
-// { auxStats, sitePaths, onlineSitePaths }). The render workers derive each
+// { theme, auxStats, sitePaths, onlineSitePaths }). The render workers derive each
 // page's offline HTML and write it during their flush, so writeOffline writes
-// the rest: the patched just-the-docs.js, the redirect
+// the rest: the files the theme has for this tree alone, the redirect
 // stubs, the static files and the theme assets. sitePaths is the set
 // the caller built with buildSitePathsSync (offline-rewrite.mjs), which
 // holds the pure-compute rewrite helpers; onlineSitePaths is the online
@@ -15,17 +15,12 @@
 // Internal sections:
 //
 //   §A  Top-level orchestration
-//   §B  Site-paths set (enumerateVendoredThemeAssets)
-//   §G  just-the-docs.js patches
+//   §G  The theme's own files
 //   §H  Static-file pass + theme-asset pass
 
 import { promises as fs } from "node:fs";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-import * as acorn from "acorn";
-import * as acornWalk from "acorn-walk";
 
 import { WRITE_LIMIT, mkdirRec, runLimited, safeWrite, writeFileMkdirp } from "./write.mjs";
 
@@ -39,14 +34,11 @@ import {
   warnMisses,
   websiteOf,
 } from "./offline-rewrite.mjs";
-import { NAV_SCRIPT_REL, navScript, renderFullNav } from "./template.mjs";
 import { normalizeBaseurl } from "./url.mjs";
 import { posix } from "./paths.mjs";
 
 const OFFLINE_SUFFIX = "-offline";
 const LIMIT = WRITE_LIMIT;
-
-const _builderDir = path.dirname(fileURLToPath(import.meta.url));
 
 // Minimal lap timer, used only when --profile-offline is set. A
 // private copy rather than an import from tbdocs.mjs, which would be
@@ -74,7 +66,7 @@ export async function writeOffline(
   staticFiles,
   site,
   destRoot,
-  { auxStats, profileOffline = false, sitePaths, onlineSitePaths = null, check = false } = {},
+  { theme, stylesheet = null, auxStats, profileOffline = false, sitePaths, onlineSitePaths = null, check = false } = {},
 ) {
   if (!destRoot) {
     throw new Error("writeOffline requires a destRoot");
@@ -93,6 +85,8 @@ export async function writeOffline(
   const deps = {
     ...state,
     staticDestRels,
+    // Those written already: by writeOfflineThemeAssets, and the stylesheet by scss.
+    writtenAssets: new Set([...Object.keys(theme.offlineAssets ?? {}), ...(stylesheet ? [stylesheet] : [])]),
     checkStubs: check ? [] : null,
     offlineRoot: destRoot + OFFLINE_SUFFIX,
     counters: {
@@ -108,12 +102,10 @@ export async function writeOffline(
 
   const subT = profileOffline ? makeTimer() : null;
 
-  const jtdSrc = path.join(destRoot, "assets/js/just-the-docs.js");
-  const jtdDest = path.join(deps.offlineRoot, "assets/js/just-the-docs.js");
-  const jtdPatches = await patchJustTheDocsJs(jtdSrc, jtdDest);
-  subT?.lap("jtdPatch");
-  await writeOfflineNavJs(site, deps);
-  subT?.lap("navJs");
+  await writeOfflineThemeAssets(theme, deps);
+  subT?.lap("offlineAssets");
+  await writeOfflineThemeFiles(theme, site, deps);
+  subT?.lap("themeFiles");
 
   // Per-branch timing. The three Promise.all branches
   // overlap, so each branch's reported duration is the await time
@@ -156,7 +148,7 @@ export async function writeOffline(
     ]);
   }
 
-  return { ...deps.counters, jtdPatches, subT, checkStubs: deps.checkStubs };
+  return { ...deps.counters, subT, checkStubs: deps.checkStubs };
 }
 
 // The state the URL rewrite reads: the site-paths Set, the online tree's
@@ -212,7 +204,7 @@ async function copyOfflineStatics(staticFiles, deps) {
 }
 
 // §5.5  copyOfflineThemeAssets -- mirror _site/assets/, rewrite CSS,
-// skip the patched JTD JS (step [3] already wrote it).
+// skip those already written (writtenAssets).
 async function copyOfflineThemeAssets(deps) {
   const { destRoot, offlineRoot, counters, staticDestRels } = deps;
   const themeRoot = path.join(destRoot, "assets");
@@ -221,9 +213,8 @@ async function copyOfflineThemeAssets(deps) {
   const themeEntries = await collectThemeFiles(themeRoot);
 
   await runLimited(themeEntries, LIMIT, async (e) => {
-    if (e.isJtdJs) return;
-    if (e.isCombinedCss) return;
     const relAsset = "assets/" + e.relUnderAssets;
+    if (deps.writtenAssets.has(relAsset)) return;
     // Already written by copyOfflineStatics -- see staticDestRels above.
     if (staticDestRels?.has(relAsset)) return;
     if (offlineExcluded(relAsset, deps.excludePatterns)) return;
@@ -244,233 +235,47 @@ async function copyOfflineThemeAssets(deps) {
 }
 
 // ---------------------------------------------------------------------------
-// §B  Site-paths set
+// §G  The theme's own files (builder/theme.mjs: files, offlineAssets)
 // ---------------------------------------------------------------------------
 
-// Synchronous walk of builder/vendor/just-the-docs/assets/. Returns
-// paths like ["assets/js/just-the-docs.js",
-// "assets/js/vendor/lunr.min.js"] for use as the themeAssetRels
-// argument to buildSitePathsSync. Lives here (not offline-rewrite.mjs)
-// to keep the worker-imported module free of node:fs dependencies.
-export function enumerateVendoredThemeAssets() {
-  const assetsRoot = path.join(_builderDir, "vendor/just-the-docs/assets");
-  const out = [];
-  function walk(rel) {
-    for (const entry of readdirSync(path.join(assetsRoot, rel), { withFileTypes: true })) {
-      const childRel = rel === "" ? entry.name : path.posix.join(rel, entry.name);
-      if (entry.isDirectory()) {
-        walk(childRel);
-      } else {
-        out.push("assets/" + childRel);
-      }
+// Those of its assets that differ in this tree, each made of the online one.
+async function writeOfflineThemeAssets(theme, deps) {
+  for (const [rel, change] of Object.entries(theme.offlineAssets ?? {})) {
+    if (!change) continue;
+    let src;
+    try {
+      src = await fs.readFile(path.join(deps.destRoot, rel), "utf8");
+    } catch (err) {
+      if (err.code !== "ENOENT") throw err;
+      console.warn(`offline: ${rel} not found; the theme's change to it is skipped`);
+      continue;
     }
+    const { text, warnings } = change(src);
+    for (const w of warnings) console.warn(`offline: ${w}`);
+    await writeFileMkdirp(path.join(deps.offlineRoot, rel), text);
   }
-  walk("");
-  return out;
 }
 
-// ---------------------------------------------------------------------------
-// §G  just-the-docs.js patches (the search index's script, search-index.js,
-// is written by the searchIndex task: builder/search-index.mjs)
-// ---------------------------------------------------------------------------
-
-// The "Patched by _plugins/offlinify.rb" comment strings are kept
-// verbatim from the Ruby Offlinify constants so the patched JS is
-// byte-identical to Jekyll's _site-offline/assets/js/just-the-docs.js.
-// Changing them changes the offline output, which is expected to match
-// Jekyll's offlinify byte for byte.
-const JTD_NAVLINK_REPLACEMENT = `function navLink() {
-  // Patched by _plugins/offlinify.rb for file:// compatibility.
-  // Compare resolved a.href against window.location.href so the
-  // active link resolves correctly under both http(s):// and file://.
-  var here = window.location.href.split('#')[0].split('?')[0];
-  var links = document.getElementById('site-nav').querySelectorAll('a.nav-list-link');
-  for (var i = 0; i < links.length; i++) {
-    if (links[i].href === here) return links[i];
-  }
-  return null;
-}`;
-
-const JTD_INITSEARCH_FN_REPLACEMENT = `function initSearch() {
-  // Patched by _plugins/offlinify.rb for file:// compatibility, and for the
-  // lazy load of the pre-built index (WIP.Search.md, "The pre-built index"):
-  // initSearch() only defines how to load the index -- loadIndex() below --
-  // and hands that to searchLoaded(), which wires up the search box right
-  // away but doesn't call loadIndex() until the first keystroke. The online
-  // copy fetches search-index.json, which browsers block under file://; here
-  // it is a script that sets window.SEARCH_INDEX (search-index.js, the
-  // entries and their index in one), added to the page then, so a page never
-  // searched from loads nothing for it.
-  function loadIndex(onSuccess, onError) {
-    if (window.SEARCH_INDEX) {
-      setTimeout(build, 0);
-      return;
-    }
-    var script = document.createElement('script');
-    script.src = (window.OFFLINE_SITE_ROOT || '') + 'assets/js/search-index.js';
-    script.onload = function() { setTimeout(build, 0); };
-    script.onerror = function() {
-      // Removed, so that the next keystroke's retry adds it again.
-      document.head.removeChild(script);
-      console.log('Offlinify: search-index.js did not load');
-      onError();
+// And those only this tree has. `relativeLinks` gives HTML its links as a page
+// at the tree's root has them.
+async function writeOfflineThemeFiles(theme, site, deps) {
+  for (const [rel, make] of Object.entries(theme.files?.offline ?? {})) {
+    const relativeLinks = (html) => {
+      const { rewritten, misses, missed } = rewriteHtml(
+        html,
+        posixDirname("index.html"),
+        fileDirSegsFromRel("index.html"),
+        deps.sitePaths,
+        deps.caches,
+        deps.baseurl,
+        deps.website,
+      );
+      if (misses) warnMisses(rel, misses, missed);
+      deps.counters.unresolved += misses;
+      return rewritten;
     };
-    document.head.appendChild(script);
-
-    function build() {
-      try {
-        var data = window.SEARCH_INDEX;
-        var docs = data && data.docs;
-        if (!docs || !data.index) {
-          console.log('Offlinify: search-index.js set no index');
-          onError();
-          return;
-        }
-        // Rebuild each doc.url from doc.relUrl (no baseurl prefix) so
-        // search-result clicks land on the right file regardless of
-        // whatever baseurl the site was built with. Upstream sets
-        // \`link.href = doc.url\`, so this is the value users navigate
-        // to. Reading from doc.relUrl each time (not doc.url) keeps this
-        // idempotent, since a failed load can retry and run it again.
-        var siteRoot = window.OFFLINE_SITE_ROOT || '';
-        for (var i in docs) {
-          var rel = docs[i].relUrl;
-          if (typeof rel === 'string' && rel.charAt(0) === '/') {
-            var hash = '';
-            var hashIdx = rel.indexOf('#');
-            if (hashIdx !== -1) {
-              hash = rel.slice(hashIdx);
-              rel = rel.slice(0, hashIdx);
-            }
-            rel = rel.slice(1); // strip leading /
-            if (rel.endsWith('/')) {
-              rel = rel + 'index.html';
-            } else {
-              var lastSlash = rel.lastIndexOf('/');
-              var lastSeg = lastSlash === -1 ? rel : rel.slice(lastSlash + 1);
-              if (lastSeg.indexOf('.') === -1) rel = rel + '.html';
-            }
-            docs[i].url = siteRoot + rel + hash;
-          }
-        }
-        // The online copy's lunr patches and lunr.Index.load
-        // (indexFromData()).
-        onSuccess(indexFromData(data), docs);
-      } catch (e) {
-        console.log('Error loading search index: ' + e);
-        onError();
-      }
-    }
+    await writeFileMkdirp(path.join(deps.offlineRoot, rel), make({ site, relativeLinks }));
   }
-
-  searchLoaded(loadIndex);
-}`;
-
-// §6.9  patchJustTheDocsJs -- regex-substitute navLink() + initSearch().
-async function patchJustTheDocsJs(srcPath, destPath) {
-  let src;
-  try {
-    src = await fs.readFile(srcPath, "utf8");
-  } catch (err) {
-    if (err.code === "ENOENT") {
-      console.warn(`offline: ${srcPath} not found; skipping just-the-docs.js patch`);
-      return [];
-    }
-    throw err;
-  }
-
-  const { js, patches, warnings } = deriveOfflineJtdJs(src);
-  for (const w of warnings) console.warn(w);
-  await writeFileMkdirp(destPath, js);
-  return patches;
-}
-
-// Pure-compute: apply the navLink + initSearch patches to a
-// just-the-docs.js source string. Returns `{ js, patches, warnings }`.
-// `warnings` is an array of warning lines for any patch that couldn't
-// be located -- the caller decides whether to log them.
-//
-// Phase 11 (B11): parses just-the-docs.js with acorn, walks for
-// FunctionDeclaration nodes named `navLink` / `initSearch`, and
-// replaces them by string-slicing at the node ranges -- so the
-// non-patched regions stay byte-identical to the upstream source.
-// Survives cosmetic upstream edits (variable renames, whitespace
-// changes inside the function body) that would have broken anchored
-// regex matches.
-//
-// `just-the-docs.js` is a vendored asset in `builder/assets/js/`; it
-// only changes when the operator deliberately re-extracts after a
-// gem bump. A parse error here means that re-extraction landed
-// something acorn can't read -- fix it at the time, no defensive
-// fallback shimmed in.
-export function deriveOfflineJtdJs(src) {
-  const ast = acorn.parse(src, {
-    ecmaVersion: "latest",
-    sourceType: "script",
-    ranges: true,
-  });
-
-  const edits = [];
-  acornWalk.simple(ast, {
-    FunctionDeclaration(node) {
-      if (!node.id) return;
-      if (node.id.name === "navLink") {
-        edits.push({ start: node.start, end: node.end, replacement: JTD_NAVLINK_REPLACEMENT, label: "navLink()" });
-      } else if (node.id.name === "initSearch") {
-        edits.push({
-          start: node.start,
-          end: node.end,
-          replacement: JTD_INITSEARCH_FN_REPLACEMENT,
-          label: "initSearch()",
-        });
-      }
-    },
-  });
-
-  // Apply edits right-to-left so earlier offsets stay valid.
-  edits.sort((a, b) => b.start - a.start);
-  let out = src;
-  for (const e of edits) {
-    out = out.slice(0, e.start) + e.replacement + out.slice(e.end);
-  }
-  // Patch list in source order for nicer log output.
-  const patches = edits
-    .slice()
-    .sort((a, b) => a.start - b.start)
-    .map((e) => e.label);
-
-  const warnings = [];
-  const found = new Set(patches);
-  if (!found.has("navLink()")) {
-    warnings.push(
-      "offline: AST walk found no navLink() declaration in just-the-docs.js -- " +
-        "nav-active detection will be broken under file://.",
-    );
-  }
-  if (!found.has("initSearch()")) {
-    warnings.push(
-      "offline: AST walk found no initSearch() declaration in just-the-docs.js -- " + "offline search will not work.",
-    );
-  }
-  return { js: out, patches, warnings };
-}
-
-// The offline nav.js: the whole tree with its links made relative as a
-// page at the root has them. The script puts the page's OFFLINE_SITE_ROOT
-// in front of each.
-async function writeOfflineNavJs(site, deps) {
-  const { rewritten, misses, missed } = rewriteHtml(
-    renderFullNav(site),
-    posixDirname("index.html"),
-    fileDirSegsFromRel("index.html"),
-    deps.sitePaths,
-    deps.caches,
-    deps.baseurl,
-    deps.website,
-  );
-  if (misses) warnMisses(NAV_SCRIPT_REL, misses, missed);
-  deps.counters.unresolved += misses;
-  await writeFileMkdirp(path.join(deps.offlineRoot, NAV_SCRIPT_REL), navScript(rewritten));
 }
 
 // ---------------------------------------------------------------------------
@@ -491,8 +296,6 @@ async function collectThemeFiles(themeRoot) {
           relUnderAssets: childRel,
           srcAbs: path.join(themeRoot, childRel),
           isCss: childRel.endsWith(".css"),
-          isCombinedCss: childRel === "css/just-the-docs-combined.css",
-          isJtdJs: childRel === "js/just-the-docs.js",
         });
       }
     }

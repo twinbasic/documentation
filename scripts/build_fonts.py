@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the self-hosted webfonts under docs/assets/fonts/.
+"""Regenerate the self-hosted webfonts under builder/themes/docs/assets/fonts/.
 
 This is dev tooling, not part of the render pipeline -- tbdocs never runs it.
 The .woff2 files it produces are committed artifacts, exactly like the DOT
@@ -17,7 +17,7 @@ What it does, per face:
      otherwise change the site's typography with no diff to review.
   2. Pin the optical-size axis where the font has one (see FACES below).
   3. Subset to the Unicode ranges the docs actually use, plus headroom.
-  4. Write woff2 into docs/assets/fonts/.
+  4. Write woff2 into builder/themes/docs/assets/fonts/.
 
 Why pin `opsz`.  Inter and Source Serif 4 both carry an optical-size axis
 alongside `wght`.  Keeping it costs ~70 KB per face in `gvar` / `CFF2` delta
@@ -47,7 +47,7 @@ import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-DEST = REPO / "docs" / "assets" / "fonts"
+DEST = REPO / "builder" / "themes" / "docs" / "assets" / "fonts"
 CACHE = REPO / ".font-cache"
 
 # --- Unicode coverage ------------------------------------------------------

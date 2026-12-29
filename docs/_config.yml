@@ -63,7 +63,7 @@ attributions:
 # Lets another program show the pages without the site's navigation and header, in
 # its own theme: `?pane=1` and `?theme=light` or `dark` on a page's URL, kept for
 # the pages reached from it. The IDE help add-in opens them so. See earlyScript in
-# builder/template.mjs.
+# builder/themes/docs/template.mjs.
 embedded_view: true
 
 # Footer last edited timestamp -- page must have `last_modified_date`
@@ -116,6 +116,12 @@ picture_svg:
   offline: false
   book: true
 
+# What draws the pages (builder/theme.mjs): `docs` is the engine's own docs theme,
+# with the nav tree, the search box and the two palettes; a module path, relative to
+# the project root, is a site's own; without the key a page is its content in a plain
+# document.
+theme: docs
+
 # The build's plug-ins (builder/plugins.mjs), each a module path relative to the
 # project root. The twinBASIC plug-in holds what the build does for this
 # documentation alone: for now, the symbol index (tB/symbols.json), the IDE help
@@ -125,14 +131,16 @@ plugins:
 
 # Code highlighting (builder/highlight.mjs). The paths are relative to the
 # project root. `themes` is the folder of the twinBASIC IDE's own Light.theme
-# and Dark.theme, which colour every fence, in the site and in the book, and
-# `theme_reader` the module that reads them (builder/highlight-theme.mjs); each
+# and Dark.theme, which colour every fence, in the site and in the book,
+# `theme_reader` the module that reads them (builder/highlight-theme.mjs), and
+# `stylesheet` the file in the site that holds the colours; each
 # grammar is a TextMate grammar, and its `aliases` are the fence labels that
 # select it. Without this block a fence is highlighted only by Shiki's bundled
 # grammars, and without colours.
 highlight:
   themes: plugins/twinbasic/themes
   theme_reader: plugins/twinbasic/ide-theme.mjs
+  stylesheet: assets/css/tb-highlight.css
   grammars:
     - file: plugins/twinbasic/twinbasic.tmLanguage.json
       aliases: [tb, twinbasic, vb, vba]
@@ -164,9 +172,6 @@ offline_exclude:
   - book.html
   - assets/js/search-data.json
   - assets/js/search-index.json
-  # The online pages' nav script, which fetches nav.html; an offline page has
-  # the whole nav tree from assets/js/nav.js instead (builder/template.mjs).
-  - assets/js/nav-tree.js
 
 # Files and patterns that tbdocs's discover phase excludes from the source
 # tree. Uses fast-glob syntax: ** crosses directory separators, * stays

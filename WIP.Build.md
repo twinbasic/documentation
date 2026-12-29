@@ -55,6 +55,8 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/search-index.test.mjs` | the search index built on several threads is, byte for byte, the one `lunr()` builds on one |
 | `test.bat` | `test/render.test.mjs` | `builder/render.mjs`'s markdown-it plugins, and the links of a page's markdown copy, on inputs no page holds |
 | `test.bat` | `test/plugins.test.mjs` | `builder/plugins.mjs`'s loading and refusals of plug-ins, where their tasks go in the graph, and their lane handlers' ids: the build loads one plug-in, which is in order |
+| `test.bat` | `test/theme.test.mjs` | `builder/theme.mjs`'s loading and refusals of themes, a site's own file and partial in place of the theme's, and the bare theme's page: the build uses the docs theme |
+| `test.bat` | `test/source-watch.test.mjs` | `builder/source-watch.mjs` reports every edit `serve` must rebuild for, one made while an output tree is written included, and nothing of that tree: one recursive watch on `docs/` overflowed on Windows with the rebuild's own writes, and lost the edit |
 | `test.bat` | `test/strftime.test.mjs` | `builder/strftime.mjs`'s `formatDate`, which no build calls |
 | `test.bat` | `test/compact-image.test.mjs` | what an embedded image keeps (`scripts/lib/compact-image.mjs`), and, with `IMAGESTRIP_EXE` set, that `scripts/imagestrip/` does the same |
 | `test.bat` | `test/svgshot.test.mjs` | the SVG screenshot converter, its bundles and font cuts, and the shared screenshot modules (`shot-change`, `shot-settle`, `shot-queue`, `shot-stage`, `shot-policy`, `shot-manifest`, `shot-revision`), and that those usable outside Node import nothing that needs it |
@@ -137,7 +139,7 @@ nothing. What to keep when changing it:
   archive) runs before the lane's first task that is not a `discoverRead`. **A module
   `discover-read.mjs` imports is paid for by every lane before the first piece**: keep it
   to the YAML parser and `paths.mjs`. The glob library stays in `discover.mjs`.
-- **The other early lane tasks wait for `discoverList`** (`scssLight`, `scssDark`, `dot`,
+- **The other early lane tasks wait for `discoverList`** (`scssPlan`'s pieces, `dot`,
   `packTests`, `warmInit`), or the first lanes up would take them and load the second
   stage while the pieces wait for a lane. The pieces have the highest priority.
 - **Two pieces below eight CPUs, four from eight on** (`discoverPieces`; owner,
@@ -590,7 +592,7 @@ space from each end of a code span whose content is not all spaces, so `` ` 1 â€
 
 - `compress.mjs` treats inline `<code>` as a preserved region as well as `<pre>`
   (`CODE_BLOCK_RE`).
-- `custom/custom.scss` gives inline code `white-space: pre-wrap` (not `pre`, so a
+- the docs theme's `docs.scss` gives inline code `white-space: pre-wrap` (not `pre`, so a
   long snippet still wraps), because a browser collapses runs inside inline code by default.
 
 **Making `<code>` a split boundary has one trap.** The collapse function trims each segment's
@@ -670,7 +672,7 @@ edited.
 
 **A page holds only its part of the nav tree, in both trees** (owner): the top level and its
 own branch. Online, the whole tree is `/nav.html`, a page of its own that `writeAux` writes,
-which `docs/assets/js/nav-tree.js` grafts in once the page has loaded; offline it is
+which `builder/themes/docs/assets/js/nav-tree.js` grafts in once the page has loaded; offline it is
 `assets/js/nav.js`. **Never put the whole tree back into the online pages**: it was 223 KB of
 `InStr.html`'s 247 KB, all before `<main>`, and agents' fetch tools ignore
 `<link rel="alternate">`, convert the HTML and cut it at a budget, so they saw the nav and not
@@ -906,7 +908,7 @@ member's URL is the heading under Properties and not a prose section of the same
 ### The Downloads page
 
 Cards are `<div class="download-card">` inside `<div class="download-grid">` (styles at the end of
-`custom.scss`), with the theme's `.btn` for each file. The release job publishes every same-site
+`docs/_sass/custom/custom.scss`), with the theme's `.btn` for each file. The release job publishes every same-site
 link on the built page that has the `download` attribute, beside the zip and the PDF, so a new
 download needs no change to the workflow. `{{tbdocs:size:<site path>}}` gives a published file's
 size and `{{tbdocs:packageTestRows}}` the test projects' rows, both expanded before render; the
@@ -1211,8 +1213,8 @@ archive, carry both; the book carries the light one alone, a plain `<img>` (`lig
   whose `decode()` never settles: `gotoPage` in `scripts/lib/axe-scan.mjs` waits only for images that
   are laid out, made eager (else `check.bat` hangs until the protocol timeout).
 - **CSS, no script.** The head script sets `data-theme` before first paint, so there is no flash.
-  `custom.scss` hides `.pic-light` under `dark-theme` (both of its selectors, so both dark modes) and
-  `.pic-dark` under `light-theme`, its exact complement in `docs/_sass/custom/_theme.scss`. No rule
+  The docs theme's `docs.scss` hides `.pic-light` under `dark-theme` (both of its selectors, so both dark modes) and
+  `.pic-dark` under `light-theme`, its exact complement in `builder/themes/docs/sass/docs/_theme.scss`. No rule
   gives the shown image a `display` of its own.
 - **The sibling comes from the static-file list**, the set `relativeLinksPlugin` already resolves
   against, never from the disk: a worker has the list and no business reading the tree.

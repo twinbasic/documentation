@@ -9,7 +9,7 @@
 // are under bench/frames/, which is no page of its own.
 //
 // The pages are served from 127.0.0.1 (the folder, and /fonts/ is the site's
-// docs/assets/fonts/, the fonts a page may use), not opened as files: a page's
+// builder/themes/docs/assets/fonts/, the fonts a page may use), not opened as files: a page's
 // script cannot read the bytes of a font a file: page names, and capture.mjs does.
 // A page that scrolls is taken as the window shows it: the picture's clip starts
 // at the scroll offset, as a shot's does.
@@ -85,7 +85,7 @@ const only =
 const out = cli.values.out ?? null;
 
 const PAGES = path.join(import.meta.dirname, "bench");
-const FONTS = path.join(REPO_ROOT, "docs", "assets", "fonts");
+const FONTS = path.join(REPO_ROOT, "builder", "themes", "docs", "assets", "fonts");
 const BASELINE = path.join(PAGES, "baseline.json");
 // Each page is laid out in this viewport.
 const VIEW = { width: 800, height: 400 };

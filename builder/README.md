@@ -83,7 +83,7 @@ drains SSE clients).
   commit range, not maintained reference documentation.
 - [FUTURE-WORK.md](FUTURE-WORK.md) -- open follow-ups, grouped by
   divergence investigations / deferred enhancements.
-- [vendor/just-the-docs/README.md](vendor/just-the-docs/README.md) --
+- [vendor/just-the-docs/README.md](themes/docs/vendor/just-the-docs/README.md) --
   the vendored theme: what was taken, every in-tree patch to its
   `_sass/` and `just-the-docs.js` with the commit that made it, and the
   re-vendoring procedure.
@@ -103,7 +103,7 @@ render-worker sub-stage.
 | 1 | [discover.mjs](discover.mjs) + [discover-read.mjs](discover-read.mjs) + [publish-policy.mjs](publish-policy.mjs) | List the source tree; on two lanes, read .md/.html + frontmatter and size the static files; refuse any that is not a publishable type |
 | 2 | [nav.mjs](nav.mjs) / [seo.mjs](seo.mjs) / [book.mjs](book.mjs) / [build-info.mjs](build-info.mjs) / [data.mjs](data.mjs) | Compute nav tree, SEO, book chapters, git commit info, `_data/*.yml` |
 | 3 | [render.mjs](render.mjs) + [highlight.mjs](highlight.mjs) + [highlight-theme.mjs](highlight-theme.mjs) | Markdown -> HTML body |
-| 4 | [template.mjs](template.mjs) + [compress.mjs](compress.mjs) | Wrap in layout, anchor-heading injection, whitespace compress |
+| 4 | [template.mjs](themes/docs/template.mjs) + [compress.mjs](compress.mjs) | Wrap in layout, anchor-heading injection, whitespace compress |
 | 5 | [write.mjs](write.mjs) | Write `_site/` |
 | 6 | [redirects.mjs](redirects.mjs) / [sitemap.mjs](sitemap.mjs) / [search.mjs](search.mjs) / [symbols.mjs](../plugins/twinbasic/symbols.mjs) + [symbol-baseline.mjs](../plugins/twinbasic/symbol-baseline.mjs) + [addin-index.mjs](../plugins/twinbasic/addin-index.mjs) | Auxiliaries (stubs, sitemap.xml, search-data.json, tB/symbols.json, the drift guard on its URLs and the help add-in's copy of it) |
 | 7 | [offline.mjs](offline.mjs) | Mirror to `_site-offline/` with `file://` URL rewrites |

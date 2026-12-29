@@ -59,7 +59,7 @@ export function computeSiteSeo(config, markdown) {
 // Per-page SEO fields: seoTitle / seoFullTitle / seoCanonical / seoIsHome /
 // seoDescription (pageSummary, below; renderedContent is set by then).
 // Mutates pages in place. Called on each render worker between renderPhase
-// and templatePhase so the values never cross the postMessage boundary.
+// and the theme's page, so the values never cross the postMessage boundary.
 export function computeChunkSeo(pages, seoSiteTitle, config, markdown) {
   for (const page of pages) {
     const rawTitle = page.frontmatter.title;

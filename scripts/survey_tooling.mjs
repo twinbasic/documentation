@@ -58,7 +58,7 @@ import { REPO_ROOT } from "../lib/repo-paths.mjs";
 exitOnCrash();
 
 const TOOLING_DIRS = ["builder", "scripts", "lib", "book", "plugins", "eval", "wisdom", "indexer", "test", "perf"];
-const VENDORED = [/^book\/lib\/paged\.browser\.js$/, /^builder\/vendor\//];
+const VENDORED = [/^book\/lib\/paged\.browser\.js$/, /^builder\/themes\/docs\/vendor\//];
 const LAB = "perf/";
 const MAX_OCCURRENCES = 40;
 const ARG_HELPERS = new Set(["flag", "opt", "die"]);

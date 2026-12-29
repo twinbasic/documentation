@@ -1964,7 +1964,7 @@ describe("bundles", () => {
 
   describe("web fonts in a bundle", () => {
     const font = (name) =>
-      `data:font/woff2;base64,${fs.readFileSync(`${REPO_ROOT}/docs/assets/fonts/${name}`).toString("base64")}`;
+      `data:font/woff2;base64,${fs.readFileSync(`${REPO_ROOT}/builder/themes/docs/assets/fonts/${name}`).toString("base64")}`;
     // The rules of one family split in two by unicode-range, as a site serves it: Inter has
     // capitals and punctuation, Cascadia Mono the space and lower case, though both have them all.
     const rules = [
@@ -2757,7 +2757,7 @@ describe("inline svgs", () => {
 });
 
 describe("web fonts as WOFF2", () => {
-  const read = (name) => fs.readFileSync(`${REPO_ROOT}/docs/assets/fonts/${name}`);
+  const read = (name) => fs.readFileSync(`${REPO_ROOT}/builder/themes/docs/assets/fonts/${name}`);
   const dataUrl = (name) => `data:font/woff2;base64,${read(name).toString("base64")}`;
 
   test("the tables a face is chosen by are read from the compressed font", () => {

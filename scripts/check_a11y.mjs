@@ -22,7 +22,7 @@
 //
 //   * Each page is scanned in both themes and at both a desktop and a phone
 //     viewport.  Dark mode has its own palette (the dark-theme mixin in
-//     just-the-docs-dark.scss / _sass/custom/_theme.scss, applied via
+//     just-the-docs-dark.scss / sass/docs/_theme.scss, applied via
 //     [data-theme=dark]), so a light-mode pass says nothing about it; and
 //     defects such as horizontally scrolling code blocks only appear once the
 //     layout is narrow enough to overflow.

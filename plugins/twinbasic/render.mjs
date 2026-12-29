@@ -10,7 +10,7 @@ import { headingsOf, isSymbolPage } from "./symbols.mjs";
 
 export default {
   // What an add-in adds to the IDE, on a page that documents the IDE itself:
-  // `> [!ADDIN] With the Help Add-In`, drawn by admonitions.scss.
+  // `> [!ADDIN] With the Help Add-In`, drawn by docs/_sass/custom/custom.scss.
   boxes: { addin: "ide-addin" },
 
   // One tag for each item of the label; `timeless` is for the tooling only and

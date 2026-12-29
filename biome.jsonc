@@ -18,9 +18,9 @@
       "wisdom/**/*.mjs",
       "indexer/**/*.mjs",
       "test/**/*.mjs",
-      "docs/assets/js/*.js",
+      "builder/themes/docs/assets/js/*.js",
       // Vendored code.
-      "!builder/vendor",
+      "!builder/themes/docs/vendor",
       // Copied byte for byte from the launcher repository and changed only
       // there (its VENDORED.md), so its style is that repository's.
       "!scripts/lib/llvm-cache",
@@ -81,7 +81,7 @@
     {
       // ES5-style scripts that ship to readers as written.
       // A trailing comma after a call's last argument is ES2017.
-      "includes": ["docs/assets/js/*.js"],
+      "includes": ["builder/themes/docs/assets/js/*.js"],
       "javascript": { "formatter": { "trailingCommas": "es5" } },
       "linter": { "rules": { "correctness": { "noInnerDeclarations": "off" } } }
     },

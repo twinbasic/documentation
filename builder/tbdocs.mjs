@@ -80,6 +80,7 @@ import {
   packerOf,
   readSiteConfig,
 } from "./plugins.mjs";
+import { loadTheme, onlineOnlyAssets, themeAssets, themeStyles } from "./theme.mjs";
 import { machineLines } from "./machine.mjs";
 
 import { assemble, cutPieces, listSources } from "./discover.mjs";
@@ -101,14 +102,6 @@ import {
 import { isPictureSvg, pictureSvgOutputs, unpairedLightPictures } from "./theme-pictures.mjs";
 import { loadHighlightTheme } from "./highlight-theme.mjs";
 import {
-  NAV_SCRIPT_REL,
-  NAV_TREE_REL,
-  buildInitConfig,
-  renderFullNav,
-  renderNavTreePage,
-  renderSidebar,
-} from "./template.mjs";
-import {
   writePhase,
   destinationTrees,
   prepareDestinations,
@@ -120,9 +113,9 @@ import { writeRedirects, deriveRedirectStubs } from "./redirects.mjs";
 import { writeSitemap, deriveSitemapUrls } from "./sitemap.mjs";
 import { LLMS_TXT_REL, writeLlmsTxt } from "./llms-txt.mjs";
 import { markdownCopyRel } from "./markdown-copy.mjs";
-import { outputsOf } from "./outputs.mjs";
+import { highlightCssRel, outputsOf } from "./outputs.mjs";
 import { consolidateSearchEntries, writeSearchData } from "./search.mjs";
-import { writeOffline, enumerateVendoredThemeAssets } from "./offline.mjs";
+import { writeOffline } from "./offline.mjs";
 import { buildSitePathsSync, deriveOfflineCss, isWebsiteOnlyLink, websiteOf } from "./offline-rewrite.mjs";
 import { normalizeBaseurl } from "./url.mjs";
 // Only the index derivation is a static import: it runs inside dispatch,
@@ -252,9 +245,6 @@ function registerBarrier(scheduler, views, join, joinIdx, prefix, n) {
 
 // The offline archive's groups of units (offline-archive-step.mjs) as lane tasks
 // `${prefix}:i`, which offlineArchive joins.
-// The site's stylesheet, which scss writes into both trees.
-const COMBINED_CSS_REL = "assets/css/just-the-docs-combined.css";
-
 function fanOutArchive(scheduler, from, prefix, root, groups, priority = 1) {
   fanOut(scheduler, {
     from,
@@ -298,6 +288,8 @@ const TASKS = {
       // trailing slash or a missing leading one would double or lose a separator.
       config.baseurl = normalizeBaseurl(config.baseurl);
       config.url = String(config.url ?? "").replace(/\/+$/, "");
+      // A site has the search only where its theme has a search box, or where it asks for it.
+      config.search_enabled ??= !!state.theme.search;
       // Read here so that a value that is none of theirs fails before any work.
       outputsOf(config);
       // A site with no _book.yml has no book, so no PDF tree unless it asks for one.
@@ -341,36 +333,48 @@ const TASKS = {
     },
   },
 
-  // Sass compilation split across two workers so light + dark run in parallel.
-  // Each half is ~700 ms total serially; running concurrently saves ~200 ms.
-  scssLight: {
+  // The theme's stylesheet (builder/theme.mjs, styles): each of its sources is
+  // compiled in a lane task of its own, scssSource:i. The docs theme's two, light
+  // and dark, take some 700 ms one after the other.
+  // After discoverList, as every early lane task is, so that the first lanes read
+  // the source tree.
+  scssPlan: {
     expected: ["discoverList"],
-    handler: "scssLight",
-    submit() {},
-  },
-
-  scssDark: {
-    expected: ["discoverList"],
-    handler: "scssDark",
-    submit() {},
-  },
-
-  // Joins the two parallel SCSS results and writes the combined CSS to
-  // _site/ and _site-offline/. Depends on prepDest so the output dirs
-  // exist (prepDest cleans them first).
-  scss: {
-    expected: ["scssLight", "scssDark", "prepDest"],
     runOnMain: true,
-    async execute({ scssLight: { scssLightResult }, scssDark: { scssDarkResult } }, ctx, state) {
-      if (scssLightResult.failed || scssDarkResult.failed) {
+    execute(_, ctx, state) {
+      return themeStyles(state.theme, ctx.srcRoot);
+    },
+    submit(styles, _state, scheduler) {
+      fanOut(scheduler, {
+        from: "scssPlan",
+        prefix: "scssSource",
+        handler: "scssSource",
+        payloads: styles?.sources.map((source) => ({ source, loadPaths: styles.loadPaths })) ?? [],
+        joins: ["scss"],
+        ganttSection: "Seeds",
+        describe: (p) => [p.source],
+      });
+    },
+  },
+
+  // Joins the compiled sources and writes the stylesheet to _site/ and
+  // _site-offline/. Depends on prepDest so the output dirs exist (prepDest
+  // cleans them first). A theme with no styles has none.
+  scss: {
+    expected: ["scssPlan", "prepDest"],
+    runOnMain: true,
+    async execute({ scssPlan: styles, ...inputs }, ctx, state) {
+      if (!styles) return { scssResult: { compiled: false } };
+      const parts = styles.sources.map((_, i) => inputs[`scssSource:${i}`]);
+      if (parts.some((p) => p.failed)) {
         return { scssResult: { compiled: false, failed: true } };
       }
-      const combined = scssLightResult.css + "\n" + scssDarkResult.css;
+      const combined = parts.map((p) => p.css).join("\n");
       if (ctx.opts.dryRun) {
         return { scssResult: { compiled: true, css: combined } };
       }
 
-      const rel = COMBINED_CSS_REL;
+      const { rel } = styles;
       const baseurl = String(state.site.config.baseurl || "");
       const online = baseurl
         ? combined.replace(/url\((["']?)\/(?!\/)([^)"']*)\1\)/g, (_, q, rest) => `url(${q}${baseurl}/${rest}${q})`)
@@ -452,7 +456,7 @@ const TASKS = {
   },
 
   // Theme CSS load. Reads the site's highlighting themes and generates the
-  // tb-highlight.css palette; does NOT init Shiki WASM (unneeded on main
+  // highlight stylesheet; does NOT init Shiki WASM (unneeded on main
   // since no code blocks are rendered here). Workers init their own full
   // highlighter instances independently. Runs after config so it sits in
   // the discover I/O window; chains to loadData for the same reason.
@@ -691,20 +695,18 @@ const TASKS = {
     execute(_, _ctx, state) {
       const { navTree } = computeNav(state.pages, state.site.config);
       state.site.navTree = navTree;
-      return { sidebar: renderSidebar(state.site) };
+      return {};
     },
     submit() {},
   },
 
-  // Pre-renders the config-only chrome (SVG sprites, header, search footer,
-  // favicon, GA). No nav-tree dependency -- runs after
-  // discover in parallel with nav. dispatch assembles the final initData
-  // by merging this with the sidebar from nav.
+  // What the theme's pages have in common (builder/theme.mjs, prepare), made
+  // once: the docs theme's sidebar, header and icons.
   buildInit: {
-    expected: ["discover"],
+    expected: ["nav"],
     runOnMain: true,
     execute(_, _ctx, state) {
-      return { initData: buildInitConfig(state.site) };
+      return { themeData: state.theme.prepare?.({ site: state.site }) ?? {} };
     },
     submit() {},
   },
@@ -712,7 +714,7 @@ const TASKS = {
   // Link-table build + markdown-it assembly + site-level SEO constants
   // (seoSiteTitle / seoLogoUrl). Only needs discover (pages + config +
   // staticFiles). Per-page SEO fields are computed on render workers in
-  // computeChunkSeo between renderPhase and templatePhase.
+  // computeChunkSeo, between renderPhase and the theme's page.
   markdownInit: {
     // deriveRedirects is here for the counts registry alone: {{tbdocs:redirectStubs}}
     // is derived from the stub set, and nothing else on this task needs it.
@@ -743,6 +745,7 @@ const TASKS = {
         vendoredImages: state.site.vendoredImages,
         counts: state.site.counts,
         ...markdownSettings(state.site.config),
+        controls: !!state.theme.controls,
         termPrefixes: state.site.config.search?.term_entries ?? [],
       });
       await useMarkdownModules(state.site.markdown, markdownModulesOf(state.plugins), state.site.config);
@@ -857,7 +860,7 @@ const TASKS = {
 
   // Can run in parallel with nav/markdownInit -- only needs pages + config,
   // both available after discover. The layout-based filter (not p.html)
-  // lets this run before templatePhase.
+  // lets this run before the pages are templated.
   deriveRedirects: {
     expected: ["discover"],
     runOnMain: true,
@@ -887,8 +890,7 @@ const TASKS = {
   // ── Render fan-out ─────────────────────────────────────────────────────────
 
   // Slices state.pages into chunks and dynamically registers render:0..N
-  // worker tasks plus a renderJoin barrier. Assembles initData from the
-  // two parallel halves: nav (sidebar) + buildInit (config-only chrome).
+  // worker tasks plus a renderJoin barrier.
   dispatch: {
     // buildInfo is not here: the book's title page alone states the commit, so
     // bookPayload waits for it. Its git process takes up to 0.6 s in a
@@ -897,13 +899,7 @@ const TASKS = {
     expected: ["nav", "buildInit", "dot", "deriveRedirects", "markdownInit"],
     runOnMain: true,
     async execute(
-      {
-        nav: { sidebar },
-        buildInit: { initData },
-        dot: _dotSignal,
-        markdownInit: _markdownInitSignal,
-        deriveRedirects: { stubs },
-      },
+      { buildInit: { themeData }, dot: _dotSignal, markdownInit: _markdownInitSignal, deriveRedirects: { stubs } },
       ctx,
       state,
     ) {
@@ -929,6 +925,11 @@ const TASKS = {
           ...pictureSvgs.map((f) => f.destRel.replaceAll("\\", "/")),
         ];
       }
+      // Nor does it hold the theme's assets that only an online page reads.
+      state.site.config.offline_exclude = [
+        ...(Array.isArray(state.site.config.offline_exclude) ? state.site.config.offline_exclude : []),
+        ...onlineOnlyAssets(state.theme),
+      ];
       const excludePatterns = Array.isArray(state.site.config?.offline_exclude)
         ? state.site.config.offline_exclude.map(String)
         : [];
@@ -944,16 +945,21 @@ const TASKS = {
       const markdownCopies = outputs.markdownCopies
         ? state.pages.map(markdownCopyRel).filter((rel) => rel !== null)
         : [];
+      // The theme's assets, its stylesheet, and the highlighting's.
+      state.themeAssets = themeAssets(state.theme, state.staticFiles);
       const themeAssetRels = [
-        ...enumerateVendoredThemeAssets(),
-        // Written, and linked to, only by a site with highlighting colours.
-        ...(state.site.config.highlight?.themes ? ["assets/css/tb-highlight.css"] : []),
-        "assets/css/just-the-docs-combined.css",
+        ...state.themeAssets.map((a) => a.rel),
+        ...[highlightCssRel(state.site.config), themeStyles(state.theme, ctx.srcRoot)?.rel].filter(Boolean),
       ];
-      // sitePaths is what the offline tree holds, and only it has nav.js.
+      // What the theme adds to each tree (builder/theme.mjs, files).
+      const themeFiles = {
+        online: Object.keys(state.theme.files?.online ?? {}),
+        offline: Object.keys(state.theme.files?.offline ?? {}),
+      };
+      // sitePaths is what the offline tree holds.
       const sitePaths = buildSitePathsSync(state.pages, state.staticFiles, excludePatterns, stubs, [
         ...themeAssetRels,
-        NAV_SCRIPT_REL,
+        ...themeFiles.offline,
       ]);
       state.sitePaths = sitePaths;
       const skipOffline = skipsOffline(ctx, state);
@@ -967,6 +973,7 @@ const TASKS = {
         staticFiles: state.staticFiles,
         stubs,
         themeAssetRels,
+        themeFiles,
         excludePatterns,
         onlineOnlyRels: [...pluginFiles, ...markdownCopies],
         outputs,
@@ -1035,7 +1042,10 @@ const TASKS = {
           // Each page's part of the nav tree is cut from it, in both trees.
           navTree: state.site.navTree,
         },
-        initData: { ...initData, sidebar },
+        // The theme's page module (builder/theme.mjs), and what its prepare made.
+        themePage: state.theme.page,
+        controls: !!state.theme.controls,
+        themeData,
         linkTablesData: state.site.linkTablesSerialized,
         staticFilesArr: state.staticFiles.map((f) => f.srcRel),
         baseurl: String(state.site.config.baseurl || ""),
@@ -1233,12 +1243,12 @@ const TASKS = {
       void _dotSignal; // dependency signal only; append already happened in dot.submit
       void _highlightSignal; // dependency signal only; highlightCss already written to state.site
       const generatedAssets = [];
-      if (state.site.highlightCss) {
-        generatedAssets.push({ rel: "assets/css/tb-highlight.css", content: state.site.highlightCss });
-      }
+      const highlightRel = highlightCssRel(state.site.config);
+      if (highlightRel) generatedAssets.push({ rel: highlightRel, content: state.site.highlightCss });
       return writePhase(state.pages, state.staticFiles, {
         destRoot: ctx.destRoot,
         dryRun: ctx.opts.dryRun,
+        themeAssets: state.themeAssets,
         generatedAssets,
         baseurl: String(state.site.config.baseurl || ""),
         skipPages: true,
@@ -1678,30 +1688,36 @@ const TASKS = {
     submit() {},
   },
 
-  // Write redirect stubs + sitemap/robots + llms.txt + nav.html. Waits for
+  // Write redirect stubs + sitemap/robots + llms.txt + the theme's online files. Waits for
   // writeAssets (theme on disk), searchData, deriveRedirects, and
   // deriveSitemap; and for renderJoin, since llms.txt takes each page's note
   // from its renderedContent. Passes searchStats through, for the summary line
-  // and the link check, and nav.html's text, which linkJoin checks.
+  // and the link check, and the text of the theme's HTML files, which linkJoin checks.
   writeAux: {
     expected: ["writeAssets", "searchData", "flushJoin", "renderJoin", "deriveRedirects", "deriveSitemap"],
     runOnMain: true,
     async execute({ searchData: searchStats, deriveRedirects: { stubs }, deriveSitemap: { urls } }, ctx, state) {
       if (ctx.opts.dryRun) {
-        return { redirectStats: null, sitemapStats: null, llmsStats: null, navTree: null, searchStats };
+        return { redirectStats: null, sitemapStats: null, llmsStats: null, themePages: [], searchStats };
       }
-      const navTree = renderNavTreePage(state.site, renderFullNav(state.site));
+      const themeFiles = Object.entries(state.theme.files?.online ?? {}).map(([rel, make]) => ({
+        rel,
+        text: make({ site: state.site }),
+      }));
       // A plug-in that names one of these files in its onlineFiles writes it in the engine's place.
       const given = new Set(state.site.onlineFiles.map((f) => f.rel));
       const [redirectStats, sitemapStats, llmsStats] = await Promise.all([
         writeRedirects(state.pages, state.site, ctx.destRoot, stubs),
         writeSitemap(state.pages, state.site, ctx.destRoot, urls, given),
         outputsOf(state.site.config).llmsTxt && !given.has(LLMS_TXT_REL)
-          ? writeLlmsTxt(state.pages, state.site, ctx.destRoot, state.plugins)
+          ? writeLlmsTxt(state.pages, state.site, ctx.destRoot, [...state.plugins, state.theme])
           : null,
-        writeFileMkdirp(path.join(ctx.destRoot, NAV_TREE_REL), navTree),
+        ...themeFiles.map(({ rel, text }) => writeFileMkdirp(path.join(ctx.destRoot, rel), text)),
       ]);
-      return { redirectStats, sitemapStats, llmsStats, navTree, searchStats };
+      const themePages = themeFiles
+        .filter((f) => f.rel.endsWith(".html"))
+        .map((f) => ({ destPath: f.rel, html: f.text }));
+      return { redirectStats, sitemapStats, llmsStats, themePages, searchStats };
     },
     submit() {},
   },
@@ -1718,6 +1734,9 @@ const TASKS = {
       if (ctx.opts.dryRun || skipOffline) return null;
       const auxStats = { redirects: redirectStats, sitemap: sitemapStats };
       return writeOffline(state.staticFiles, state.site, ctx.destRoot, {
+        theme: state.theme,
+        // Written by the scss task, in this tree's own form.
+        stylesheet: themeStyles(state.theme, ctx.srcRoot)?.rel ?? null,
         auxStats,
         sitePaths: state.sitePaths,
         onlineSitePaths: state.onlineSitePaths,
@@ -1824,10 +1843,10 @@ const TASKS = {
       // Redirect stubs never went through flush -- writeRedirects and
       // writeOfflineRedirects emit them -- so they are one extra chunk
       // per tree, checked here on main. 290 tiny files.
-      // nav.html rides along with the online tree's stubs: like them it is
+      // The theme's HTML files ride along with the online tree's stubs: like them they are
       // written on main, and nothing else would check its links.
       const stubHtml = {
-        online: [...stubs, ...(writeAux?.navTree ? [{ destPath: NAV_TREE_REL, html: writeAux.navTree }] : [])],
+        online: [...stubs, ...(writeAux?.themePages ?? [])],
         offline: offlineResult?.checkStubs ?? [],
       };
 
@@ -2297,10 +2316,11 @@ export async function runBuild(opts) {
 
   // The graph holds the plug-ins' tasks, so the config that names them is read
   // before it is built; the config task takes the same object.
-  let siteConfig, plugins, lanes;
+  let siteConfig, plugins, theme, lanes;
   try {
     siteConfig = await readSiteConfig(srcRoot);
     plugins = await loadPlugins(siteConfig);
+    theme = await loadTheme(siteConfig);
     lanes = await laneHandlers(plugins);
   } catch (err) {
     if (!externalPool) await pool.destroy();
@@ -2329,6 +2349,8 @@ export async function runBuild(opts) {
   // For the engine's tasks that read a plug-in's hooks: config's broadcast,
   // markdownInit, dispatch and downloadSizes the packed files (packs).
   scheduler.state.plugins = plugins;
+  // And the theme's (builder/theme.mjs).
+  scheduler.state.theme = theme;
 
   pool.onWorkerDone = (msg) => scheduler._onWorkerDone(msg);
   pool.onWorkerError = (msg) => scheduler._onWorkerError(msg);

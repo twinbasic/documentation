@@ -863,7 +863,7 @@ export function settleFragments(pendingFragments, idsByTarget) {
 // generator rather than being re-derived here.
 
 const EXCLUDE = new Set(["book.html", "404.html"]);
-// nav.html, the whole nav tree (template.mjs, renderNavTreePage), is no page
+// nav.html, the docs theme's whole nav tree (themes/docs/theme.mjs), is no page
 // of the site's: the sitemap and the search index leave it out, and it has no
 // canonical. Only the tree's root one: a page elsewhere may have that name.
 // The build hands it to the check with the redirect stubs, which leaves it out

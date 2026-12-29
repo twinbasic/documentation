@@ -70,7 +70,7 @@ const EXCLUDED_PATHS = [
   // has. Mirrored, it points every evaluator at a file WITHHELD removes, and
   // the evaluator reports a dead end.
   "CLAUDE.md",
-  "docs/assets/fonts",
+  "builder/themes/docs/assets/fonts",
   "wisdom/data",
   "perf/results",
   "package-lock.json",

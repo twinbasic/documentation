@@ -1,0 +1,97 @@
+// Combined just-the-docs stylesheet -- compiled by builder/scss.mjs.
+//
+// Sass load paths, searched in order (theme.mjs, styles):
+//   1. the site's own _sass/, which may hold a custom/custom.scss
+//   2. ../sass/                        -- the theme's own partials (docs/*.scss)
+//   3. ../vendor/just-the-docs/_sass/  -- the just-the-docs v0.10.1 sources, patched
+//
+// scss.mjs performs TWO sass.compile() calls: this file (light theme) and
+// just-the-docs-dark.scss (dark theme), then concatenates the results into
+// a single just-the-docs-combined.css asset.  Having separate compilations
+// gives each its own module cache, which is the only way to load modules.scss
+// twice with different variable configurations in Dart Sass.
+//
+// Within a single compilation, a module URL can only be loaded once.  The
+// $with parameter of meta.load-css() ALSO writes to the shared module cache,
+// so two calls to meta.load-css("modules", $with: ...) -- even with different
+// values -- conflict.  Therefore @use "modules" and @use "support/support"
+// are absent here; only meta.load-css() is used, and only once.
+//
+// Consequence: the two literal values in this file (div.opaque background
+// and span colour) cannot be referenced via Sass variables and are hardcoded.
+
+@use "sass:meta";
+// custom/setup is the gem's empty pre-colour-scheme hook.
+@use "custom/setup";
+// docs/fonts holds the @font-face rules for the self-hosted faces and the
+// two stacks that configure JTD below.  The faces are emitted HERE and only
+// here -- the dark compilation re-emits its whole payload under two
+// selectors, and an @font-face nested in a selector is invalid.
+@use "docs/fonts" as fonts;
+// docs/docs generates admonitions, .site-logo, code-size overrides, and
+// dark-scrollbar CSS, and exposes the tb-code-overrides mixin.
+@use "docs/docs" as *;
+// custom/custom is the site's own rules, for both themes; just-the-docs' is empty.
+@use "custom/custom";
+
+// ── Self-hosted faces ─────────────────────────────────────────────────────
+//
+// Before everything else, so the @font-face block sits at the top of the
+// emitted stylesheet and the UA can start the two font fetches as soon as it
+// has parsed the first rules.  (The <link rel="preload"> pair in
+// builder/themes/docs/template.mjs starts them earlier still, before the CSS has even
+// arrived.)
+@include fonts.emit-font-faces;
+
+// ── Light theme (root level) ──────────────────────────────────────────────
+//
+// Replicates the gem's just-the-docs.scss.liquid with color_scheme="light".
+//
+// meta.load-css() is the only load of modules.scss in this compilation.
+// The $with map configures _variables.scss through the @forward chain:
+//   modules → @forward "support/support" → @forward "_variables.scss"
+// $logo and the two font stacks are passed; all other variables use their
+// !default light values.
+
+@include meta.load-css("modules", $with: (
+  "logo": "/favicon.png",
+  "body-font-family": fonts.$tb-body-font-family,
+  "mono-font-family": fonts.$tb-mono-font-family,
+));
+
+// Apply the code-size / inline-code-padding overrides AFTER modules so they
+// out-rank JTD's base.scss (`code { font-size: 0.75em }`) and code.scss
+// (`:not(pre, figure) > code { padding }`) by source order, at equal
+// specificity. The dark compilation inlines the same block after its own
+// load-css inside html.dark-mode {}.
+@include tb-code-overrides;
+
+// callouts.scss.liquid output -- only the unconditional div.opaque rule.
+// Light $body-background-color default = $white = #fff.
+div.opaque {
+  background-color: #fff;
+}
+
+// Light $link-color = $purple-200 = #4e26af (see support/_variables.scss).
+span {
+  color: #4e26af;
+}
+
+// Theme colour-scheme (Phase 5): tells the UA which form-control / scrollbar
+// palette to render, tracking the resolved theme. Light is the base; the dark
+// contexts mirror the dark-theme mixin's selectors so native UI follows the
+// no-JS system default and any explicit [data-theme] choice. A forced-light
+// choice on a dark OS falls through to the base rule.
+html {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    color-scheme: dark;
+  }
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}

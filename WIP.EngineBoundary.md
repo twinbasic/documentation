@@ -37,7 +37,7 @@ until then the plug-ins are these files:
 
 | Plug-in | Its files now |
 |---|---|
-| the docs theme | `builder/template.mjs`, `builder/nav.mjs`, `builder/vendor/just-the-docs/`, `docs/_sass/`, `docs/assets/css/`, `docs/assets/js/`, `docs/assets/fonts/` |
+| the docs theme | `builder/themes/docs/`: its template, stylesheets, scripts and webfonts, and the patched just-the-docs under `vendor/`. `builder/nav.mjs` is the core's, since `llms.txt` and the book read the nav tree too |
 | search | `builder/search.mjs`, `builder/search-index.mjs` |
 | the PDF book | `builder/book.mjs`, `book-payload.mjs`, `book-typeset.mjs`, `pdf.mjs`, `book/`, `docs/book.html` |
 | the offline tree | `builder/offline.mjs`, `offline-rewrite.mjs` |
@@ -86,11 +86,10 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | Path | Class | Notes |
 |---|---|---|
 | `builder/` | A | every module not named below; its `PLAN*.md`, `REVIEW*`, `FUTURE-WORK.md` and `README.md` too |
-| `builder/vendor/just-the-docs/` | A | the docs theme |
+| `builder/themes/` | A | the engine's themes, which `_config.yml`'s `theme:` names (`builder/theme.mjs`): `docs/`, the docs theme, and `bare/`, a site's that names none |
 | `builder/offline-archive-step.mjs` | A | the offline archive, which `_config.yml`'s `offline_archive:` turns on; the docs' is the help add-in's, and the twinBASIC plug-in refuses one that holds a download (`refuseArchive`) |
 | `builder/plugins.mjs` | A | loads the plug-ins `_config.yml`'s `plugins:` names and adds their tasks to the graph |
-| `builder/template.mjs` | A, mixed | the docs theme's page template; the name of the stylesheet it links to, `tb-highlight.css`, is the twinBASIC layer's |
-| `builder/nav.mjs` | A, mixed | the docs theme's nav; its rule that every page has a permalink, unless a plug-in gives the page its URL, rests on this site's layout and the help add-in |
+| `builder/nav.mjs` | A, mixed | the nav tree; its rule that every page has a permalink, unless a plug-in gives the page its URL, rests on this site's layout and the help add-in |
 
 ## lib/ and book/
 
@@ -107,8 +106,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `docs/` | Site | every page and picture not named below |
 | `docs/_config.yml`, `docs/_book.yml`, `docs/CNAME`, `docs/404.html`, `docs/favicon.png`, `docs/.gitignore` | Site | |
 | `docs/book.html` | A | the page of layout `book-combined` that the book's assembler fills (`builder/book.mjs`); its body is a stale comment from the Jekyll build |
-| `docs/_sass/` | A, mixed | the docs theme; `.ide-addin` in `admonitions.scss`, the `tb-` names and `.video-link` in `custom.scss` are the site's |
-| `docs/assets/css/`, `docs/assets/js/`, `docs/assets/fonts/` | A | the docs theme |
+| `docs/_sass/` | Site | the style rules only this site's pages need; the docs theme compiles them with its own |
 | `docs/assets/images/dot/`, `docs/assets/images/gantt.svg` | A | the engine's own diagrams and its build chart |
 | `docs/assets/thumbnails/` | Site | video poster frames |
 | `docs/Documentation/` | Site | `index.md`, `Authoring.md`, `Building.md`, `Permanent-Links.md`, `Wisdom.md`, and `Images/` |
@@ -174,7 +172,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | Path | Class | Notes |
 |---|---|---|
 | `test/README.md` | A, mixed | describes every test folder |
-| `test/discover.test.mjs`, `plugins.test.mjs`, `search-index.test.mjs`, `strftime.test.mjs`, `typeset.test.mjs`, `run-gates.test.mjs`, `build-speed.test.mjs` | A | |
+| `test/discover.test.mjs`, `plugins.test.mjs`, `theme.test.mjs`, `source-watch.test.mjs`, `search-index.test.mjs`, `strftime.test.mjs`, `typeset.test.mjs`, `run-gates.test.mjs`, `build-speed.test.mjs` | A | |
 | `test/render.test.mjs` | A, mixed | imports `plugins/twinbasic/callout-labels.mjs` and the twinBASIC plug-in's render module, for the callout labels and the `[!ADDIN]` box |
 | `test/search.test.mjs` | A, mixed | imports `eval/site_search.mjs`, the site's evaluation harness, and reads its source; and the twinBASIC plug-in's `search.mjs` |
 | `test/fixtures/check-src/`, `test/fixtures/typeset/` | A | |
