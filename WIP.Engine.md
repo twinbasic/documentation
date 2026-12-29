@@ -13,8 +13,8 @@ its documentation and its test are left ([Phases](#phases), 5, "What is left"). 
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
-- **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), built, with its `node_modules` junction. The owner has the finished steps
-  fast-forwarded to `staging` as they are done (2026-12-29); pushing is the owner's.
+- **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), built,
+  with its `node_modules` junction. The owner has the finished steps fast-forwarded to `staging` as they are done (2026-12-29); pushing is the owner's.
 - **The branch goes to `staging` when what is left of phase 5 is done**, not before: until then
   the Documentation pages name the new paths and describe the old tasks.
 - **The help add-in's lanes passed after phase 4** (2026-12-29, BETA 1067): `help`, `help-offline`,
