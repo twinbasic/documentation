@@ -8,7 +8,7 @@ are at every step. The plan was settled with the owner on 2026-12-28.
 **Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
 steps, [the spike on the page's content](#the-spike-on-the-pages-content) and the steps it added to
 phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too. Phase 6 is under
-way**: its steps are under [Phases](#phases). Three add-in lanes fail on BETA 1064
+way**: steps 1 to 6 are done, and the move to `modules/twinDocs` is what is left of it ([Phases](#phases)). Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
@@ -543,7 +543,24 @@ early, not after it has set.
      `eval/site_search.mjs` for `scripts/lib/search-query.mjs`: it mirrors the docs theme's script,
      and most of the search test runs on it.
 
-   **Where it starts** (read 2026-12-29):
+   **Checked after step 6** (2026-12-29): every gate of both sets, the link checker's own check and the
+   index audit passed, and `compare_trees.mjs --before` the start of phase 6 listed only the edited
+   Documentation pages, their markdown copies, the search data and `book.html`, which holds one of them.
+
+   **What is left: the move to `modules/twinDocs`**, one step of its own, since it touches most of the
+   tooling's imports:
+   - `builder/`, `lib/`, `book/`, `perf/`, and the class A files of `scripts/`, `scripts/lib/` and `test/`
+     move. The site's tools stay in `scripts/` and import `lib/` from there. The engine's
+     public pages stay in `docs/Documentation/` until phase 8.
+   - `lib/repo-paths.mjs` finds the repository from its own file, which then finds the engine's folder.
+     The project root becomes the nearest folder above that holds `twindocs.site.mjs`.
+   - The gate roster reads a gate as `scripts/<name>.mjs` or `test/<name>.mjs`
+     (`gate-roster.mjs`, `check_gate_lists.mjs`), and `check_cli.mjs` runs a tool by such a path.
+   - The engine then gets its `package.json`, its own `biome.jsonc` and a small fixture site for its tests.
+   - A branch open in another worktree has to be rebased over it, so finish or land those first.
+     tbLauncher imports from this checkout only `scripts/lib/` modules that stay (`tb-*`, `twin-*`).
+
+   **Where it started** (read 2026-12-29):
    - The ties to remove are the table's row 6 above, and each file's reason is its **A, mixed** row in
      [WIP.EngineBoundary.md](WIP.EngineBoundary.md).
    - `builder/` and `book/` import each other, and `builder/` imports `lib/`, so the engine's folder
