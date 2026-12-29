@@ -34,6 +34,7 @@ import { inlineDiagram } from "../builder/inline-diagram.mjs";
 import { markdownCopy } from "../builder/markdown-copy.mjs";
 import { readPiece } from "../builder/discover-read.mjs";
 import { cssLinks } from "../builder/link-check.mjs";
+import { archiveRelOf, offlineArchiveOf, offlineArchiveOut } from "../builder/offline-archive-step.mjs";
 import { writeOffline } from "../builder/offline.mjs";
 import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-rewrite.mjs";
 import { permalinkToDestPath } from "../builder/paths.mjs";
@@ -322,6 +323,34 @@ describe("a site's own stylesheet", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("offline_archive", () => {
+  const src = path.resolve("a/src");
+  const dest = path.resolve("b/out");
+  const out = (offline_archive, offlineRoot) => {
+    const archive = offlineArchiveOf({ offline_archive }, src, dest);
+    return offlineArchiveOut({ archive, srcRoot: src, offlineRoot })?.out ?? null;
+  };
+
+  test("with a dest it is written from the source tree's own offline tree alone", () => {
+    assert.equal(out({ dest: "../x.zip" }, path.join(src, "_site-offline")), path.resolve("a/x.zip"));
+    assert.equal(out({ dest: "../x.zip" }, `${dest}-offline`), null);
+    assert.equal(archiveRelOf({ offline_archive: { dest: "../x.zip" } }), null);
+  });
+
+  test("with a site_path it is a file of the tree that is built, wherever that is", () => {
+    assert.equal(out({ site_path: "f/x.zip" }, `${dest}-offline`), path.join(dest, "f", "x.zip"));
+    assert.equal(archiveRelOf({ offline_archive: { site_path: "f/x.zip" } }), "f/x.zip");
+  });
+
+  test("a path that is not in the site, neither key and both are refused", () => {
+    for (const site_path of ["/x.zip", "../x.zip", "a/../../x.zip", "a//x.zip", "a\\x.zip", "x.tar", "", 1]) {
+      assert.throws(() => archiveRelOf({ offline_archive: { site_path } }), /is not a \.zip file's path in the site/);
+    }
+    assert.throws(() => archiveRelOf({ offline_archive: { site_path: "x.zip", dest: "x.zip" } }), /has both/);
+    assert.throws(() => out({}, dest), /needs a dest or a site_path/);
   });
 });
 

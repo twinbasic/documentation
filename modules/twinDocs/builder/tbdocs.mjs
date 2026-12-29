@@ -136,6 +136,7 @@ import { captureBuildInfo } from "./build-info.mjs";
 import {
   finishOfflineArchive,
   offlineArchiveOut,
+  archiveRelOf,
   offlineArchiveOf,
   planOfflineArchive,
   planLateFiles,
@@ -955,6 +956,9 @@ const TASKS = {
       // copy, so a link to one there goes to the website (computeWebsiteUrl).
       // markdownInit named them.
       const pluginFiles = [...state.site.onlineFiles.map((f) => f.rel), ...state.site.packedRels];
+      // So is the offline archive, on a site that offers it (offline-archive-step.mjs, site_path).
+      const archiveRel = archiveRelOf(state.site.config);
+      const lateFiles = archiveRel === null ? pluginFiles : [...pluginFiles, archiveRel];
       // And each page's markdown copy, which the render lanes write beside the page
       // (markdown-copy.mjs). The publish allowlist refuses a .md file anywhere else.
       const outputs = outputsOf(state.site.config);
@@ -991,7 +995,7 @@ const TASKS = {
         themeAssetRels,
         themeFiles,
         excludePatterns,
-        onlineOnlyRels: [...pluginFiles, ...markdownCopies],
+        onlineOnlyRels: [...lateFiles, ...markdownCopies],
         outputs,
       };
       const treeNames = skipOffline ? ["online"] : ["online", "offline"];
@@ -1008,7 +1012,7 @@ const TASKS = {
       // search-data.json) are all minted by the build, not found in docs/.
       // Runs unconditionally, not under --check: a build with checks off
       // is exactly when nothing else is watching.
-      const policy = publishPolicyFor(state.site.config, { generated: [...pluginFiles, ...markdownCopies] });
+      const policy = publishPolicyFor(state.site.config, { generated: [...lateFiles, ...markdownCopies] });
       for (const [which, rels] of treeRels) {
         const strays = unpublishableTreePaths(rels, policy);
         if (strays.length) {
@@ -1306,7 +1310,7 @@ const TASKS = {
     async execute({ flushJoin, scss }, ctx, state) {
       const offlineRoot = skipsOffline(ctx, state) ? null : `${ctx.destRoot}-offline`;
       const archive = offlineArchiveOut({
-        archive: offlineArchiveOf(state.site.config, ctx.srcRoot),
+        archive: offlineArchiveOf(state.site.config, ctx.srcRoot, ctx.destRoot),
         srcRoot: ctx.srcRoot,
         offlineRoot,
         serve: !!ctx.opts.serve,
@@ -2038,12 +2042,13 @@ const TASKS = {
     // the audit failed the build over nothing.
     // searchIndex for the same reason: search-index.json is in the online
     // tree's index, and the audit must not look for it before it is written.
+    // offlineArchive as well, for a site whose archive is a file of the online tree.
     // A plug-in's task marked beforeCheck is added here by composeTasks
     // (builder/plugins.mjs): the twinBASIC plug-in's symbolIndex, since
     // tB/symbols.json is in the online tree's index, its packageTests, since
     // the package test projects are, and its addinProject, whose file is in
     // both trees' indexes.
-    expected: ["linkJoin", "checkBook", "scss", "searchIndex"],
+    expected: ["linkJoin", "checkBook", "scss", "searchIndex", "offlineArchive"],
     runOnMain: true,
     async execute({ linkJoin: trees, checkBook: book }, ctx, state) {
       if (!state.checkTrees) return null;

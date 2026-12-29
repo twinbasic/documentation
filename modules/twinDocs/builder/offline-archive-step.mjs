@@ -8,6 +8,11 @@
 //       skip:                                    # what the archive leaves out
 //         - Documentation/**
 //
+// A site that offers the archive to its readers gives `site_path: files/offline.zip`
+// in place of `dest`: the archive is then a file of the online tree, at that path in
+// it, for a page to link to (archiveRelOf). The offline tree does not hold it, so a
+// link to it there goes to the website.
+//
 // The twinBASIC documentation's is the IDE help add-in's: the add-in embeds it,
 // the file is gitignored, so a local build is what produces it, and the
 // add-in's project file, the download, carries the same bytes (the twinBASIC
@@ -50,8 +55,9 @@
 // drifted from its archive, because some task wrote into it after the archive
 // task ran, fails the build.
 //
-// Only a build into the source tree's default offline tree, <src>/_site-offline,
-// writes the archive. A build of a tree whose config has no offline_archive (the
+// An archive with a `dest` is one file, whichever tree is built, so only a build into the
+// source tree's default offline tree, <src>/_site-offline, writes it; one with a
+// `site_path` goes into the tree that is built, so every build does. A build of a tree whose config has no offline_archive (the
 // test fixtures), or into another --dest (compare_trees, check_links_diff),
 // writes none, as does `--serve`, `--dry-run` and a build without an offline
 // tree. `--no-offline-archive` skips it too; CI does not pass it, because the
@@ -82,22 +88,45 @@ export const archiveSkips = (patterns) => (name) => offlineExcluded(name, patter
  *
  * @param {any} config      the site's _config.yml
  * @param {string} srcRoot  the source tree, absolute
- * @returns {{ name: string, out: string, label: string, skip: (name: string) => boolean } | null}
- *   `out` the archive's path, `label` the same relative to the project root, with forward slashes
+ * @param {string} [destRoot]  the online tree, which an archive with a site_path is in
+ * @returns {{ name: string, out: string, label: string, inTree: boolean, skip: (name: string) => boolean } | null}
+ *   `out` the archive's path, `label` the same relative to the project root, with forward
+ *   slashes, `inTree` whether it is a file of the online tree
  */
-export function offlineArchiveOf(config, srcRoot) {
+export function offlineArchiveOf(config, srcRoot, destRoot) {
   const a = config?.offline_archive;
   if (!a) return null;
-  if (typeof a.dest !== "string" || !a.dest) throw new Error("_config.yml: offline_archive: needs a dest");
+  const rel = archiveRelOf(config);
+  if (rel === null && (typeof a.dest !== "string" || !a.dest)) {
+    throw new Error("_config.yml: offline_archive: needs a dest or a site_path");
+  }
   const patterns = a.skip ?? [];
   if (!Array.isArray(patterns)) throw new Error("_config.yml: offline_archive: skip: must be a list of patterns");
-  const out = path.resolve(srcRoot, a.dest);
+  const out = rel === null ? path.resolve(srcRoot, a.dest) : path.resolve(destRoot, rel);
   return {
     name: a.name ?? "offline archive",
     out,
     label: path.relative(PROJECT_ROOT, out).replaceAll(path.sep, "/"),
+    inTree: rel !== null,
     skip: archiveSkips(patterns),
   };
+}
+
+/**
+ * The archive's path in the online tree, with forward slashes, for a site whose
+ * offline_archive: gives it a `site_path`; null for any other.
+ */
+export function archiveRelOf(config) {
+  const a = config?.offline_archive;
+  if (a?.site_path === undefined) return null;
+  const rel = a.site_path;
+  if (typeof rel !== "string" || !/^[^/\\][^\\]*\.zip$/i.test(rel) || rel.split("/").some((s) => /^\.*$/.test(s))) {
+    throw new Error(
+      `_config.yml: offline_archive: site_path: ${JSON.stringify(rel)} is not a .zip file's path in the site`,
+    );
+  }
+  if (a.dest !== undefined) throw new Error("_config.yml: offline_archive: has both a dest and a site_path");
+  return rel;
 }
 
 const mb = (n) => (n / 1048576).toFixed(1);
@@ -127,7 +156,7 @@ const NOT_WRITTEN = { text: "", failed: false, zip: null, out: null };
  */
 export function offlineArchiveOut({ archive, srcRoot, offlineRoot, serve, dryRun, disabled }) {
   if (!archive || serve || dryRun || disabled || !offlineRoot) return null;
-  if (!sameDir(path.resolve(offlineRoot), path.join(srcRoot, "_site-offline"))) return null;
+  if (!archive.inTree && !sameDir(path.resolve(offlineRoot), path.join(srcRoot, "_site-offline"))) return null;
   return archive;
 }
 
