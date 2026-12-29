@@ -25,7 +25,8 @@ reads a `#` after a space as a comment. `scripts/check_code_regions.mjs` carries
 checks on every page that the block parse finds what a full parse finds.
 
 [repo-paths.mjs](repo-paths.mjs) is where every tool gets the repository root,
-`REPO_ROOT`, the nearest folder above that holds `twindocs.site.mjs`; `docs/`,
+`REPO_ROOT`: the repository that holds the engine in its `modules/` and has a
+`twindocs.site.mjs`, or else the engine's own folder; `docs/`,
 `DOCS_DIR`; and the engine's own folder, `ENGINE_ROOT`, with `engineRel` for one of
 its paths from the repository root. So each tool runs the same from any folder.
 

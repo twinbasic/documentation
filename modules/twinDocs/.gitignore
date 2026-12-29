@@ -1,3 +1,11 @@
+/node_modules/
+
+# What building the engine's own site writes.
+/docs/_site/
+/docs/_site-*/
+/docs/_serve/
+/docs/_serve-*/
+
 # scripts/check_links_diff.mjs builds test/fixtures/check-src into these.
 /test/fixtures/_out/
 /test/fixtures/_out-offline/

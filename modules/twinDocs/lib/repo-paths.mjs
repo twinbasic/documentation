@@ -3,10 +3,10 @@
 // directory, so it runs the same from any folder, and a change to the
 // repository's layout is made once.
 //
-// The engine sits in a folder of the site's repository (modules/twinDocs), so
+// Where the engine sits in a folder of a site's repository (modules/twinDocs),
 // the two roots differ: a path of the site's (docs/, plugins/, jobs/) starts at
 // REPO_ROOT, and one of the engine's (builder/, book/, its scripts) at
-// ENGINE_ROOT.
+// ENGINE_ROOT. In the engine's own repository they are the same folder.
 //
 // A path a tool is given on its command line still resolves against the
 // working directory, which is what someone typing a relative path expects.
@@ -21,17 +21,21 @@ export const SITE_FILE = "twindocs.site.mjs";
 /** The engine's folder: the one holding `builder/`, `book/`, `scripts/` and this `lib/`. */
 export const ENGINE_ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 
-// The nearest folder, from the engine's own upwards, that holds the site module;
-// the engine's own when none does.
-function siteRoot() {
-  for (let dir = ENGINE_ROOT; ; dir = path.dirname(dir)) {
-    if (existsSync(path.join(dir, SITE_FILE))) return dir;
-    if (path.dirname(dir) === dir) return ENGINE_ROOT;
-  }
+/**
+ * The root for an engine in `engineRoot`: the repository that holds it as
+ * `modules/<name>`, when that has a site module; the engine's own folder
+ * otherwise, since its own repository is a site too, with a site module of its
+ * own. No other folder above is asked: a worktree of the engine's repository
+ * may lie inside its main checkout, whose site module is not the worktree's.
+ */
+export function siteRootOf(engineRoot) {
+  const holder = path.resolve(engineRoot, "..", "..");
+  const inModules = path.basename(path.dirname(engineRoot)) === "modules";
+  return inModules && existsSync(path.join(holder, SITE_FILE)) ? holder : engineRoot;
 }
 
 /** The repository root: the site's folder, holding `docs/` and the site module. */
-export const REPO_ROOT = siteRoot();
+export const REPO_ROOT = siteRootOf(ENGINE_ROOT);
 
 /** A path of the engine's from the repository root, with forward slashes: `engineRel("builder")`. */
 export const engineRel = (rel) => path.relative(REPO_ROOT, path.join(ENGINE_ROOT, rel)).replaceAll(path.sep, "/");

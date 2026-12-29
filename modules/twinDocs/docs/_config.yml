@@ -1,0 +1,19 @@
+# The engine's own site, which its gates read when it is a repository of its own.
+# It names no plug-in, so what it builds is the engine and the docs theme alone.
+title: twinDocs
+description: A static site generator with an offline copy and a PDF book.
+# The site is not published; the link check still needs a host to forbid offline.
+url: https://twindocs.invalid
+baseurl: ""
+theme: docs
+
+# Not in the offline tree: the sitemap is the website's, and the search data is
+# written there as a script, since a page opened from a file cannot fetch it.
+offline_exclude:
+  - sitemap.xml
+  - assets/js/search-data.json
+  - assets/js/search-index.json
+
+exclude:
+  - _*
+  - _*/**

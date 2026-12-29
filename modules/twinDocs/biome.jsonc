@@ -13,6 +13,7 @@
   "files": {
     "includes": [
       "biome.jsonc",
+      "*.mjs",
       "builder/**/*.mjs",
       "scripts/**/*.mjs",
       "lib/**/*.mjs",

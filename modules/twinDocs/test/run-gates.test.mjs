@@ -5,13 +5,15 @@
 // (runGates): each gate's
 // output kept whole and handed over when it ends, failures and the timeout
 // reported, and no more running at once than asked. The gates are small
-// scripts written to a temp folder; nothing here runs a real gate.
+// scripts written to a temp folder; nothing here runs a real gate. And which
+// folder is the root the gates run from (siteRootOf in lib/repo-paths.mjs).
 
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
+import { SITE_FILE, siteRootOf } from "../lib/repo-paths.mjs";
 import { filterGates, gateSteps, runnerFilter, runnerSets, setGates } from "../scripts/lib/gate-roster.mjs";
 import { planGates, runGates } from "../scripts/lib/gate-runner.mjs";
 
@@ -42,6 +44,36 @@ const run = (gates, opts = {}) => {
   });
   return { handle, finished };
 };
+
+describe("siteRootOf", () => {
+  const folder = (...parts) => {
+    const made = path.join(dir, ...parts);
+    mkdirSync(made, { recursive: true });
+    return made;
+  };
+  const withSite = (made) => {
+    writeFileSync(path.join(made, SITE_FILE), "export default {};\n");
+    return made;
+  };
+
+  test("the repository that holds the engine, though the engine has a site module too", () => {
+    const site = withSite(folder("site"));
+    assert.equal(siteRootOf(withSite(folder("site", "modules", "twinDocs"))), site);
+  });
+
+  test("the engine's own folder in its own repository, and in a repository that states nothing", () => {
+    const own = withSite(folder("twinDocs"));
+    assert.equal(siteRootOf(own), own);
+    const held = folder("silent", "modules", "twinDocs");
+    assert.equal(siteRootOf(held), held);
+  });
+
+  test("a worktree inside the main checkout is its own root", () => {
+    withSite(folder("main"));
+    const worktree = withSite(folder("main", "worktrees", "step"));
+    assert.equal(siteRootOf(worktree), worktree);
+  });
+});
 
 describe("setGates", () => {
   const list = { test: ["scripts/a.mjs", "--test test/b.test.mjs"], check: ["scripts/c.mjs --check"] };

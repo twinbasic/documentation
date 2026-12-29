@@ -1,3 +1,9 @@
+# The types Biome formats are LF in every checkout, whatever core.autocrlf says,
+# so that its line-ending check gives one verdict on Windows and in CI.
+*.mjs text eol=lf
+*.js text eol=lf
+*.jsonc text eol=lf
+
 # The book's static fonts are font files, whatever git makes of their bytes
 # (scripts/build_book_fonts.py writes them; the typesetter reads and embeds them).
 book/fonts/** binary
