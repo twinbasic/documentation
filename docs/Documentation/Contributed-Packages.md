@@ -34,7 +34,7 @@ The examples below call the package **myPackage**; write your package's name in 
    node indexer/twin-index.mjs analyze --package myPackage
    ```
 
-   The section is [pinned](Tools-Build#pins) at the version its `indexed_from:` names, so `sync` reads the new version only when `--upgrade` asks for it. `analyze` lists the public symbols to document, to update and to remove, and every callout labelled with the old version, which is to be checked again. [twin-index.mjs](Tools-Build#twin-index) has the details.
+   The section is [pinned](Tools-Documentation#pins) at the version its `indexed_from:` names, so `sync` reads the new version only when `--upgrade` asks for it. `analyze` lists the public symbols to document, to update and to remove, and every callout labelled with the old version, which is to be checked again. [twin-index.mjs](Tools-Documentation#twin-index) has the details.
 
 3. **Edit the pages.** On the landing page, set `indexed_from:` and the **Version:** line to the new version, all four parts in the order the IDE shows them: Major, Minor, Build, Revision (`1.2.0.0`). Then go through the callouts `analyze` listed: move each label to the new version if it still holds, or remove the callout if it no longer does ([Callouts in a contributed package's section](Authoring#callouts-in-a-contributed-packages-section)). The build refuses a label naming any version but the one `indexed_from:` names.
 
@@ -82,6 +82,6 @@ The examples below call the package **myPackage**; write your package's name in 
 
 ## What the tools catch
 
-`test.bat` fails while the versions disagree, while a copy of `Expect.twin` is in the project, and while `RunAll.twin` is not what `package-tests.bat` would write ([check_package_tests.mjs](Tools-Toolchain-Tests#check-package-tests)). The build fails on a callout labelled with another version.
+`test.bat` fails while the versions disagree, while a copy of `Expect.twin` is in the project, and while `RunAll.twin` is not what `package-tests.bat` would write ([check_package_tests.mjs](Tools-Documentation#check-package-tests)). The build fails on a callout labelled with another version.
 
 Nothing catches a snapshot left at the old version (the `sync` at the end of step 3 was not run), a test run that was skipped, or samples that were never run: `package-tests.bat` and `examples.bat` need a twinBASIC install, so they run in no CI workflow. The pull request's description is where a reviewer sees that they ran.

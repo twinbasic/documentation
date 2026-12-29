@@ -669,16 +669,41 @@ early, not after it has set.
    - **Step 4, the gates that find pages themselves**: `check_code_regions.mjs`,
      `convert_em_dash_separators.mjs` and `check_dot_fit.mjs` read the source folders with pages too, and
      `check_tree_fresh.mjs` every source folder, through `scripts/lib/source-roots.mjs`. Each found a
-     fault planted in such a folder. The dash converter rewrites in place, so once the engine is a
+     fault planted in such a folder, but `check_code_regions.mjs`, which was only seen to read the page
+     there. The dash converter rewrites in place, so once the engine is a
      submodule, what it changes there is a change to the engine's repository.
+   - **The rules for a page that both sites publish** (owner, 2026-12-29):
+     - It gives paths and commands from the engine's folder, and says so once. The tools run from there
+       in both sites, but for `tbdocs.mjs`, which starts in the site's root. A prefix the build fills in
+       was not taken: the paths are in code, where the build substitutes nothing.
+     - It never links to a page that only this site has. What it needs of `Authoring.md` and
+       `Building.md` that is the engine's moves into the engine's pages, and this site's link to it.
+     - A section moved out of `Authoring.md` or `Building.md` leaves its heading with one line that links
+       to the new place, for links from outside. A section moved out of a Tools page leaves nothing.
+   - **Step 5, this site's own tools on a page of their own**: `Tools-Documentation.md` holds what
+     `Tools-Build.md`, `Tools-Site-Checks.md` and `Tools-Toolchain-Tests.md` said of them, and those three
+     are the engine's alone but for what their sections still mention. Output differs on the pages that
+     link there. The map of the tools published a stray `cp2` box, which went with the new layout.
 
    **Next, in this order:**
+   - **What `Authoring.md` and `Building.md` say of the engine** moves into its pages. In a trial of the
+     engine's own site, with the nine pages and without step 5's sections, the links that broke went to:
+     in `Authoring.md`, `a-picture-as-svg`, `a-picture-in-both-themes`, `an-animation`, `images`,
+     `diagrams`, `committing-downloaded-assets`, `counts`, `page-shortcuts`, `what-may-live-in-docs` and
+     `index-entries-for-the-site-search`; in `Building.md`, `the-page-count-drift-guard`,
+     `when-a-build-stops`, `what-the-build-refuses-to-publish`, `markdown-for-agents`,
+     `the-link-checker-parity-fixtures`, `where-it-compares-but-does-not-write`, the page itself, and
+     `the-symbol-index`, which is the plug-in's and stays; and the help add-in's page, `Wisdom`,
+     `Tools-IDE#shoot-docs`, `Tools#command-line-conventions`, the add-in project's test and the build's
+     chart, `gantt.svg`.
+   - **The paths** are shortened.
    - **The public pages** move to the engine's `docs/`: the **A** rows of `docs/Documentation/` in
-     [WIP.EngineBoundary.md](WIP.EngineBoundary.md#docs). `Tools.md` stays, and so does what the others
-     say of this site's own gates and tools, `Tools-Toolchain-Tests.md` above all. Their paths say
-     `modules/twinDocs/...` now, and they link to pages that stay here. `check_gate_lists.mjs` reads
-     `docs/Documentation/` for gate counts in prose, as `gateLists` in `twindocs.site.mjs` tells it, so
-     the moved pages need naming there, and `eval/nav_hops.mjs` walks `docs/` alone.
+     [WIP.EngineBoundary.md](WIP.EngineBoundary.md#docs). The engine's site needs pages of its own titled
+     "Documentation Development" and "Tools and Scripts", at the URLs they have here, for the nav and the
+     links, and `**/*.dot` in its `exclude:`. `check_gate_lists.mjs` reads `docs/Documentation/` for gate
+     counts in prose, as `gateLists` in `twindocs.site.mjs` tells it, so the moved pages need naming
+     there, and `eval/nav_hops.mjs` walks `docs/` alone. Their GitHub links to the engine's files go to
+     its repository once it is pushed.
    - **The notes** move to the engine's folder, and `WIP.Build.md` is cut in two. The engine's comments
      cite `WIP.md` sections (Lanes, "The gates, and where their internals are") that stay here. The
      `builder/REVIEW-USECASES-*.md` reports are about this documentation, not the engine, so they stay.

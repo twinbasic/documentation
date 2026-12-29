@@ -180,7 +180,7 @@ What `messages.yml` holds:
 ## Tooling
 
 Reference: [`errors.mjs`](docs/Documentation/Tools-Defects.md#errorsmjs) and
-[`check_errors.mjs`](docs/Documentation/Tools-Toolchain-Tests.md#check_errorsmjs). Both
+[`check_errors.mjs`](docs/Documentation/Tools-Documentation.md#check_errorsmjs). Both
 are by hand or in a gate without a runtime (`check_errors.mjs`); `errors.mjs run` needs
 twinBASIC, VB6 and 64-bit Office, and is never CI.
 

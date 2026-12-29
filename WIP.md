@@ -306,7 +306,7 @@ section's `indexed_from` names) and lists the public symbols to create, update a
 `indexer/.packages/report.json`; `derive` writes `plugins/twinbasic/package-api.json`, the package half
 of the build's symbol index. It needs a twinBASIC install (or `--release`, for a machine
 without one), is outside every gate and CI, and is documented in
-[Tools-Build](docs/Documentation/Tools-Build.md#twin-index) and
+[Tools-Documentation](docs/Documentation/Tools-Documentation.md#twin-index) and
 [indexer/README.md](indexer/README.md); [WIP.Indexer.md](WIP.Indexer.md) says why it is built
 as it is. Its rules (running `analyze` and `draft`, the pins, re-indexing a package, rechecking callouts after a new build, changing the scanner) are in [WIP.Indexer.md](WIP.Indexer.md#rules).
 

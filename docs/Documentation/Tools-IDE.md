@@ -357,7 +357,7 @@ A twinBASIC console program, and one of two under `scripts/` that are not Node o
 
 It is for the twinBASIC IDE's own stylesheets, `styles.css`, `formDesigner.css` and the others in an install's `ide` folder, and for the twinBASIC developers to run in their build, which has twinBASIC and need not have Node. The icons in those stylesheets carry their editors' metadata (GIMP's EXIF, IPTC and XMP profiles, CorelDRAW's and Illustrator's comments) around a few hundred bytes of pixels. One icon, a lock from fileformat.info, has a CC BY-NC-SA attribution that must stay with it.
 
-The program does to a file what `stripFile` in `scripts/lib/compact-image.mjs` does, and [its tests](Tools-Toolchain-Tests#compact-image-test) check the program's output against that function byte for byte. Each image is stripped as `compactImage`, in the same module, strips it:
+The program does to a file what `stripFile` in `scripts/lib/compact-image.mjs` does, and [its tests](Tools-Documentation#compact-image-test) check the program's output against that function byte for byte. Each image is stripped as `compactImage`, in the same module, strips it:
 
 - **A PNG** keeps the chunks a browser draws from (`IHDR`, `PLTE`, `tRNS`, `IDAT` and `IEND`, and `acTL`, `fcTL` and `fdAT` for an animated PNG) and its colour-space chunks (`iCCP`, `sRGB`, `gAMA`, `cHRM`, `sBIT`, `cICP`, `mDCV` and `cLLI`). The colour-space chunks go when all they say is that the picture is sRGB, which a browser assumes for a PNG that says nothing: an ICC profile with sRGB's colourants and tone curves (GIMP puts its own in every PNG it saves), or, with no profile, an `sRGB` chunk. `gAMA` and `cHRM` go with them. Any other profile stays, and so does every colour chunk beside a `cICP`. The chunks that stay are copied byte for byte, so the pixels do not change.
 - **A JPEG** keeps the segments that decode it: the frame, the tables, JFIF, the ICC profile and Adobe's colour transform. EXIF, XMP, Photoshop's IPTC, comments and other applications' segments go. Everything from the start of the scan is copied unchanged.
@@ -403,7 +403,7 @@ It prints one summary line to standard output, naming the input as it was given,
 
 The images counted include an SVG file itself and each image inside another. *Stripped* counts those that lost something of their own, and *relabelled* those whose label changed. A report on an image inside another names the line of the outermost `data:` URI around it. Both streams can be redirected, as [Writing a command-line tool](../../Features/Project-Configuration/Project-Types#writing-a-command-line-tool-output-exit-code-and-arguments) describes. The program has no `--help`: run without arguments, it prints its usage to standard error and exits 2.
 
-No gate builds the program, so `test.bat` and CI skip the half of [`compact-image.test.mjs`](Tools-Toolchain-Tests#compact-image-test) that runs it. After a change to `src/`, build it and run that half by hand, with `IMAGESTRIP_EXE` naming the exe:
+No gate builds the program, so `test.bat` and CI skip the half of [`compact-image.test.mjs`](Tools-Documentation#compact-image-test) that runs it. After a change to `src/`, build it and run that half by hand, with `IMAGESTRIP_EXE` naming the exe:
 
     set IMAGESTRIP_EXE=<path of imagestrip_win32.exe>
     node --test test/compact-image.test.mjs

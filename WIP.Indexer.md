@@ -4,7 +4,7 @@
 snapshots and lists the documentation work a new build leaves. **What to do** is under
 [Rules](#rules) below; how to run it and the format of `api.json` are in
 [indexer/README.md](indexer/README.md); the published account is the
-[Tools-Build entry](docs/Documentation/Tools-Build.md#twin-index). This file says **why it is
+[Tools-Documentation entry](docs/Documentation/Tools-Documentation.md#twin-index). This file says **why it is
 built the way it is**, and keeps the decisions and open items that still decide something.
 
 ## Rules
@@ -257,7 +257,7 @@ help add-in's symbol index.
   which no model choice replaces. The review still finds what no compile finds: where the
   package differs from the object it replaces (VBScript's **RegExp**) nothing says so, and
   claims read from the code but never run (`$0`, a lone `$`) need a probe page.
-- **It is not in the published docs.** `draft` is (Tools-Build), because its plans serve a
+- **It is not in the published docs.** `draft` is (Tools-Documentation), because its plans serve a
   person writing pages by hand; the workflow is not ([Rules](#rules)).
 
 ## A Public Enum inside a Private Module
