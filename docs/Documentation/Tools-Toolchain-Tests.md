@@ -131,7 +131,7 @@ Without this gate, a dropped step, a gate added to a wrapper and never to CI, or
 
 The gates both workflows share are one composite action, `.github/actions/run-gates/action.yml`. The gate reads a workflow step that uses a local action as that action's own steps, and a step that runs [`run_gates.mjs`](#run-gates) as every gate of both wrappers, which is what that tool runs. A local action it cannot read is a finding.
 
-The script lists the intended differences, each with where it is recorded:
+`workflows.allowed` in `twindocs.site.mjs` lists the intended differences, each with where it is recorded:
 
 - the two `check_links_diff.mjs` fixture steps run only in CI, one of them only in `checks.yml`;
 - the deploy build adds `--url` and `--baseurl`.

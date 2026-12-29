@@ -431,7 +431,7 @@ A CI log is read when a step fails, and then for the failure alone. A line for e
 - `scripts/lib/gate-probes.mjs`'s `report()`, which the probe gates share, prints the probes that failed and the summary, which still counts every probe.
 - `check_a11y.mjs` prints its violations and its summary line, which counts the incomplete checks; the pages that passed, the incomplete checks themselves and what each state exposed are left out.
 - The build leaves out its timings (`scheduler.summary()` and `gantt-inject`), which are the Build Info page's Gantt chart, and the findings of a tree that cannot fail it, the book's `OUT OF BOOK` list: that tree's count line stays (`formatReport`'s `quiet`).
-- `node --test` writes TAP when its output is not a terminal. Each workflow's build job sets `NODE_OPTIONS: --test-reporter=dot` in its `env:`, so the tests write a dot for each test and, at the end, each failure with its error; the `node --test` lines stay test.bat's. `check_ci_workflows.mjs` requires it of both (`ALLOWED.requiredJobEnv`). **It cannot be set by a step through `$GITHUB_ENV`**: GitHub refuses `NODE_OPTIONS` there, logs an error, and passes the step, which is how the first attempt went out on a green run.
+- `node --test` writes TAP when its output is not a terminal. Each workflow's build job sets `NODE_OPTIONS: --test-reporter=dot` in its `env:`, so the tests write a dot for each test and, at the end, each failure with its error; the `node --test` lines stay test.bat's. `check_ci_workflows.mjs` requires it of both (`workflows.allowed.requiredJobEnv` in `twindocs.site.mjs`). **It cannot be set by a step through `$GITHUB_ENV`**: GitHub refuses `NODE_OPTIONS` there, logs an error, and passes the step, which is how the first attempt went out on a green run.
 
 A gate that already prints only a few lines is left as it is. A new gate that prints a line for each thing that passed does it through `createProbes`, or asks `inCi()`.
 
@@ -704,7 +704,7 @@ and `nav-tree.js` fetches nothing there.
 ### The freshness check's sources
 
 `check_tree_fresh.mjs` refuses a tree older than the sources that decide its bytes
-(`DEFAULT_SOURCES`); `check.bat` runs it first and alone. **The book needs no check of its
+(`DEFAULT_SOURCES`, and `freshness` in `twindocs.site.mjs` for this site's own); `check.bat` runs it first and alone. **The book needs no check of its
 own**: since 2026-12-27 the build sets it from the `book.html` it has just assembled, in
 memory since the same day. Before,
 `book.bat` set it from whatever `_site-pdf/` held, and ran the script with `--marker
@@ -712,8 +712,8 @@ book.html` first, since an edit followed by `book.bat` alone set the *previous* 
 reported success. No caller passes `--marker` now. `book/` is among the sources, since the
 typesetter and its fonts decide the PDFs' bytes.
 
-**Known false positive.** `DEFAULT_SOURCES` is `docs`, `builder`, `lib`, `book`, `add-in`,
-`scripts/impexp.mjs` and the rest the script lists, and does not distinguish code from notes, so editing a `builder/PLAN-*.md`
+**Known false positive.** The sources are `docs`, `builder`, `lib`, `book`, `add-in`,
+`scripts/impexp.mjs` and the rest the two lists name, and the check does not distinguish code from notes, so editing a `builder/PLAN-*.md`
 or `REVIEW-*.md` marks every tree stale, as does a file under `add-in/` that git does not track.
 It errs toward refusing, and a rebuild with `--no-book` is ~4 s. `add-in/` and `impexp.mjs` are there because they
 decide the bytes of the [help add-in's project file](#the-help-add-ins-project-file).

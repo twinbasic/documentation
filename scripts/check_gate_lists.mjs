@@ -72,8 +72,11 @@ import { parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { splitOnMarker } from "../lib/markdown.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { gateName, gatesFromBat, runnerSets, setGates } from "./lib/gate-roster.mjs";
+import { SITE } from "./lib/site.mjs";
 
-const TOOLS_MD = "docs/Documentation/Tools.md";
+// The page that owns the lists, the folder of developer pages the prose sweep
+// reads, and the files it reads beside them: `gateLists` in twindocs.site.mjs.
+const { page: TOOLS_MD, folder: PAGES_DIR, also: ALSO = [] } = SITE.gateLists;
 
 // The site's own parser, so that what is code is what the renderer will make
 // of it. Built on first use, inside main, so a failure exits 2.
@@ -673,12 +676,13 @@ async function main(argv) {
   // them. Building.md restates both wrappers as POSIX command blocks, which
   // is legitimate and is exactly the kind of second copy that drifts;
   // README.md is here because it states counts too.
-  const docsDir = path.join(REPO_ROOT, "docs/Documentation");
   const wanted = [...wrapperGates.values()].map((g) => g.join("\0"));
   const counts = new Map([...wrapperGates].map(([bat, g]) => [bat, g.length]));
   const rels = [
-    "README.md",
-    ...(await readdir(docsDir)).filter((n) => n.endsWith(".md")).map((n) => `docs/Documentation/${n}`),
+    ...ALSO,
+    ...(await readdir(path.join(REPO_ROOT, PAGES_DIR)))
+      .filter((n) => n.endsWith(".md"))
+      .map((n) => `${PAGES_DIR}/${n}`),
   ];
   let claimsSeen = 0;
   for (const rel of rels) {

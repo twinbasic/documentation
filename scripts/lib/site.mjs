@@ -13,6 +13,16 @@
 //            pick_a11y_sample.mjs holds the sample to beside its own list:
 //            `families`, constructs of the site's own markup, and `anchors`,
 //            pages that always stay, each with its reason.
+//   freshness  what check_tree_fresh.mjs compares a built tree with beside the
+//            engine and the source tree: `sources`, files and folders from the
+//            project root; `ignoredFiles`, names, and `ignoredPaths`, paths,
+//            which the build writes among them.
+//   workflows  the CI workflows check_ci_workflows.mjs reads: the `job` that
+//            builds, the `files` under .github/workflows/, and `allowed`, the
+//            differences from the wrappers that are meant.
+//   gateLists  what check_gate_lists.mjs reads: the `page` that owns the numbered
+//            lists, and the `folder` of developer pages and the files `also` read
+//            for a gate count in their prose.
 
 import path from "node:path";
 import { pathToFileURL } from "node:url";

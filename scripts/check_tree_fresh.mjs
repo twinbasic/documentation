@@ -30,8 +30,12 @@ import { join, resolve, relative, sep } from "node:path";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { isOutputTree } from "../lib/markdown-files.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { SITE } from "./lib/site.mjs";
 
 exitOnCrash();
+
+// What the site adds to the lists below: `freshness` in twindocs.site.mjs.
+const { sources: siteSources = [], ignoredFiles = [], ignoredPaths = [] } = SITE.freshness ?? {};
 
 // Output trees live under docs/, so walking docs/ naively would compare
 // the build against itself and always pass. They are skipped at the top of
@@ -47,46 +51,22 @@ const IGNORED_DIRS = new Set([".git", "node_modules"]);
 // writes them after the tree, including one would mark every fresh tree stale.
 // page-baseline.json is written by the drift guard whenever the page count
 // rises (builder/page-baseline.mjs), so `build.bat && check.bat` would have
-// failed on the next run after any page addition. symbol-baseline.json is the
-// same for the symbol index's URLs (plugins/twinbasic/symbol-baseline.mjs), and is
-// rewritten by any build that adds a heading. package-api.json is not here: the
-// build reads it, and it decides the bytes of tB/symbols.json.
-const IGNORED_FILES = new Set(["page-baseline.json", "symbol-baseline.json"]);
+// failed on the next run after any page addition. A site names what its
+// plug-ins write so.
+const IGNORED_FILES = new Set(["page-baseline.json", ...ignoredFiles]);
 
-// The same for two paths under add-in/, by their place in the repository: the
-// build writes the add-in's archive of the offline tree into Resources/HELP/ at
-// its very end, and rewrites the add-in's copy of the symbol index whenever it
-// differs. Neither is an input: the add-in's project file is packed with the
-// index the build wrote, never with that copy.
-const IGNORED_PATHS = new Set(["add-in/Resources/HELP", "add-in/Resources/SYMBOLS/symbols.json"]);
+// The same by their place in the repository, for a path whose name alone does
+// not tell it from a source.
+const IGNORED_PATHS = new Set(ignoredPaths);
 
 // The inputs that decide the built bytes. The source tree is the obvious
 // one; the builder and the theme sources matter just as much, and are
 // what a maintainer is most likely to be editing when they run these two
 // commands in the wrong order. lib/ holds modules the builder shares with
-// the other tools, so an edit there can change the build too. add-in/ is
-// packed into the help add-in's project file, which the build publishes, and
-// scripts/impexp.mjs is both the module that packs it and a download the
-// build copies. test/package-tests/ and the sample templates in
-// test/example-projects/ make the package test projects the build publishes,
-// and a package's published tool is zipped with a copy of the twinBASIC scanner,
-// scripts/lib/twin-api.mjs and twin-declarations.mjs. book/ is the
+// the other tools, so an edit there can change the build too. book/ is the
 // typesetter and its fonts, with which the build sets the PDF book's volumes.
-// plugins/ holds the plug-ins docs/_config.yml names, which add tasks to the
-// build (builder/plugins.mjs).
-const DEFAULT_SOURCES = [
-  "docs",
-  "builder",
-  "lib",
-  "book",
-  "plugins",
-  "add-in",
-  "scripts/impexp.mjs",
-  "scripts/lib/twin-api.mjs",
-  "scripts/lib/twin-declarations.mjs",
-  "test/package-tests",
-  "test/example-projects",
-];
+// The site adds its plug-ins and what they read.
+const DEFAULT_SOURCES = ["docs", "builder", "lib", "book", ...siteSources];
 const DEFAULT_TREE = "docs/_site-offline";
 const DEFAULT_MARKER = "index.html";
 

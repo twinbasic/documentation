@@ -79,19 +79,25 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 
+import yaml from "js-yaml";
+
 import { runCheck, selfTest as scriptSelfTest } from "./check_links.mjs";
 import { exitOnCrash, numberOption, parseCli, withUsageError } from "../lib/cli.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
-const BASE_PATH = "/twinBASIC-docs";
+const BASE_PATH = "/base-path";
 const DEFAULT_BASEPATH_TREE = "docs/_site-basepath";
 const FIXTURE_SRC = "test/fixtures/check-src";
 const FIXTURE_TREE = "test/fixtures/_out";
 // The fixture's own website, its _config.yml's url:, which its offline tree may not link to:
 // the build forbids each site its own (check.mjs, checkTreeFor), so the script is told the same.
 const FIXTURE_URL = "https://probe.invalid";
+// The site's own website, its _config.yml's url:, which its offline tree and its book may not
+// link to. A site that names none is forbidden nothing, so any address does.
+const SITE_URL =
+  yaml.load(fs.readFileSync(path.join(REPO_ROOT, "docs/_config.yml"), "utf8"))?.url ?? "https://no-url.invalid";
 
 // What each fixture case expects to find. Asserted after the run, so a
 // fixture that stopped provoking a category fails loudly instead of
@@ -206,7 +212,7 @@ const CASES = {
       "--check-ids",
       "--check-remote-assets",
       "--forbid",
-      "https://docs.twinbasic.com",
+      SITE_URL,
       // The offline tree's links to files only the website holds.
       "--online-root",
       root.replace(/-offline$/, ""),
@@ -231,7 +237,7 @@ const CASES = {
       "--no-fail",
       "--include-fragments",
       "--forbid",
-      "https://docs.twinbasic.com",
+      SITE_URL,
       "--root-dir",
       root,
       path.posix.join(root.replace(/\\/g, "/"), "book.html"),
@@ -256,7 +262,7 @@ const CASES = {
     needsFixture: true,
     expect: FIXTURE_EXPECTED,
     root: (opts) => opts.fixtureDir,
-    argv: (root) => [...CASES.online.argv(root), "--forbid", "https://docs.twinbasic.com"],
+    argv: (root) => [...CASES.online.argv(root), "--forbid", SITE_URL],
   },
 
   // The same idea as `fixture`, but a tree the BUILD produced -- which is
@@ -283,7 +289,7 @@ const CASES = {
     fused: { tree: "offline", baseurl: "", src: FIXTURE_SRC, dest: FIXTURE_TREE, offline: true },
     expect: FIXTURE_BUILT_OFFLINE,
     root: () => `${FIXTURE_TREE}-offline`,
-    argv: (root) => CASES.offline.argv(root).map((a) => (a === "https://docs.twinbasic.com" ? FIXTURE_URL : a)),
+    argv: (root) => CASES.offline.argv(root).map((a) => (a === SITE_URL ? FIXTURE_URL : a)),
   },
 };
 
@@ -318,7 +324,7 @@ function writeFixture(dir) {
 <a href="other.html#nope">no such anchor</a>
 <a href="other.html#real">fine</a>
 <a href="#top">self</a>
-<a href="https://docs.twinbasic.com/tB/Core/Dim">live site</a>
+<a href="${SITE_URL}/tB/Core/Dim">live site</a>
 <a href="https://example.com/">external</a>
 </body></html>\n`,
   );

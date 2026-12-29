@@ -124,8 +124,7 @@ for (const f of allowed) {
 if (!allowed.length) console.log(`  ok    ${MUST_ALLOW.length} legitimate types still publish`);
 
 // ── 3. bundle_extra is exempt by PATH, not by extension ─────────────
-// docs/_config.yml declares Features/Packages/downloads/impexp.{mjs,py}
-// with both ends spelled out. That is what makes them shippable; the
+// docs/_config.yml declares each entry with both ends spelled out. That is what makes them shippable; the
 // same extension anywhere else must still fail, or declaring one entry
 // would quietly bless a whole type.
 for (const entry of config.bundle_extra ?? []) {
@@ -141,27 +140,31 @@ for (const entry of config.bundle_extra ?? []) {
 }
 if (!failures) console.log(`  ok    bundle_extra exemptions are path-scoped`);
 
-// ── 3b. The help add-in's project file, the same way ─────────────────
-// Of the files the plug-ins' tasks write (onlineFiles, builder/plugins.mjs),
-// docs/_config.yml's addin_project names the one .twinproj
-// (plugins/twinbasic/addin-project.mjs). It must publish from the tree at that path; a
-// .twinproj anywhere else in a tree must not, and neither may one found in
-// docs/, even at that path, since the build writes the file there.
+// ── 3b. A file a plug-in writes, the same way ────────────────────────
+// The files the plug-ins' tasks write (onlineFiles, builder/plugins.mjs) must
+// publish from the tree at their own paths. One of a type nothing else publishes
+// must not anywhere else in a tree, and neither may one found in docs/, even at
+// that path, since the build writes the file there. A made-up file stands beside
+// the site's own, so that a site whose plug-ins write none still asks.
 {
   const before = failures;
-  const projects = pluginFiles.filter((rel) => rel.endsWith(".twinproj"));
-  const dest = projects.length === 1 ? projects[0] : null;
-  if (!dest) fail(`the plug-ins should write one .twinproj, the add-in project, and write ${projects.length}`);
-  else {
-    if (unpublishableTreePaths([dest], policy).length) fail(`the declared add-in project ${dest} is refused in a tree`);
-    if (!unpublishableTreePaths(["Reference/stray.twinproj"], policy).length) {
-      fail(".twinproj publishes from a tree anywhere, not just at the declared add-in project's path");
+  const probe = "downloads/made.probe";
+  const withProbe = publishPolicyFor(config, { generated: [...pluginFiles, probe] });
+  const extOf = (rel) => path.posix.extname(rel).toLowerCase();
+  const own = pluginFiles.filter((rel) => !SOURCE_EXTENSIONS.has(extOf(rel)) && !BUILD_EXTENSIONS.has(extOf(rel)));
+  for (const dest of [...own, probe]) {
+    if (unpublishableTreePaths([dest], withProbe).length) fail(`the generated file ${dest} is refused in a tree`);
+    if (!unpublishableTreePaths([`Reference/stray${extOf(dest)}`], withProbe).length) {
+      fail(`${extOf(dest)} publishes from a tree anywhere, not just at ${dest}`);
     }
-    if (!unpublishableSourceFiles(asSource([dest]), policy).length) {
-      fail(`a .twinproj in docs/ at ${dest} publishes, though the build writes that file`);
+    if (!unpublishableSourceFiles(asSource([dest]), withProbe).length) {
+      fail(`a file in docs/ at ${dest} publishes, though the build writes that file`);
     }
   }
-  if (failures === before) console.log(`  ok    the add-in project's exemption is path-scoped and tree-only`);
+  if (failures === before) {
+    const which = own.length ? own.join(", ") : "none of this site's";
+    console.log(`  ok    a generated file's exemption is path-scoped and tree-only (${which}, and a probe)`);
+  }
 }
 
 // ── 4. The two surfaces stay distinct ───────────────────────────────

@@ -52,7 +52,7 @@ until then the plug-ins are these files:
 |---|---|---|
 | `README.md`, `REVIEW.md`, `LICENSE`, `CNAME` | Site | twinDocs takes a copy of the licence at extraction |
 | `.gitignore`, `.gitattributes`, `.git-blame-ignore-revs`, `.gitmodules` | Site | |
-| `twindocs.site.mjs` | Site | what the engine's gates and tools need to know of this site: its gates and the accessibility scan's sample, for now |
+| `twindocs.site.mjs` | Site | what the engine's gates and tools need to know of this site: its gates, the accessibility scan's sample, the freshness check's sources, the CI workflows and the gate lists' pages |
 | `biome.jsonc` | Site | the lint scope of the whole repository; twinDocs gets its own in phase 6 |
 | `package.json`, `package-lock.json` | Site | twinDocs gets its own in phase 6 |
 | `build.bat`, `serve.bat`, `check.bat`, `test.bat` | Site | the site's wrappers around the engine and its gates |
@@ -121,15 +121,11 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | Path | Class | Notes |
 |---|---|---|
 | `scripts/check_a11y.mjs`, `check_a11y_fingerprint.mjs`, `check_axe_patch_equiv.mjs`, `pick_a11y_sample.mjs`, `sweep_a11y.mjs` | A | the accessibility scan |
-| `scripts/check_links.mjs`, `crawl_check.mjs` | A | |
-| `scripts/check_links_diff.mjs` | A, mixed | names `/twinBASIC-docs` and `https://docs.twinbasic.com` |
-| `scripts/check_book_coverage.mjs`, `check_code_regions.mjs`, `check_dot_fit.mjs`, `check_page_baseline.mjs`, `check_regex_safety.mjs` | A | |
-| `scripts/check_publish_policy.mjs` | A, mixed | probes the add-in project's exemption |
-| `scripts/check_tree_fresh.mjs` | A, mixed | its inputs name `add-in/`, `scripts/impexp.mjs`, `scripts/lib/twin-api.mjs`, `twin-declarations.mjs`, `test/package-tests/` and `test/example-projects/`, and it ignores two paths under `add-in/Resources/` |
+| `scripts/check_links.mjs`, `check_links_diff.mjs`, `crawl_check.mjs` | A | |
+| `scripts/check_book_coverage.mjs`, `check_code_regions.mjs`, `check_dot_fit.mjs`, `check_page_baseline.mjs`, `check_publish_policy.mjs`, `check_regex_safety.mjs`, `check_tree_fresh.mjs` | A | |
 | `scripts/check_lint.mjs`, `check_cli.mjs`, `run_gates.mjs`, `compare_trees.mjs`, `build_speed.mjs`, `scripts/build-speed/`, `survey_tooling.mjs`, `drover_one.mjs` | A | the engine's development tools |
-| `scripts/build-speed/parts.mjs` | A, mixed | times the recheck of the help add-in's `site.zip` |
 | `scripts/check_engine_boundary.mjs` | A | keeps this table true |
-| `scripts/check_gate_lists.mjs`, `check_ci_workflows.mjs` | A, mixed | read this repository's `Tools.md`, `README.md` and workflows |
+| `scripts/check_gate_lists.mjs`, `check_ci_workflows.mjs` | A | |
 | `scripts/convert_em_dash_separators.mjs` | A | |
 | `scripts/build_dot_metrics.mjs`, `build_fonts.py`, `build_book_fonts.py` | A | the font and diagram generators |
 | `scripts/impexp.mjs` | B plug-in | the build's B plug-ins import it to pack projects; also published to readers |

@@ -38,6 +38,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import yaml from "js-yaml";
 import { SETS, buildArgs, filterGates, gateSteps, setGates, workflowSteps } from "./lib/gate-roster.mjs";
+import { SITE } from "./lib/site.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 
@@ -66,58 +67,9 @@ if (
 )
   printHelpAndExit(USAGE);
 
-const JOB = "build";
-const WORKFLOWS = ["checks.yml", "tbdocs-gh-pages.yml"];
-
-const ALLOWED = {
-  // A wrapper gate CI leaves out. None: CI runs the gates through
-  // run_gates.mjs, which runs every one, check_tree_fresh.mjs included, which
-  // passes there since CI builds the tree in the same job.
-  localOnly: {},
-  ciOnly: [
-    {
-      script: "check_links_diff.mjs",
-      args: "--case fixture --a script --b index",
-      workflows: ["checks.yml", "tbdocs-gh-pages.yml"],
-      why: "the standalone link checker against its fixture; no wrapper runs it (the step's comment in each workflow)",
-    },
-    {
-      script: "check_links_diff.mjs",
-      args: "--case fixture-built --case fixture-built-offline --a script --b fused",
-      workflows: ["checks.yml"],
-      why: "costs two builds, so it runs before a merge and not on every deploy (PLAN-REVIEW-c9f2dfe0-1b6922b.md, decision 1)",
-    },
-  ],
-  buildFlags: {
-    "tbdocs-gh-pages.yml": {
-      "--url": "the Pages origin the deploy publishes to",
-      "--baseurl": "the Pages base path the deploy publishes under",
-    },
-  },
-  requiredBuildFlags: {
-    "--no-fetch-assets": "CI must never download an asset (vendor-assets.mjs)",
-  },
-  forbiddenBuildFlags: {
-    "--no-offline-archive":
-      "the help add-in's project file, which the site publishes as a download, carries the archive of the offline " +
-      "tree, and without it the add-in built from the download shows the pages from the website only " +
-      "(offline-archive-step.mjs, addin-project.mjs)",
-    "--no-pdf":
-      "the build sets the PDF book from the PDF tree: the deploy publishes its volumes, and a pull request meets the " +
-      "typesetter's refusals in the build (WIP.BookTypeset.md, Rules)",
-    "--no-book":
-      "the build sets the PDF book: the deploy publishes its volumes, and a pull request meets the typesetter's " +
-      "refusals in the build (WIP.BookTypeset.md, Rules)",
-  },
-  requiredJobEnv: {
-    NODE_OPTIONS: {
-      value: "--test-reporter=dot",
-      why:
-        "node --test writes TAP, some twenty lines for each test that passed, when its output is not a terminal; " +
-        "GitHub refuses NODE_OPTIONS through $GITHUB_ENV, so the job sets it (WIP.Build.md, A gate on CI prints what failed)",
-    },
-  },
-};
+// The site's workflows and the differences from the wrappers that are meant:
+// `workflows` in twindocs.site.mjs.
+const { job: JOB, files: WORKFLOWS, allowed: ALLOWED } = SITE.workflows;
 
 const keyOf = (s) => (s.args ? `${s.script} ${s.args}` : s.script);
 

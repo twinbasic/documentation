@@ -227,20 +227,18 @@ async function deflate(ctx, { file }) {
   }
 }
 
-// The help archive's deflating on one thread, whole files and pieces apart, and
-// the end-of-build recheck of the archive the tree's last build wrote.
+// The offline archive's deflating on one thread, whole files and pieces apart, and
+// the end-of-build recheck of the archive the tree's last build wrote: the one its
+// docs/_config.yml's offline_archive names, so a checkout from before that key has
+// none to time.
 async function archive(ctx) {
-  // The tree's skip list: its docs/_config.yml's offline_archive, or, in a
-  // checkout from before that key, the step module's own.
   // Before the archive's modules were renamed, they were the help-archive ones.
   const either = (now, before) => ctx.imp(now).catch(() => ctx.imp(before));
   const step = await either("builder/offline-archive-step.mjs", "builder/help-archive-step.mjs");
-  const skip = step.offlineArchiveOf
-    ? step.offlineArchiveOf(
-        yaml.load(readFileSync(path.join(ctx.tree, "docs/_config.yml"), "utf8")),
-        path.join(ctx.tree, "docs"),
-      ).skip
-    : step.helpArchiveSkips;
+  const config = yaml.load(readFileSync(path.join(ctx.tree, "docs/_config.yml"), "utf8"));
+  const site = step.offlineArchiveOf?.(config, path.join(ctx.tree, "docs"));
+  if (!site) throw new Error("the tree's docs/_config.yml names no offline_archive");
+  const { skip } = site;
   const lib = await either("lib/offline-archive.mjs", "lib/help-archive.mjs");
   const root = path.join(ctx.tree, "docs/_site-offline");
   const units = lib.planUnits(lib.listFiles(root, skip));
@@ -258,11 +256,11 @@ async function archive(ctx) {
   const t = performance.now();
   const problems = await (lib.checkOfflineArchive ?? lib.checkHelpArchive)({
     src: root,
-    zip: path.join(ctx.tree, "add-in/Resources/HELP/site.zip"),
+    zip: site.out,
     mayDiffer: ["BuildInfo.html", "assets/images/gantt.svg"],
     skip,
   });
-  console.log(`the recheck of site.zip: ${ms(performance.now() - t)}, ${problems.length} problems`);
+  console.log(`the recheck of ${path.basename(site.out)}: ${ms(performance.now() - t)}, ${problems.length} problems`);
 }
 
 export const PARTS = {
@@ -272,7 +270,10 @@ export const PARTS = {
   "index-add": { run: indexAdd, about: "the add step split into its costs (needs a built tree)" },
   "index-terms": { run: indexTerms, about: "the merge, the terms, the vectors and the assembly (needs a built tree)" },
   deflate: { run: deflate, about: "a file as one deflate stream and as pieces; --file, else the offline search index" },
-  archive: { run: archive, about: "the help archive's deflating on one thread, and its recheck (needs a built tree)" },
+  archive: {
+    run: archive,
+    about: "the offline archive's deflating on one thread, and its recheck (needs a built tree)",
+  },
 };
 
 export async function runPart(name, tree, options = {}) {

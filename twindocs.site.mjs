@@ -334,4 +334,107 @@ const a11y = {
   },
 };
 
-export default { gates, a11y };
+// ---------------------------------------------------------------- the freshness check
+//
+// What scripts/check_tree_fresh.mjs compares a built tree with, beside docs/ and
+// the engine.
+
+const freshness = {
+  // plugins/ holds the plug-ins docs/_config.yml names, which add tasks to the
+  // build (builder/plugins.mjs). add-in/ is packed into the help add-in's project
+  // file, which the build publishes, and scripts/impexp.mjs is both the module
+  // that packs it and a download the build copies. test/package-tests/ and the
+  // sample templates in test/example-projects/ make the package test projects the
+  // build publishes, and a package's published tool is zipped with a copy of the
+  // twinBASIC scanner, scripts/lib/twin-api.mjs and twin-declarations.mjs.
+  sources: [
+    "plugins",
+    "add-in",
+    "scripts/impexp.mjs",
+    "scripts/lib/twin-api.mjs",
+    "scripts/lib/twin-declarations.mjs",
+    "test/package-tests",
+    "test/example-projects",
+  ],
+  // The symbol index's URLs (plugins/twinbasic/symbol-baseline.mjs), rewritten by
+  // any build that adds a heading. package-api.json is not here: the build reads
+  // it, and it decides the bytes of tB/symbols.json.
+  ignoredFiles: ["symbol-baseline.json"],
+  // The build writes the add-in's archive of the offline tree into Resources/HELP/
+  // at its very end, and rewrites the add-in's copy of the symbol index whenever it
+  // differs. Neither is an input: the add-in's project file is packed with the
+  // index the build wrote, never with that copy.
+  ignoredPaths: ["add-in/Resources/HELP", "add-in/Resources/SYMBOLS/symbols.json"],
+};
+
+// ---------------------------------------------------------------- the CI workflows
+//
+// What scripts/check_ci_workflows.mjs reads, and the differences from the wrappers
+// that are meant, each with its reason.
+
+const workflows = {
+  job: "build",
+  files: ["checks.yml", "tbdocs-gh-pages.yml"],
+  allowed: {
+    // A wrapper gate CI leaves out. None: CI runs the gates through
+    // run_gates.mjs, which runs every one, check_tree_fresh.mjs included, which
+    // passes there since CI builds the tree in the same job.
+    localOnly: {},
+    ciOnly: [
+      {
+        script: "check_links_diff.mjs",
+        args: "--case fixture --a script --b index",
+        workflows: ["checks.yml", "tbdocs-gh-pages.yml"],
+        why: "the standalone link checker against its fixture; no wrapper runs it (the step's comment in each workflow)",
+      },
+      {
+        script: "check_links_diff.mjs",
+        args: "--case fixture-built --case fixture-built-offline --a script --b fused",
+        workflows: ["checks.yml"],
+        why: "costs two builds, so it runs before a merge and not on every deploy (PLAN-REVIEW-c9f2dfe0-1b6922b.md, decision 1)",
+      },
+    ],
+    buildFlags: {
+      "tbdocs-gh-pages.yml": {
+        "--url": "the Pages origin the deploy publishes to",
+        "--baseurl": "the Pages base path the deploy publishes under",
+      },
+    },
+    requiredBuildFlags: {
+      "--no-fetch-assets": "CI must never download an asset (vendor-assets.mjs)",
+    },
+    forbiddenBuildFlags: {
+      "--no-offline-archive":
+        "the help add-in's project file, which the site publishes as a download, carries the archive of the offline " +
+        "tree, and without it the add-in built from the download shows the pages from the website only " +
+        "(offline-archive-step.mjs, addin-project.mjs)",
+      "--no-pdf":
+        "the build sets the PDF book from the PDF tree: the deploy publishes its volumes, and a pull request meets the " +
+        "typesetter's refusals in the build (WIP.BookTypeset.md, Rules)",
+      "--no-book":
+        "the build sets the PDF book: the deploy publishes its volumes, and a pull request meets the typesetter's " +
+        "refusals in the build (WIP.BookTypeset.md, Rules)",
+    },
+    requiredJobEnv: {
+      NODE_OPTIONS: {
+        value: "--test-reporter=dot",
+        why:
+          "node --test writes TAP, some twenty lines for each test that passed, when its output is not a terminal; " +
+          "GitHub refuses NODE_OPTIONS through $GITHUB_ENV, so the job sets it (WIP.Build.md, A gate on CI prints what failed)",
+      },
+    },
+  },
+};
+
+// ---------------------------------------------------------------- the gate lists
+//
+// What scripts/check_gate_lists.mjs compares with the sets above: the page that
+// owns the two numbered lists, and where a gate count stated in prose is checked.
+
+const gateLists = {
+  page: "docs/Documentation/Tools.md",
+  folder: "docs/Documentation",
+  also: ["README.md"],
+};
+
+export default { gates, a11y, freshness, workflows, gateLists };
