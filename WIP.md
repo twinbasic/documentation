@@ -406,7 +406,13 @@ checkout is `D:\wc\test-resources`.
   `--drover` write the job file for the run: the job is named by the tool, its unit by the command
   line, a path in it by its last part (`commandNames` in `modules/twinDocs/scripts/lib/drover-one.mjs`).
   **One that runs for more than 30 minutes is ended** (owner, the same day); `drover_one.mjs --limit
-  <minutes>` gives another limit. There is no generic job, so give a probe script a name that says what it does, not `probe.mjs`.
+  <minutes>` gives another limit, and a tool's own `--drover` takes none, so run a tool that needs
+  longer through `drover_one.mjs --limit`. There is no generic job, so give a probe script a name that
+  says what it does, not `probe.mjs`.
+- **A unit that names no wall limit is ended after 2 hours** (Warden, since 0.33.0). Of our jobs that is
+  `sweep-protocol` and `axe-parallel-timing` alone, which take minutes: the tools that list units
+  (`addin-test`, `ide-test`, `shots`, `package-tests`, `gates`) give each its own. A new job file
+  names a limit, `"defaults": {"wall": <seconds>}` on its process.
 - **The jobs in `jobs/`:** `jobs/shots.job.json` runs `shoot_docs.mjs --drover`
   ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)). It is not started by hand:
   `node scripts/shoot_docs.mjs --drover ...`, or a retake of the review tool with its Drover box

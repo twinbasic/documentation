@@ -5,7 +5,7 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
+**Where things stand** (2026-12-30): phases 1 to 3 are done, and so are phase 4's first nineteen
 steps, a trial build of the page and the steps it added to phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too, and so is
 phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. **Phase 7 is
 done too**: the page is built, served and checked with the engine, and has markdown copies, an offline
@@ -18,6 +18,13 @@ and nobody has looked into it yet.
 
 - **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), built,
   with its `node_modules` junction. The owner has the finished steps fast-forwarded to `staging` as they are done (2026-12-29); pushing is the owner's. The branch and `staging` are level.
+  Its `modules/PicoLanes` is empty, and the tools take the main checkout's.
+- **How a step is checked and finished**: a build (`drover_one.mjs -- node
+  modules/twinDocs/builder/tbdocs.mjs --src docs --check-audit-index`, with `--no-book` unless the book
+  changed), `compare_trees.mjs` when the step is to change no output, the trial site below when it
+  touches the engine's pages, then `run_gates.mjs --set test` and `--set check`, which can run at the
+  same time. `git add` new files first: `check_engine_boundary.mjs` reads what git tracks. Then the
+  commit, and `git -C <main checkout> merge --ff-only engine-plugin-files`.
 - **The help add-in's lanes passed after phase 5** (2026-12-29): `help`, `help-offline`,
   `keys-help` and `symbols`. Run them again after a step that touches what the add-in reads. From Git
   Bash, start them with `node scripts/addin_test.mjs --drover --only '^(help|...)$'`: `cmd` cuts the
@@ -706,6 +713,12 @@ early, not after it has set.
      - In the trial below no link of the engine's pages breaks. The one reported is the home page's, to
        `/Tools`, which the trial itself moves.
 
+   - **Between steps 6 and 7, one command under Drover** (owner, 2026-12-29; [WIP.md](WIP.md#lanes)): each
+     is a job of its own, whose file `drover_one.mjs` writes, so the engine's jobs in `jobs/` are
+     `gates.job.json` and `axe-parallel-timing.job.json` alone. The project's name in Warden's history is
+     the one `jobs/gates.job.json` of the repository says (`projectName` in `lib/drover-one.mjs`), so the
+     engine's repository needs that file for `drover_one.mjs` to run at all.
+
    **Next, in this order:**
    - **To try the engine's own site**: a scratch folder outside the repository with a `docs/` of the
      engine's `docs/_config.yml` (with `"**/*.dot"` added to `exclude:`), `index.md`, `404.md` and `Tools.md`
@@ -716,7 +729,22 @@ early, not after it has set.
      the scratch folder, since a build cleans no folder outside the one it starts in. It lists the links
      that break.
    - **Step 7, the paths** are shortened: `modules/twinDocs/` goes from the pages' text and commands, and
-     each page says once where its paths start.
+     each page says once where its paths start. The pages are the **A** rows of `docs/Documentation/` in
+     [WIP.EngineBoundary.md](WIP.EngineBoundary.md#docs). Not started. Read on 2026-12-30:
+     - All of them but `Book-Configuration.md` and `BuildInfo.md` have the prefix. In `Builder.md` most of
+       it is in GitHub URLs, which keep it until the engine's repository is pushed: only the text changes.
+     - Each page that has it also has a sentence near its top, "Paths that start with `builder/`, `lib/`,
+       `book/` or `perf/` are in the build engine's folder". It is where the page says it, and has to take in
+       `scripts/` and `test/`. This site has folders of those names too, and some of these pages name its
+       files (`scripts/shoot_docs.mjs`, `plugins/twinbasic/`, `test/README.md`): each such path has to say it
+       is this site's, or go.
+     - A command that runs `tbdocs.mjs` starts in the site's root, so it cannot simply lose the prefix. How
+       to write it so that it reads correctly in both sites is not decided.
+     - `Running-Builds.md` quotes the build's own message, which prints the prefix here and not in the
+       engine's repository (`engineRel`).
+     - `Tools.md`, `Authoring.md`, `Building.md` and `Tools-Documentation.md` are this site's, and keep it.
+     - `check_gate_lists.mjs` reads these pages for gate counts, and recognises a wrapper's section by its
+       command line, so run it after the change.
    - **The public pages** move to the engine's `docs/`: the **A** rows of `docs/Documentation/` in
      [WIP.EngineBoundary.md](WIP.EngineBoundary.md#docs). The engine's site needs pages of its own titled
      "Documentation Development" and "Tools and Scripts", at the URLs they have here, for the nav and the
@@ -727,7 +755,8 @@ early, not after it has set.
    - **The notes** move to the engine's folder, and `WIP.Build.md` is cut in two. The engine's comments
      cite `WIP.md` sections (Lanes, "The gates, and where their internals are") that stay here. The
      `builder/REVIEW-USECASES-*.md` reports are about this documentation, not the engine, so they stay.
-   - **The jobs** of class A get copies of the engine's own, and its repository PicoLanes as a submodule.
+   - **The jobs** of class A (`gates.job.json`, `axe-parallel-timing.job.json`) get copies of the engine's
+     own, with its own project name, and its repository PicoLanes as a submodule.
    - **The history**: the engine's paths, the ones its files had before phase 6, and the engine's files
      deleted since, rewritten to the engine's root. `git filter-repo` is not installed here.
    - **The cut**: `"root": false` goes, a lock file comes, and `modules/twinDocs` here becomes the
