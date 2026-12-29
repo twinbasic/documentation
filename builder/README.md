@@ -45,8 +45,8 @@ CLI flags:
 ## Serve mode
 
 `tbdocs --serve` starts a long-lived dev process: HTTP server on
-port 4000 (override with `--port`), recursive watcher on the
-source tree, debounced rebuild on changes, and SSE-driven browser
+port 4000 (override with `--port`), a watcher on the
+source tree and the theme's folders, debounced rebuild on changes, and SSE-driven browser
 auto-reload. The offline and PDF passes are skipped each rebuild
 (restore them with a non-`--serve` invocation). `--serve-book` also writes the PDF tree
 and sets the book's volumes on each rebuild.

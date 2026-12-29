@@ -7,12 +7,13 @@ are at every step. The plan was settled with the owner on 2026-12-28.
 
 **Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
 steps, [the spike on the page's content](#the-spike-on-the-pages-content) and the steps it added to
-phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too**, and phase 6 is next. Three add-in lanes fail on BETA 1064
+phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too. Phase 6 is next and
+not started**: read its "Where it starts" under [Phases](#phases). Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
 - **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), built,
-  with its `node_modules` junction. The owner has the finished steps fast-forwarded to `staging` as they are done (2026-12-29); pushing is the owner's.
+  with its `node_modules` junction. The owner has the finished steps fast-forwarded to `staging` as they are done (2026-12-29); pushing is the owner's. The branch and `staging` are level.
 - **The help add-in's lanes passed after phase 5** (2026-12-29): `help`, `help-offline`,
   `keys-help` and `symbols`. Run them again after a step that touches what the add-in reads. From Git
   Bash, start them with `node scripts/addin_test.mjs --drover --only '^(help|...)$'`: `cmd` cuts the
@@ -431,6 +432,8 @@ early, not after it has set.
      - A branch's commit can be checked in a second worktree, detached, with a `node_modules`
        junction of its own, while the next step is written in the first. Remove the junction before
        the worktree.
+     - **A write to a source file after the build makes the tree stale**, even one that puts the same
+       bytes back: `check.bat` and the `help-offline` lane then refuse it. Build again before them.
      - A new file is staged first: `check_engine_boundary.mjs` reads what git tracks.
      - A step that touches `book/typeset/` also compares the PDF volumes of a build before and
        after, which `compare_trees.mjs` leaves out, by each page's decoded content, not by the
@@ -486,6 +489,10 @@ early, not after it has set.
      scheduler diagram, brought up to steps 1 to 6; and `test/theme.test.mjs`, a gate. Output
      differed on the edited pages, their diagram and the search data alone. A change to a `.scss` file
      of the theme's, or to the site's `custom.scss`, was seen to rebuild the page under `--serve`.
+   - **Step 8, `serve`'s watch** (2026-12-29): an edit saved while a rebuild wrote was lost, since the
+     rebuild's own writes under `docs/_serve` overflowed the one recursive watch on `docs/` and Windows
+     then gives events with no name. `builder/source-watch.mjs` watches each source folder and no
+     output tree; its opening comment says why, and `test/source-watch.test.mjs` is its gate.
 
    **Left for later:** `search-index.mjs` loads lunr from the docs theme's folder, and a site with
    the docs theme and no search still gets `lunr.min.js`; `check_links.mjs` knows the docs theme's
@@ -496,6 +503,19 @@ early, not after it has set.
    The engine gets its own folder and `package.json`, a Biome rule that forbids it to import the
    site or a plug-in, and a small fixture site for its tests. Gate: same bytes, and the same gate
    results.
+
+   **Where it starts** (read 2026-12-29, nothing decided yet):
+   - The ties to remove are the table's row 6 above, and each file's reason is its **A, mixed** row in
+     [WIP.EngineBoundary.md](WIP.EngineBoundary.md).
+   - No module of `builder/`, `lib/` or `book/` imports one from `scripts/`, `plugins/`, `docs/` or
+     `eval/`. `biome.jsonc` forbids `builder/` and `plugins/` to import `scripts/` (but
+     `impexp.mjs`), and nothing yet forbids `builder/` to import `plugins/`.
+   - `builder/` and `book/` import each other, and `builder/` imports `lib/`, so the engine's folder
+     holds all three, or the parts of `lib/` that are the engine's.
+   - A first step that changes no output: the Biome rule for `plugins/`, then one mixed gate at a
+     time.
+   - To ask the owner first: the engine folder's name and place, and the test runner
+     ([Open](#open)).
 7. **Port the page.** The page uses the engine from this checkout through a path in a file git
    ignores, as tbLauncher does with `docs.path`. Its templates become its theme; its directives,
    languages, zoom tiles, `.htaccess`, CSP and parity checks become its plug-ins, or move to the
@@ -594,5 +614,7 @@ wait for phase 7, where the page needs them. Each leaves the docs' bytes as they
   whether any built page or chart says "lane", which would make it a commit that changes output.
 - **"PicoLanes" in the prose** (decision 6). `WIP.md`'s section is still headed "Lanes", and code
   comments cite it as "WIP.md, Lanes"; the heading's anchor is linked from other notes.
+- **`scheduler-dag.dot` is behind the graph**: it draws `buildInfo` as a lane task before `dispatch`,
+  where it is a main-thread task after it, and it has none of the book's tasks. Older than this work.
 - **`docs/book.html`'s body** is a stale comment from the Jekyll build; the book's assembler
   needs only its frontmatter.
