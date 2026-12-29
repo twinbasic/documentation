@@ -362,7 +362,7 @@ Adds the packed files' sizes to `state.site.downloads` (`packedDownloads` in `co
 ```js
 dispatch.expected = [
   "nav", "buildInit", "dot",
-  "deriveRedirects", "markdownInit",
+  "deriveRedirects", "markdownInit", "loadData",
 ]
 dispatch.execute() → { chunks, sharedSAB, lateChunks }
 ```
@@ -665,7 +665,7 @@ bookAssemble.handler  = "assembleBook"
 bookAssemble.priority = 3
 ```
 
-Waits on its lane for the `"book"` broadcast (`taskData("book")` in `cpu-worker.mjs`), unpacks it with `unpackBookPayload`, and returns `null` when the payload says to skip. Otherwise it calls `assembleBookSource(pages, staticFiles, site, { tolerateMissingImages })` from `pdf.mjs`, which writes nothing:
+Waits on its lane for the `"book"` broadcast (`taskData("book")` in `cpu-worker.mjs`), unpacks it with `unpackBookPayload`, and returns `null` when the payload says to skip. Otherwise it calls `assembleBookSource(pages, staticFiles, site, { tolerateMissingImages, srcRoot })` from `pdf.mjs`, which writes nothing:
 
 - `assembleBook(site, pages)` from `book.mjs` gives the `book.html` string, which `packBookText` (`book/typeset/book-source.mjs`) packs as UTF-16 into a `SharedArrayBuffer`.
 - Each picture `book.html` names is looked up in the `staticFiles` inventory, for its file in the source tree and its size. Missing images throw; `--tolerate-missing-images` downgrades that to a warning.
@@ -702,7 +702,7 @@ The bake pieces, `bake:i`, were fanned out by `bookPayload`, one for each lane. 
 `typesetPlan`'s `submit` fans out:
 
 - `piece:i`, one for each piece of every volume, after `bookBake`, heaviest first (the weight `bookChunks` cuts by), so that the long pieces start at once and the short ones fill in after them; and `pieceChart:i` for the piece with the Build Info page, after `bookChart` too, of priority 4. That piece is the page alone: `bookChunks` always begins a piece at the divider before the chart, and the Build Info page has a chapter of its own in `_book.yml`, cut from Documentation Development with `except:`. Each runs `setPiece`: it decodes its own sections of `book.html` from the shared source, sets them (`setChunk` in `book/typeset/book.mjs`) and writes what it set to its file with v8's `serialize`.
-- `join<v>:0`, one for each volume, after that volume's pieces, of priority 4. Each runs `joinVolume`: it reads its pieces' files and joins them (`joinChunks`), checks their links against the ids of the whole book, and writes the volume's PDF into the PDF tree.
+- `join<v>:0`, one for each volume, after that volume's pieces, of priority 4. Each runs `joinVolume`: it reads its pieces' files and joins them (`joinChunks`), checks their links against the ids of the whole book, and writes the volume's PDF into the PDF tree, and into the online tree's folder that `site_folder:` in `_book.yml` names.
 
 `bookChart` waits for every task that nothing else waits for, the book's own and the on-demand ones left out; the list is worked out from `TASKS` below its definition. Its `submit` draws the Gantt chart for paper from the timings so far and broadcasts it as `"bookChart"`; the chart's piece puts it into its copy of `book.html` before reading it, and `runBuild` writes the same chart into the tree's `book.html` at the end, where `--book-html` wrote one.
 
@@ -746,7 +746,7 @@ Runs on the lane that wrote the book's source, so the book never crosses back to
 ### `checkReport` (main, terminal)
 
 ```js
-checkReport.expected = ["linkJoin", "checkBook", "scss", "symbolIndex", "searchIndex", "addinProject", "packageTests"]
+checkReport.expected = ["linkJoin", "checkBook", "scss", "symbolIndex", "searchIndex", "offlineArchive", "addinProject", "packageTests"]
 checkReport.execute({ linkJoin, checkBook }) → void
 ```
 
@@ -1222,7 +1222,7 @@ Pure-compute rewrite helpers, split from `offline.mjs` so `cpu-worker.mjs` can i
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `assembleBookSource` | `(pages, staticFiles, site, { tolerateMissingImages? }) → { text, files, imagePaths, plan, counters }` | The book's source, in memory: `book.html` packed as UTF-16 in a `SharedArrayBuffer`, each picture's file in the source tree, the images `book.html` names, the plan of the volumes' pieces, and the summary's counters. Writes nothing. Runs on a worker, on the arguments `unpackBookPayload` returns. |
+| `assembleBookSource` | `(pages, staticFiles, site, { tolerateMissingImages?, srcRoot? }) → { text, files, imagePaths, plan, counters }` | The book's source, in memory: `book.html` packed as UTF-16 in a `SharedArrayBuffer`, each picture's file in the source tree, the images `book.html` names, the plan of the volumes' pieces, and the summary's counters. Writes nothing. Runs on a worker, on the arguments `unpackBookPayload` returns. |
 | `writeBookTree` | `(bookHtml, imagePaths, staticFiles, destRoot, { check? }) → Promise<stats>` | With `--book-html`: writes `book.html` and copies the images it names into the PDF tree. With `check` the stats also hold the book and the tree's file list, which the worker keeps for `checkBook`. |
 
 ### `scheduler.mjs`

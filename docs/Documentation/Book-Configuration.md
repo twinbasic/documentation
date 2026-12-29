@@ -57,6 +57,36 @@ Front-matter entries, parts and chapters share the [selector schema](#selector-s
 
 **`left_out`** entries name pages that are not in the book. They use the selector schema and a `reason:`, and emit nothing; see [Pages left out of the book](#pages-left-out-of-the-book).
 
+## Several books
+{: #several-books }
+
+A site in several languages can have a book in each. `books:` takes the place of `volumes`, `front_matter` and `parts`:
+
+```yaml
+site_folder: files          # optional: a folder of the site that gets a copy of each PDF
+stand_ins: ../media/print   # optional: PNGs for the pictures the typesetter cannot read
+
+books:
+  - lang: en-GB             # the language, for the PDF and for the date
+    title: <text>
+    subtitle: <text>        # optional
+    file: <name>.pdf
+    build_line: Built {date} from commit {commit} ({commit_date}).   # optional
+    copyright: <text>       # optional: in place of _config.yml's footer_content
+    chapters: [/en/, /en/services/]
+  - ...
+```
+
+Each book is a PDF of its own, with a title page and no list of volumes. `chapters` names its pages by their URLs, each matched exactly, in the order they are set. A page begins with its own heading, and no divider page comes before it. A link to a page of another book opens that page on the website.
+
+`{date}` in `build_line` is written as the book's language writes a date. Without `build_line`, the title page says `Built <date>.`
+
+**`site_folder`** also applies to a book in volumes. The files are then part of the online tree, so a page can link to them; the offline tree holds no copy, and its links to them open the website.
+
+**`stand_ins`** names a folder, relative to the source tree. The typesetter reads PNG and SVG. For a picture of another type, such as `img/a.webp`, it takes `img/a.png` from this folder.
+
+A page whose markup comes from a plug-in is set from the text the plug-in's `copy` gives; see [Writing a plug-in](Extending#writing-a-plug-in).
+
 ## Selector schema
 
 An entry may combine any of these keys to select its pages. Matches are `contains` by default: the page's URL or nav-path must contain the prefix string. Set `no_descent: true` on the entry to make all its matches exact equality.

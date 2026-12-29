@@ -125,6 +125,8 @@ The archive leaves out what nobody looks up from the IDE: this Documentation Dev
 
 The zip is too large to commit; `add-in/Resources/HELP/` is in `.gitignore`.
 
+A site that offers the archive to its readers gives `offline_archive` a `site_path`, such as `files/offline.zip`, in place of `dest`. The archive is then a file of the online tree at that path, and a build into any folder writes it.
+
 Only a build of the documentation tree into `docs/_site-offline` writes the archive. Builds of another source tree or `--dest`, `--serve`, `--dry-run` and builds without an offline tree skip it, and so does `--no-offline-archive`. CI must not pass `--no-offline-archive`, or the project file it publishes would hold no archive; `check_ci_workflows.mjs` fails when one does.
 
 A file the build cannot write, or an archive that does not match the tree, fails the build with exit code 1. The build ends by checking the offline tree on disk against the archive again, now that the chart is in: the same files must be listed, less the ones the archive leaves out, and only `BuildInfo.html` and `assets/images/gantt.svg` may differ in size or CRC-32 from the archive's entry.
