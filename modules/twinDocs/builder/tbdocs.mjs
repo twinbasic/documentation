@@ -71,6 +71,7 @@ import { WorkerPool } from "./worker-pool.mjs";
 import { Scheduler } from "./scheduler.mjs";
 import { chartProcess, GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
 import {
+  checkByPlugins,
   composeTasks,
   givePageUrls,
   laneHandlers,
@@ -2500,6 +2501,15 @@ export async function runBuild(opts) {
     process.stdout.write(recheck.text);
     failBuild();
   }
+
+  // The plug-ins' own checks of the online tree (builder/plugins.mjs, check). Nothing
+  // writes to it after the injection above. --dry-run wrote no tree to check.
+  if (
+    opts.check &&
+    !opts.dryRun &&
+    (await checkByPlugins(plugins, { root: destRoot, config: site.config, srcRoot, opts }))
+  )
+    failBuild();
 
   // The timings are the Build Info page's Gantt chart, so a CI log leaves
   // them out.

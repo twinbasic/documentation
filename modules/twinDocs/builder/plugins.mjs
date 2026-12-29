@@ -14,6 +14,7 @@
 //                            beforeCheck: true, execute(inputs, ctx, state) {...}, submit() {} } },
 //       report({ results, config, srcRoot, opts }) { ...; return failed; },
 //       async guard({ results, config, srcRoot, opts, baseline }) { ...; return failed; },
+//       async check({ root, config, srcRoot, opts }) { ...; return failed; },
 //       lane: new URL("./lane.mjs", import.meta.url).href,
 //       render: new URL("./render.mjs", import.meta.url).href,
 //       markdown: new URL("./markdown.mjs", import.meta.url).href,
@@ -53,6 +54,9 @@
 // at the end of the build, with `baseline` the guard's own settings (`src`,
 // the source tree relative to the project root; `write`, whether a baseline may
 // be written; `heldBack`, why not), and returns true when the build is to fail.
+// `check` is the site's own check of what was built, run with --check alone, after
+// the engine's: `root` is the online tree, whole and as it stays, on disk. It prints
+// what it found, and returns true when the build is to fail.
 //
 // Work on the lanes:
 //
@@ -189,6 +193,7 @@ import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
  * @property {(o: { results: Map<string, any>, config: any, srcRoot: string, opts: any }) => boolean | void} [report]
  * @property {(o: { results: Map<string, any>, config: any, srcRoot: string, opts: any,
  *   baseline: { src: string, write: boolean, heldBack: string } }) => Promise<boolean | void>} [guard]
+ * @property {(o: { root: string, config: any, srcRoot: string, opts: any }) => Promise<boolean | void> | boolean | void} [check]
  * @property {string} [lane]
  * @property {string} [render]
  * @property {string} [markdown]
@@ -320,6 +325,13 @@ export function givePageUrls(plugins, pages, config) {
 /** The plug-ins' markdown modules (markdown), as render.mjs's useMarkdownModules takes them. */
 export const markdownModulesOf = (plugins) =>
   plugins.filter((p) => p.markdown).map((p) => ({ name: p.name, url: p.markdown }));
+
+/** Runs every plug-in's `check`, each to its end; true when one of them failed. */
+export async function checkByPlugins(plugins, tree) {
+  let failed = false;
+  for (const plugin of plugins) if (await plugin.check?.(tree)) failed = true;
+  return failed;
+}
 
 /** The plug-in that packs files (packs), or null. */
 export const packerOf = (plugins) => plugins.find((p) => p.packs) ?? null;
