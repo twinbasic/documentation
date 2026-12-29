@@ -49,6 +49,7 @@
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { PROJECT_ROOT } from "./project-root.mjs";
 
 export const THUMB_DIR_REL = "assets/thumbnails";
 export const ATTACH_DIR_REL = "assets/attachments";
@@ -434,12 +435,13 @@ export async function vendorAssets(srcRoot, pages, opts = {}) {
   // in the header. The message has to be actionable: the whole point is
   // that a human runs a local build and commits the result.
   if (missing.length > 0) {
+    const src = path.relative(PROJECT_ROOT, srcRoot).replaceAll(path.sep, "/");
     const lines = missing.map((m) => `  ${m.rel}  (${m.kind} ${m.id})`).join("\n");
     throw new Error(
       `vendor-assets: ${missing.length} remote asset(s) are referenced but not committed, ` +
         `and fetching is disabled (CI mode):\n${lines}\n` +
         `Run a local build to download them, then commit the files under ` +
-        `docs/${THUMB_DIR_REL}/ and docs/${ATTACH_DIR_REL}/.`,
+        `${src}/${THUMB_DIR_REL}/ and ${src}/${ATTACH_DIR_REL}/.`,
     );
   }
 

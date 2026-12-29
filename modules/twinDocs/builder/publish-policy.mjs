@@ -188,7 +188,9 @@ export function unpublishableTreePaths(rels, policy) {
 // under docs/ from then on, which is the `secrets.json` case the whole
 // allowlist exists to refuse, reintroduced by the person fixing a build
 // failure. It goes last, and says what it costs.
-export function formatPublishRefusal(findings, { surface, label }) {
+//
+// `src` is the source tree as the messages name it, relative to the project root.
+export function formatPublishRefusal(findings, { surface, label, src = "docs" }) {
   const one = findings.length === 1;
   const lines = findings.map((f) =>
     f.from ? `  ${f.rel}\n      from ${f.from}\n      ${f.why}` : `  ${f.rel}\n      ${f.why}`,
@@ -198,15 +200,15 @@ export function formatPublishRefusal(findings, { surface, label }) {
     `${label} but ${one ? "is" : "are"} not a publishable ` +
     `type:\n${lines.join("\n")}\n\n` +
     (surface === "source"
-      ? `Either remove ${one ? "it" : "them"} from docs/, or add a pattern ` +
-        "to `exclude:` in docs/_config.yml. To publish one file, declare it " +
-        "there under `bundle_extra:` with `src` (resolved against docs/, so " +
+      ? `Either remove ${one ? "it" : "them"} from ${src}/, or add a pattern ` +
+        `to \`exclude:\` in ${src}/_config.yml. To publish one file, declare it ` +
+        `there under \`bundle_extra:\` with \`src\` (resolved against ${src}/, so ` +
         "it may live outside) and `dest` -- exempt by path, which is how " +
         "scripts/impexp.py ships. Add the extension to SOURCE_EXTENSIONS in " +
         "builder/publish-policy.mjs only when the site is genuinely gaining " +
-        "an asset type: that publishes every file of that type under docs/, " +
+        `an asset type: that publishes every file of that type under ${src}/, ` +
         "now and later.\n"
-      : `Nothing in docs/ produced ${one ? "this" : "these"}; ` +
+      : `Nothing in ${src}/ produced ${one ? "this" : "these"}; ` +
         `${one ? "it comes" : "they come"} from the build itself ` +
         "(generated auxiliaries, vendored theme assets, redirect stubs). " +
         "Add the extension to BUILD_EXTENSIONS in builder/publish-policy.mjs " +

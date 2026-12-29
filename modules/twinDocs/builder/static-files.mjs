@@ -26,6 +26,7 @@ const MIME = {
   ".woff": "font/woff",
   ".woff2":"font/woff2",
   ".ttf":  "font/ttf",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
 };
 
 function log(req, status, extra) {
@@ -33,7 +34,12 @@ function log(req, status, extra) {
   process.stderr.write(`${new Date().toISOString()} ${status} ${req.method ?? "?"} ${req.url ?? "?"}${reason}\n`);
 }
 
-export function createStaticHandler(destRoot, { transformHtml } = {}) {
+/**
+ * The handler of the files under `destRoot`. `transformHtml(html, file)` gives each HTML page
+ * as it is sent. `notFoundPage` is the page of the tree a miss is answered with, as GitHub
+ * Pages answers with 404.html, and without it, or the page, a line of text.
+ */
+export function createStaticHandler(destRoot, { transformHtml, notFoundPage } = {}) {
   // A folder's URL with its trailing slash, built from the folder rather
   // than from the request, so that it is always a path on this server.
   function folderUrl(dir) {
@@ -81,9 +87,11 @@ export function createStaticHandler(destRoot, { transformHtml } = {}) {
     try {
       const found = await resolveFile(req.url ?? "/");
       if (!found) {
+        const file = notFoundPage && path.join(destRoot, notFoundPage);
+        const page = file ? await readFile(file, "utf8").catch(() => null) : null;
         res.statusCode = 404;
-        res.setHeader("content-type", "text/plain; charset=utf-8");
-        res.end("404 Not Found\n");
+        res.setHeader("content-type", page === null ? "text/plain; charset=utf-8" : MIME[".html"]);
+        res.end(page === null ? "404 Not Found\n" : (transformHtml?.(page, file) ?? page));
         log(req, 404);
         return;
       }

@@ -266,6 +266,9 @@ function fanOutArchive(scheduler, from, prefix, root, groups, priority = 1) {
   });
 }
 
+// A path as a message names it: relative to the project root, with forward slashes.
+const projectRel = (file) => path.relative(PROJECT_ROOT, file).replaceAll(path.sep, "/");
+
 // Does this run skip the offline or the PDF pass? --no-offline and --no-pdf
 // (serve mode passes both), else _config.yml's also_build_offline and
 // also_build_pdf. Every task that writes or prepares a tree asks here, so that
@@ -636,7 +639,9 @@ const TASKS = {
       const policy = publishPolicyFor(config);
       const strays = unpublishableSourceFiles(staticFiles, policy);
       if (strays.length) {
-        throw new Error(formatPublishRefusal(strays, { surface: "source", label: ctx.srcRoot }));
+        throw new Error(
+          formatPublishRefusal(strays, { surface: "source", label: ctx.srcRoot, src: projectRel(ctx.srcRoot) }),
+        );
       }
       // A light picture is shown only in place of its dark one (theme-pictures.mjs), so one
       // with no dark picture beside it would never be shown.
@@ -1011,6 +1016,7 @@ const TASKS = {
             formatPublishRefusal(strays, {
               surface: "tree",
               label: `the ${which} tree`,
+              src: projectRel(ctx.srcRoot),
             }),
           );
         }
@@ -2524,7 +2530,7 @@ export async function runBuild(opts) {
   // floor could not do the job.
   // Relative to the project root and forward-slashed, so it matches the `src`
   // a baseline records however --src was spelled.
-  const guardedSrc = path.relative(PROJECT_ROOT, path.resolve(opts.src ?? "docs")).replaceAll(path.sep, "/");
+  const guardedSrc = projectRel(path.resolve(opts.src ?? "docs"));
   // A build into another --dest compares and writes nothing -- see baseline.mjs.
   const { write: mayWrite, heldBack } = baselineWrites({
     srcRoot,
