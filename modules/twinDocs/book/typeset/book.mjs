@@ -366,7 +366,7 @@ export function setChunk(
       run = { role, foot, rows: [], parts: [], owner: new Map() };
     } else if (rows.length) {
       rows[0].before = Math.max(rows[0].before, style.section.before);
-      rows[0].room = style.section.room;
+      rows[0].room = Math.max(rows[0].room ?? 0, style.section.room);
     }
     const own = {
       index: firstSection + at - (from - 1),

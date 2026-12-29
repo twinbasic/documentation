@@ -121,17 +121,30 @@ function copyLink(entry, fragment, baseurl) {
   return `${baseurl}${encodeSpaces(url)}${fragment ? `#${fragment}` : ""}`;
 }
 
+// A page break of the book, on a line of its own. It is a comment, so the page and its copy
+// have nothing of it.
+const PAGE_BREAK = /^ {0,3}<!-- page-break -->[ \t]*$/gm;
+const BREAK_BLOCK = '<div class="page-break"></div>';
+
+/** Whether the book sets `page` from a text of its own (bookPageSource), not from its HTML. */
+export const hasBookSource = (page, md) =>
+  page.ext === ".md" && (md.copyRewrites.length > 0 || page.rawContent.search(PAGE_BREAK) >= 0);
+
 /**
- * A page's source with the plug-ins' `copy` applied, and nothing else changed but that a page
- * with no level-1 heading gets one, from its title: what the book sets of a page on a site
- * whose own markup the typesetter's reader has no rule for (cpu-worker.mjs, render).
+ * A page's source as the book sets it (cpu-worker.mjs, render): each page break as a block the
+ * typesetter's reader knows, and the plug-ins' `copy` applied, since the reader has no rule for
+ * a site's own markup. A page of a site with a `copy` gets a level-1 heading from its title when
+ * it has none, after a page break that begins it.
  */
-export function plainSource(page, md) {
+export function bookPageSource(page, md) {
   const code = maskCode(page.rawContent.replace(/\r\n?/g, "\n"), { md, indented: true });
-  let work = code.masked;
-  for (const copy of md.copyRewrites ?? []) work = copy(work, page);
-  const body = code.restore(work).replace(/^\s*\n/, "");
-  return startsWithTitle(body) ? body : `# ${page.frontmatter?.title ?? ""}\n\n${body}`;
+  let work = code.masked.replace(PAGE_BREAK, `\n${BREAK_BLOCK}\n`);
+  for (const copy of md.copyRewrites) work = copy(work, page);
+  let body = code.restore(work).replace(/^\s*\n/, "");
+  if (!md.copyRewrites.length) return body;
+  const first = body.startsWith(BREAK_BLOCK) ? `${BREAK_BLOCK}\n\n` : "";
+  if (first) body = body.slice(BREAK_BLOCK.length).trimStart();
+  return first + (startsWithTitle(body) ? body : `# ${page.frontmatter?.title ?? ""}\n\n${body}`);
 }
 
 // ── hidden fences ───────────────────────────────────────────────────────

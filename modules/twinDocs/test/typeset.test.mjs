@@ -6,7 +6,7 @@
 //   node --test test/typeset.test.mjs
 
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
@@ -27,7 +27,9 @@ import { groupGanttTimings, renderGantt } from "../builder/gantt.mjs";
 import { readGif, readPng } from "../book/typeset/bitmap.mjs";
 import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
 import { assembleBook, bookCoverage, bookFiles, bookSiteFolder, resolveBookChapters } from "../builder/book.mjs";
+import { bookPageSource, hasBookSource, markdownCopy } from "../builder/markdown-copy.mjs";
 import { withStandIns } from "../builder/pdf.mjs";
+import { createMarkdownIt } from "../builder/render.mjs";
 import { bookVolumes, typesetBook } from "../book/typeset/book.mjs";
 import { Faces } from "../book/typeset/faces.mjs";
 import { Font } from "../book/typeset/font.mjs";
@@ -2814,6 +2816,63 @@ test("the volumes' links to one another are checked, and the report is written b
   }
 });
 
+test("a picture stays with its caption, and the caption holds on to no picture after it", () => {
+  const figure =
+    '<div class="fig-wrap" data-kind="picture"><div class="fig-container"><img src="a.png" alt="" width="600" height="560"></div></div>';
+  const body = `${figure}<p><em>One</em></p>`.repeat(3);
+  const { sections, pageCount } = typesetBook(readBook(bookOf(body)), {
+    lightPalette: {},
+    pixels: () => ({ width: 1, height: 1, rgba: new Uint8Array(4) }),
+    svg: () => "",
+    faces,
+  });
+  // Two pictures fit on a page without the second's caption, which takes the picture along.
+  assert.equal(pageCount, 3);
+  assert.equal(sections[0].pages, 3);
+});
+
+describe("a page break the author asks for", () => {
+  const md = createMarkdownIt({
+    highlighter: { render: (code) => `<pre>${code}</pre>` },
+    linkTables: null,
+    staticFiles: new Set(),
+  });
+  const source = (rawContent) => bookPageSource({ rawContent, ext: ".md", frontmatter: { title: "T" } }, md);
+  const BREAK = '<div class="page-break"></div>';
+
+  test("is a comment on a line of its own, outside code, which the page and its copy have nothing of", () => {
+    const rawContent = "a\n<!-- page-break -->\nb\n\n```\n<!-- page-break -->\n```\n";
+    const page = { rawContent, ext: ".md", frontmatter: {}, permalink: "/x", srcRel: "x.md" };
+    assert.equal(hasBookSource(page, md), true);
+    assert.equal(hasBookSource({ ...page, rawContent: "a <!-- page-break --> b" }, md), false);
+    const set = md.render(source(rawContent), {});
+    assert.equal(set.split(BREAK).length, 2);
+    assert.match(set, /<p>a<\/p>\s*<div class="page-break"><\/div>\s*<p>b<\/p>/);
+    assert.equal(md.render(rawContent, {}).includes("page-break"), true); // the code alone
+    assert.equal(markdownCopy(page, md).split("page-break").length, 2);
+  });
+
+  test("on a site with a copy, one that begins the page comes before the title made for it", () => {
+    md.copyRewrites.push((text) => text);
+    try {
+      assert.equal(source("<!-- page-break -->\n\nx\n").trim(), `${BREAK}\n\n# T\n\nx`);
+      assert.equal(source("x"), "# T\n\nx");
+    } finally {
+      md.copyRewrites.pop();
+    }
+  });
+
+  test("begins a page, though a heading is before it, and at the start of a section as well", () => {
+    const pages = (body) =>
+      typesetBook(readBook(bookOf(body)), { lightPalette: {}, pixels: () => null, svg: () => "", faces });
+    assert.equal(pages("<p>a</p><p>b</p>").pageCount, 1);
+    assert.equal(pages(`<p>a</p>${BREAK}<p>b</p>`).pageCount, 2);
+    assert.equal(pages(`<h2>a</h2>${BREAK}<p>b</p>`).pageCount, 2);
+    // Nothing is before it, or nothing after it: no empty page.
+    assert.equal(pages(`${BREAK}<p>a</p>${BREAK}`).pageCount, 1);
+  });
+});
+
 describe("several books in one site (books: in _book.yml)", () => {
   const page = (permalink, renderedContent) => ({
     permalink,
@@ -2902,6 +2961,17 @@ describe("several books in one site (books: in _book.yml)", () => {
       assert.deepEqual([...standIns], [["img/a%20b.webp", png]]);
       assert.equal(bookHtml, html.replace("<img", '<img width="5" height="3"'));
       assert.equal(withStandIns(html, undefined, dir).bookHtml, html);
+      // One that states its density is that many pixels to the inch: 192 halves the web's size.
+      const plain = readFileSync(png);
+      const phys = Buffer.alloc(21);
+      phys.writeUInt32BE(9, 0);
+      phys.write("pHYs", 4, "latin1");
+      phys.writeUInt32BE(Math.round(192 / 0.0254), 8);
+      phys.writeUInt32BE(Math.round(192 / 0.0254), 12);
+      phys[16] = 1;
+      phys.writeUInt32BE(crc32(phys.subarray(4, 17)), 17);
+      writeFileSync(png, Buffer.concat([plain.subarray(0, 33), phys, plain.subarray(33)]));
+      assert.match(withStandIns(html, "print", dir).bookHtml, /^<img width="3" height="2"/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

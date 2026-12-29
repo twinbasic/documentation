@@ -47,6 +47,10 @@ export function plainText(inlines) {
   return s;
 }
 
+// Whether a block is a paragraph all in italics.
+const isCaption = (block) =>
+  block?.type === "paragraph" && block.inlines.length === 1 && block.inlines[0].type === "em";
+
 export class BlockSetter {
   #text;
   #style;
@@ -196,11 +200,28 @@ export class BlockSetter {
 
   #blocks(list, ctx) {
     const rows = [];
+    let breaks = false;
     list.forEach((block, i) => {
+      // A page break: what follows has all the room a page has, or begins one, and what is
+      // before holds on to nothing after it.
+      if (block.type === "page-break") {
+        if (rows.length) rows.at(-1).keep = 0;
+        breaks = true;
+        return;
+      }
       const own = this.#block(block, ctx);
+      if (breaks && own.length) {
+        own[0].room = Number.POSITIVE_INFINITY;
+        breaks = false;
+      }
       // A paragraph stays with the figure that follows it, which it most often
       // introduces: its last row, and so its last two lines, go to the figure's page.
-      if (block.type === "paragraph" && list[i + 1]?.type === "figure" && own.length) own.at(-1).keep = KEEP;
+      // A caption is of the figure before it, and holds on to none after it.
+      const caption = isCaption(block) && list[i - 1]?.type === "figure";
+      if (block.type === "paragraph" && !caption && list[i + 1]?.type === "figure" && own.length)
+        own.at(-1).keep = KEEP;
+      // A picture stays with its caption: the paragraph after it that is all in italics.
+      if (block.type === "figure" && isCaption(list[i + 1]) && own.length) own.at(-1).keep = KEEP;
       for (const row of own) rows.push(row);
     });
     return rows;

@@ -36,6 +36,7 @@
 //             { type: "figure", kind, tall, scale, label, image | svg }
 //             { type: "footnotes", items: [{ id, blocks }] }
 //             { type: "rule" }
+//             { type: "page-break" }    what follows it begins a page
 //   an implicit paragraph is text that stood beside blocks in a list item or a definition
 //
 //   inline    { type: "text", text }
@@ -396,6 +397,11 @@ class Reader {
       if (cls.includes("markdown-alert")) return this.alert(node);
       if (cls.includes("fig-wrap")) return this.figure(node);
       if (cls.includes("footnotes")) return this.footnotes(node);
+      if (cls.includes("page-break")) {
+        this.check(node, { classes: ["page-break"] });
+        if (node.children.some(isContent)) this.problem(node, "a page break holds nothing");
+        return { type: "page-break" };
+      }
       if (cls.includes("command-index")) {
         this.check(node, { classes: ["command-index"] });
         const list = this.only(node, "ul");

@@ -21,7 +21,7 @@ import { unpackShared } from "./sab-broadcast.mjs";
 // that the handlers read as they would with static imports.
 // biome-ignore format: one module per line
 let compileScss, regenerateDot, deflateGroup, assembleBookSource, writeBookTree, unpackBookPayload,
-  ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules, markdownCopy, markdownCopyRel, plainSource,
+  ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules, markdownCopy, markdownCopyRel, hasBookSource, bookPageSource,
   deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries,
   addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals,
   computeChunkSeo, pictureSvgOutputs, pngPictures,
@@ -38,7 +38,7 @@ const loadRest = () =>
     ({ ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules } = await import(
       "./render.mjs"
     ));
-    ({ markdownCopy, markdownCopyRel, plainSource } = await import("./markdown-copy.mjs"));
+    ({ markdownCopy, markdownCopyRel, hasBookSource, bookPageSource } = await import("./markdown-copy.mjs"));
     ({ deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries } = await import("./search.mjs"));
     ({ addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals } = await import("./search-index.mjs"));
     ({ computeChunkSeo } = await import("./seo.mjs"));
@@ -477,11 +477,11 @@ const handlers = {
     }
 
     await renderPhase(chunk, env.site);
-    // The book sets a page with a site's own markup as its markdown copy has it.
-    if (env.site.markdown.copyRewrites.length && !(ctx.opts.skipPdf ?? env.site.config.also_build_pdf === false)) {
+    // The book sets a page with a page break or a site's own markup from a text of its own.
+    if (!(ctx.opts.skipPdf ?? env.site.config.also_build_pdf === false)) {
       for (const p of chunk) {
-        if (p.ext !== ".md") continue;
-        const plain = { ...p, rawContent: plainSource(p, env.site.markdown) };
+        if (!hasBookSource(p, env.site.markdown)) continue;
+        const plain = { ...p, rawContent: bookPageSource(p, env.site.markdown) };
         await renderPhase([plain], env.site);
         p.bookContent = plain.renderedContent;
       }

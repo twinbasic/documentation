@@ -137,7 +137,8 @@ function deriveBookOutputs(pages, site, staticFiles) {
  * The pictures the typesetter cannot read, each with the file that stands for it.
  * `stand_ins:` in _book.yml names a folder, relative to the source tree, that holds a PNG for
  * each such picture at the picture's own path in the site: `img/a.webp` has `img/a.png` there.
- * A picture that gives no size gets the PNG's, which the reader needs.
+ * A picture that gives no size gets the PNG's, which the reader needs: what its pixels take at
+ * the density the PNG states, or at the web's 96 to the inch when it states none.
  *
  * @returns {{ bookHtml: string, standIns: Map<string, string> }} the book, and each
  *   picture's address in it with its PNG
@@ -152,10 +153,24 @@ export function withStandIns(bookHtml, folder, srcRoot) {
     if (/\.(?:png|svg)$/i.test(src) || !existsSync(file)) return tag;
     standIns.set(src, file);
     if (/\swidth="/.test(tag)) return tag;
-    const header = readFileSync(file).subarray(16, 24);
-    return tag.replace(/^<img/, `<img width="${header.readUInt32BE(0)}" height="${header.readUInt32BE(4)}"`);
+    const { width, height } = pngSize(readFileSync(file));
+    return tag.replace(/^<img/, `<img width="${width}" height="${height}"`);
   });
   return { bookHtml: html, standIns };
+}
+
+// A PNG's size in CSS pixels: its pixels, at the density its pHYs chunk states in pixels to
+// the metre.
+function pngSize(png) {
+  const size = { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
+  for (let at = 8; at + 8 < png.length; at += 12 + png.readUInt32BE(at)) {
+    const type = png.toString("latin1", at + 4, at + 8);
+    if (type === "IDAT") break;
+    if (type !== "pHYs" || png[at + 16] !== 1) continue;
+    const scale = 96 / (png.readUInt32BE(at + 8) * 0.0254);
+    return { width: Math.round(size.width * scale), height: Math.round(size.height * scale) };
+  }
+  return size;
 }
 
 // The one `layout: book-combined` page a site may have: book.html's place in the source
