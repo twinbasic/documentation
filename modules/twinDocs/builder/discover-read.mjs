@@ -27,25 +27,28 @@ export const toPosix = (p) => p.replace(/\\/g, "/");
  * @param {string} srcRoot
  * @param {object} piece
  * @param {string[]} piece.pageRels  .md and .html files
+ * @param {{ src: string, dest: string, folder: object }[]} [piece.pageFiles]  the same from
+ *   outside the tree (discover.mjs, listSourceFolders): `dest` is the page's `srcRel`
  * @param {string[]} piece.statSrcs  static files to size
  * @param {[string, string][]} piece.pairs  a light picture's file and its dark picture's
- * @returns {{ pages: object[], plain: { srcRel: string, size: number }[], warnings: string[],
- *   sizes: number[], pairSizes: (number[] | null)[] }}
- *   the pages among `pageRels`; the files among them with no frontmatter
- *   (`plain`, which are static files), each with its size; the warnings to
+ * @returns {{ pages: object[], plain: { src: string, srcRel: string, size: number }[],
+ *   warnings: string[], sizes: number[], pairSizes: (number[] | null)[] }}
+ *   the pages among `pageRels` and `pageFiles`; the files among them with no
+ *   frontmatter (`plain`, which are static files), each with its size; the warnings to
  *   print; the size of each of `statSrcs`; and for each of `pairs`
  *   [lightW, lightH, darkW, darkH], or null when either is no PNG
  */
-export function readPiece(srcRoot, { pageRels, statSrcs, pairs }) {
+export function readPiece(srcRoot, { pageRels, pageFiles = [], statSrcs, pairs }) {
   const pages = [];
   const plain = [];
   const warnings = [];
-  for (const srcRel of pageRels) {
-    const file = path.join(srcRoot, srcRel);
-    const parsed = readFrontmatter(readFileSync(file, "utf8"), srcRel, warnings);
-    if (parsed) pages.push(buildPage(srcRoot, srcRel, parsed));
+  for (const { src, dest, folder } of [...pageRels.map((rel) => ({ src: rel, dest: rel })), ...pageFiles]) {
+    const file = path.join(srcRoot, src);
+    // A message about the frontmatter names the file by where it is.
+    const parsed = readFrontmatter(readFileSync(file, "utf8"), src, warnings);
+    if (parsed) pages.push({ ...buildPage(file, dest, parsed), ...(folder && { folder }) });
     // .md/.html without frontmatter falls through to static treatment.
-    else plain.push({ srcRel: toPosix(srcRel), size: statSync(file).size });
+    else plain.push({ src, srcRel: toPosix(dest), size: statSync(file).size });
   }
   const sizes = statSrcs.map((src) => statSync(path.resolve(srcRoot, src)).size);
   const pairSizes = pairs.map(([light, dark]) => {
@@ -144,13 +147,13 @@ function readFrontmatter(raw, srcRel, warnings) {
   return { data, content, contentLine: (block.match(/\r\n?|\n/g) ?? []).length + 1 };
 }
 
-function buildPage(srcRoot, srcRel, { data, content, contentLine }) {
+function buildPage(srcPath, srcRel, { data, content, contentLine }) {
   const srcRelPosix = toPosix(srcRel);
   const ext = path.extname(srcRel).toLowerCase();
   const permalink = computePermalink(data.permalink, srcRelPosix);
   const destPath = permalinkToDestPath(permalink);
   return {
-    srcPath: path.join(srcRoot, srcRel),
+    srcPath,
     srcRel: srcRelPosix,
     ext,
     frontmatter: data,

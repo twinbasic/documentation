@@ -45,19 +45,27 @@ import { fileURLToPath } from "node:url";
 
 import { applyInterMetrics } from "./dot-metrics.mjs";
 
-export async function regenerateDot(srcRoot) {
-  const sources = await listDotSources(srcRoot);
+/**
+ * Renders the stale diagrams of the source tree and of `folders`, the source folders with pages
+ * (discover.mjs, sourceFoldersOf), whose SVGs have their paths under the folder's `dest`.
+ */
+export async function regenerateDot(srcRoot, folders = []) {
+  const sources = []; // { src, rel }: the .dot, and its path in the site
+  for (const { src: folder, dest } of [{ src: "", dest: "" }, ...folders]) {
+    const root = path.resolve(srcRoot, folder);
+    for (const src of await listDotSources(root)) sources.push({ src, rel: path.join(dest, path.relative(root, src)) });
+  }
   if (sources.length === 0) {
     return { processed: 0, regenerated: 0, svgFiles: [] };
   }
 
   const stale = [];
-  for (const src of sources) {
+  for (const { src } of sources) {
     const svg = svgFor(src);
     if (!(await isUpToDate(svg, src))) stale.push({ src, svg });
   }
   if (stale.length === 0) {
-    return { processed: sources.length, regenerated: 0, svgFiles: await statSvgFiles(sources, srcRoot) };
+    return { processed: sources.length, regenerated: 0, svgFiles: await statSvgFiles(sources) };
   }
 
   let Graphviz;
@@ -70,7 +78,7 @@ export async function regenerateDot(srcRoot) {
       regenerated: 0,
       failed: 0,
       setupSkipped: true,
-      svgFiles: await statSvgFiles(sources, srcRoot),
+      svgFiles: await statSvgFiles(sources),
     };
   }
 
@@ -84,7 +92,7 @@ export async function regenerateDot(srcRoot) {
       regenerated: 0,
       failed: 0,
       setupSkipped: true,
-      svgFiles: await statSvgFiles(sources, srcRoot),
+      svgFiles: await statSvgFiles(sources),
     };
   }
 
@@ -99,7 +107,7 @@ export async function regenerateDot(srcRoot) {
       processed: sources.length,
       regenerated: 0,
       failed: stale.length,
-      svgFiles: await statSvgFiles(sources, srcRoot),
+      svgFiles: await statSvgFiles(sources),
     };
   }
 
@@ -129,16 +137,16 @@ export async function regenerateDot(srcRoot) {
       failed++;
     }
   }
-  return { processed: sources.length, regenerated, failed, svgFiles: await statSvgFiles(sources, srcRoot) };
+  return { processed: sources.length, regenerated, failed, svgFiles: await statSvgFiles(sources) };
 }
 
-async function statSvgFiles(sources, srcRoot) {
+async function statSvgFiles(sources) {
   const results = [];
-  for (const src of sources) {
+  for (const { src, rel } of sources) {
     const svgPath = svgFor(src);
     try {
       const stat = await fs.stat(svgPath);
-      const srcRel = path.relative(srcRoot, svgPath).replace(/\\/g, "/");
+      const srcRel = svgFor(rel).replace(/\\/g, "/");
       results.push({ srcPath: svgPath, srcRel, destRel: srcRel, size: stat.size });
     } catch {
       // SVG not on disk (render failed or never generated); skip.

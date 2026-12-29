@@ -14,7 +14,7 @@
 // Runs with a bare `node --test test/discover.test.mjs`: no build, no lanes.
 
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
@@ -28,6 +28,7 @@ import {
   sourceFoldersOf,
 } from "../builder/discover.mjs";
 import { packPageText, pageText, readPiece } from "../builder/discover-read.mjs";
+import { regenerateDot } from "../builder/dot.mjs";
 import { deriveTreeRels } from "../builder/check-tree.mjs";
 import { outputsOf } from "../builder/outputs.mjs";
 import { fnmatchPathname, matchesAny } from "../builder/fnmatch.mjs";
@@ -149,11 +150,14 @@ describe("the source tree's inventory", () => {
     for (const rel of ["css/site.css", "_draft/x.css", "page.html", ".hidden"]) put(`assets/${rel}`, "x");
     const folders = (...source_folders) => sourceFoldersOf({ source_folders });
     const list = (dest) => listSourceFolders(srcRoot, folders({ src: "../assets", dest }), IGNORE);
-    assert.deepEqual(await list("/assets/"), [
-      { src: "../assets/css/site.css", dest: "assets/css/site.css" },
-      { src: "../assets/page.html", dest: "assets/page.html" },
-    ]);
-    const { pages, staticFiles } = await inventory(2, await list(""));
+    assert.deepEqual(await list("/assets/"), {
+      files: [
+        { src: "../assets/css/site.css", dest: "assets/css/site.css" },
+        { src: "../assets/page.html", dest: "assets/page.html" },
+      ],
+      pageFiles: [],
+    });
+    const { pages, staticFiles } = await inventory(2, (await list("")).files);
     const css = staticFiles.find((s) => s.destRel === "css/site.css");
     assert.equal(css.srcPath, path.join(top, "assets", "css", "site.css"));
     assert.equal(css.size, 1);
@@ -162,7 +166,73 @@ describe("the source tree's inventory", () => {
     assert.throws(() => sourceFoldersOf({ source_folders: "../assets" }), /must be a list/);
     assert.throws(() => folders({ src: "../assets" }), /is not \{ src, dest \}/);
     assert.throws(() => folders({ src: "../assets", dest: "a/../.." }), /outside the site/);
+    assert.throws(() => folders({ src: "../assets", dest: "", pages: "yes" }), /pages: "yes" is not true or false/);
     await assert.rejects(listSourceFolders(srcRoot, folders({ src: "../absent", dest: "" })), /there is no folder/);
+  });
+
+  test("a source folder with pages: true gives pages at their paths under its dest", async () => {
+    put("engine/Guide/index.md", page("Guide", "permalink: /Guide/\n"));
+    put("engine/Guide/Deep/Topic.md", page("Topic #"));
+    put("engine/Guide/raw.md", "No frontmatter here.\n");
+    put("engine/Guide/Images/a.png", pngHeader(8, 6));
+    const folders = sourceFoldersOf({
+      source_folders: [{ src: "../engine/Guide/", dest: "Guide", pages: true, gh_edit_source: "docs/Guide" }],
+    });
+    const { files, pageFiles } = await listSourceFolders(srcRoot, folders, IGNORE);
+    assert.deepEqual(files, [{ src: "../engine/Guide/Images/a.png", dest: "Guide/Images/a.png" }]);
+
+    const inventoryOf = async (count) => {
+      const plan = cutPieces(await listSources(srcRoot, IGNORE), count, files, pageFiles);
+      const results = plan.pieces.map((piece) => readPiece(srcRoot, piece));
+      return { results, ...assemble(srcRoot, plan, results) };
+    };
+    const { pages, staticFiles, results } = await inventoryOf(3);
+    assert.deepEqual((await inventoryOf(1)).pages, pages);
+
+    const topic = pages.find((p) => p.srcRel === "Guide/Deep/Topic.md");
+    assert.equal(topic.srcPath, path.join(top, "engine", "Guide", "Deep", "Topic.md"));
+    assert.equal(topic.permalink, "/Guide/Deep/Topic.html");
+    assert.deepEqual(topic.folder, { rel: "Deep/Topic.md", edit: { gh_edit_source: "docs/Guide" } });
+    assert.equal(pages.find((p) => p.srcRel === "Guide/index.md").destPath, "Guide/index.html");
+    // Among the site's own pages, in their order; and those say nothing of a folder.
+    const names = pages.map((p) => path.posix.basename(p.srcRel));
+    assert.deepEqual(names, [...names].sort());
+    assert.ok(!("folder" in pages.find((p) => p.srcRel === "index.md")));
+
+    const raw = staticFiles.find((s) => s.srcRel === "Guide/raw.md");
+    assert.equal(raw.srcPath, path.join(top, "engine", "Guide", "raw.md"));
+    // A message about the frontmatter names the file by where it is, not by its place in the site.
+    const warnings = results.flatMap((r) => r.warnings);
+    assert.ok(warnings.some((w) => w.startsWith("discover: ../engine/Guide/Deep/Topic.md:2:")));
+  });
+
+  test("a diagram of a source folder has its SVG at its path under the folder's dest", async () => {
+    // The SVGs are there and newer than their sources, so nothing is rendered.
+    const old = new Date(Date.now() - 60_000);
+    for (const dir of ["dots/docs/Images", "dots/engine/Images"]) {
+      put(`${dir}/d.dot`, "digraph {}");
+      utimesSync(path.join(top, dir, "d.dot"), old, old);
+      put(`${dir}/d.svg`, "<svg/>");
+    }
+    const { svgFiles, regenerated } = await regenerateDot(path.join(top, "dots", "docs"), [
+      { src: "../engine", dest: "Guide" },
+    ]);
+    assert.equal(regenerated, 0);
+    assert.deepEqual(
+      svgFiles.map((f) => [f.destRel, f.srcPath]),
+      [
+        ["Images/d.svg", path.join(top, "dots", "docs", "Images", "d.svg")],
+        ["Guide/Images/d.svg", path.join(top, "dots", "engine", "Images", "d.svg")],
+      ],
+    );
+  });
+
+  test("two pages with one path in the site, or one output file, are refused, both named", () => {
+    const a = { srcPath: "docs/Guide/A.md", srcRel: "Guide/A.md", destPath: path.join("Guide", "A.html") };
+    const b = { ...a, srcPath: "engine/A.md" };
+    assertOneSourceEach([a, { ...b, srcRel: "Guide/B.md" }], "srcRel");
+    assert.throws(() => assertOneSourceEach([a, b], "srcRel"), /Guide\/A\.md: docs\/Guide\/A\.md and engine\/A\.md/);
+    assert.throws(() => assertOneSourceEach([a, b], "destPath"), /published as Guide\/A\.html: /);
   });
 
   test("two files with one path in the site are refused, both named", async () => {

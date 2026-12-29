@@ -304,6 +304,7 @@ const TASKS = {
       config.search_enabled ??= !!state.theme.search;
       // Read here so that a value that is none of theirs fails before any work.
       outputsOf(config);
+      sourceFoldersOf(config);
       // A site with no _book.yml has no book, so no PDF tree unless it asks for one.
       config.also_build_pdf ??= existsSync(path.join(ctx.srcRoot, "_book.yml"));
       return { config };
@@ -313,7 +314,8 @@ const TASKS = {
     // every lane before one can claim a task that reads it. The twinBASIC
     // plug-in's is what its packTests packs.
     // And the highlighting settings, which every lane's warmInit and the book's
-    // pieces read (highlight.mjs, book/typeset/volumes.mjs).
+    // pieces read (highlight.mjs, book/typeset/volumes.mjs), and the source folders
+    // with pages, whose diagrams the dot task renders too.
     submit({ config }, state, scheduler) {
       for (const plugin of state.plugins) {
         for (const [key, value] of Object.entries(plugin.broadcast?.(config) ?? {})) {
@@ -321,6 +323,8 @@ const TASKS = {
         }
       }
       scheduler.pool.broadcastTaskData("highlight", packShared(config.highlight ?? null));
+      const pageFolders = sourceFoldersOf(config).filter((f) => f.pages);
+      scheduler.pool.broadcastTaskData("pageFolders", packShared(pageFolders));
     },
   },
 
@@ -600,8 +604,9 @@ const TASKS = {
     async execute({ config: { config } }, ctx) {
       const ignore = config.exclude ?? [];
       const listing = await listSources(ctx.srcRoot, ignore);
-      const inFolders = await listSourceFolders(ctx.srcRoot, sourceFoldersOf(config), ignore);
-      return cutPieces(listing, discoverPieces(ctx.workerCount), [...(config.bundle_extra ?? []), ...inFolders]);
+      const { files, pageFiles } = await listSourceFolders(ctx.srcRoot, sourceFoldersOf(config), ignore);
+      const extra = [...(config.bundle_extra ?? []), ...files];
+      return cutPieces(listing, discoverPieces(ctx.workerCount), extra, pageFiles);
     },
     submit(out, _state, scheduler) {
       fanOut(scheduler, {
@@ -612,7 +617,9 @@ const TASKS = {
         joins: ["discover"],
         ganttSection: "Spine",
         priority: 3,
-        describe: (p) => [`${p.pageRels.length} pages from ${p.pageRels[0]}, ${p.statSrcs.length} static files`],
+        describe: (p) => [
+          `${p.pageRels.length + p.pageFiles.length} pages from ${p.pageRels[0]}, ${p.statSrcs.length} static files`,
+        ],
       });
     },
   },
@@ -631,7 +638,10 @@ const TASKS = {
         return result;
       });
       const { pages: found, staticFiles, pictureSizes } = assemble(ctx.srcRoot, plan, results);
+      // One page to a path in the site, by which its text is found below, and one to a URL.
+      assertOneSourceEach(found, "srcRel");
       const pages = givePageUrls(state.plugins, found, config);
+      assertOneSourceEach(pages, "destPath");
       assertOneSourceEach(staticFiles);
       // Everything discover() could not parse frontmatter from is about to
       // be copied verbatim into a public tree. `exclude:` is a denylist and

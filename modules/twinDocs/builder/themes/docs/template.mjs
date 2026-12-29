@@ -1191,12 +1191,14 @@ function attributionEntry(page, config, name, what) {
 // id, and that is the only thing pinning them.
 function renderFooterActions(page, config) {
   const showBackToTop = Boolean(config.back_to_top);
+  const edit = editTarget(page, config);
   const showEdit =
+    edit &&
     config.gh_edit_link &&
     config.gh_edit_link_text &&
-    config.gh_edit_repository &&
-    config.gh_edit_branch &&
-    config.gh_edit_view_mode;
+    edit.gh_edit_repository &&
+    edit.gh_edit_branch &&
+    edit.gh_edit_view_mode;
   const readOffline = config.read_offline_link ? String(config.read_offline_link) : "";
 
   let inner = "";
@@ -1204,7 +1206,7 @@ function renderFooterActions(page, config) {
     inner += `          <a href="#page-top" id="back-to-top">${escapeMarkupAndQuotes(String(config.back_to_top_text ?? "Back to top"))}</a>\n`;
   }
   if (showEdit) {
-    const href = ghEditHref(page, config);
+    const href = ghEditHref(edit);
     inner += `          <a href="${escapeMarkupAndQuotes(href)}" id="edit-this-page">${escapeMarkupAndQuotes(String(config.gh_edit_link_text))}</a>\n`;
   }
   if (readOffline) {
@@ -1216,20 +1218,29 @@ function renderFooterActions(page, config) {
   return `        <div class="footer-actions">\n` + inner + `        </div>\n`;
 }
 
+// Where a page's source is on GitHub: the gh_edit_* keys, and `path`, the page's path under
+// gh_edit_source. A page from a source folder (discover.mjs, sourceFoldersOf) is not in the
+// site's own source tree, so it has a link only when its folder says where the folder is.
+function editTarget(page, config) {
+  if (!page.folder) return { ...config, path: page.srcRel };
+  const { rel, edit } = page.folder;
+  return "gh_edit_source" in edit ? { ...config, ...edit, path: rel } : null;
+}
+
 // `gh_edit_repository` keeps its trailing slash (D9). The Liquid
 // template concatenates `repo + "/" + view_mode`, producing a
 // double-slash like `/tree/`. GitHub redirects through it; matching
 // the byte form is the goal.
-function ghEditHref(page, config) {
-  const repo = String(config.gh_edit_repository ?? "");
-  const view = String(config.gh_edit_view_mode ?? "");
-  const branch = String(config.gh_edit_branch ?? "");
-  const source = config.gh_edit_source ? `/${config.gh_edit_source}` : "";
+function ghEditHref(edit) {
+  const repo = String(edit.gh_edit_repository ?? "");
+  const view = String(edit.gh_edit_view_mode ?? "");
+  const branch = String(edit.gh_edit_branch ?? "");
+  const source = edit.gh_edit_source ? `/${edit.gh_edit_source}` : "";
   // page.collection is unused on this site (no collections); skip.
   // page.path in Jekyll is the source-relative path with the leading
   // collection dir collapsed; for non-collection pages it's the same
   // as srcRel.
-  return `${repo}/${view}/${branch}${source}/${page.srcRel.replace(/\\/g, "/")}`;
+  return `${repo}/${view}/${branch}${source}/${edit.path.replace(/\\/g, "/")}`;
 }
 
 // ---------- §5.12 renderSearchFooter -------------------------------------

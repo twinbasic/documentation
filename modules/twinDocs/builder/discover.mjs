@@ -37,50 +37,81 @@ export async function listSources(srcRoot, ignore = []) {
 
 /**
  * _config.yml's `source_folders:`, the folders outside the source tree whose files the
- * site has too, for a site that keeps its assets beside its pages and not among them:
+ * site has too, for a site that keeps its assets beside its pages and not among them, or
+ * that publishes the pages of another repository, a submodule's:
  *
  *     source_folders:
  *       - src: ../assets       # relative to the source tree
  *         dest: assets         # the folder of the site its files are in, "" for the root
+ *       - src: ../modules/engine/docs/Guide
+ *         dest: Guide
+ *         pages: true
+ *         gh_edit_repository: https://github.com/someone/engine
+ *         gh_edit_source: docs/Guide
  *
- * Their files are static files, .md and .html ones included. `exclude:` applies to each
- * file's path in its folder, and the publish allowlist to them all (publish-policy.mjs).
+ * Without `pages: true` their files are static files, .md and .html ones included. With it,
+ * an .md or .html file with frontmatter is a page, as if it were in the source tree at its
+ * path under `dest`: its `srcRel` is that path, by which links and the build's messages name
+ * it, and only its `srcPath` says where it is. The folder's .dot diagrams are rendered too
+ * (dot.mjs). `exclude:` applies to each file's path in its folder, and the publish allowlist
+ * to them all (publish-policy.mjs).
  *
- * @returns {{ src: string, dest: string }[]}  `dest` with no slash at either end
+ * The site's own gh_edit_* keys lead to its source tree, so a folder's pages have an edit
+ * link only when the folder gives `gh_edit_source`, the folder's path in its repository. It
+ * may give the other EDIT_KEYS too, where they are not the site's.
+ *
+ * @returns {{ src: string, dest: string, pages: boolean, edit: object }[]}  `dest` with no
+ *   slash at either end; `edit` the entry's own gh_edit_* keys
  */
 export function sourceFoldersOf(config) {
   const list = config?.source_folders ?? [];
   if (!Array.isArray(list)) throw new Error("_config.yml: source_folders: must be a list of { src, dest }");
   return list.map((entry) => {
-    const { src, dest } = entry ?? {};
+    const { src, dest, pages = false } = entry ?? {};
     if (typeof src !== "string" || !src || typeof dest !== "string") {
       throw new Error(`_config.yml: source_folders: ${JSON.stringify(entry)} is not { src, dest }, two paths`);
     }
+    if (typeof pages !== "boolean") {
+      throw new Error(`_config.yml: source_folders: ${src}: pages: ${JSON.stringify(pages)} is not true or false`);
+    }
     const parts = toPosix(dest).split("/").filter(Boolean);
     if (parts.includes("..")) throw new Error(`_config.yml: source_folders: dest: ${dest} is outside the site`);
-    return { src: toPosix(src), dest: parts.join("/") };
+    const edit = Object.fromEntries(EDIT_KEYS.filter((key) => key in entry).map((key) => [key, entry[key]]));
+    return { src: toPosix(src).replace(/\/+$/, ""), dest: parts.join("/"), pages, edit };
   });
 }
 
-/** The files of `folders` (sourceFoldersOf), as cutPieces takes its `extra`. */
+// The keys of an edit link that depend on where a page's source is.
+const EDIT_KEYS = ["gh_edit_repository", "gh_edit_branch", "gh_edit_source", "gh_edit_view_mode"];
+
+/**
+ * The files of `folders` (sourceFoldersOf), as cutPieces takes them: `files` its `extra`, and
+ * `pageFiles` the .md and .html files of the folders with `pages`, each with the page's
+ * `folder`: `rel`, its path in the folder, and the folder's `edit`.
+ */
 export async function listSourceFolders(srcRoot, folders, ignore = []) {
   const files = [];
-  for (const { src, dest } of folders) {
+  const pageFiles = [];
+  for (const { src, dest, pages, edit } of folders) {
     const cwd = path.resolve(srcRoot, src);
     if (!existsSync(cwd)) throw new Error(`_config.yml: source_folders: there is no folder ${cwd}`);
     const { pageRels, otherRels } = await listSources(cwd, ignore);
-    for (const rel of [...pageRels, ...otherRels].sort()) {
-      files.push({ src: `${src}/${rel}`, dest: dest ? `${dest}/${rel}` : rel });
-    }
+    const at = (rel) => ({ src: `${src}/${rel}`, dest: dest ? `${dest}/${rel}` : rel });
+    if (pages) for (const rel of pageRels) pageFiles.push({ ...at(rel), folder: { rel, edit } });
+    for (const rel of pages ? otherRels : [...pageRels, ...otherRels].sort()) files.push(at(rel));
   }
-  return files;
+  return { files, pageFiles };
 }
 
-/** Throws when two of `staticFiles` have one path in the site: which is published would be chance. */
-export function assertOneSourceEach(staticFiles) {
+/**
+ * Throws when two of `files` have one path in the site: which is published would be chance.
+ * `key` is the field that holds the path: a static file's `destRel`, or a page's `srcRel` or
+ * `destPath`.
+ */
+export function assertOneSourceEach(files, key = "destRel") {
   const by = new Map();
-  for (const { destRel, srcPath } of staticFiles) {
-    const rel = toPosix(destRel);
+  for (const { [key]: dest, srcPath } of files) {
+    const rel = toPosix(dest);
     if (by.has(rel)) throw new Error(`two files would be published as ${rel}: ${by.get(rel)} and ${srcPath}`);
     by.set(rel, srcPath);
   }
@@ -91,22 +122,29 @@ export function assertOneSourceEach(staticFiles) {
  * put their results together. `extra` is the static files from outside the
  * tree ({ src, dest }, `src` relative to the source root: _config.yml's
  * bundle_extra, and the files of its source_folders), which are sized and paired with the others.
+ * `pageFiles` is the page files from outside it (listSourceFolders).
  *
  * Piece i holds every count-th page file, static file and picture pair from
  * the i-th on, so that each piece has its share of every folder: the listing
  * is sorted, and a folder's files are alike in size.
  */
-export function cutPieces({ pageRels, otherRels }, count, extra = []) {
+export function cutPieces({ pageRels, otherRels }, count, extra = [], pageFiles = []) {
   const statics = [
     ...otherRels.map((rel) => ({ srcRel: toPosix(rel), src: rel, extra: false })),
     ...extra.map((e) => ({ srcRel: e.dest, src: e.src, extra: true })),
   ];
   const pairs = picturePairs(statics);
-  const pieces = Array.from({ length: Math.max(1, count) }, () => ({ pageRels: [], statSrcs: [], pairs: [] }));
+  const pieces = Array.from({ length: Math.max(1, count) }, () => ({
+    pageRels: [],
+    pageFiles: [],
+    statSrcs: [],
+    pairs: [],
+  }));
   const share = (list, add) => {
     for (const [i, item] of list.entries()) add(pieces[i % pieces.length], item);
   };
   share(pageRels, (piece, rel) => piece.pageRels.push(rel));
+  share(pageFiles, (piece, file) => piece.pageFiles.push(file));
   share(statics, (piece, s) => piece.statSrcs.push(s.src));
   share(pairs, (piece, [, light, dark]) => piece.pairs.push([light, dark]));
   return { pieces, statics, pairs };
@@ -126,8 +164,8 @@ export function assemble(srcRoot, { pieces, statics, pairs }, results) {
   const extras = [];
   for (const result of results) {
     for (const page of result.pages) pages.push(page);
-    for (const { srcRel, size } of result.plain) {
-      staticFiles.push({ srcPath: path.join(srcRoot, srcRel), srcRel, destRel: srcRel, size });
+    for (const { src, srcRel, size } of result.plain) {
+      staticFiles.push({ srcPath: path.join(srcRoot, src), srcRel, destRel: srcRel, size });
     }
   }
   for (const [j, s] of statics.entries()) {

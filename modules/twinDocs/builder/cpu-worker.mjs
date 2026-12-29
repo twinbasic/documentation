@@ -310,7 +310,7 @@ const handlers = {
   },
 
   async dot() {
-    const dotStats = await regenerateDot(ctx.srcRoot);
+    const dotStats = await regenerateDot(ctx.srcRoot, unpackShared(await taskData("pageFolders")));
     return { dotStats };
   },
 
