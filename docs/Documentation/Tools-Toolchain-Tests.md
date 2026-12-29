@@ -168,11 +168,11 @@ Exit codes: **0** every gate passed; **1** a gate failed, was ended at the timeo
     node modules/twinDocs/scripts/check_lint.mjs
     node modules/twinDocs/scripts/check_lint.mjs --staged
 
-Runs Biome, pinned to an exact version, over the tooling: `builder/`, `scripts/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/`, `indexer/`, `test/` and the site's scripts in `builder/themes/docs/assets/js/`, less the exceptions that `biome.jsonc` at the repository root lists and explains. It runs `biome check`, which lints and checks formatting in one pass. No browser, no built tree, a fraction of a second.
+Runs Biome, pinned to an exact version, over the tooling: `builder/`, `scripts/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/`, `indexer/`, `test/` and the site's scripts in `builder/themes/docs/assets/js/`, less the exceptions that `biome.jsonc` lists and explains. There are two such files, which Biome reads in one run: `modules/twinDocs/biome.jsonc` for twinDocs, and the one at the repository root for the rest. It runs `biome check`, which lints and checks formatting in one pass. No browser, no built tree, a fraction of a second.
 
-The lint rules are Biome's correctness and suspicious groups, which find defects; none is about style. `biome.jsonc` names the few it turns off and the one it adds, `noUndeclaredVariables`, each with its reason. It declares the page globals --- `axe`, `Paged` --- only for the files whose code runs in that page.
+The lint rules are Biome's correctness and suspicious groups, which find defects; none is about style. Each `biome.jsonc` names the few it turns off and the one it adds, `noUndeclaredVariables`, each with its reason. It declares the page globals --- `axe`, `Paged` --- only for the files whose code runs in that page.
 
-Style belongs to the formatter, configured in the same file. A file it would change is a finding, and `npx biome format --write` fixes it. A literal table laid out by hand keeps its layout under a `// biome-ignore format:` comment with a reason.
+Style belongs to the formatter, configured in the same files. A file it would change is a finding, and `npx biome format --write` fixes it. A literal table laid out by hand keeps its layout under a `// biome-ignore format:` comment with a reason.
 
 **Warnings fail as well as errors.** Biome reports an unused import or variable as a warning and exits 0, so a plain `npx biome lint` passes a file full of them. The gate also refuses to pass when Biome could not lint. Biome exits 1 for a broken `biome.jsonc`, as it does for a finding, and 0 for a scope that matches no script at all. The gate reads the summary Biome writes beside its usual output to tell these apart.
 

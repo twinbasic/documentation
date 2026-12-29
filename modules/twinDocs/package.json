@@ -1,0 +1,32 @@
+{
+  "name": "twindocs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "twinDocs: the static site generator tbdocs, the PDF book's typesetter, and the gates and tools that check what they build.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@hpcc-js/wasm-graphviz": "^1.29.1",
+    "acorn": "^8.0",
+    "acorn-walk": "^8.0",
+    "fast-glob": "^3.3",
+    "htmlparser2": "^12.0.0",
+    "js-yaml": "^4.1",
+    "markdown-it": "^15.2.2",
+    "markdown-it-attrs": "^5.0.1",
+    "markdown-it-deflist": "^4.0.1",
+    "markdown-it-footnote": "^4.2.0",
+    "picocolors": "^1.1.1",
+    "sass": "^1.0",
+    "shiki": "^1.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.14",
+    "axe-core": "4.13.0",
+    "pdf-lib": "1.17.1",
+    "puppeteer": "25.0.4",
+    "recheck": "4.5.0"
+  }
+}

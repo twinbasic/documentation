@@ -53,8 +53,8 @@ until then the plug-ins are these files:
 | `README.md`, `REVIEW.md`, `LICENSE`, `CNAME` | Site | twinDocs takes a copy of the licence at extraction |
 | `.gitignore`, `.gitattributes`, `.git-blame-ignore-revs`, `.gitmodules` | Site | |
 | `twindocs.site.mjs` | Site | what the engine's gates and tools need to know of this site: its gates, the accessibility scan's sample, the freshness check's sources, the CI workflows, the gate lists' pages and the module of its tools' command-line cases |
-| `biome.jsonc` | Site | the lint scope of the whole repository; twinDocs gets its own in phase 6 |
-| `package.json`, `package-lock.json` | Site | twinDocs gets its own in phase 6 |
+| `biome.jsonc` | Site | the lint scope outside twinDocs, which has its own |
+| `package.json`, `package-lock.json` | Site | names twinDocs, which has its own `package.json`, as a workspace |
 | `build.bat`, `serve.bat`, `check.bat`, `test.bat` | Site | the site's wrappers around the engine and its gates |
 | `examples.bat`, `package-tests.bat` | B tool | |
 | `addin-test.bat`, `ide-test.bat`, `try-help-addin.bat` | C | |

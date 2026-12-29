@@ -16,10 +16,13 @@
 // See builder/PLAN-axe-perf.md for why each knob below is a knob.
 
 import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { REPO_ROOT } from "../../lib/repo-paths.mjs";
 import { SITE } from "./site.mjs";
+
+const require_ = createRequire(import.meta.url);
 
 // Anchoring the built tree and the axe bundle to the repository root rather
 // than to process.cwd() lets perf/ab-axe.mjs run from perf/ (as ab-css.mjs
@@ -516,14 +519,14 @@ export function readAxeSource({ minified = true, patches = [] } = {}) {
   if (patches.length && minified) {
     throw new Error("source patches target the unminified bundle; pass minified: false");
   }
-  let src = readFileSync(join(REPO_ROOT, "node_modules/axe-core", minified ? "axe.min.js" : "axe.js"), "utf-8");
+  let src = readFileSync(require_.resolve(`axe-core/${minified ? "axe.min.js" : "axe.js"}`), "utf-8");
   for (const p of getPatches(patches)) src = p.apply(src);
   return src;
 }
 
 /** Whatever axe-core version is installed; line citations in the plan pin 4.13.0. */
 export function axeVersion() {
-  return JSON.parse(readFileSync(join(REPO_ROOT, "node_modules/axe-core/package.json"), "utf-8")).version;
+  return JSON.parse(readFileSync(require_.resolve("axe-core/package.json"), "utf-8")).version;
 }
 
 // ---------------------------------------------------------------------------

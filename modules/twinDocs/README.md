@@ -14,8 +14,10 @@ is to become a repository of its own ([WIP.Engine.md](../../WIP.Engine.md)).
 | `test/` | the unit tests, run with `node --test`, and their fixtures |
 | [perf/](perf/README.md) | the lab notebook: rigs that measured one thing once |
 
-**Nothing here imports the site's code** (`biome.jsonc` at the repository root refuses it for
-`builder/`, `book/typeset/` and `lib/`). What the engine needs to know of the site it
+[package.json](package.json) lists what it depends on, and the site's own names this folder
+as a workspace, so `npm ci` at the repository root installs both.
+
+**Nothing here imports the site's code** ([biome.jsonc](biome.jsonc) refuses it). What the engine needs to know of the site it
 reads from two files of the site's:
 
 - `_config.yml` in the source tree, for the build: its theme, its plug-ins, its settings;

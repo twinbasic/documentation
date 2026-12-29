@@ -3,27 +3,22 @@
   // (builder/PLAN-TOOLING-REVIEW.md, decision 4). The linter runs the rules
   // that find defects -- the correctness and suspicious groups -- and nothing
   // about style; the formatter owns style, set to the style most of the tree
-  // was already written in. modules/twinDocs/scripts/check_lint.mjs runs this configuration.
+  // was already written in. modules/twinDocs/scripts/check_lint.mjs runs this
+  // configuration, and with it the engine's own, modules/twinDocs/biome.jsonc.
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "root": true,
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     "includes": [
       "*.mjs",
-      "modules/twinDocs/builder/**/*.mjs",
-      "modules/twinDocs/scripts/**/*.mjs",
-      "modules/twinDocs/lib/**/*.mjs",
-      "modules/twinDocs/book/**/*.mjs",
-      "modules/twinDocs/test/**/*.mjs",
+      // The engine, whose own biome.jsonc says which of its files are checked, and how.
+      "modules/twinDocs/**",
       "scripts/**/*.mjs",
       "plugins/**/*.mjs",
       "eval/**/*.mjs",
       "wisdom/**/*.mjs",
       "indexer/**/*.mjs",
       "test/**/*.mjs",
-      "modules/twinDocs/builder/themes/docs/assets/js/*.js",
-      // Vendored code.
-      "!modules/twinDocs/builder/themes/docs/vendor",
       // Copied byte for byte from the launcher repository and changed only
       // there (its VENDORED.md), so its style is that repository's.
       "!scripts/lib/llvm-cache",
@@ -34,7 +29,6 @@
       "!wisdom/extract/workflow.mjs",
       "!indexer/draft/workflow.mjs",
       // Trees the gates read as data.
-      "!modules/twinDocs/test/fixtures",
       "!test/fixtures"
     ]
   },
@@ -72,101 +66,14 @@
   },
   "overrides": [
     {
-      // Functions these hand to puppeteer's page.evaluate run in the page,
-      // after axe-core has been injected into it as the global `axe`.
-      "includes": ["modules/twinDocs/scripts/lib/axe-scan.mjs", "modules/twinDocs/scripts/check_axe_patch_equiv.mjs"],
-      "javascript": { "globals": ["axe"] }
-    },
-    {
       // The Chrome extension's own files, which run with its API.
       "includes": ["scripts/svgshot/chrome/**"],
       "javascript": { "globals": ["chrome"] }
     },
     {
-      // ES5-style scripts that ship to readers as written.
-      // A trailing comma after a call's last argument is ES2017.
-      "includes": ["modules/twinDocs/builder/themes/docs/assets/js/*.js"],
-      "javascript": { "formatter": { "trailingCommas": "es5" } },
-      "linter": { "rules": { "correctness": { "noInnerDeclarations": "off" } } }
-    },
-    {
-      // The engine, builder/, imports none of the site's own code: no plug-in,
-      // no tool, no test. A site names its plug-ins in _config.yml, and the
-      // engine loads them from there (builder/plugins.mjs), so that it builds a
-      // site that has none (WIP.Engine.md). Biome files the rule under style;
-      // here it guards a dependency. book/typeset/ and lib/ have overrides of
-      // their own below, with the same rule. A module path the engine reads
-      // from the config is no literal, so the rule does not see it.
-      //
-      // It has a second reason for scripts/: check_tree_fresh.mjs watches the
-      // folders that decide the built bytes, and would not see a change to a
-      // module the build imported from there.
-      //
-      // `paths` is the other rule here: no task of the build starts a thread
-      // (WIP.Build.md, "No task starts a thread"). The lanes are the build's
-      // threads, and work that should run in parallel is split into lane
-      // tasks (builder/fan-out.mjs), so that the scheduler places it and the
-      // Gantt chart shows it. So nothing in either may import
-      // worker_threads or cluster, start a process, or put CPU work on
-      // Node's thread pool, which is what zlib's functions do unless their
-      // name ends in Sync. The overrides after this one name the files that
-      // may: each repeats `patterns`, since an override replaces the rule's
-      // options whole.
-      "includes": ["modules/twinDocs/builder/**/*.mjs"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "**/scripts/**",
-                      "**/plugins/**",
-                      "**/eval/**",
-                      "**/wisdom/**",
-                      "**/indexer/**",
-                      "**/test/**",
-                      "**/perf/**"
-                    ],
-                    "message": "The engine must not import a plug-in, a tool or the site (WIP.Engine.md). A site names its plug-ins in _config.yml."
-                  }
-                ],
-                "paths": {
-                  "node:worker_threads": "No task starts a thread: split the work into lane tasks (builder/fan-out.mjs). Only worker-pool.mjs and cpu-worker.mjs import worker_threads.",
-                  "worker_threads": "No task starts a thread: split the work into lane tasks (builder/fan-out.mjs). Only worker-pool.mjs and cpu-worker.mjs import worker_threads.",
-                  "node:cluster": "No task starts a process: split the work into lane tasks (builder/fan-out.mjs).",
-                  "cluster": "No task starts a process: split the work into lane tasks (builder/fan-out.mjs).",
-                  "node:child_process": "No task starts a process for its work: split it into lane tasks (builder/fan-out.mjs). Only build-info.mjs and addin-project.mjs run a program, git.",
-                  "child_process": "No task starts a process for its work: split it into lane tasks (builder/fan-out.mjs). Only build-info.mjs and addin-project.mjs run a program, git.",
-                  "node:zlib": {
-                    "allowImportNames": [
-                      "constants",
-                      "crc32",
-                      "deflateSync",
-                      "deflateRawSync",
-                      "inflateSync",
-                      "inflateRawSync",
-                      "gzipSync",
-                      "gunzipSync",
-                      "unzipSync",
-                      "brotliCompressSync",
-                      "brotliDecompressSync"
-                    ],
-                    "message": "Import zlib's Sync functions by name: the others run on Node's thread pool, outside the lanes. Split CPU work into lane tasks (builder/fan-out.mjs)."
-                  },
-                  "zlib": "Import from node:zlib, by name."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      // The plug-ins, which run in the build, so the rules above hold for them
-      // too, but the first: a plug-in is the site's code. It must still not
+      // The plug-ins, which run in the build, so the engine's rules for its
+      // builder/ (modules/twinDocs/biome.jsonc, which gives the reasons) hold for
+      // them too, but the first: a plug-in is the site's code. It must still not
       // depend on scripts/. The one exception is scripts/impexp.mjs, which
       // plugins/twinbasic/addin-project.mjs packs the help add-in's project file
       // with: it imports nothing, the build already publishes it, and
@@ -185,12 +92,12 @@
                   }
                 ],
                 "paths": {
-                  "node:worker_threads": "No task starts a thread: split the work into lane tasks (builder/fan-out.mjs). Only worker-pool.mjs and cpu-worker.mjs import worker_threads.",
-                  "worker_threads": "No task starts a thread: split the work into lane tasks (builder/fan-out.mjs). Only worker-pool.mjs and cpu-worker.mjs import worker_threads.",
+                  "node:worker_threads": "No task starts a thread: split the work into lane tasks (builder/fan-out.mjs).",
+                  "worker_threads": "No task starts a thread: split the work into lane tasks (builder/fan-out.mjs).",
                   "node:cluster": "No task starts a process: split the work into lane tasks (builder/fan-out.mjs).",
                   "cluster": "No task starts a process: split the work into lane tasks (builder/fan-out.mjs).",
-                  "node:child_process": "No task starts a process for its work: split it into lane tasks (builder/fan-out.mjs). Only build-info.mjs and addin-project.mjs run a program, git.",
-                  "child_process": "No task starts a process for its work: split it into lane tasks (builder/fan-out.mjs). Only build-info.mjs and addin-project.mjs run a program, git.",
+                  "node:child_process": "No task starts a process for its work: split it into lane tasks (builder/fan-out.mjs). Only addin-project.mjs runs a program, git.",
+                  "child_process": "No task starts a process for its work: split it into lane tasks (builder/fan-out.mjs). Only addin-project.mjs runs a program, git.",
                   "node:zlib": {
                     "allowImportNames": [
                       "constants",
@@ -208,132 +115,6 @@
                     "message": "Import zlib's Sync functions by name: the others run on Node's thread pool, outside the lanes. Split CPU work into lane tasks (builder/fan-out.mjs)."
                   },
                   "zlib": "Import from node:zlib, by name."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      // The book's typesetter runs on the build's lanes (book/typeset/volumes.mjs,
-      // the bake, piece and join pieces), so the rules above hold for it too: it
-      // is the engine's, imports none of the site's code, and starts no thread
-      // or process of its own.
-      "includes": ["modules/twinDocs/book/typeset/**/*.mjs"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "**/scripts/**",
-                      "**/plugins/**",
-                      "**/eval/**",
-                      "**/wisdom/**",
-                      "**/indexer/**",
-                      "**/test/**",
-                      "**/perf/**"
-                    ],
-                    "message": "The engine must not import a plug-in, a tool or the site (WIP.Engine.md). A site names its plug-ins in _config.yml."
-                  }
-                ],
-                "paths": {
-                  "node:worker_threads": "The typesetter runs on the build's lanes: split the work into lane tasks (builder/fan-out.mjs).",
-                  "worker_threads": "The typesetter runs on the build's lanes: split the work into lane tasks (builder/fan-out.mjs).",
-                  "node:cluster": "The typesetter runs on the build's lanes: split the work into lane tasks (builder/fan-out.mjs).",
-                  "cluster": "The typesetter runs on the build's lanes: split the work into lane tasks (builder/fan-out.mjs).",
-                  "node:child_process": "The typesetter runs on the build's lanes, and starts no process: split the work into lane tasks (builder/fan-out.mjs).",
-                  "child_process": "The typesetter runs on the build's lanes, and starts no process: split the work into lane tasks (builder/fan-out.mjs).",
-                  "node:zlib": {
-                    "allowImportNames": [
-                      "constants",
-                      "crc32",
-                      "deflateSync",
-                      "deflateRawSync",
-                      "inflateSync",
-                      "inflateRawSync",
-                      "gzipSync",
-                      "gunzipSync",
-                      "unzipSync",
-                      "brotliCompressSync",
-                      "brotliDecompressSync"
-                    ],
-                    "message": "Import zlib's Sync functions by name: the others run on Node's thread pool, outside the lanes."
-                  },
-                  "zlib": "Import from node:zlib, by name."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      // The two modules that are the lanes: the pool that starts them, and
-      // the harness each one runs.
-      "includes": ["modules/twinDocs/builder/worker-pool.mjs", "modules/twinDocs/builder/cpu-worker.mjs"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "**/scripts/**",
-                      "**/plugins/**",
-                      "**/eval/**",
-                      "**/wisdom/**",
-                      "**/indexer/**",
-                      "**/test/**",
-                      "**/perf/**"
-                    ],
-                    "message": "The engine must not import a plug-in, a tool or the site (WIP.Engine.md). A site names its plug-ins in _config.yml."
-                  }
-                ],
-                "paths": {
-                  "node:cluster": "No task starts a process: split the work into lane tasks (builder/fan-out.mjs).",
-                  "node:child_process": "No task starts a process for its work: split it into lane tasks (builder/fan-out.mjs).",
-                  "node:zlib": "The lanes' own modules deflate nothing: import the module that does."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      // The engine's one module that runs a program: git, for the build's commit.
-      "includes": ["modules/twinDocs/builder/build-info.mjs"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "**/scripts/**",
-                      "**/plugins/**",
-                      "**/eval/**",
-                      "**/wisdom/**",
-                      "**/indexer/**",
-                      "**/test/**",
-                      "**/perf/**"
-                    ],
-                    "message": "The engine must not import a plug-in, a tool or the site (WIP.Engine.md). A site names its plug-ins in _config.yml."
-                  }
-                ],
-                "paths": {
-                  "node:worker_threads": "No task starts a thread: split the work into lane tasks (builder/fan-out.mjs).",
-                  "node:cluster": "No task starts a process: split the work into lane tasks (builder/fan-out.mjs).",
-                  "node:zlib": "These modules deflate nothing: import the module that does."
                 }
               }
             }
@@ -360,65 +141,6 @@
                   "node:worker_threads": "No task starts a thread: split the work into lane tasks (builder/fan-out.mjs).",
                   "node:cluster": "No task starts a process: split the work into lane tasks (builder/fan-out.mjs).",
                   "node:zlib": "These modules deflate nothing: import the module that does."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      // lib/ holds modules every other part of the tooling may import
-      // (lib/README.md), so it imports none of them; a lib/ module that reached
-      // into scripts/ would take builder/ there with it.
-      //
-      // The build imports lib/, so the thread rule above holds here for what
-      // lib/ uses today: no thread of its own, and zlib's Sync functions by
-      // name. A tool outside the build that needs a thread starts it in its
-      // own module, not in lib/.
-      "includes": ["modules/twinDocs/lib/**/*.mjs"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "**/builder/**",
-                      "**/scripts/**",
-                      "**/book/**",
-                      "**/plugins/**",
-                      "**/eval/**",
-                      "**/wisdom/**",
-                      "**/indexer/**",
-                      "**/test/**",
-                      "**/perf/**"
-                    ],
-                    "message": "lib/ must not import builder/, scripts/, book/, plugins/, eval/, wisdom/, indexer/, test/ or perf/."
-                  }
-                ],
-                "paths": {
-                  "node:worker_threads": "lib/ starts no thread: the build imports it, and no task of the build starts a thread (WIP.Build.md).",
-                  "worker_threads": "lib/ starts no thread: the build imports it, and no task of the build starts a thread (WIP.Build.md).",
-                  "node:zlib": {
-                    "allowImportNames": [
-                      "constants",
-                      "crc32",
-                      "deflateSync",
-                      "deflateRawSync",
-                      "inflateSync",
-                      "inflateRawSync",
-                      "gzipSync",
-                      "gunzipSync",
-                      "unzipSync",
-                      "brotliCompressSync",
-                      "brotliDecompressSync"
-                    ],
-                    "message": "Import zlib's Sync functions by name: the others run on Node's thread pool, outside the build's lanes (WIP.Build.md, \"No task starts a thread\")."
-                  },
-                  "zlib": "Import from node:zlib, by name."
                 }
               }
             }

@@ -527,16 +527,14 @@ When adding a new task to `TASKS`, give it a section in `GANTT_SECTION` in `gant
 
 ## Dependencies
 
-One `package.json` at the repo root lists the dependencies of the site generator, the book's typesetter and the gates:
+twinDocs has a `package.json` of its own, `modules/twinDocs/package.json`, which lists the dependencies of the site generator, the book's typesetter and the gates:
 
 ```json
 {
-  "devDependencies": {
-    "@biomejs/biome": "2.5.14",
+  "dependencies": {
     "@hpcc-js/wasm-graphviz": "^1.29.1",
     "acorn": "^8.0",
     "acorn-walk": "^8.0",
-    "axe-core": "4.13.0",
     "fast-glob": "^3.3",
     "htmlparser2": "^12.0.0",
     "js-yaml": "^4.1",
@@ -544,21 +542,27 @@ One `package.json` at the repo root lists the dependencies of the site generator
     "markdown-it-attrs": "^5.0.1",
     "markdown-it-deflist": "^4.0.1",
     "markdown-it-footnote": "^4.2.0",
-    "pdf-lib": "1.17.1",
     "picocolors": "^1.1.1",
-    "puppeteer": "25.0.4",
-    "recheck": "4.5.0",
     "sass": "^1.0",
     "shiki": "^1.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.14",
+    "axe-core": "4.13.0",
+    "pdf-lib": "1.17.1",
+    "puppeteer": "25.0.4",
+    "recheck": "4.5.0"
   }
 }
 ```
+
+`dependencies` is what a build runs on, and `devDependencies` what the gates and tests add. The `package.json` at the repository root names that folder under `workspaces:`, so one `npm ci` at the root installs both sets into the root's `node_modules`, at the versions the one `package-lock.json` holds. It lists what the documentation's own tools import. A package twinDocs lists too has the range `*` there, so that its version is chosen in one place, twinDocs' own file.
 
 There is no template engine, framework, bundler or postinstall hook. What each package does:
 
 - **Site generator.** The `markdown-it-*` packages cover the dialect extensions the legacy parser supported. `js-yaml` parses `_config.yml`, `_book.yml` and the frontmatter that `lib/frontmatter.mjs` splits off. `fast-glob` finds the source files. `shiki` highlights syntax. `@hpcc-js/wasm-graphviz` renders `.dot` sources. `sass` compiles the SCSS. `acorn` + `acorn-walk` parse the upstream `just-the-docs.js` for the AST-based offline patcher. `htmlparser2` is the parser under the link and integrity check. `picocolors` colours terminal output.
 - **The book's typesetter.** `htmlparser2` parses `book.html` and the SVG pictures. The typesetter uses no other package: it shapes text, lays out pages and writes the PDF itself. `pdf-lib` is used only by its tests, which read back the files the PDF writer produces.
-- **Gates.** `axe-core` + `puppeteer` back the accessibility checker ([`modules/twinDocs/scripts/check_a11y.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/scripts/check_a11y.mjs)). `recheck` + `acorn` back the regex-safety gate ([`modules/twinDocs/scripts/check_regex_safety.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/scripts/check_regex_safety.mjs)). `@biomejs/biome` is the linter and formatter: `biome.jsonc` limits the linter to its correctness and suspicious rules and sets the formatter's style, and the lint gate ([`modules/twinDocs/scripts/check_lint.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/scripts/check_lint.mjs)) runs it.
+- **Gates.** `axe-core` + `puppeteer` back the accessibility checker ([`modules/twinDocs/scripts/check_a11y.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/scripts/check_a11y.mjs)). `recheck` + `acorn` back the regex-safety gate ([`modules/twinDocs/scripts/check_regex_safety.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/scripts/check_regex_safety.mjs)). `@biomejs/biome` is the linter and formatter: each `biome.jsonc`, twinDocs' own and the repository root's, limits the linter to its correctness and suspicious rules and sets the formatter's style, and the lint gate ([`modules/twinDocs/scripts/check_lint.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/scripts/check_lint.mjs)) runs it.
 
 `tbdocs` itself uses none of `axe-core`, `recheck` and `@biomejs/biome`.
 
@@ -570,7 +574,7 @@ There is no template engine, framework, bundler or postinstall hook. What each p
 - `puppeteer` --- the accessibility gate and the diagram-fit check measure what its Chromium renders.
 - `recheck` --- the regex-safety gate reports its analysis and finds its native backend itself, because this release cannot find it on Windows; [WIP.Build.md](https://github.com/twinbasic/documentation/blob/main/WIP.Build.md) records the workaround.
 
-`@hpcc-js/wasm-graphviz` is patched too but takes a caret range: [`dot-metrics.mjs`](#diagram-geometry) finds Graphviz's width table by an exact signature match and fails the build when a new release moves it. A change to `package.json` updates this section in the same commit.
+`@hpcc-js/wasm-graphviz` is patched too but takes a caret range: [`dot-metrics.mjs`](#diagram-geometry) finds Graphviz's width table by an exact signature match and fails the build when a new release moves it. A change to twinDocs' `package.json` updates this section in the same commit.
 
 Node 22+ is required: the SAB scheduler uses `Atomics.wait`, `Atomics.notify` and `SharedArrayBuffer`, all available in Node 22 without flags.
 

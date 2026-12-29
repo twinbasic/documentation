@@ -47,7 +47,7 @@
 // unless --include-perf is given, because nothing in it is maintained.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import * as acorn from "acorn";
@@ -356,13 +356,25 @@ function addImport(file, specifier) {
   bareImports.get(pkg).add(file);
 }
 
-const manifest = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
-const declared = new Set(
-  ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"].flatMap((field) =>
-    Object.keys(manifest[field] ?? {}),
-  ),
-);
-const undeclared = [...bareImports].filter(([pkg]) => !declared.has(pkg));
+// What the package.json nearest above a file declares: the engine has one of its own, in its
+// folder, and an older checkout only the root's.
+const declaredIn = new Map();
+function declaredFor(file) {
+  const dir = path.posix.dirname(file);
+  if (!declaredIn.has(dir)) {
+    const manifest = path.join(ROOT, dir, "package.json");
+    if (dir !== "." && !existsSync(manifest)) declaredIn.set(dir, declaredFor(dir));
+    else {
+      const m = JSON.parse(readFileSync(manifest, "utf8"));
+      const fields = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
+      declaredIn.set(dir, new Set(fields.flatMap((field) => Object.keys(m[field] ?? {}))));
+    }
+  }
+  return declaredIn.get(dir);
+}
+const undeclared = [...bareImports]
+  .map(([pkg, files]) => [pkg, new Set([...files].filter((f) => !declaredFor(f).has(pkg)))])
+  .filter(([, files]) => files.size);
 
 // ------------------------------------------------------------------ summary
 

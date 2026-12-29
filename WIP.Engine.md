@@ -7,9 +7,9 @@ are at every step. The plan was settled with the owner on 2026-12-28.
 
 **Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
 steps, [the spike on the page's content](#the-spike-on-the-pages-content) and the steps it added to
-phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too. Phase 6 is under
-way**: the engine is in `modules/twinDocs`, and what is left is its own `package.json`, lint config
-and fixture site ([Phases](#phases)). Three add-in lanes fail on BETA 1064
+phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too, and so is
+phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. Phase 7,
+the page's port, is next ([Phases](#phases)). Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
@@ -499,7 +499,7 @@ early, not after it has set.
    the docs theme and no search still gets `lunr.min.js`; `check_links.mjs` knows the docs theme's
    `nav.html` by name; and the renderer writes just-the-docs' classes for tables and code whatever
    the theme.
-6. **Gates split, the engine's folder sealed.** The engine's gates take the site's config; the
+6. **Gates split, the engine's folder sealed. Done.** The engine's gates take the site's config; the
    site lists its own gates; the meta gates are given the list page and the workflows they read.
    The engine gets its own folder and `package.json`, a Biome rule that forbids it to import the
    site or a plug-in, and a small fixture site for its tests. Gate: same bytes, and the same gate
@@ -570,10 +570,19 @@ early, not after it has set.
      `check_code_regions.mjs` still reads this site's config and pages, since that is what it is a gate
      on, but its probes have settings of their own. `perf/pdf-specimen.mjs` draws its own picture.
 
-   **What is left:**
-   - A `package.json` of the engine's own, and how the site installs what it names; its own
-     `biome.jsonc`; a small fixture site for its tests: `plugins.test.mjs`, `theme.test.mjs`,
-     `render.test.mjs` and `check_code_regions.mjs` read this site's config and pages.
+   - **Step 10, the engine's manifest and lint config** (2026-12-29): `modules/twinDocs/package.json`
+     lists what the engine depends on, and the root's names the folder under `workspaces`, so one
+     `npm ci` and one lock file serve both. The root lists what the site's own tools import, with
+     the range `*` for a package the engine lists too: its version is chosen in one place. No
+     version changed. `modules/twinDocs/biome.jsonc` is complete in itself, and nested
+     (`"root": false`) in the site's while the engine is a folder here. It also forbids the
+     engine's `scripts/` and `test/` to import the site's code. A forbidden import of each kind
+     was planted and refused.
+
+   **Left for phase 8:** the engine's `twindocs.site.mjs`, a statement of its own by which its gates run
+   over its fixture site; it cannot be there before, since `repo-paths.mjs` takes the nearest one for
+   the repository's. Its `biome.jsonc` then loses `"root": false`, and the sites leave the folder out
+   of theirs.
 
    **Where it started** (read 2026-12-29):
    - The ties to remove are the table's row 6 above, and each file's reason is its **A, mixed** row in

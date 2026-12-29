@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // The lint gate: the pinned Biome over the scope biome.jsonc names, through
-// `biome check`, which lints and checks formatting in one pass.
+// `biome check`, which lints and checks formatting in one pass. The site's
+// biome.jsonc is at the repository root and the engine's own in its folder; Biome
+// reads both in one run, each for the files under it.
 //
 // The lint rules are the ones that find defects -- Biome's correctness and
 // suspicious groups -- and none about style. Moving and deleting code leaves
@@ -15,7 +17,7 @@
 //
 // Biome's exit code cannot tell a finding from a gate that checked nothing. It
 // exits 1 for a finding and also for a configuration it cannot read, and 0 for
-// a scope that matches no script at all: it counts biome.jsonc itself as a
+// a scope that matches no script at all: it counts each biome.jsonc as a
 // file checked, so it never says that no files were processed. The summary it
 // writes to a file beside its usual output tells them apart. A configuration
 // it cannot read leaves no summary; the summary counts the findings, and the
@@ -39,7 +41,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
+import { ENGINE_ROOT, REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
@@ -137,5 +139,7 @@ if (run.status !== 0) {
   cannotLint(`Biome failed without a finding (exit ${run.status}); its message is above`);
 }
 if (summary.checked === null) cannotLint("Biome's summary does not say how many files it checked");
-// The whole scope has to reach a script; the count includes biome.jsonc.
-if (!staged && summary.checked < 2) cannotLint("Biome checked no script: the scope biome.jsonc names matches none");
+// The whole scope has to reach a script; the count includes each biome.jsonc.
+const configs = [...new Set([REPO_ROOT, ENGINE_ROOT])].filter((dir) => existsSync(path.join(dir, "biome.jsonc")));
+if (!staged && summary.checked <= configs.length)
+  cannotLint("Biome checked no script: the scope biome.jsonc names matches none");

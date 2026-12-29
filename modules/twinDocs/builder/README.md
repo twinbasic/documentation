@@ -7,8 +7,9 @@ from the tree).
 
 ## Quickstart
 
-Requires Node.js 22+. There is no `builder/package.json`; the whole
-dependency set lives in one `package.json` at the repository root.
+Requires Node.js 22+. The dependencies are in the engine's own
+[package.json](../package.json), which the repository root's names as a workspace,
+so one install at the root is enough.
 
 ```
 npm ci                                    # from the repository root

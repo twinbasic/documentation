@@ -116,7 +116,8 @@ So a task never:
 **Why.** A thread a task starts is one the scheduler cannot place and the Gantt chart
 does not show: it competes with idle lanes, and one bar hides all its work.
 
-**The gate is `check_lint.mjs`**, through `noRestrictedImports` in `biome.jsonc`:
+**The gate is `check_lint.mjs`**, through `noRestrictedImports` in `biome.jsonc`, the engine's
+(`modules/twinDocs/biome.jsonc`) and the root's, which Biome reads in one run:
 `builder/` and `plugins/` may not import `worker_threads`, `cluster` or `child_process`, and they
 and `lib/` may import from `node:zlib` only the `Sync` functions, `crc32` and
 `constants`, by name (a default import would hide which function is called). The files
@@ -345,7 +346,7 @@ keys through .NET, because `reg.exe` mangles names outside the console code page
 [lib/README.md](modules/twinDocs/lib/README.md) states the rule, and `biome.jsonc` refuses an import that
 breaks either one. **The engine imports none of the site's code**: `biome.jsonc` holds
 `builder/`, `book/typeset/` and `lib/` to no import from `scripts/`, `plugins/`, `eval/`,
-`wisdom/`, `indexer/`, `test/` or `perf/`. `plugins/` may not import `scripts/` either, with one
+`wisdom/`, `indexer/`, `test/` or `perf/`, and the engine's `scripts/` and `test/` to none from the site's folders. `plugins/` may not import `scripts/` either, with one
 exception by name, `scripts/impexp.mjs`, a
 published standalone tool that must stay one dependency-free file, which the twinBASIC plug-in packs the
 help add-in's project file with (see [The help add-in's

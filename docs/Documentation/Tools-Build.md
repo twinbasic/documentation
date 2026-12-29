@@ -275,7 +275,7 @@ Measures the repository's own tooling for repetition and structure:
 - code duplicated between files (matched token by token, so renamed copies still match);
 - top-level functions defined under one name in several files;
 - how the command-line tools read their arguments;
-- packages imported without being declared in `package.json`;
+- packages imported without being declared in the nearest `package.json` above the file;
 - the import graph: imports that cross directories, files nothing imports, and the most imported modules.
 
 It is not a gate, and nothing runs it: take a measurement before and after a refactoring. It reads only the files git tracks. `--root` measures another checkout, such as a worktree at an older commit that lacks the script. `perf/` is counted separately in the summary and left out of the listings unless `--include-perf` is given.
