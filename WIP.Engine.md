@@ -7,19 +7,16 @@ are at every step. The plan was settled with the owner on 2026-12-28.
 
 **Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
 steps, [the spike on the page's content](#the-spike-on-the-pages-content) and the steps it added to
-phase 4, so phase 4 is done. **Phase 5, the docs theme, is under way on the branch
-`engine-plugin-files`**, in the worktree below, ahead of `staging`: its code is done and checked, and
-its documentation and its test are left ([Phases](#phases), 5, "What is left"). Three add-in lanes fail on BETA 1064
+phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too**, and phase 6 is next. Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
 - **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), built,
   with its `node_modules` junction. The owner has the finished steps fast-forwarded to `staging` as they are done (2026-12-29); pushing is the owner's.
-- **The branch goes to `staging` when what is left of phase 5 is done**, not before: until then
-  the Documentation pages name the new paths and describe the old tasks.
-- **The help add-in's lanes passed after phase 4** (2026-12-29, BETA 1067): `help`, `help-offline`,
-  `keys-help` and `symbols`. Run them again after a step that touches what the add-in reads: **phase 5 does**
-  (the offline page's scripts and the archive), and they have not been run since.
+- **The help add-in's lanes passed after phase 5** (2026-12-29): `help`, `help-offline`,
+  `keys-help` and `symbols`. Run them again after a step that touches what the add-in reads. From Git
+  Bash, start them with `node scripts/addin_test.mjs --drover --only '^(help|...)$'`: `cmd` cuts the
+  wrapper's command line at the `|`.
 
 ## Scope
 
@@ -484,34 +481,11 @@ early, not after it has set.
      own check and the index audit passed, and `compare_trees.mjs` listed only the differences above;
      its offline and PDF lists were not read line by line.
 
-   **What is left**, in order:
-   1. **The Documentation pages.** Search them for `scssLight`, `scssDark`, `templatePhase`,
-      `initData`, `buildInitConfig`, `buildInitFn`, `compileLightScss`,
-      `enumerateVendoredThemeAssets`, `stripSeo`, `stripFontPreloads`, `injectSearchSetup` and
-      `navTree` in what `writeAux` returns.
-      - `Pipeline-Stages.md`: the handler table (`scssSource: 3`, and no 4); the task sections of
-        `scssLight`, `nav`, `buildInit` (now after `nav`), `dispatch` (it takes the
-        `themeData` of `buildInit`), `render:i`, `scss`, `writeAssets`, `writeAux`, `writeOffline`; and the
-        symbol tables of `scss.mjs`, `template.mjs`, `offline.mjs` and `offline-rewrite.mjs`, with
-        a new one for `theme.mjs`.
-      - `Builder.md`: the module tables, the task lists and their drawing, "Asset layout" and
-        "Project styling" (whose table of files is the old `docs/_sass/`), and "Changing a typeface",
-        whose third step names the fixture's stub fonts, which are gone.
-      - `Authoring.md`, "Adding a CSS rule", is still right about where a rule goes, but says that
-        everything the page loads is compiled from `docs/_sass/`.
-      - `Extending.md`: the handler table, the `render` handler's stages in the two worked examples,
-        "Styling is not an extension point", what `serve` watches, and a new section, "Writing a
-        theme", beside "Writing a plug-in".
-      - `Building.md` and `Tools-Toolchain-Tests.md`: what `serve` watches, and
-        `builder/offline.mjs` as the place of the offline search.
-      - `docs/assets/images/dot/scheduler-dag.dot`: the nodes `SL` and `SD`, and `buildInit`'s edges.
-   2. **`test/theme.test.mjs`, a gate:** what `theme:` may be, a site's file in place of a theme's
-      asset, the order of the load paths, the bare page and its canonical link online alone, and
-      `controls: false`. It needs its line in `scripts/lib/gates.mjs` and in `Tools.md`, a row in
-      WIP.Build.md's gate roster, and one in WIP.EngineBoundary.md.
-   3. **The help add-in's lanes** (`help`, `help-offline`, `keys-help`, `symbols`), and `serve.bat`
-      by hand: a change to a theme's `.scss` must rebuild the page.
-   4. **To `staging`**, by a fast-forward; pushing is the owner's.
+   - **Step 7, the documentation and the gate** (2026-12-29): Extending.md, "Writing a theme", whose
+     example was built on a throwaway site as printed; Builder.md, Pipeline-Stages.md and the
+     scheduler diagram, brought up to steps 1 to 6; and `test/theme.test.mjs`, a gate. Output
+     differed on the edited pages, their diagram and the search data alone. A change to a `.scss` file
+     of the theme's, or to the site's `custom.scss`, was seen to rebuild the page under `--serve`.
 
    **Left for later:** `search-index.mjs` loads lunr from the docs theme's folder, and a site with
    the docs theme and no search still gets `lunr.min.js`; `check_links.mjs` knows the docs theme's
@@ -620,5 +594,10 @@ wait for phase 7, where the page needs them. Each leaves the docs' bytes as they
   whether any built page or chart says "lane", which would make it a commit that changes output.
 - **"PicoLanes" in the prose** (decision 6). `WIP.md`'s section is still headed "Lanes", and code
   comments cite it as "WIP.md, Lanes"; the heading's anchor is linked from other notes.
+- **`--serve` can lose an edit saved while a rebuild is writing.** Seen on 2026-12-29 with
+  `docs/_sass/custom/custom.scss`: no "Changed" line came, then or later, and the same edit made while
+  the server was idle was served. The rebuild writes its thousands of files under `docs/_serve`, which
+  the watch on `docs/` covers, so the likely cause is an overflow of the watcher's buffer; that is not
+  confirmed. Phase 5 did not change that watch.
 - **`docs/book.html`'s body** is a stale comment from the Jekyll build; the book's assembler
   needs only its frontmatter.
