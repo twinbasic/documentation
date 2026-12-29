@@ -10,7 +10,9 @@ steps, a trial build of the page and the steps it added to phase 4, so phase 4 i
 phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. **Phase 7 is
 done too**: the page is built, served and checked with the engine, and has markdown copies, an offline
 tree and a PDF in each of its languages. **Phase 8, the engine's own repository, has begun**: the
-engine passes its own gates alone, over a small site of its own ([Phases](#phases)). Three add-in lanes fail on BETA 1064
+engine passes its own gates alone, over a small site of its own, and its steps 1 to 5 are done. **The next
+one is step 6**, what `Authoring.md` and `Building.md` say of the engine: "Next, in this order" at the end
+of [Phases](#phases) plans it, after the rules for a page both sites publish. Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
@@ -417,6 +419,10 @@ early, not after it has set.
      - **A write to a source file after the build makes the tree stale**, even one that puts the same
        bytes back: `check.bat` and the `help-offline` lane then refuse it. Build again before them.
      - A new file is staged first: `check_engine_boundary.mjs` reads what git tracks.
+     - **A step that means to change output** needs no comparison first: a full build, then
+       `run_gates.mjs --set all`, one after the other in one background command, some three to four
+       minutes. Give the gates no time limit of their own: cut off at 170 s, they reported two failures
+       that were none. `--no-book` is enough for a first look at the links.
      - A step that touches `book/typeset/` also compares the PDF volumes of a build before and
        after, which `compare_trees.mjs` leaves out, by each page's decoded content, not by the
        bytes: only the commit on each title page and the last page of volume 4, the build's
@@ -686,17 +692,35 @@ early, not after it has set.
      link there. The map of the tools published a stray `cp2` box, which went with the new layout.
 
    **Next, in this order:**
-   - **What `Authoring.md` and `Building.md` say of the engine** moves into its pages. In a trial of the
-     engine's own site, with the nine pages and without step 5's sections, the links that broke went to:
-     in `Authoring.md`, `a-picture-as-svg`, `a-picture-in-both-themes`, `an-animation`, `images`,
-     `diagrams`, `committing-downloaded-assets`, `counts`, `page-shortcuts`, `what-may-live-in-docs` and
-     `index-entries-for-the-site-search`; in `Building.md`, `the-page-count-drift-guard`,
-     `when-a-build-stops`, `what-the-build-refuses-to-publish`, `markdown-for-agents`,
-     `the-link-checker-parity-fixtures`, `where-it-compares-but-does-not-write`, the page itself, and
-     `the-symbol-index`, which is the plug-in's and stays; and the help add-in's page, `Wisdom`,
-     `Tools-IDE#shoot-docs`, `Tools#command-line-conventions`, the add-in project's test and the build's
-     chart, `gantt.svg`.
-   - **The paths** are shortened.
+   - **Step 6, what `Authoring.md` and `Building.md` say of the engine** moves into its pages. The owner has
+     agreed to the rules above, and not yet been asked which page takes which section, or whether they
+     want a new page for them. What the nine pages link to that only this site has, from a trial of the
+     engine's own site:
+
+     | Target | What to do |
+     |---|---|
+     | `Authoring.md`: `a-picture-in-both-themes`, `a-picture-as-svg`, `an-animation`, `images`, `committing-downloaded-assets`, `diagrams` | move the engine's part; how this site takes and names its screenshots stays |
+     | `Authoring.md`: `counts`, `page-shortcuts`, `what-may-live-in-docs`, `index-entries-for-the-site-search` | move, less the twinBASIC names and examples |
+     | `Building.md`: `the-page-count-drift-guard` with `where-it-compares-but-does-not-write`, `when-a-build-stops`, `what-the-build-refuses-to-publish`, `markdown-for-agents`, `the-link-checker-parity-fixtures` | move |
+     | `Building.md`: `the-symbol-index` | stays, being the plug-in's; the engine's pages stop linking to it (`Builder.md`, `Pipeline-Stages.md`, `Tools-Build.md`) |
+     | `Building` itself, from See Also in `Extending.md` | drop the link |
+     | the help add-in's page (`Pipeline-Stages.md`, `Tools-Build.md`), `Wisdom` (`Tools-Toolchain-Tests.md`), `Tools-IDE#shoot-docs` (`PDF-Generation.md`), `Tools-Documentation#addin-project-test` (`Tools-Build.md`) | reword without the link; what is this site's alone goes to one of its pages |
+     | `Tools#command-line-conventions` | the engine's own Tools page needs that section |
+     | `/assets/images/gantt.svg`, on `BuildInfo.md` | not looked into: the trial built with no offline tree and no PDF |
+
+     The sections mix the engine's features with this site's conventions, so read each paragraph before
+     moving it. A moved section keeps its id, with `{: #id }` where its heading does not give it. No
+     anchor on the site may be lost but by the rule above, and the link check reports those the site uses.
+   - **To try the engine's own site**: a scratch folder outside the repository with a `docs/` of the
+     engine's `docs/_config.yml` (with `"**/*.dot"` added to `exclude:`), `index.md`, `404.md` and `Tools.md`
+     (titled "Tools and Scripts", `parent: Documentation Development`, at
+     `/Documentation/Development/Tools`), a page titled "Documentation Development" at
+     `/Documentation/Development/`, `docs/assets/images/dot/`, and the nine pages under `Documentation/`.
+     Start `node <engine>/builder/tbdocs.mjs --src docs --no-pdf --no-offline --no-fetch-assets --check` in
+     the scratch folder, since a build cleans no folder outside the one it starts in. It exits 1 and lists
+     the links that break; none is the goal of step 6.
+   - **Step 7, the paths** are shortened: `modules/twinDocs/` goes from the pages' text and commands, and
+     each page says once where its paths start.
    - **The public pages** move to the engine's `docs/`: the **A** rows of `docs/Documentation/` in
      [WIP.EngineBoundary.md](WIP.EngineBoundary.md#docs). The engine's site needs pages of its own titled
      "Documentation Development" and "Tools and Scripts", at the URLs they have here, for the nav and the
