@@ -70,7 +70,15 @@ import { needsPlugins, parseCommandLine, sourceRootOf, usageOf } from "./command
 import { WorkerPool } from "./worker-pool.mjs";
 import { Scheduler } from "./scheduler.mjs";
 import { chartProcess, GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
-import { composeTasks, laneHandlers, loadPlugins, onlineFilesOf, packerOf, readSiteConfig } from "./plugins.mjs";
+import {
+  composeTasks,
+  givePageUrls,
+  laneHandlers,
+  loadPlugins,
+  onlineFilesOf,
+  packerOf,
+  readSiteConfig,
+} from "./plugins.mjs";
 import { machineLines } from "./machine.mjs";
 
 import { assemble, cutPieces, listSources } from "./discover.mjs";
@@ -581,7 +589,7 @@ const TASKS = {
   discover: {
     expected: ["config", "discoverList"],
     runOnMain: true,
-    execute(inputs, ctx) {
+    execute(inputs, ctx, state) {
       const { config } = inputs.config;
       const plan = inputs.discoverList;
       const results = plan.pieces.map((_, i) => {
@@ -591,7 +599,8 @@ const TASKS = {
         for (const w of result.warnings) console.warn(w);
         return result;
       });
-      const { pages, staticFiles, pictureSizes } = assemble(ctx.srcRoot, plan, results);
+      const { pages: found, staticFiles, pictureSizes } = assemble(ctx.srcRoot, plan, results);
+      const pages = givePageUrls(state.plugins, found, config);
       // Everything discover() could not parse frontmatter from is about to
       // be copied verbatim into a public tree. `exclude:` is a denylist and
       // only refuses what someone named in advance, so the allowlist runs

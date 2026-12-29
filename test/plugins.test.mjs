@@ -14,12 +14,14 @@ import { after, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import {
   composeTasks,
+  givePageUrls,
   laneHandlers,
   loadPlugins,
   onlineFilesOf,
   packerOf,
   readSiteConfig,
 } from "../builder/plugins.mjs";
+import { computeNav } from "../builder/nav.mjs";
 import { HANDLERS, PLUGIN_HANDLER_BASE } from "../builder/sab-scheduler.mjs";
 import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
 
@@ -150,6 +152,47 @@ describe("laneHandlers", () => {
       laneHandlers([lane("export default { one() {} };"), lane("export default { one() {} };")]),
       /named one already exists/,
     );
+  });
+});
+
+describe("the pages' URLs", () => {
+  const page = (srcRel) => ({ srcRel, permalink: `/${srcRel}.html`, destPath: `${srcRel}.html`, frontmatter: {} });
+  const urls = (name, of) => ({ name, pageUrls: ({ pages }) => new Map(of(pages)) });
+
+  test("a page has the URL a plug-in gives it, is left out for null, and else keeps its own", () => {
+    const [a, b, c] = [page("a"), page("b"), page("c")];
+    const plugin = urls("p", (pages) => [
+      [pages[0], "/en/a/"],
+      [pages[1], null],
+    ]);
+    assert.deepEqual(givePageUrls([{ name: "none" }, plugin], [a, b, c], {}), [a, c]);
+    assert.deepEqual([a.permalink, a.destPath, a.urlGiven], ["/en/a/", "en/a/index.html", true]);
+    assert.deepEqual(c, page("c"));
+  });
+
+  test("with no such plug-in the pages are the same list", () => {
+    const pages = [page("a")];
+    assert.equal(givePageUrls([{ name: "none" }], pages, {}), pages);
+  });
+
+  test("two URLs for a page, a URL that is no site path and an unknown page are refused", () => {
+    const give = (url) => urls("p", ([a]) => [[a, url]]);
+    assert.throws(
+      () => givePageUrls([give("/x/"), { ...give("/y/"), name: "q" }], [page("a")], {}),
+      /q: p already gives a/,
+    );
+    assert.throws(() => givePageUrls([give("x/")], [page("a")], {}), /the URL of a, "x\/", does not start with/);
+    assert.throws(() => givePageUrls([give(undefined)], [page("a")], {}), /does not start with/);
+    assert.throws(
+      () => givePageUrls([urls("p", () => [[page("z"), "/z/"]])], [page("a")], {}),
+      /page the site does not have/,
+    );
+  });
+
+  test("the nav asks for a permalink only of a page no plug-in gave a URL", () => {
+    const a = { ...page("a"), frontmatter: { title: "A" } };
+    assert.throws(() => computeNav([a], {}), /Missing permalink/);
+    computeNav(givePageUrls([urls("p", ([p]) => [[p, "/a/"]])], [a], {}), {});
   });
 });
 

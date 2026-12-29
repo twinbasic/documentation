@@ -16,6 +16,7 @@
 //       async guard({ results, config, srcRoot, opts, baseline }) { ...; return failed; },
 //       lane: new URL("./lane.mjs", import.meta.url).href,
 //       render: new URL("./render.mjs", import.meta.url).href,
+//       pageUrls({ pages, config }) { return new Map(pages.map((p) => [p, `/${p.frontmatter.slug}/`])); },
 //       pageData({ pages }) { return new Map(pages.map((p) => [p, { some: "value" }])); },
 //       broadcast(config) { return { someKey: config.some_setting ?? null }; },
 //       packs: { task: "packSome", rels({ config, srcRoot }) {...},
@@ -112,6 +113,15 @@
 //               the test of the files the archive leaves out. A reason fails
 //               the build, and the archive is not written.
 //
+// And the pages' URLs, for a site whose frontmatter does not give them:
+//
+//   pageUrls    ({ pages, config }) => Map<page, url | null>, called once by discover
+//               with every page, before anything else reads one. The url is the
+//               page's `permalink`, in place of its frontmatter's or of the one its
+//               file's path gives, and null leaves the page out of the site, as a
+//               draft. A page the map does not hold keeps what it has. One plug-in
+//               at most gives a page its URL.
+//
 // And the site's own named counts:
 //
 //   counts      ({ pages, staticFiles }) => { name: number }: each is
@@ -149,6 +159,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import yaml from "js-yaml";
 import { checkPluginOptions } from "./command-line.mjs";
+import { permalinkToDestPath } from "./paths.mjs";
 import { PROJECT_ROOT } from "./project-root.mjs";
 import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
 
@@ -170,6 +181,7 @@ import { HANDLERS, PLUGIN_HANDLER_BASE } from "./sab-scheduler.mjs";
  *   baseline: { src: string, write: boolean, heldBack: string } }) => Promise<boolean | void>} [guard]
  * @property {string} [lane]
  * @property {string} [render]
+ * @property {(o: { pages: any[], config: any }) => Map<any, string | null>} [pageUrls]
  * @property {(o: { pages: any[] }) => Map<any, object>} [pageData]
  * @property {(config: any) => Record<string, unknown>} [broadcast]
  * @property {{ task: string, rels: (o: { config: any, srcRoot: string }) => string[],
@@ -255,6 +267,43 @@ export function onlineFilesOf(plugins, { config, srcRoot }) {
     }
   }
   return [...files.values()];
+}
+
+/**
+ * The pages, each with the URL a plug-in gives it (pageUrls), without those a
+ * plug-in leaves out. A page given one is marked `urlGiven`, since its
+ * frontmatter then need not hold a permalink (nav.mjs, validatePermalinks).
+ */
+export function givePageUrls(plugins, pages, config) {
+  const by = new Map();
+  const known = new Set(pages);
+  for (const plugin of plugins) {
+    for (const [page, url] of plugin.pageUrls?.({ pages, config }) ?? []) {
+      if (!known.has(page)) throw new Error(`plug-in ${plugin.name}: pageUrls names a page the site does not have`);
+      if (by.has(page)) {
+        throw new Error(`plug-in ${plugin.name}: ${by.get(page).name} already gives ${page.srcRel} its URL`);
+      }
+      if (url !== null && (typeof url !== "string" || !url.startsWith("/"))) {
+        throw new Error(
+          `plug-in ${plugin.name}: the URL of ${page.srcRel}, ${JSON.stringify(url)}, does not start with /`,
+        );
+      }
+      by.set(page, { name: plugin.name, url });
+    }
+  }
+  if (!by.size) return pages;
+  const kept = [];
+  for (const page of pages) {
+    const given = by.get(page);
+    if (given?.url === null) continue;
+    if (given) {
+      page.permalink = given.url;
+      page.destPath = permalinkToDestPath(given.url);
+      page.urlGiven = true;
+    }
+    kept.push(page);
+  }
+  return kept;
 }
 
 /** The plug-in that packs files (packs), or null. */

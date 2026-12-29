@@ -56,10 +56,14 @@ function computeNavPaths(pages) {
 // one, so this check makes a settled convention enforceable rather than
 // introducing a new rule.
 //
+// A site whose URLs come from something else in its frontmatter gives them
+// through a plug-in (pageUrls, plugins.mjs), and this check then asks only of
+// the pages the plug-in did not give one.
+//
 // Deliberately covers every page, not just nav-visible ones: a page carrying
 // nav_exclude is reachable by URL and still needs a stable one.
 function validatePermalinks(pages) {
-  const missing = pages.filter((p) => !isNonEmpty(p.frontmatter.permalink));
+  const missing = pages.filter((p) => !p.urlGiven && !isNonEmpty(p.frontmatter.permalink));
   if (missing.length === 0) return;
 
   const lines = [
