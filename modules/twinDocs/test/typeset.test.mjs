@@ -29,7 +29,7 @@ import { BlockSetter, columnWidths } from "../book/typeset/blocks.mjs";
 import { assembleBook, bookCoverage, bookFiles, bookSiteFolder, resolveBookChapters } from "../builder/book.mjs";
 import { bookPageSource, hasBookSource, markdownCopy } from "../builder/markdown-copy.mjs";
 import { withStandIns } from "../builder/pdf.mjs";
-import { createMarkdownIt } from "../builder/render.mjs";
+import { applyPreRenderRewrites, createMarkdownIt } from "../builder/render.mjs";
 import { bookVolumes, typesetBook } from "../book/typeset/book.mjs";
 import { Faces } from "../book/typeset/faces.mjs";
 import { Font } from "../book/typeset/font.mjs";
@@ -2829,6 +2829,52 @@ test("a picture stays with its caption, and the caption holds on to no picture a
   // Two pictures fit on a page without the second's caption, which takes the picture along.
   assert.equal(pageCount, 3);
   assert.equal(sections[0].pages, 3);
+});
+
+describe("text for the website alone, or for the book alone", () => {
+  const md = createMarkdownIt({
+    highlighter: { render: (code) => `<pre>${code}</pre>` },
+    linkTables: null,
+    staticFiles: new Set(),
+  });
+  const pageOf = (rawContent) => ({ rawContent, ext: ".md", frontmatter: {}, permalink: "/x", srcRel: "x.md" });
+  const web = (src) => md.render(applyPreRenderRewrites(src, md), {}).trim();
+  const book = (src) => md.render(applyPreRenderRewrites(bookPageSource(pageOf(src), md), md), {}).trim();
+
+  // biome-ignore format: a table, one entry per line
+  const CASES = [
+    ["in a sentence", "Mail us<!-- web --> *here*<!-- /web --><!-- pdf: : `a@b.c` -->.", "Mail us *here*.", "Mail us: `a@b.c`."],
+    ["at the start of a line", "One\n<!-- web -->**two**<!-- /web -->\n<!-- pdf: *three* -->\nfour", "One\n**two**\nfour", "One\n*three*\nfour"],
+    ["over several lines", "One <!-- web -->two\nthree<!-- /web --><!-- pdf: four\nfive --> six", "One two\nthree six", "One four\nfive six"],
+    ["round paragraphs", "a\n\n<!-- web -->\n\n## b\n\nc\n\n<!-- /web -->\n\n<!-- pdf:\n\n- d\n\n-->\n\ne", "a\n\n## b\n\nc\n\ne", "a\n\n- d\n\ne"],
+    ["the website's alone", "a<!-- web --> b<!-- /web -->", "a b", "a"],
+    ["the book's alone", "a<!-- pdf:  b -->", "a", "a b"],
+  ];
+  for (const [name, src, onWeb, inBook] of CASES) {
+    test(name, () => {
+      assert.equal(hasBookSource(pageOf(src), md), true);
+      assert.equal(web(src), web(onWeb));
+      assert.equal(book(src), web(inBook));
+      // The markdown copy says what the website says.
+      assert.equal(web(markdownCopy(pageOf(`# T\n\n${src}`), md)), web(`# T\n\n${onWeb}`));
+    });
+  }
+
+  test("a marker in code is code, in every output", () => {
+    const src = "`<!-- web -->` a\n\n```\n<!-- pdf: x -->\n<!-- /web -->\n```\n";
+    assert.equal(web(src), md.render(src, {}).trim());
+    assert.equal(book(src), web(src));
+  });
+
+  test("markers that do not pair, or are misspelt, are refused", () => {
+    const refused = (src, why) => assert.throws(() => web(src), why);
+    refused("<!-- web -->a", /<!-- web --> has no <!-- \/web --> after it/);
+    refused("a<!-- /web -->", /<!-- \/web --> has no <!-- web --> before it/);
+    refused("<!-- web -->a<!-- web -->b<!-- /web -->", /comes twice/);
+    refused("<!--web-->a<!-- /web -->", /<!--web--> is no marker/);
+    refused("a<!-- pdf b -->", /<!-- pdf b --> is no marker/);
+    assert.equal(web("a<!-- webcam -->"), "<p>a</p>");
+  });
 });
 
 describe("a page break the author asks for", () => {

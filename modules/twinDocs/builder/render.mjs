@@ -20,7 +20,7 @@ import { countPlugin, expandDownloadPlaceholders, findSurvivingPlaceholder } fro
 import { replaceOutsideCode } from "./code-guard.mjs";
 import { TERM_ID_PREFIX } from "./search.mjs";
 import { splitFragment } from "./url.mjs";
-import { isHiddenFence, markdownCopyUrl } from "./markdown-copy.mjs";
+import { isHiddenFence, markdownCopyUrl, webText } from "./markdown-copy.mjs";
 import { escapeMarkup, escapeMarkupAndQuotes, escapeRegExp } from "./escape.mjs";
 import { inlineDiagram } from "./inline-diagram.mjs";
 import {
@@ -151,8 +151,9 @@ export function applyPreRenderRewrites(rawContent, md, options = {}) {
   // so absorbTrailingHtmlComments, which will not join a comment to a line that
   // starts with one, never joins a comment to a fence.
   const code = maskCode(source, { md });
-  let work = code.masked;
-  // The download placeholders expand first, so the rewrites below see the page as it will be
+  // The page's text without what is the book's alone, and without the markers that say so.
+  let work = webText(code.masked);
+  // The download placeholders expand next, so the rewrites below see the page as it will be
   // read. They are in prose or in a raw HTML block, where the inline substitution (counts.mjs)
   // cannot reach them; a placeholder in code is masked and stays as written.
   if (md.downloads) work = expandDownloadPlaceholders(work, md.downloads, options.permalink);
