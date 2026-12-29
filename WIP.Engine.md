@@ -8,8 +8,10 @@ are at every step. The plan was settled with the owner on 2026-12-28.
 **Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
 steps, [the spike on the page's content](#the-spike-on-the-pages-content) and the steps it added to
 phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too, and so is
-phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. Phase 7,
-the page's port, is next ([Phases](#phases)). Three add-in lanes fail on BETA 1064
+phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. **Phase 7's
+first half is done: the page is built, served, checked and deployed with the engine**, its `dist/`
+byte for byte what its own generator wrote. The outputs it does not have yet are the second half
+([Phases](#phases)). Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
@@ -597,6 +599,35 @@ early, not after it has set.
    generator's. Only then does the page turn on markdown copies, `llms.txt`, the downloadable
    offline tree and the PDFs (one per language: NO, EN and PL), each in a commit that is meant
    to change output.
+
+   **What the owner decided** (2026-12-29): the port and the new outputs are planned apart; the page's
+   own generator is deleted, not kept as an oracle; and the engine gains a hook for a site's own
+   checks, while decision 14's three (CSP, leak scan, contrast) stay in the page's plug-in until the
+   docs want them.
+
+   **What each step decided**, each compared identical for the docs:
+   - **Step 1, no time limit on a line of code.** Shiki gives a line up after 500 ms of the clock, and
+     the next line starts from the state it had by then. Two builds of one commit differed in one
+     `ByVal` of Graphics-Methods, so `compare_trees.mjs` failed with nothing changed.
+     `tokenizeTimeLimit: 0` in `highlight.mjs`.
+   - **Step 2, `source_folders:`**, for a site that keeps its assets beside its pages. Their files are held to the
+     publish allowlist, as `bundle_extra`'s are not, and two files with one path in the site are refused.
+   - **Step 3, `check`**, a plug-in's own check of the finished online tree, run with `--check`. It runs
+     after the Gantt chart's injection, so it reads the bytes that stay.
+   - **Step 4, `serve`** watches those folders, answers a miss with `404.html`, and adds its reload script's
+     hash to a page's own content security policy, which refused the script. The page also reloads when
+     a restarted server is back: the page's `npm run dev` restarts the engine when the site's code
+     changes, since a lane keeps a module it has imported.
+   - **Step 5, the documentation and the gate** `modules/twinDocs/test/serve.test.mjs`, meant to change output.
+   - **The page's side** is in its own repository (`docs/plans/phase-25-twindocs-port.md`):
+     `content/_config.yml`, and `src/twindocs/` with its theme, plug-in and markdown rules. It finds the
+     engine by `TWINDOCS`, `twindocs.path` or `modules/twinDocs`, in that order. It has no `url:`, since its
+     domain is stated once, in its own config. A change to the engine is checked on it with its
+     `npm run compare`.
+
+   **Left for the second half:** markdown copies, `llms.txt`, the offline tree and the PDFs. Of the spike's
+   list below, the offline tree's rewrite of a site's own CSS and `data-zoom-base`, its refusal of
+   `canonical` and `hreflang`, and one book for each language are still to do.
 8. **Extract.** The engine moves to its own repository, MIT with this repository's notice, and
    both sites take it as a submodule pinned at a tag, as they do PicoLanes. Its documentation and
    WIP files go with it.

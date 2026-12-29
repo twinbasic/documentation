@@ -265,7 +265,8 @@ They give it small plug-ins of their own, and check:
 - the refusal of a module that is no plug-in, and of a name, task, lane handler, option or written file that already exists;
 - where a plug-in's task goes among the builder's, and which of the builder's tasks wait for it;
 - the IDs of the lane handlers, which follow the builder's own;
-- the URLs a plug-in gives the pages, the page it leaves out, and the URLs that are refused.
+- the URLs a plug-in gives the pages, the page it leaves out, and the URLs that are refused;
+- that every plug-in's own check runs, also after one has failed.
 
 One test loads the plug-ins that `docs/_config.yml` names.
 
@@ -307,6 +308,24 @@ On a small tree in a temporary folder, they check that:
 - a folder made later is watched, and one that is deleted and made again.
 
 No browser, no built tree, about two seconds.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
+## serve.test.mjs
+{: #serve-test }
+
+    node --test modules/twinDocs/test/serve.test.mjs
+
+Unit tests for what the dev server sends: `builder/static-files.mjs`, which answers its requests, and `builder/live-reload.mjs`, whose script reloads the page after a rebuild. No other gate runs the dev server.
+
+They check that:
+
+- the script goes before the page's last `</body>`;
+- where a page's Content-Security-Policy lists the scripts it allows, the script's hash is added to the list, and the page's own entries stay;
+- a miss is answered with the page named for it and status 404, or with a line of text when there is none;
+- a folder's URL redirects to the form with a trailing slash.
+
+No browser, no built tree, well under a second.
 
 Exit codes: **0** every test passed, **1** a test failed.
 

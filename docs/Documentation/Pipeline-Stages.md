@@ -223,7 +223,7 @@ discoverList.execute({ config: { config } }, ctx) →
   { pieces, statics, pairs }
 ```
 
-Calls `listSources(srcRoot, config.exclude ?? [])` and then `cutPieces(listing, count, config.bundle_extra ?? [])`, both from `discover.mjs`. `count` is `discoverPieces(workerCount)`: four on a machine with eight or more logical CPUs, two below that, one on a machine with one lane. Each piece is `{ pageRels, statSrcs, pairs }`: every `count`-th `.md` or `.html` file, static file and picture pair, so that each piece has its share of every folder. The `bundle_extra` files are among the static files, and a light picture is paired with its dark one wherever the two are. `statics` and `pairs` are what `discover` needs to put the results in order.
+Calls `listSources(srcRoot, config.exclude ?? [])` then `listSourceFolders` for the folders that `source_folders:` names, and then `cutPieces(listing, count, extra)`, all from `discover.mjs`. `extra` is the `bundle_extra` files and the files of those folders. `count` is `discoverPieces(workerCount)`: four on a machine with eight or more logical CPUs, two below that, one on a machine with one lane. Each piece is `{ pageRels, statSrcs, pairs }`: every `count`-th `.md` or `.html` file, static file and picture pair, so that each piece has its share of every folder. The `extra` files are among the static files, and a light picture is paired with its dark one wherever the two are. `statics` and `pairs` are what `discover` needs to put the results in order.
 
 `submit()` calls `fanOut` with the pieces as payloads, handler `discoverRead`, join `discover` and the highest priority of any lane task.
 
@@ -252,7 +252,7 @@ discover.execute(inputs, ctx) →
   { pages, staticFiles, config, pictureSizes, pageText }
 ```
 
-Calls `assemble(srcRoot, plan, results)` from `discover.mjs` with `discoverList`'s plan and each piece's result; a piece that is missing throws. `assemble` sorts the pages by file name and then by path, the static files by path, and puts the `bundle_extra` files after them. The task then runs `unpublishableSourceFiles` from `publish-policy.mjs` over the static files and **throws** if anything is not a publishable type, before any write, and throws for a light picture with no dark one. `pageText` holds each piece's text buffer and, for each page's `srcRel`, the piece, offset and length of its text. `submit()` broadcasts each buffer to the lanes as the task data `"pageText:<piece>"`, keeps the places as `state.pageTextAt` for `dispatch`, writes the other four fields to `SharedState` and populates `state.pageByDest`.
+Calls `assemble(srcRoot, plan, results)` from `discover.mjs` with `discoverList`'s plan and each piece's result; a piece that is missing throws. `assemble` sorts the pages by file name and then by path, the static files by path, and puts the `bundle_extra` and `source_folders` files after them. The task **throws** if two static files have the same path in the site. It then runs `unpublishableSourceFiles` from `publish-policy.mjs` over the static files and **throws** if anything is not a publishable type, before any write, and throws for a light picture with no dark one. `pageText` holds each piece's text buffer and, for each page's `srcRel`, the piece, offset and length of its text. `submit()` broadcasts each buffer to the lanes as the task data `"pageText:<piece>"`, keeps the places as `state.pageTextAt` for `dispatch`, writes the other four fields to `SharedState` and populates `state.pageByDest`.
 
 ### `vendorAssets` (main)
 
@@ -838,9 +838,12 @@ The pure core shared by the build's check and the standalone [`modules/twinDocs/
 | Symbol | Signature | Description |
 |---|---|---|
 | `listSources` | `(srcRoot, ignore) → Promise<{ pageRels, otherRels }>` | The files under the source root that `ignore` does not leave out, sorted: the `.md` and `.html` files, and the others. |
-| `cutPieces` | `(listing, count, extra?) → { pieces, statics, pairs }` | The listing in `count` pieces for `readPiece`, with the `bundle_extra` files (`extra`) among the static files, and what `assemble` needs. |
+| `cutPieces` | `(listing, count, extra?) → { pieces, statics, pairs }` | The listing in `count` pieces for `readPiece`, with the files from outside the tree (`extra`) among the static files, and what `assemble` needs. |
 | `assemble` | `(srcRoot, plan, results) → { pages, staticFiles, pictureSizes }` | The inventory, from `cutPieces`' plan and each piece's result: the two sorted arrays and the picture pairs' sizes. |
-| `discover` | `(srcRoot, ignore) → Promise<{ pages, staticFiles }>` | The same steps in one call and one piece, without `bundle_extra`, for the tools that have no lanes. |
+| `discover` | `(srcRoot, ignore) → Promise<{ pages, staticFiles }>` | The same steps in one call and one piece, without `bundle_extra` and `source_folders`, for the tools that have no lanes. |
+| `sourceFoldersOf` | `(config) → { src, dest }[]` | The folders outside the source tree that `source_folders:` names, for a site that keeps its assets beside its pages: `src` relative to the source tree, `dest` the folder of the site, empty for its root. This site names none. |
+| `listSourceFolders` | `(srcRoot, folders, ignore) → Promise<{ src, dest }[]>` | Every file of those folders that `ignore` does not leave out, as `cutPieces` takes its `extra`. Unlike a `bundle_extra` file, each is held to the publish allowlist. |
+| `assertOneSourceEach` | `(staticFiles) → void` | Throws when two static files have the same path in the site, naming both. |
 
 ### `discover-read.mjs`
 
@@ -864,7 +867,7 @@ The allowlist of file types that may reach a published tree. Every non-page unde
 | `publishPolicyFor` | `(config, { generated? }) → { declared, generated, types }` | Reads `bundle_extra` into `declared`, the set of individually declared published paths, which are exempt by path rather than by extension on both surfaces. `generated` holds the paths the plug-ins write or pack, exempt on the tree surface only. `types` holds the extensions of `publish_types:`, which a site adds to `SOURCE_EXTENSIONS`; this site names none, and `check_publish_policy.mjs` refuses one. |
 | `unpublishableSourceFiles` | `(staticFiles, policy) → findings[]` | Source sweep. Each finding has `rel`, `from` (the path on disk) and `why`. |
 | `unpublishableTreePaths` | `(rels, policy) → findings[]` | Tree sweep over a `deriveTreeRels` inventory. |
-| `formatPublishRefusal` | `(findings, { surface, label }) → string` | The abort message: every finding named, plus the fix appropriate to the surface. |
+| `formatPublishRefusal` | `(findings, { surface, label, src? }) → string` | The abort message: every finding named, plus the fix appropriate to the surface. `src` is the source folder as the message names it, `docs` by default. |
 
 ### `nav.mjs`
 
@@ -1307,20 +1310,27 @@ The handler table is built from the imported `HANDLERS` constant:
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `runServe` | `(opts) → Promise<void>` | Long-lived dev server: an initial build, then HTTP, a recursive watcher over the source tree and the theme's folders, and SSE reload. The worker pool is created once and reused across rebuilds. Writes to `<srcRoot>/_serve/`. Skips the offline and PDF passes by default. |
+| `runServe` | `(opts) → Promise<void>` | Long-lived dev server: an initial build, then HTTP, a recursive watcher over the source tree, the theme's folders and those of `source_folders:`, and SSE reload. The worker pool is created once and reused across rebuilds. Writes to `<srcRoot>/_serve/`. Skips the offline and PDF passes by default. |
 
 ### `source-watch.mjs`
 
 | Symbol | Signature | Description |
 |---|---|---|
 | `watchSources` | `(root, { signal, onChange, ignored }) → Promise<void>` | Calls `onChange(name)` for each change under `root`, less its folders that `ignored(name)` names. The root has a watch of its own and each of its other folders a recursive one, so a rebuild's writes to an output tree cannot overflow the watch and hide an edit. `name` is `null` when the system lost the names of changes in a folder. |
-| `watchFolder` | `(folder, { signal, onChange, recursive? }) → Promise<void>` | The same for one folder, which `serve.mjs` uses for the theme's. |
+| `watchFolder` | `(folder, { signal, onChange, recursive? }) → Promise<void>` | The same for one folder, which `serve.mjs` uses for the theme's and those of `source_folders:`. |
+
+### `live-reload.mjs`
+
+| Symbol | Signature | Description |
+|---|---|---|
+| `injectReloadScript` | `(html) → string` | The page with the reload script before its last `</body>`. The script reloads the page after a rebuild, and when a restarted server is back. Where the page has a `<meta>` Content-Security-Policy with a `script-src`, the script's hash is added to it, or the browser would refuse the script. |
+| `RELOAD_PATH` | `string` | The path of the event stream the script listens to. |
 
 ### `static-files.mjs`
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `createStaticHandler` | `(destRoot, { transformHtml? }) → (req, res) => Promise<void>` | An HTTP handler serving the files under `destRoot` as GitHub Pages does: a folder's URL without its trailing slash redirects to the slash form, and a path with no extension also finds `<path>.html`. Nothing is cached. `transformHtml(html, file)`, when given, rewrites each `.html` file before it is sent: `serve.mjs` adds its reload script with it to every page but `book.html`. Logs a 404 or a 500 to stderr. |
+| `createStaticHandler` | `(destRoot, { transformHtml?, notFoundPage? }) → (req, res) => Promise<void>` | An HTTP handler serving the files under `destRoot` as GitHub Pages does: a folder's URL without its trailing slash redirects to the slash form, and a path with no extension also finds `<path>.html`. Nothing is cached. `transformHtml(html, file)`, when given, rewrites each `.html` file before it is sent: `serve.mjs` adds its reload script with it to every page but `book.html`. `notFoundPage` names the page of the tree that answers a miss, with status 404: `404.html` for `serve.mjs`. Logs a 404 or a 500 to stderr. |
 
 ### `command-line.mjs`
 
@@ -1341,6 +1351,7 @@ The handler table is built from the imported `HANDLERS` constant:
 | `onlineFilesOf` | `(plugins, { config, srcRoot }) → { rel, unsized }[]` | The files the plug-ins write into the online tree. |
 | `givePageUrls` | `(plugins, pages, config) → pages` | The pages with the URLs the plug-ins give them, without those a plug-in leaves out. |
 | `markdownModulesOf` | `(plugins) → { name, url }[]` | The plug-ins' markdown modules, for `useMarkdownModules`. |
+| `checkByPlugins` | `(plugins, { root, config, srcRoot, opts }) → Promise<boolean>` | Runs every plug-in's `check` over the online tree, each to its end; `true` when one failed. |
 | `packerOf` | `(plugins) → Plugin\|null` | The plug-in that packs files. |
 
 [Writing a plug-in](Extending#writing-a-plug-in) describes what a plug-in exports.

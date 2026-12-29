@@ -74,6 +74,11 @@ const lists = {
     // small tree in a temporary folder. No gate runs the dev server. No tree, no
     // browser, about 2 s.
     "--test test/source-watch.test.mjs",
+    // Unit tests for what the dev server sends: builder/static-files.mjs's answer to a miss,
+    // and builder/live-reload.mjs's script, which a page's own Content-Security-Policy
+    // would refuse without its hash. No gate runs the dev server. No tree, no browser,
+    // well under a second.
+    "--test test/serve.test.mjs",
     // Unit tests for builder/strftime.mjs, the footer's date formatter,
     // which no build calls today because no page sets a date for it.
     // No tree, no browser, well under a second.

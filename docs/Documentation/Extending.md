@@ -48,7 +48,7 @@ Two things produce the same symptom, and neither reports anything.
 
 **A forced rebuild still runs the old code.** If you touch a page to provoke a rebuild, the workers still have the previous module imported. A new task does not appear; a *changed* task goes on running its old body, which looks like the change having no effect.
 
-So: **Ctrl+C and re-run after every builder edit.** There is no partial reload. Page content, `docs/_sass/` and the theme's `.scss` files are watched, so styling work needs no restart.
+So: **Ctrl+C and re-run after every builder edit.** There is no partial reload. Page content, `docs/_sass/`, the theme's `.scss` files and the folders of `source_folders:` are watched, so styling work needs no restart.
 
 ---
 
@@ -732,6 +732,7 @@ A handler is `async (taskIdx, lane) => output`, where `lane` holds `ctx`, the la
 | `refuseArchive` | `async ({ root, skip }) => string\|null` | Before the offline tree is archived. A returned reason fails the build. |
 | `llmsNote` | `({ config, url }) => string` | When `llms.txt` is written: sentences for its opening paragraph. |
 | `report` | `({ results, config, srcRoot, opts }) => boolean` | After the build: prints the plug-in's lines of the summary. `true` fails the build. |
+| `check` | `async ({ root, config, srcRoot, opts }) => boolean` | With `--check`, after the builder's own check: the site's check of the online tree. `root` is that tree, complete, on disk. The hook prints what it finds. `true` fails the build. |
 | `guard` | `async ({ results, config, srcRoot, opts, baseline }) => boolean` | At the end, after the page-count guard, for a check against a committed file. `baseline.write` says whether this build may rewrite that file. `true` fails the build. |
 
 The module that `render` names default-exports up to three things:

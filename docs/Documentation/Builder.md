@@ -150,6 +150,7 @@ Modules grouped by role. [Pipeline Stages](Pipeline-Stages) covers each in depth
 |---|---|
 | [`serve.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/serve.mjs) | Long-lived dev server: HTTP, watcher, SSE reload, persistent worker pool. |
 | [`source-watch.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/source-watch.mjs) | The dev server's watch on the source tree, which leaves out the output trees in it. |
+| [`live-reload.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/live-reload.mjs) | The script `serve.mjs` adds to each page it sends, which reloads the page after a rebuild. |
 | [`static-files.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/static-files.mjs) | The static file handler `serve.mjs` answers with, serving folders as GitHub Pages does. The help add-in's test lane uses it too. |
 | [`gantt.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/gantt.mjs) | Inline SVG Gantt chart of the build timeline, and the section each task is charted in. Injected into the [Build Info](BuildInfo) page at the end of each build. |
 
