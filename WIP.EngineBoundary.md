@@ -150,7 +150,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 
 | Path | Class | Notes |
 |---|---|---|
-| `scripts/lib/a11y-workers.mjs`, `browser.mjs`, `inter-page.mjs`, `regex-fold.mjs` | A | |
+| `scripts/lib/a11y-workers.mjs`, `browser.mjs`, `inter-page.mjs`, `regex-fold.mjs`, `regex-structure.mjs` | A | |
 | `scripts/lib/axe-scan.mjs` | A, mixed | `SAMPLE_PAGES` and `FULL_NAV_PAGE` are this site's pages; the site should configure them |
 | `scripts/lib/png.mjs`, `webp.mjs` | A | codecs with nothing twinBASIC in them; an engine test (`test/render.test.mjs`) uses them, as do the bug reproducers and the screenshots |
 | `scripts/lib/gate-probes.mjs`, `gate-roster.mjs`, `gate-runner.mjs` | A | |

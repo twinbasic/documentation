@@ -415,7 +415,7 @@ can build the twinBASIC ones:
 - **`scripts/lib/gates.mjs` is the list** (owner, 2026-12-25: a JS module), in two sets, `test` and `check`, each gate the command line after `node` with the reason for it above it, as the wrappers' `@rem` lines were. `test.bat` runs `run_gates.mjs --set test`, `check.bat` `--set check`, and CI both sets, the default; `setGates` in `scripts/lib/gate-roster.mjs` reads them. `check_gate_lists.mjs` checks that each wrapper runs its own set and no gate beside it. `check_ci_workflows.mjs` reads a step that runs the tool as the gates of the sets its `--set` names (`runnerSets`), and the runner's `--only` and `--except` (`runnerFilter`, `filterGates`), **the only options that choose gates**: one more would need the workflow check to read it too. A step with `--only` still runs `check_tree_fresh.mjs` first, a repeat that the check does not count.
 - **CI runs the axe scan in a step of its own** (owner, 2026-12-25: run with the other gates, "the CPU is oversubscribed and this may rob some performance"): `run_gates.mjs --except check_a11y.mjs`, then `--only check_a11y.mjs` with `if: !cancelled()`, in `.github/actions/run-gates/action.yml`. `check_a11y` is the last gate of the check set in `gates.mjs`, so that the two steps together keep the wrappers' order, which the workflow check requires. **A trial, not a finding**: compare the scan's time in a CI run against its time in the single step, and put it back with `git revert` if it does not help.
 - **`check_tree_fresh.mjs` runs first, and if it fails nothing else starts** (`PRECONDITIONS`). It runs on CI too, where it passes, since the tree is built in the same job; so no wrapper gate is left out of CI any more.
-- **The longest gates start first** (`FIRST`: `check_a11y`, `check_regex_safety`, `check_cli`, `ide-folders.test`): a long gate started last makes the run as long as it. The summary names the longest gates of each run, so the list can be kept in step; a name no wrapper runs is refused (exit 2), so a stale one cannot stay unnoticed.
+- **The longest gates start first** (`FIRST`: `check_a11y`, `check_cli`, `ide-folders.test`): a long gate started last makes the run as long as it. The summary names the longest gates of each run, so the list can be kept in step; a name no wrapper runs is refused (exit 2), so a stale one cannot stay unnoticed.
 - **Every gate runs to its end, whatever fails**, so one run reports every failure. A gate still running at `--timeout` (900 s) is ended with every process it started (a process group on Linux, `taskkill /T` on Windows) and fails.
 - **On CI it runs on every logical CPU** (owner, 2026-12-25), each gate that passed a folded group of the log and one that failed an error annotation.
 - **On a dev machine it runs under Drover when the Lanes clone is usable** (owner, 2026-12-25: "use Drover if available on a dev (non-CI) machine"), as `jobs/gates.job.json`. The process started by hand stands in for the run and relays it; the process Drover starts speaks Droverish, each gate a unit with `check_tree_fresh.mjs` in its `after`, through the clone's `node/drover.mjs` with `slots`, and a last unit (`"after": "all"`) prints the summary. Each unit logs its whole output in one piece when its gate ends, so a gate's lines reach the terminal together. Warden decides how many gates run beside every other job, starts the longest chain first from its history, and keeps each gate's times. Without the clone, or with `--no-drover`, the runner runs the gates on lanes of its own, as on CI. **Measured, 2026-12-25, with the machine's twelve lanes shared with another project's job: 42 gates in 164 s of wall time, 412 s one after another.** On the same machine, run on 16 lanes of its own beside that load, the same gates took 146 s of wall time and 607 s of gate time: gates that take under a second alone took 40 s to 60 s, since several of them fan out over every CPU themselves.
@@ -1129,10 +1129,25 @@ write into prose.
   remembers: classification probes in both directions (the two exponential shapes, `^(a+)+$`, and
   some that must *not* be flagged) plus the fold probes. A green line saying "no exponential regex"
   is otherwise indistinguishable from a gate that has stopped detecting.
+- **Most regexes are settled without `recheck`.** Its cost is all in its own process, from a
+  millisecond to seconds for one pattern: 112 s for the tree's 1,280 patterns in one process, and
+  74 s to 115 s for the gate on CI, where it was the longest gate and a slow runner left four or
+  five patterns undecided at the 10 s timeout. Exponential blowup needs an unbounded loop that can
+  consume one text in two ways, so a regex whose every unbounded loop has a fixed body cannot have
+  it; [scripts/lib/regex-structure.mjs](scripts/lib/regex-structure.mjs) proves that from the
+  pattern in microseconds. On 2026-12-29 it settled 1,252 of 1,287 and left `recheck` 35: 9.8 s in
+  one process, 5.8 s in four. It answers only "proved" or "not proved", and what it does not model
+  goes to `recheck`. Its probes run in every pass; before it was used, no random regex it proved was
+  exponential to `recheck`. `--census` sends everything, since the proof does not tell safe from
+  polynomial.
+- **Cheaper `recheck` settings do not help**: a smaller `maxAttackStringSize` left patterns
+  undecided and took longer, and `checker: "fuzz"` took as long as the default.
+- **`recheck` 4.5.0 can fail to answer at all.** A backreference inside the group it names
+  (`(a\1$b+|b{2,}){2,}c`) overflows its stack, and its own timeout does not cover that. The gate
+  gives up on a regex after 30 s without an answer and reports it as not analysed, exit 2.
 - **Parallelism comes from separate processes.** Importing `recheck` spawns one long-lived agent fed
-  one request at a time, so awaiting several checks concurrently in one process buys nothing;
-  sharding across the CPUs, each shard its own process and agent, brings the run to about ten
-  seconds.
+  one request at a time, so awaiting several checks concurrently in one process buys nothing. Each
+  shard is a process with an agent of its own, one for every ten regexes.
 - **recheck 4.5.0 cannot find its own backend on Windows**, quietly: it strips `/package.json` with
   a forward-slash regex from a path Node returns with backslashes, tries to execute `package.json`
   and falls back to the pure-JS implementation, correct but roughly a hundred times slower. The
