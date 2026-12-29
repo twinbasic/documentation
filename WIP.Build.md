@@ -116,7 +116,7 @@ So a task never:
 does not show: it competes with idle lanes, and one bar hides all its work.
 
 **The gate is `check_lint.mjs`**, through `noRestrictedImports` in `biome.jsonc`:
-`builder/` may not import `worker_threads`, `cluster` or `child_process`, and `builder/`
+`builder/` and `plugins/` may not import `worker_threads`, `cluster` or `child_process`, and they
 and `lib/` may import from `node:zlib` only the `Sync` functions, `crc32` and
 `constants`, by name (a default import would hide which function is called). The files
 that may are named there, each with its reason. The rule reads imports, so it cannot see
@@ -342,8 +342,11 @@ keys through .NET, because `reg.exe` mangles names outside the console code page
 `lib/` --- modules that every other tooling folder may import, and that import none of them.
 `builder/` may not import `scripts/`, so code that both need lives here;
 [lib/README.md](lib/README.md) states the rule, and `biome.jsonc` refuses an import that
-breaks either one. The one exception, named in `biome.jsonc`, is `scripts/impexp.mjs`, a
-published standalone tool that must stay one dependency-free file, which the build packs the
+breaks either one. **The engine imports none of the site's code**: `biome.jsonc` holds
+`builder/`, `book/typeset/` and `lib/` to no import from `scripts/`, `plugins/`, `eval/`,
+`wisdom/`, `indexer/`, `test/` or `perf/`. `plugins/` may not import `scripts/` either, with one
+exception by name, `scripts/impexp.mjs`, a
+published standalone tool that must stay one dependency-free file, which the twinBASIC plug-in packs the
 help add-in's project file with (see [The help add-in's
 project file](#the-help-add-ins-project-file)).
 
@@ -975,7 +978,7 @@ Add-In page offers it. The decisions, each with what it rules out:
   writing, `--check-audit-index` reports the file as indexed but not on disk.
 - **The pack is `impexp.mjs`'s `packFiles`, in process and in memory**, the same bytes as
   `importProject` from a folder (`test/addin-project.test.mjs` pins it); no copy through `%TEMP%`.
-  `builder/` may not import `scripts/` (`biome.jsonc`), because `check_tree_fresh.mjs` would not see
+  `plugins/` may not import `scripts/` (`biome.jsonc`), because `check_tree_fresh.mjs` would not see
   a change to what the build imports; `impexp.mjs` is the one exception, by name: it imports
   nothing, the build already publishes it through `bundle_extra`, and `check_tree_fresh.mjs`
   watches it. Not the compiler executable, which CI does not have, and not `impexp.py`.

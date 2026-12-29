@@ -1,15 +1,15 @@
 # lib
 
 Modules that every part of the repository's tooling may import: `builder/`,
-`scripts/`, `book/`, `eval/`, `wisdom/`, `indexer/` and `test/`. A module here imports none
+`scripts/`, `book/`, `plugins/`, `eval/`, `wisdom/`, `indexer/` and `test/`. A module here imports none
 of those folders -- only Node's own modules, installed packages and other
 modules in `lib/` -- and `biome.jsonc` refuses an import that breaks the rule.
 
 The folder exists because `builder/` may not import `scripts/`, which
 `biome.jsonc` enforces too, and some code is needed on both sides of that line.
-The one exception is `scripts/impexp.mjs`, named in `biome.jsonc`: it is a
-published standalone tool that has to stay a single file, and the build packs
-the help add-in's project file with it.
+`plugins/` may not either, with one exception, `scripts/impexp.mjs`, named in
+`biome.jsonc`: it is a published standalone tool that has to stay a single file,
+and the twinBASIC plug-in packs the help add-in's project file with it.
 [markdown-files.mjs](markdown-files.mjs) is the first: it walks `docs/` for its
 pages and decides which folders there are the build's output trees.
 

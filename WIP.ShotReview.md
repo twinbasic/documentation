@@ -464,7 +464,7 @@ Rules the headers cannot state:
 - **`diffSvg` returns `strength`**, a byte per device pixel of the clip (the distance with the
   one-pixel shift allowed), from which `stats.pct8`, `pct32` and `pct96` are `shareOff`.
 - **`builder/` keeps its own PNG-size readers** (`theme-pictures.mjs`, `vendor-assets.mjs`):
-  `builder/` may import nothing under `scripts/` but `impexp.mjs` (`biome.jsonc`).
+  `builder/` may import nothing under `scripts/` (`biome.jsonc`).
 - **A chip shows a PNG look's `why` as it is**, but `earlier` as *decided before, other bytes*
   (`LOOK_LABELS`, `shot-pages.mjs`), since beside *PNG: updated* it read as a second state.
 

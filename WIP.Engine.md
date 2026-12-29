@@ -7,8 +7,8 @@ are at every step. The plan was settled with the owner on 2026-12-28.
 
 **Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
 steps, [the spike on the page's content](#the-spike-on-the-pages-content) and the steps it added to
-phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too. Phase 6 is next and
-not started**: read its "Where it starts" under [Phases](#phases). Three add-in lanes fail on BETA 1064
+phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too. Phase 6 is under
+way**: its steps are under [Phases](#phases). Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
@@ -58,8 +58,8 @@ public.
 10. **Layer C stays until tbLauncher is ready for it**, after its port to tbIDEAutomation.
 11. **Frontmatter is read with js-yaml**, through `lib/frontmatter.mjs`; the page moves to it
     from gray-matter.
-12. **The whole codebase uses `checkJs` and Biome.** The test runner (`node --test` here,
-    Vitest in the page) is still open.
+12. **The whole codebase uses `checkJs` and Biome.** The engine's tests run with `node --test`;
+    the page keeps Vitest for its own code.
 13. **Markdown copies, `llms.txt`, the offline tree and the PDF book are each turned on or off
     by the site**, and none needs the docs theme.
 14. **The page's CSP, leak-scan and contrast checks become plug-ins**, which the page uses from
@@ -504,18 +504,26 @@ early, not after it has set.
    site or a plug-in, and a small fixture site for its tests. Gate: same bytes, and the same gate
    results.
 
-   **Where it starts** (read 2026-12-29, nothing decided yet):
+   **What the owner decided** (2026-12-29):
+   - **The engine's folder is `modules/twinDocs`**, beside `modules/PicoLanes`: phase 8 puts the
+     submodule at the same path, so the paths change once.
+   - **The test runner is `node --test`.** The page keeps Vitest for its own code.
+   - **A site states what the gates need of it in `twindocs.site.mjs`**, a JS module at the project
+     root: its own gates, the accessibility sample, the sources a build depends on, its tools'
+     command-line cases. `_config.yml` stays about the build.
+
+   **What each step decided:**
+   - **Step 1, the seal**, which changes no output: `biome.jsonc` forbids `builder/`, `book/typeset/`
+     and `lib/` to import `scripts/`, `plugins/`, `eval/`, `wisdom/`, `indexer/`, `test/` or `perf/`.
+     The exception for `scripts/impexp.mjs` is `plugins/`'s alone. An import of each kind was
+     planted in each folder and refused.
+
+   **Where it starts** (read 2026-12-29):
    - The ties to remove are the table's row 6 above, and each file's reason is its **A, mixed** row in
      [WIP.EngineBoundary.md](WIP.EngineBoundary.md).
-   - No module of `builder/`, `lib/` or `book/` imports one from `scripts/`, `plugins/`, `docs/` or
-     `eval/`. `biome.jsonc` forbids `builder/` and `plugins/` to import `scripts/` (but
-     `impexp.mjs`), and nothing yet forbids `builder/` to import `plugins/`.
    - `builder/` and `book/` import each other, and `builder/` imports `lib/`, so the engine's folder
      holds all three, or the parts of `lib/` that are the engine's.
-   - A first step that changes no output: the Biome rule for `plugins/`, then one mixed gate at a
-     time.
-   - To ask the owner first: the engine folder's name and place, and the test runner
-     ([Open](#open)).
+   - One mixed gate at a time, and the move to the engine's folder last.
 7. **Port the page.** The page uses the engine from this checkout through a path in a file git
    ignores, as tbLauncher does with `docs.path`. Its templates become its theme; its directives,
    languages, zoom tiles, `.htaccess`, CSP and parity checks become its plug-ins, or move to the
@@ -607,7 +615,6 @@ wait for phase 7, where the page needs them. Each leaves the docs' bytes as they
 
 ## Open
 
-- **The test runner.** `node --test` here, Vitest in the page; the engine settles on one.
 - **"Workers" in the scheduler** (decision 7). The builder's code, comments, chart and notes say
   "lanes" for the scheduler's threads (`fan-out.mjs`'s lane tasks, `gantt.mjs`, `WIP.Build.md`,
   `WIP.md`'s "the lanes are its only threads"). The rename is a step of its own; before it, check

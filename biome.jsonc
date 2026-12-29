@@ -86,14 +86,17 @@
       "linter": { "rules": { "correctness": { "noInnerDeclarations": "off" } } }
     },
     {
-      // The build, builder/ and the plug-ins in plugins/, must not depend on
-      // scripts/. check_tree_fresh.mjs watches docs/, builder/ and plugins/ as
-      // the inputs that decide the built bytes, and would
-      // not see a change to a module the build imported from scripts/. Biome
-      // files the rule under style; here it guards a dependency. The one
-      // exception is scripts/impexp.mjs, which plugins/twinbasic/addin-project.mjs packs
-      // the help add-in's project file with: it imports nothing, the build
-      // already publishes it, and check_tree_fresh.mjs watches it by name.
+      // The engine, builder/, imports none of the site's own code: no plug-in,
+      // no tool, no test. A site names its plug-ins in _config.yml, and the
+      // engine loads them from there (builder/plugins.mjs), so that it builds a
+      // site that has none (WIP.Engine.md). Biome files the rule under style;
+      // here it guards a dependency. book/typeset/ and lib/ have overrides of
+      // their own below, with the same rule. A module path the engine reads
+      // from the config is no literal, so the rule does not see it.
+      //
+      // It has a second reason for scripts/: check_tree_fresh.mjs watches the
+      // folders that decide the built bytes, and would not see a change to a
+      // module the build imported from there.
       //
       // `paths` is the other rule here: no task of the build starts a thread
       // (WIP.Build.md, "No task starts a thread"). The lanes are the build's
@@ -105,7 +108,66 @@
       // name ends in Sync. The overrides after this one name the files that
       // may: each repeats `patterns`, since an override replaces the rule's
       // options whole.
-      "includes": ["builder/**/*.mjs", "plugins/**/*.mjs"],
+      "includes": ["builder/**/*.mjs"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/scripts/**",
+                      "**/plugins/**",
+                      "**/eval/**",
+                      "**/wisdom/**",
+                      "**/indexer/**",
+                      "**/test/**",
+                      "**/perf/**"
+                    ],
+                    "message": "The engine must not import a plug-in, a tool or the site (WIP.Engine.md). A site names its plug-ins in _config.yml."
+                  }
+                ],
+                "paths": {
+                  "node:worker_threads": "No task starts a thread: split the work into lane tasks (builder/fan-out.mjs). Only worker-pool.mjs and cpu-worker.mjs import worker_threads.",
+                  "worker_threads": "No task starts a thread: split the work into lane tasks (builder/fan-out.mjs). Only worker-pool.mjs and cpu-worker.mjs import worker_threads.",
+                  "node:cluster": "No task starts a process: split the work into lane tasks (builder/fan-out.mjs).",
+                  "cluster": "No task starts a process: split the work into lane tasks (builder/fan-out.mjs).",
+                  "node:child_process": "No task starts a process for its work: split it into lane tasks (builder/fan-out.mjs). Only build-info.mjs and addin-project.mjs run a program, git.",
+                  "child_process": "No task starts a process for its work: split it into lane tasks (builder/fan-out.mjs). Only build-info.mjs and addin-project.mjs run a program, git.",
+                  "node:zlib": {
+                    "allowImportNames": [
+                      "constants",
+                      "crc32",
+                      "deflateSync",
+                      "deflateRawSync",
+                      "inflateSync",
+                      "inflateRawSync",
+                      "gzipSync",
+                      "gunzipSync",
+                      "unzipSync",
+                      "brotliCompressSync",
+                      "brotliDecompressSync"
+                    ],
+                    "message": "Import zlib's Sync functions by name: the others run on Node's thread pool, outside the lanes. Split CPU work into lane tasks (builder/fan-out.mjs)."
+                  },
+                  "zlib": "Import from node:zlib, by name."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // The plug-ins, which run in the build, so the rules above hold for them
+      // too, but the first: a plug-in is the site's code. It must still not
+      // depend on scripts/. The one exception is scripts/impexp.mjs, which
+      // plugins/twinbasic/addin-project.mjs packs the help add-in's project file
+      // with: it imports nothing, the build already publishes it, and
+      // check_tree_fresh.mjs watches it by name.
+      "includes": ["plugins/**/*.mjs"],
       "linter": {
         "rules": {
           "style": {
@@ -152,8 +214,8 @@
     {
       // The book's typesetter runs on the build's lanes (book/typeset/volumes.mjs,
       // the bake, piece and join pieces), so the rules above hold for it too: it
-      // depends on nothing in scripts/, which check_tree_fresh.mjs would not
-      // see change, and starts no thread or process of its own.
+      // is the engine's, imports none of the site's code, and starts no thread
+      // or process of its own.
       "includes": ["book/typeset/**/*.mjs"],
       "linter": {
         "rules": {
@@ -163,8 +225,16 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/scripts/**"],
-                    "message": "The typesetter runs in the build: it must not depend on scripts/."
+                    "group": [
+                      "**/scripts/**",
+                      "**/plugins/**",
+                      "**/eval/**",
+                      "**/wisdom/**",
+                      "**/indexer/**",
+                      "**/test/**",
+                      "**/perf/**"
+                    ],
+                    "message": "The engine must not import a plug-in, a tool or the site (WIP.Engine.md). A site names its plug-ins in _config.yml."
                   }
                 ],
                 "paths": {
@@ -210,8 +280,16 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/scripts/**", "!**/scripts/impexp.mjs"],
-                    "message": "The build must not depend on scripts/."
+                    "group": [
+                      "**/scripts/**",
+                      "**/plugins/**",
+                      "**/eval/**",
+                      "**/wisdom/**",
+                      "**/indexer/**",
+                      "**/test/**",
+                      "**/perf/**"
+                    ],
+                    "message": "The engine must not import a plug-in, a tool or the site (WIP.Engine.md). A site names its plug-ins in _config.yml."
                   }
                 ],
                 "paths": {
@@ -226,9 +304,42 @@
       }
     },
     {
-      // The two modules that run a program: git, for the build's commit and
-      // for the files the add-in's project file packs.
-      "includes": ["builder/build-info.mjs", "plugins/twinbasic/addin-project.mjs"],
+      // The engine's one module that runs a program: git, for the build's commit.
+      "includes": ["builder/build-info.mjs"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/scripts/**",
+                      "**/plugins/**",
+                      "**/eval/**",
+                      "**/wisdom/**",
+                      "**/indexer/**",
+                      "**/test/**",
+                      "**/perf/**"
+                    ],
+                    "message": "The engine must not import a plug-in, a tool or the site (WIP.Engine.md). A site names its plug-ins in _config.yml."
+                  }
+                ],
+                "paths": {
+                  "node:worker_threads": "No task starts a thread: split the work into lane tasks (builder/fan-out.mjs).",
+                  "node:cluster": "No task starts a process: split the work into lane tasks (builder/fan-out.mjs).",
+                  "node:zlib": "These modules deflate nothing: import the module that does."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // The plug-ins' one: git, for the files the add-in's project file packs.
+      "includes": ["plugins/twinbasic/addin-project.mjs"],
       "linter": {
         "rules": {
           "style": {
@@ -274,12 +385,14 @@
                       "**/builder/**",
                       "**/scripts/**",
                       "**/book/**",
+                      "**/plugins/**",
                       "**/eval/**",
                       "**/wisdom/**",
                       "**/indexer/**",
-                      "**/test/**"
+                      "**/test/**",
+                      "**/perf/**"
                     ],
-                    "message": "lib/ must not import builder/, scripts/, book/, eval/, wisdom/, indexer/ or test/."
+                    "message": "lib/ must not import builder/, scripts/, book/, plugins/, eval/, wisdom/, indexer/, test/ or perf/."
                   }
                 ],
                 "paths": {
