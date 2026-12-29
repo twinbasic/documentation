@@ -571,6 +571,27 @@ describe("the markdown dialect", () => {
         useMarkdownModules(md, [module("bad.mjs", "export default 1;")], {}),
         /plug-in p: its markdown/,
       );
+
+      // Its copy changes the markdown copy, outside code, and before the links are resolved.
+      const copying = module(
+        "copy.mjs",
+        `export default () => {};
+        export const copy = (text, page) => text.replace(/^:: (.*)$/gm, "[$1](" + page.frontmatter.to + ")");`,
+      );
+      const linked = createMarkdownIt({
+        linkTables: buildLinkTables([
+          { srcRel: "To.md", permalink: "/To", destPath: "To.html", ext: ".md", frontmatter: {} },
+        ]),
+        staticFiles: new Set(),
+      });
+      await useMarkdownModules(linked, [copying], {});
+      const page = { permalink: "/P", srcRel: "P.md", frontmatter: { to: "/To" } };
+      const rawContent = "# P\n\n:: a `b`\n\n```\n:: a\n```\n";
+      assert.equal(markdownCopy({ ...page, rawContent }, linked), "# P\n\n[a `b`](/To.md)\n\n```\n:: a\n```\n");
+      await assert.rejects(
+        useMarkdownModules(linked, [module("worse.mjs", "export default () => {}; export const copy = 1;")], {}),
+        /plug-in p: its markdown module's copy is not a function/,
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

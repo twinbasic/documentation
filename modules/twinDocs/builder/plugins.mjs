@@ -92,6 +92,11 @@
 //               rule finds its page in `env.page`. Each lane calls it for the
 //               parser it renders with, and markdownInit for the main thread's,
 //               which decides what is code and renders the book's own texts.
+//               Its `copy(text, page) => text`, a named export, changes what the
+//               page's markdown copy says (markdown-copy.mjs), for a rule whose
+//               source other readers of markdown do not know. `text` is the source
+//               with each piece of code in it as a placeholder, a code span between
+//               two NULs, to be kept as it is; the links are resolved after it.
 //   pageData    ({ pages }) => Map<page, object>: what a page's render needs
 //               that its own source does not hold, called on the main thread
 //               before the pages go to the lanes; each object is the page's

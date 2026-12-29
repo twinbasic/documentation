@@ -16,6 +16,8 @@
 //     for the documentation's maintainers, test markers above all;
 //   * a fence marked with one of the site's `hidden_fences` words goes, as the render's fence
 //     rule leaves it out of the HTML (isHiddenFence);
+//   * what a plug-in's `copy` changes (plugins.mjs, markdown), such as a directive of the site's
+//     own, which its rules make HTML of and which no other reader of markdown knows;
 //   * a link to a page goes to that page's copy, `/tB/Core/Dim.md#syntax`, so a reader of the
 //     copies stays in markdown (copyHref). Which page a link goes to is the page's HTML's
 //     answer: the build's (render.mjs, resolveTarget) for a page's shortcut or a path from the
@@ -69,6 +71,7 @@ export function markdownCopy(page, md, { href = (value) => copyHref(value, page,
     if (md.counts) work = substituteCounts(work, md.counts);
   }
   work = withoutComments(work);
+  for (const copy of md.copyRewrites ?? []) work = copy(work, page);
   work = withLinksResolved(work, (value) => {
     // A destination the scan finds where markdown-it sees no link (inside a raw HTML block) may
     // name no shortcut, and the HTML shows it as text; the copy leaves it as written, as the

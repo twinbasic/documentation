@@ -376,17 +376,22 @@ export function markdownSettings(config) {
 /**
  * Gives a parser of createMarkdownIt the plug-ins' own markdown-it rules
  * (`markdown`, builder/plugins.mjs): the default export of each module, called
- * with the parser, after the engine's rules are on it.
+ * with the parser, after the engine's rules are on it. Its `copy`, when it has one, is kept
+ * on the parser for the pages' markdown copies (markdown-copy.mjs).
  *
  * @param {{ name: string, url: string }[]} modules
  */
 export async function useMarkdownModules(md, modules, config) {
   for (const { name, url } of modules) {
-    const use = (await import(url)).default;
+    const { default: use, copy } = await import(url);
     if (typeof use !== "function") {
       throw new Error(`plug-in ${name}: its markdown module must default-export a function`);
     }
+    if (copy !== undefined && typeof copy !== "function") {
+      throw new Error(`plug-in ${name}: its markdown module's copy is not a function`);
+    }
     use(md, { config });
+    if (copy) md.copyRewrites.push(copy);
   }
   return md;
 }
@@ -524,6 +529,8 @@ export function createMarkdownIt(ctx) {
   // renders it: the counts countPlugin substitutes, the links relativeLinksPlugin resolves, and
   // the pages a browser reaches at the links it leaves as written.
   md.counts = ctx.counts ?? null;
+  // ... and the plug-ins' own changes to it (useMarkdownModules).
+  md.copyRewrites = [];
   md.links = {
     baseurl: String(ctx.baseurl ?? ""),
     target: (value, page) => resolveTarget(value, page, ctx),
