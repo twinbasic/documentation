@@ -83,7 +83,7 @@ Each book is a PDF of its own, with a title page and no list of volumes. `chapte
 
 **`site_folder`** also applies to a book in volumes. The files are then part of the online tree, so a page can link to them; the offline tree holds no copy, and its links to them open the website.
 
-**`stand_ins`** names a folder, relative to the source tree. The typesetter reads PNG and SVG. For a picture of another type, such as `img/a.webp`, it takes `img/a.png` from this folder.
+**`stand_ins`** names a folder, relative to the source tree. The typesetter reads PNG and SVG. For a picture of another type, such as `img/a.webp`, it takes `img/a.png` from this folder. The PNG's density, when it states one, sets how large the picture is on paper.
 
 A page whose markup comes from a plug-in is set from the text the plug-in's `copy` gives; see [Writing a plug-in](Extending#writing-a-plug-in).
 
@@ -228,6 +228,21 @@ The PDF assembler shifts heading levels so that source H1s do not compete with p
 - **Chapters inside a part:** every page is shifted +2 (+1 for the part, +1 for the chapter) --- source H1 renders as H3. `no_heading_shift: true` on the chapter skips only the chapter's +1, so source H1 renders as H2.
 
 Typical pattern: pair `no_outline_entry: true` with `no_heading_shift: true` when a single-page part or chapter should use the landing's own H1 as the bookmark target, with no silent divider above it.
+
+## Page breaks
+{: #page-breaks }
+
+The typesetter decides where a page ends. To make it begin a new page at one place, put this comment on a line of its own in the page's markdown:
+
+```markdown
+<!-- page-break -->
+```
+
+What follows the comment begins a page of the PDF. Use it where a line that introduces something is left alone at the end of a page. A comment that is the first line of a page puts the page's own title on a new page.
+
+The comment has no effect outside the PDF: the website, the offline copy and the markdown copies leave it out. In `book.html` it is `<div class="page-break"></div>`. A later edit can move the text around the break, so look at the PDF again after one.
+
+A picture stays on one page with its caption, and needs no break for it. The caption is the paragraph after the picture, all in italics.
 
 ## Sort order
 

@@ -622,6 +622,11 @@ early, not after it has set.
      parts: no site needs them.
    - **Step 10, a picture's stand-in in the book.** The typesetter gets no WebP decoder (owner):
      `stand_ins:` names a folder with a PNG for each picture it cannot read.
+   - **A page break the author asks for** (owner): `<!-- page-break -->`. A page that has one is rendered a
+     second time for the book (`bookPageSource`), since its HTML drops comments. **`compare_trees.mjs` does
+     not set the volumes**: a change to `book/typeset/` is checked by setting the docs' book with the engine
+     from before it and with the new one, and comparing the pages' pixels. Only the Build Info chart may
+     differ.
 
    Phase 8 needs none of these.
 8. **Extract.** The engine moves to its own repository, MIT with this repository's notice, and
