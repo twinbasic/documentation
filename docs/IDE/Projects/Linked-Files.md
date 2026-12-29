@@ -82,8 +82,10 @@ When the project is opened, the compiler starts to watch each of its linked file
 A change made to the file by another program shows in the file's tab as soon as it is saved there. The tab is not marked as changed. <kbd>Ctrl</kbd>+<kbd>Z</kbd> in the tab takes the outside change back, as one step, and marks the tab as changed.
 
 <!-- test: lane ide:projects-linked -->
-> [!WARNING] BETA 1064
-> A file linked since the project was opened is not watched. A change that another program makes to it does not show in the IDE, and the next save of the file in the IDE writes over the change without asking. After linking files, save the project, and then close it and open it again, or restart the compiler, before you change the files with another program.
+> [!WARNING] BETA 1067
+> A newly linked file is not watched until the compiler next starts. Until then, a change that another program makes to the file does not show in the IDE, and saving an edit to the file in the IDE writes over that change without asking. Files that were already linked when the project was opened are not affected.
+>
+> To start the watch, choose **Tools → Restart the compiler** after linking the file. Opening the project again, or switching between win32 and win64, also starts it.
 
 ### A missing file
 
@@ -98,7 +100,7 @@ When a save finds that the file on disk has changed since the IDE last read it, 
 ## Rename and delete
 
 <!-- test: lane ide:projects-linked -->
-> [!WARNING] BETA 1064
+> [!WARNING] BETA 1067
 > Renaming a linked file in the Project Explorer removes its link. The row loses its link icon, and the next save stores the file's text inside the `.twinproj` file under the new name. The file on disk keeps its old name, and the project no longer writes to it. To keep the file linked, choose **File storage → Linked File** after the rename, which writes the file again under its new name.
 
 **Delete From This Project** removes a linked file from the project and asks first, as for any file (see [Delete](Files-and-Folders#delete)). The file on disk is not deleted.
