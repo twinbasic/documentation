@@ -666,17 +666,19 @@ early, not after it has set.
      rendered too. Two pages with one path or one output file are now refused in any site; the last one
      won before. Tried by moving the nine **A** pages of `docs/Documentation/` to
      `modules/twinDocs/docs/Documentation/`: only their edit links differed.
+   - **Step 4, the gates that find pages themselves**: `check_code_regions.mjs`,
+     `convert_em_dash_separators.mjs` and `check_dot_fit.mjs` read the source folders with pages too, and
+     `check_tree_fresh.mjs` every source folder, through `scripts/lib/source-roots.mjs`. Each found a
+     fault planted in such a folder. The dash converter rewrites in place, so once the engine is a
+     submodule, what it changes there is a change to the engine's repository.
 
    **Next, in this order:**
-   - **The gates that find pages themselves** read `docs/` alone: `check_code_regions.mjs`,
-     `convert_em_dash_separators.mjs`, `check_dot_fit.mjs` and `check_tree_fresh.mjs` (whose
-     `freshness.sources` can name the folder). They have to read the source folders with pages too, or
-     the public pages leave every gate when they move. `check_gate_lists.mjs` reads
-     `docs/Documentation/` as `twindocs.site.mjs` tells it.
    - **The public pages** move to the engine's `docs/`: the **A** rows of `docs/Documentation/` in
      [WIP.EngineBoundary.md](WIP.EngineBoundary.md#docs). `Tools.md` stays, and so does what the others
      say of this site's own gates and tools, `Tools-Toolchain-Tests.md` above all. Their paths say
-     `modules/twinDocs/...` now, and they link to pages that stay here.
+     `modules/twinDocs/...` now, and they link to pages that stay here. `check_gate_lists.mjs` reads
+     `docs/Documentation/` for gate counts in prose, as `gateLists` in `twindocs.site.mjs` tells it, so
+     the moved pages need naming there, and `eval/nav_hops.mjs` walks `docs/` alone.
    - **The notes** move to the engine's folder, and `WIP.Build.md` is cut in two. The engine's comments
      cite `WIP.md` sections (Lanes, "The gates, and where their internals are") that stay here. The
      `builder/REVIEW-USECASES-*.md` reports are about this documentation, not the engine, so they stay.

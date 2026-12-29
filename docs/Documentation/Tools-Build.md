@@ -259,7 +259,7 @@ Exit codes: **0** the command finished: `sync` wrote every package it was asked 
     node modules/twinDocs/scripts/convert_em_dash_separators.mjs            # rewrite in place
     node modules/twinDocs/scripts/convert_em_dash_separators.mjs --check    # report, change nothing
 
-Converts literal en-dash and em-dash characters in markdown source under `docs/` to the ASCII forms (`--` for en-dash, `---` for em-dash) that markdown-it's typographer converts at build time. The site forbids literal `–` and `—` in source, and this is the fixer if any slip back in.
+Converts literal en-dash and em-dash characters in markdown source, under `docs/` and in the folders of `source_folders:` with `pages: true`, to the ASCII forms (`--` for en-dash, `---` for em-dash) that markdown-it's typographer converts at build time. The site forbids literal `–` and `—` in source, and this is the fixer if any slip back in.
 
 It skips fences, indented code blocks, HTML blocks and inline code spans, and preserves each file's line endings. Its probes run in [`check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions). `--check` reports what it would change without writing, so it can serve as a gate.
 

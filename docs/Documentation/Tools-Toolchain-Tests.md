@@ -70,7 +70,7 @@ Exit codes: **0** no regex can backtrack exponentially (with `--self-test`, ever
 
     node modules/twinDocs/scripts/check_code_regions.mjs [--verbose] [--self-test]
 
-Verifies that no pre-render rewrite in `builder/render.mjs` alters the contents of a code fence, an indented code block or an inline code span. Tokenises every markdown file under `docs/`, applies the real rewrite chain, re-tokenises, and compares the code regions in order. No browser, no built tree, a couple of seconds.
+Verifies that no pre-render rewrite in `builder/render.mjs` alters the contents of a code fence, an indented code block or an inline code span. Tokenises every markdown file under `docs/` and in the folders of `source_folders:` with `pages: true`, applies the real rewrite chain, re-tokenises, and compares the code regions in order. No browser, no built tree, a couple of seconds.
 
 The list of files comes from `lib/markdown-files.mjs`, which never enters the build's output trees, so a running `serve.bat` cannot fail the gate by rewriting `docs/_serve` mid-walk.
 
@@ -519,7 +519,7 @@ Unit tests for `builder/discover.mjs` and `builder/discover-read.mjs`, which mak
 - the inventory is the same in any number of pieces, and from `discover()`, which the other tools call;
 - the pages are sorted by file name and then by path, the static files by path, with the `bundle_extra` files after them;
 - a `.md` file with no frontmatter is a static file, and an excluded file is in neither list;
-- a folder of `source_folders:` with `pages: true` gives pages at their paths under its `dest`, and its diagrams' SVGs are there too;
+- a folder of `source_folders:` with `pages: true` gives pages at their paths under its `dest`, and its diagrams' SVGs are there too; the gates that read the pages' sources find its pages;
 - two files, or two pages, with one path in the site are refused;
 - a picture pair's sizes are read, including a pair whose dark picture is a `bundle_extra` file, and a file that is not a PNG gives no entry;
 - an unquoted frontmatter value that ends in `#` is reported by the piece that read it, and frontmatter that does not parse names its file.
