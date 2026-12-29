@@ -26,7 +26,7 @@ let compileLightScss, compileDarkScss, regenerateDot, deflateGroup, assembleBook
   deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries,
   addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals,
   computeChunkSeo, pictureSvgOutputs, pngPictures,
-  deriveOfflinePage, isWebsiteOnlyLink, websiteOf, normalizeBaseurl;
+  deriveOfflinePage, isWebsiteOnlyLink, websiteOf, normalizeBaseurl, outputsOf;
 let _rest = null;
 const loadRest = () =>
   (_rest ??= (async () => {
@@ -47,6 +47,7 @@ const loadRest = () =>
     ({ pictureSvgOutputs, pngPictures } = await import("./theme-pictures.mjs"));
     ({ deriveOfflinePage, isWebsiteOnlyLink, websiteOf } = await import("./offline-rewrite.mjs"));
     ({ normalizeBaseurl } = await import("./url.mjs"));
+    ({ outputsOf } = await import("./outputs.mjs"));
     parentPort.postMessage({ coldBoot: { type: "cold2", start, end: Date.now() } });
   })());
 
@@ -231,7 +232,16 @@ const handlers = {
     // each picture's SVG named back as its PNG; the others get it as rendered.
     const svgOutputs = pictureSvgOutputs(siteData.config);
     const asPng = (html) => pngPictures(html, staticFiles, baseurl || "");
-    _renderEnv = { site, initData, offlineBase, svgOutputs, asPng, latePages: new Set(latePages ?? []), pagePlugins };
+    _renderEnv = {
+      site,
+      initData,
+      offlineBase,
+      svgOutputs,
+      asPng,
+      latePages: new Set(latePages ?? []),
+      pagePlugins,
+      outputs: outputsOf(siteData.config),
+    };
     return {};
   },
 
@@ -497,7 +507,7 @@ const handlers = {
     const batch = [];
     for (const p of chunk) {
       if (p.html !== undefined) {
-        const markdownRel = markdownCopyRel(p);
+        const markdownRel = env.outputs.markdownCopies ? markdownCopyRel(p) : null;
         let markdown;
         if (markdownRel !== null) {
           try {
@@ -530,7 +540,7 @@ const handlers = {
       if (k === undefined) keyOf.set(s, (k = labelKey(s)));
       return k;
     };
-    const derived = deriveSearchEntries(chunk, env.site);
+    const derived = env.outputs.search ? deriveSearchEntries(chunk, env.site) : [];
     const searchKeys = derived.map((e) => entryKeys(e, key));
     const searchEntries = derived.map((e) => ({
       doc: e.doc,

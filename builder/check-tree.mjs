@@ -34,14 +34,21 @@ const ONLINE_AUX = [
 // puts the whole nav tree in place of a page's part of it.
 const OFFLINE_AUX = ["assets/js/search-index.js", "assets/js/nav.js"];
 
+// Those of them a site that turns an output off does not get (outputs.mjs).
+const AUX_OF = {
+  llmsTxt: ["llms.txt"],
+  search: ["assets/js/search-data.json", "assets/js/search-index.json", "assets/js/search-index.js"],
+};
+
 // Every relative path a tree receives. `which` is "online" or "offline";
 // the PDF tree's contents come from writePdf, which knows them exactly.
 // `onlineOnlyRels` are files the online tree receives and the offline one
 // does not: those a plug-in's tasks write (onlineFiles) or pack (packs,
-// builder/plugins.mjs) and the pages' markdown copies.
+// builder/plugins.mjs) and the pages' markdown copies. `outputs` is what
+// outputs.mjs says the site has; without it, every output.
 export function deriveTreeRels(
   which,
-  { pages, staticFiles, stubs, themeAssetRels, excludePatterns, onlineOnlyRels = [] },
+  { pages, staticFiles, stubs, themeAssetRels, excludePatterns, onlineOnlyRels = [], outputs = null },
 ) {
   const rels = new Set();
   const add =
@@ -59,7 +66,8 @@ export function deriveTreeRels(
   for (const s of stubs) add(s.destPath);
   for (const s of staticFiles) add(s.destRel);
   for (const rel of themeAssetRels) add(rel);
-  for (const rel of which === "offline" ? OFFLINE_AUX : ONLINE_AUX) add(rel);
+  const off = new Set(outputs ? Object.keys(AUX_OF).flatMap((name) => (outputs[name] ? [] : AUX_OF[name])) : []);
+  for (const rel of which === "offline" ? OFFLINE_AUX : ONLINE_AUX) if (!off.has(rel)) add(rel);
   if (which !== "offline") for (const rel of onlineOnlyRels) add(rel);
 
   return [...rels];

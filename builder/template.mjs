@@ -23,6 +23,7 @@ import { stripHtml } from "./seo.mjs";
 import { absoluteUrl, relativeUrl } from "./url.mjs";
 import { escapeMarkup, escapeMarkupAndQuotes } from "./escape.mjs";
 import { markdownCopyUrl } from "./markdown-copy.mjs";
+import { outputsOf } from "./outputs.mjs";
 import { formatDate } from "./strftime.mjs";
 
 export async function templatePhase(pages, site, initData) {
@@ -200,7 +201,7 @@ function renderHead(page, site, init) {
   // The page's markdown copy (markdown-copy.mjs) is named right after the charset, where an
   // agent that reads only the start of the file finds it.
   const bu = String(site.config.baseurl ?? "");
-  const markdownUrl = markdownCopyUrl(page);
+  const markdownUrl = outputsOf(site.config).markdownCopies ? markdownCopyUrl(page) : null;
   return (
     `<head>\n` +
     `  <meta charset="UTF-8">\n` +

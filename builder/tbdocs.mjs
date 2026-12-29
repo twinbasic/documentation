@@ -55,7 +55,7 @@
 // stall watchdog, with --serve a failed first build or a port in use, or a
 // crash).
 
-import { promises as fs } from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -120,6 +120,7 @@ import { writeRedirects, deriveRedirectStubs } from "./redirects.mjs";
 import { writeSitemap, deriveSitemapUrls } from "./sitemap.mjs";
 import { writeLlmsTxt } from "./llms-txt.mjs";
 import { markdownCopyRel } from "./markdown-copy.mjs";
+import { outputsOf } from "./outputs.mjs";
 import { consolidateSearchEntries, writeSearchData } from "./search.mjs";
 import { writeOffline, enumerateVendoredThemeAssets } from "./offline.mjs";
 import { buildSitePathsSync, deriveOfflineCss, isWebsiteOnlyLink, websiteOf } from "./offline-rewrite.mjs";
@@ -297,6 +298,10 @@ const TASKS = {
       // trailing slash or a missing leading one would double or lose a separator.
       config.baseurl = normalizeBaseurl(config.baseurl);
       config.url = String(config.url ?? "").replace(/\/+$/, "");
+      // Read here so that a value that is none of theirs fails before any work.
+      outputsOf(config);
+      // A site with no _book.yml has no book, so no PDF tree unless it asks for one.
+      config.also_build_pdf ??= existsSync(path.join(ctx.srcRoot, "_book.yml"));
       return { config };
     },
     // What each plug-in sends its lane handlers (builder/plugins.mjs,
@@ -935,7 +940,10 @@ const TASKS = {
       const pluginFiles = [...state.site.onlineFiles.map((f) => f.rel), ...state.site.packedRels];
       // And each page's markdown copy, which the render lanes write beside the page
       // (markdown-copy.mjs). The publish allowlist refuses a .md file anywhere else.
-      const markdownCopies = state.pages.map(markdownCopyRel).filter((rel) => rel !== null);
+      const outputs = outputsOf(state.site.config);
+      const markdownCopies = outputs.markdownCopies
+        ? state.pages.map(markdownCopyRel).filter((rel) => rel !== null)
+        : [];
       const themeAssetRels = [
         ...enumerateVendoredThemeAssets(),
         "assets/css/tb-highlight.css",
@@ -960,6 +968,7 @@ const TASKS = {
         themeAssetRels,
         excludePatterns,
         onlineOnlyRels: [...pluginFiles, ...markdownCopies],
+        outputs,
       };
       const treeNames = skipOffline ? ["online"] : ["online", "offline"];
       const treeRels = new Map(treeNames.map((w) => [w, deriveTreeRels(w, common)]));
@@ -1456,7 +1465,7 @@ const TASKS = {
     expected: ["renderJoin"],
     runOnMain: true,
     execute({ renderJoin: _, ...sources }, ctx, state) {
-      if (ctx.opts.dryRun) return { entries: [], places: [] };
+      if (ctx.opts.dryRun || !outputsOf(state.site.config).search) return { entries: [], places: [] };
       const symbols = Object.values(sources).flatMap((out) => out.symbols ?? []);
       return consolidateSearchEntries(state.searchChunks, symbols, state.searchKeys);
     },
@@ -1492,8 +1501,9 @@ const TASKS = {
   indexSlices: {
     expected: ["searchEntries", "archivePlan"],
     runOnMain: true,
-    execute({ searchEntries: { entries, places } }, ctx) {
-      if (ctx.opts.dryRun) return { entries: 0, slices: 0, payloads: [], twins: [] };
+    execute({ searchEntries: { entries, places } }, ctx, state) {
+      if (ctx.opts.dryRun || !outputsOf(state.site.config).search)
+        return { entries: 0, slices: 0, payloads: [], twins: [] };
       const payloads = planIndexSegments(entries, places, indexSliceCount(entries.length, ctx.workerCount));
       const twins = [...stemTwins(loadSearchLunr(), entries)];
       return { entries: entries.length, slices: payloads.length, payloads, twins };
@@ -1582,7 +1592,7 @@ const TASKS = {
     runOnMain: true,
     async execute(inputs, ctx, state) {
       const { indexSlices: plan, indexTerms, searchData } = inputs;
-      if (ctx.opts.dryRun) return { entries: 0, slices: 0, bytes: 0 };
+      if (ctx.opts.dryRun || !outputsOf(state.site.config).search) return { entries: 0, slices: 0, bytes: 0 };
       const vectors = [];
       for (let s = 0; s < plan.slices; s++) {
         const v = inputs[`indexVectors:${s}`];
@@ -1609,7 +1619,7 @@ const TASKS = {
     expected: ["searchEntries", "prepDest"],
     runOnMain: true,
     async execute({ searchEntries }, ctx, state) {
-      if (ctx.opts.dryRun) return { entries: 0, json: "", docs: {} };
+      if (ctx.opts.dryRun || !outputsOf(state.site.config).search) return { entries: 0, json: null, docs: {} };
       return writeSearchData(searchEntries, state.searchPacked, ctx.destRoot);
     },
     submit() {},
@@ -1683,7 +1693,9 @@ const TASKS = {
       const [redirectStats, sitemapStats, llmsStats] = await Promise.all([
         writeRedirects(state.pages, state.site, ctx.destRoot, stubs),
         writeSitemap(state.pages, state.site, ctx.destRoot, urls),
-        writeLlmsTxt(state.pages, state.site, ctx.destRoot, state.plugins),
+        outputsOf(state.site.config).llmsTxt
+          ? writeLlmsTxt(state.pages, state.site, ctx.destRoot, state.plugins)
+          : null,
         writeFileMkdirp(path.join(ctx.destRoot, NAV_TREE_REL), navTree),
       ]);
       return { redirectStats, sitemapStats, llmsStats, navTree, searchStats };
@@ -2363,8 +2375,8 @@ export async function runBuild(opts) {
     console.log(
       `  ${pc.bold("aux:")}   ${auxResult.redirectStats.written} redirect stubs, ` +
         `${auxResult.sitemapStats.entries} sitemap entries, ` +
-        `${auxResult.searchStats.entries} search-index entries, ` +
-        `llms.txt with ${auxResult.llmsStats.links} links`,
+        `${auxResult.searchStats.entries} search-index entries` +
+        (auxResult.llmsStats ? `, llms.txt with ${auxResult.llmsStats.links} links` : ""),
     );
   }
   const searchIndexStats = results.get("searchIndex");

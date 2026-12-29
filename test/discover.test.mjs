@@ -21,6 +21,7 @@ import { after, describe, test } from "node:test";
 import { assemble, cutPieces, discover, listSources } from "../builder/discover.mjs";
 import { packPageText, pageText, readPiece } from "../builder/discover-read.mjs";
 import { deriveTreeRels } from "../builder/check-tree.mjs";
+import { outputsOf } from "../builder/outputs.mjs";
 import { fnmatchPathname, matchesAny } from "../builder/fnmatch.mjs";
 import { computeNav } from "../builder/nav.mjs";
 import { sectionText, siteText } from "../builder/site-text.mjs";
@@ -344,6 +345,15 @@ describe("the patterns a tree's inventory leaves files out by", () => {
     assert.equal(offline.includes("Images/x.png"), true);
     assert.equal(offline.includes("Images/x.svg"), false);
     assert.equal(offline.includes("book/b.html"), false);
+    // An output the site turns off (outputs.mjs) leaves its files out of both trees.
+    const off = { outputs: outputsOf({ markdown_copies: false, search_enabled: false }) };
+    const gone = (which) => {
+      const kept = new Set(deriveTreeRels(which, { ...common, ...off }));
+      return deriveTreeRels(which, common).filter((rel) => !kept.has(rel));
+    };
+    assert.deepEqual(gone("online"), ["llms.txt", "assets/js/search-data.json", "assets/js/search-index.json"]);
+    assert.deepEqual(gone("offline"), ["assets/js/search-index.js"]);
+
     const online = deriveTreeRels("online", common);
     assert.equal(online.includes("Images/x.svg"), true);
     assert.equal(online.includes("book/b.html"), true);
