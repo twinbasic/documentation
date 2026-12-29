@@ -30,13 +30,28 @@
 // half of the publish surface, and an image tree that stops being copied is as
 // silent as a page tree that stops being discovered.
 //
+// The file is the site's own, and `page_baseline:` in its _config.yml names it,
+// relative to the source tree. A site without the key has no guard.
+//
 // builder/baseline.mjs holds the read, the write and the comparison, which the
 // symbol index's guard shares, and says when the file is written and for which
 // source tree.
 
+import path from "node:path";
 import { checkBaseline } from "./baseline.mjs";
 
-export const BASELINE_PATH = new URL("./page-baseline.json", import.meta.url);
+/**
+ * The baseline `page_baseline:` names, absolute, or null for a site without one.
+ *
+ * @param {object} config   the site's _config.yml
+ * @param {string} srcRoot  the source tree the name is relative to
+ */
+export function pageBaselineOf(config, srcRoot) {
+  const name = config.page_baseline;
+  if (name === undefined || name === null) return null;
+  if (typeof name !== "string" || !name) throw new Error("page_baseline: is not the path of a file");
+  return path.resolve(srcRoot, name);
+}
 
 const METRICS = [
   ["pages", "pages"],
@@ -72,31 +87,28 @@ const PAGE_GUARD = {
  * Compare this build's inventory against the committed baseline.
  *
  * @param {object} o
- * @param {string} o.src          this build's source root, repo-relative with
- *                                forward slashes; anything but GUARDED_SRC is
- *                                skipped outright
+ * @param {string} o.src          this build's source tree, from the project
+ *                                root with forward slashes; a baseline that
+ *                                records another is not measured against
  * @param {number} o.pages        this build's page count
  * @param {number} o.staticFiles  this build's static-file count
  * @param {boolean} o.write       may the baseline be rewritten? (false under
  *                                CI, --serve and --dry-run, and for a --dest
- *                                other than docs/_site: baselineWrites)
+ *                                other than <src>/_site: baselineWrites)
  * @param {string} [o.heldBack]   why not, said beside a rise left unwritten
  * @param {boolean} o.force       write whatever the counts are, up or down
  *                                (--update-page-baseline)
- * @param {URL|string} [o.file]   the baseline to read and write. Only
- *                                check_page_baseline.mjs passes it; the seam
- *                                exists so the probes can exercise every path
- *                                without touching the committed file.
+ * @param {string|null} o.file    the baseline to read and write
+ *                                (pageBaselineOf); null checks nothing
  * @returns {Promise<{failed: boolean, text: string}>}
  */
-export async function checkPageBaseline({
-  src,
-  pages,
-  staticFiles,
-  write,
-  heldBack = "",
-  force = false,
-  file = BASELINE_PATH,
-}) {
+export async function checkPageBaseline({ src, pages, staticFiles, write, heldBack = "", force = false, file }) {
+  if (!file) {
+    if (!force) return { failed: false, text: "" };
+    return {
+      failed: true,
+      text: "ERROR: --update-page-baseline: this site's _config.yml names no page_baseline: to update\n",
+    };
+  }
   return checkBaseline(PAGE_GUARD, { record: { src, pages, staticFiles }, write, heldBack, force, file });
 }

@@ -363,8 +363,9 @@ const freshness = {
   ],
   // The symbol index's URLs (plugins/twinbasic/symbol-baseline.mjs), rewritten by
   // any build that adds a heading. package-api.json is not here: the build reads
-  // it, and it decides the bytes of tB/symbols.json.
-  ignoredFiles: ["symbol-baseline.json"],
+  // it, and it decides the bytes of tB/symbols.json. And the page count, which
+  // page_baseline: in docs/_config.yml names, rewritten by a build that adds a page.
+  ignoredFiles: ["symbol-baseline.json", "_page-baseline.json"],
   // The build writes the add-in's archive of the offline tree into Resources/HELP/
   // at its very end, and rewrites the add-in's copy of the symbol index whenever it
   // differs. Neither is an input: the add-in's project file is packed with the

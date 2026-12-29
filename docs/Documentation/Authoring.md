@@ -1157,7 +1157,7 @@ commit, and the retired URL named in the commit message.
 
 **The page count falls, and the drift guard fails on a fall.** A rise rewrites
 the baseline by itself; a fall needs one build with `--update-page-baseline`, and
-`builder/page-baseline.json` is committed with the deletions. [The
+`docs/_page-baseline.json` is committed with the deletions. [The
 page-count drift guard](Building#the-page-count-drift-guard) has the command.
 
 **A page that other pages name as their `parent:` cannot simply be deleted.** The nav

@@ -88,7 +88,6 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 |---|---|---|
 | `modules/twinDocs/` | A | the engine: `builder/`, `lib/`, `book/`, `perf/`, and its own `scripts/` and `test/` |
 | `modules/twinDocs/builder/nav.mjs` | A, mixed | the nav tree; its rule that every page has a permalink, unless a plug-in gives the page its URL, rests on this site's layout and the help add-in |
-| `modules/twinDocs/builder/page-baseline.json` | Site | this site's page count, which the build's drift guard writes beside its own module |
 
 A path in the tables above that starts with `builder/`, `lib/` or `book/` is from this folder.
 

@@ -4,7 +4,7 @@
 // every ordinary build says exactly what a guard that had stopped working would
 // say. These probes make the other assertion -- that it still refuses the
 // things it exists to refuse -- against a scratch baseline file, so nothing
-// here touches builder/page-baseline.json.
+// here touches the file a site names (page_baseline: in its _config.yml).
 //
 // The first probe is the defect that motivated the whole thing: `_config.yml`'s
 // `exclude:` once swallowed AppGlobalClassObject's 37-page `_App/` folder, and
@@ -25,8 +25,8 @@
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { baselineWrites, GUARDED_DEST, GUARDED_SRC } from "../builder/baseline.mjs";
-import { checkPageBaseline } from "../builder/page-baseline.mjs";
+import { baselineWrites } from "../builder/baseline.mjs";
+import { checkPageBaseline, pageBaselineOf } from "../builder/page-baseline.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { baselineFixture, createProbes } from "./lib/gate-probes.mjs";
@@ -55,7 +55,9 @@ if (
 )
   printHelpAndExit(USAGE);
 
-const BASE = { src: GUARDED_SRC, pages: 908, staticFiles: 247 };
+const SRC_ROOT = path.join(REPO_ROOT, "docs");
+const DEST = path.join(SRC_ROOT, "_site");
+const BASE = { src: "docs", pages: 908, staticFiles: 247 };
 
 const { check, report } = createProbes("check_page_baseline");
 const withBaseline = baselineFixture("page-baseline.json");
@@ -129,6 +131,31 @@ await withBaseline(BASE, async (file) => {
   );
 });
 
+await withBaseline(BASE, async (file) => {
+  const r = await checkPageBaseline({ src: "copy", pages: 3, staticFiles: 5, write: true, force: true, file });
+  check(
+    "--update-page-baseline from a foreign source root leaves the file alone",
+    !r.failed && (await readJson(file)).pages === 908,
+    r.text.trim(),
+  );
+});
+
+// --- the file the site names --------------------------------------------------
+
+{
+  const named = pageBaselineOf({ page_baseline: "_counts.json" }, SRC_ROOT);
+  check("page_baseline: is relative to the source tree", named === path.join(SRC_ROOT, "_counts.json"), named);
+  check("a site without page_baseline: has no file", pageBaselineOf({}, SRC_ROOT) === null);
+  const quiet = await checkPageBaseline({ ...BASE, write: true, file: null });
+  check("a site without page_baseline: is not guarded", !quiet.failed && quiet.text === "", quiet.text.trim());
+  const forced = await checkPageBaseline({ ...BASE, write: true, force: true, file: null });
+  check(
+    "--update-page-baseline fails in a site without page_baseline:",
+    forced.failed && forced.text.includes("page_baseline:"),
+    forced.text.trim(),
+  );
+}
+
 await withBaseline(null, async (file) => {
   const r = await checkPageBaseline({ ...BASE, write: false, file });
   check(
@@ -153,26 +180,29 @@ await withBaseline(null, async (file) => {
 // committed baseline, and each had to undo the others' rise after every build.
 
 {
-  const w = baselineWrites({ destRoot: GUARDED_DEST });
+  const w = baselineWrites({ srcRoot: SRC_ROOT, destRoot: DEST });
   check("a build into docs/_site may write", w.write && w.heldBack === "", JSON.stringify(w));
-  const other = baselineWrites({ destRoot: path.join(REPO_ROOT, ".claude", "agent-site") });
+  const other = baselineWrites({ srcRoot: SRC_ROOT, destRoot: path.join(REPO_ROOT, ".claude", "agent-site") });
   check(
     "a build into another --dest may not, and says where it went",
     !other.write && other.heldBack.includes(".claude/agent-site"),
     JSON.stringify(other),
   );
-  const ci = baselineWrites({ destRoot: GUARDED_DEST, ci: true });
+  const ci = baselineWrites({ srcRoot: SRC_ROOT, destRoot: DEST, ci: true });
   check(
     "CI may not write into docs/_site either, and says nothing",
     !ci.write && ci.heldBack === "",
     JSON.stringify(ci),
   );
-  const serve = baselineWrites({ destRoot: GUARDED_DEST, serve: true });
+  const serve = baselineWrites({ srcRoot: SRC_ROOT, destRoot: DEST, serve: true });
   check("--serve may not write", !serve.write && serve.heldBack === "", JSON.stringify(serve));
 }
 
 await withBaseline(BASE, async (file) => {
-  const { write, heldBack } = baselineWrites({ destRoot: path.join(REPO_ROOT, ".claude", "agent-site") });
+  const { write, heldBack } = baselineWrites({
+    srcRoot: SRC_ROOT,
+    destRoot: path.join(REPO_ROOT, ".claude", "agent-site"),
+  });
   const r = await checkPageBaseline({ ...BASE, pages: 920, write, heldBack, file });
   check(
     "a rise built into another --dest leaves the file alone and says so",

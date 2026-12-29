@@ -1178,17 +1178,15 @@ The one definition of the site search's lunr index: its fields and boosts (`FIEL
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `GUARDED_SRC` | `string` | The repo-relative, forward-slashed source root the baselines describe: `"docs"`. `checkBaseline` skips any other source root; `modules/twinDocs/scripts/check_page_baseline.mjs` and `scripts/check_symbol_index.mjs` pass it in their probes. |
-| `GUARDED_DEST` | `string` | The absolute path of `docs/_site`, the online tree `build.bat` writes. |
-| `baselineWrites` | `({ destRoot, ci?, serve?, dryRun? }) → { write, heldBack }` | Whether this build may rewrite the committed files it compares with: the two baselines and the help add-in's copy of the index. `write` is set only for a build into `GUARDED_DEST` outside CI, `--serve` and `--dry-run`. `heldBack` names the destination (`built into .claude/my-site`) when it is the reason, and is `""` otherwise. Called by `runBuild`, and probed by `modules/twinDocs/scripts/check_page_baseline.mjs`. |
-| `checkBaseline` | `(guard, { record, write, heldBack, force, file }) → Promise<{ failed, text }>` | The drift guard `checkPageBaseline` and `checkSymbolBaseline` share. `guard` names the file (`"page"` or `"symbol"`) and says what a loss and a gain are; `record` is what this build publishes, as the file holds it. Does nothing unless `record.src` is `GUARDED_SRC`. With `force` it writes `record` to `file`. Otherwise a missing file fails, or is created when `write` is set; a loss fails; and a gain rewrites `file` when `write` is set, or is reported as not raised when `heldBack` says why. The file is `record` as JSON, indented two spaces, with a closing newline. |
+| `baselineWrites` | `({ srcRoot, destRoot, ci?, serve?, dryRun? }) → { write, heldBack }` | Whether this build may rewrite the committed files it compares with: the two baselines and the help add-in's copy of the index. `write` is set only for a build into `<srcRoot>/_site` outside CI, `--serve` and `--dry-run`. `heldBack` names the destination (`built into .claude/my-site`) when it is the reason, and is `""` otherwise. Called by `runBuild`, and probed by `modules/twinDocs/scripts/check_page_baseline.mjs`. |
+| `checkBaseline` | `(guard, { record, write, heldBack, force, file }) → Promise<{ failed, text }>` | The drift guard `checkPageBaseline` and `checkSymbolBaseline` share. `guard` names the baseline (`"page"` or `"symbol"`) and says what a loss and a gain are; `record` is what this build publishes, as the file holds it. Does nothing when `file` records another `src`, the source tree its figures are of. With `force` it writes `record` to `file`. Otherwise a missing file fails, or is created when `write` is set; a loss fails; and a gain rewrites `file` when `write` is set, or is reported as not raised when `heldBack` says why. The file is `record` as JSON, indented two spaces, with a closing newline. |
 
 ### `page-baseline.mjs`
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `BASELINE_PATH` | `URL` | `builder/page-baseline.json`, the default `file` of `checkPageBaseline`. |
-| `checkPageBaseline` | `({ src, pages, staticFiles, write, heldBack, force, file }) → Promise<{ failed, text }>` | The page-count drift guard, which does nothing unless `src` is `GUARDED_SRC`. With `force` it writes this build's counts to `file`, up or down. Otherwise a missing baseline fails, or is created when `write` is set; a page or static-file count below the baseline fails; and a count above it rewrites `file` when `write` is set, or is reported as not raised when `heldBack` says why. Called by `runBuild` in `tbdocs.mjs`, and by the probes in `modules/twinDocs/scripts/check_page_baseline.mjs`. |
+| `pageBaselineOf` | `(config, srcRoot) → string \| null` | The absolute path of the file `page_baseline:` in `_config.yml` names, relative to the source tree, or `null` for a site without the key. |
+| `checkPageBaseline` | `({ src, pages, staticFiles, write, heldBack, force, file }) → Promise<{ failed, text }>` | The page-count drift guard, which does nothing when `file` is `null` or records another `src`. With `force` and no file it fails. With `force` it writes this build's counts to `file`, up or down. Otherwise a missing baseline fails, or is created when `write` is set; a page or static-file count below the baseline fails; and a count above it rewrites `file` when `write` is set, or is reported as not raised when `heldBack` says why. Called by `runBuild` in `tbdocs.mjs`, and by the probes in `modules/twinDocs/scripts/check_page_baseline.mjs`. |
 
 ### `offline.mjs`
 
@@ -1382,7 +1380,7 @@ These are in `plugins/twinbasic/`.
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `syncAddinIndex` | `({ src, json, write, heldBack, file }) → Promise<string>` | Compares `json`, the `tB/symbols.json` this build wrote, with the help add-in's committed copy, and rewrites the copy when they differ and `write` is set; otherwise it says that they differ, and names the destination when `heldBack` does. Does nothing for a source root other than `GUARDED_SRC`, or when `json` is empty (`--dry-run`). Returns the line to print, `""` when the copy is current; a difference never fails the build. Called by `runBuild` after the symbol index's drift guard. |
+| `syncAddinIndex` | `({ src, json, write, heldBack, file }) → Promise<string>` | Compares `json`, the `tB/symbols.json` this build wrote, with the help add-in's committed copy, and rewrites the copy when they differ and `write` is set; otherwise it says that they differ, and names the destination when `heldBack` does. Does nothing for a source tree other than `docs`, or when `json` is empty (`--dry-run`). Returns the line to print, `""` when the copy is current; a difference never fails the build. Called by `runBuild` after the symbol index's drift guard. |
 | `ADDIN_INDEX_REL` | `string` | `"add-in/Resources/SYMBOLS/symbols.json"`, the default `file` under the repository root. |
 
 #### `addin-project.mjs`
@@ -1421,7 +1419,7 @@ These are in `plugins/twinbasic/`.
 | `auditIndex` | `false` | Implies `check`. Additionally diff the derived tree index against what landed on disk. |
 | `checkFindings` | `null` | Implies `check`. Path to write the findings JSON to. |
 | `fetchAssets` | `null` | Force remote-asset vendoring on or off. `null` means "download unless `$CI` is set". |
-| `updatePageBaseline` | `false` | Record this build's page and static-file counts in `builder/page-baseline.json` whichever way they moved. |
+| `updatePageBaseline` | `false` | Record this build's page and static-file counts in the file `page_baseline:` names, whichever way they moved. |
 | `updateSymbolBaseline` | absent | The twinBASIC plug-in's `--update-symbol-baseline`. Record this build's symbol-index URLs in `plugins/twinbasic/symbol-baseline.json` whichever left it. |
 | `symbolGaps` | absent | The twinBASIC plug-in's `--symbol-gaps`. Path to write the public symbols no page documents to, as JSON. |
 | `serve` | `false` | Start the dev server instead of the one-shot build. |

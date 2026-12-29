@@ -120,7 +120,7 @@ A healthy run prints no `book:` line under its `pdf:` summary. That line warns a
 
 Three more things are normal:
 
-- A page-count **rise** rewrites `builder/page-baseline.json` and says so in the log. Commit the file.
+- A page-count **rise** rewrites `docs/_page-baseline.json` and says so in the log. Commit the file.
 - A new heading on a reference page does the same to `plugins/twinbasic/symbol-baseline.json`, for the [symbol index](#the-symbol-index), and to the help add-in's copy of the index.
 - `git status` can show a regenerated diagram `.svg` or `gantt.svg`. Both are committed artifacts.
 
@@ -223,7 +223,7 @@ When the first check refuses a file of yours, the message names three ways forwa
 ## The page-count drift guard
 {: #the-page-count-drift-guard }
 
-The build counts the pages it discovered and the static files it copied, and compares both against `builder/page-baseline.json`, the same two numbers from the last committed build. Fewer than last time is an error:
+The build counts the pages it discovered and the static files it copied, and compares both against `docs/_page-baseline.json`, the same two numbers from the last committed build. `page_baseline:` in `docs/_config.yml` names the file, and a site without that key has no guard. Fewer than last time is an error:
 
     ERROR: fewer than the last committed build -- pages 871, was 908 (-37)
            Something stopped being discovered, or content was removed on purpose.
@@ -241,7 +241,7 @@ A tight constant would fail on every legitimate removal, and a gate that fails o
 
 ### Where it compares but does not write
 
-- **CI**, recognised by the `CI` environment variable. A run there that rewrote the baseline would accept the drop it was asked to catch. A missing `page-baseline.json` is an error in CI, not a first run.
+- **CI**, recognised by the `CI` environment variable. A run there that rewrote the baseline would accept the drop it was asked to catch. A missing `_page-baseline.json` is an error in CI, not a first run.
 - **`serve.bat`.** Its watcher rebuilds on every save, so a half-deleted page would lower the baseline. The comparison still runs and the console says what happened.
 - **`--dry-run`**, which writes no tree.
 - **A build into another `--dest`.** Only a build into `docs/_site`, the tree `build.bat` writes, records a rise. A build into a folder of your own, so as to keep a second copy of the site or to build beside someone else, leaves the committed file alone and says what a build into `docs/_site` would record:

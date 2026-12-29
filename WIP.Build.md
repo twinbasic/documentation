@@ -33,7 +33,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 |---|---|---|
 | `build.bat` | link + integrity check | broken intra-site links, missing pages, malformed `redirect_from`, duplicate ids, remote `<img src>`, sitemap / search-index gaps, canonical mismatches; it runs on the worker lanes that produced the HTML |
 | `build.bat` | publish allowlist | refuses any file that may not ship, and aborts the build rather than flipping an exit code |
-| `build.bat` | page-count baseline | a rise rewrites `builder/page-baseline.json` and says so; a fall fails the build. Only a build into `docs/_site` writes it |
+| `build.bat` | page-count baseline | a rise rewrites `docs/_page-baseline.json` and says so; a fall fails the build. Only a build into `docs/_site` writes it |
 | `build.bat` | symbol-index URLs | every URL `tB/symbols.json` has published is still in it; a lost one (most often a reworded member heading) fails the build |
 | `build.bat` | nav integrity | every nav-visible `parent:` resolves to exactly one page |
 | `build.bat` | Gantt sections | every task handed to the build's Gantt chart has a section and a place in the chart |
@@ -729,7 +729,7 @@ in `builder/write.mjs`): a build removes a skipped sibling rather than leaving i
 mode prepares `_serve` alone. `check_cli.mjs` probes the rule.
 
 **Files the build writes into a source folder are not sources** (`IGNORED_FILES`,
-`IGNORED_PATHS`): `page-baseline.json` and `symbol-baseline.json` are written after the tree, so
+`IGNORED_PATHS`): `_page-baseline.json` and `symbol-baseline.json` are written after the tree, so
 counting them would mark every tree that added a page stale on the next `check.bat`;
 `package-api.json` is an input and is counted. Under `add-in/`, `Resources/HELP/` (the help
 archive) and `Resources/SYMBOLS/symbols.json` (the copy the build rewrites) are skipped by path:
@@ -800,7 +800,7 @@ still work, not that your page renders.
 **A floor is not a drift check.** A constant floor catches a loss only while the site is close to
 it: a site of 914 pages that loses 37 to a blanket `**/_*/**` exclude (the AppGlobalClassObject
 pages live under `_App/`) still clears a floor written for 836. The guard is
-`builder/page-baseline.json`, a committed artifact of the same kind as `inter-metrics.json`,
+`docs/_page-baseline.json` (`page_baseline:` in `_config.yml`), a committed artifact of the same kind as `inter-metrics.json`,
 holding the page and static-file counts: **a rise rewrites it and says so, a fall fails the
 build.** A tight floor is the wrong alternative: it fires on every legitimate page removal, and a
 gate that fires on ordinary work gets switched off. `--update-page-baseline` records a fall, in
@@ -812,8 +812,8 @@ second in [modules/twinDocs/scripts/check_tree_fresh.mjs](modules/twinDocs/scrip
 
 - **The baseline is keyed to a source tree.** `check_links_diff.mjs` runs `tbdocs` over
   `modules/twinDocs/test/fixtures/check-src`, three pages; an unkeyed baseline would report hundreds of pages
-  missing. `GUARDED_SRC` names the tree the numbers are of and every other root is skipped in
-  silence.
+  missing. The file records the tree its numbers are of (`src`), a build of any other tree is
+  skipped in silence, and a site that names no file has no guard.
 - **The build writes a tracked file, so `check_tree_fresh.mjs` must not count it**
   (`IGNORED_FILES`), or the next `check.bat` would call the tree it had just built stale, on
   exactly the builds that added a page. `dot` and `vendorAssets` write into `docs/` and escape

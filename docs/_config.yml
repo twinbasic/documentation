@@ -116,6 +116,11 @@ picture_svg:
   offline: false
   book: true
 
+# The page and static-file counts of the last committed build, relative to docs/,
+# which a build that publishes fewer fails against and one that publishes more
+# rewrites (builder/page-baseline.mjs). A site without the key has no such check.
+page_baseline: _page-baseline.json
+
 # What draws the pages (builder/theme.mjs): `docs` is the engine's own docs theme,
 # with the nav tree, the search box and the two palettes; a module path, relative to
 # the project root, is a site's own; without the key a page is its content in a plain

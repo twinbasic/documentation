@@ -149,7 +149,7 @@ import {
   writeSearchIndex,
 } from "./search-index.mjs";
 import { baselineWrites } from "./baseline.mjs";
-import { checkPageBaseline } from "./page-baseline.mjs";
+import { checkPageBaseline, pageBaselineOf } from "./page-baseline.mjs";
 import {
   publishPolicyFor,
   unpublishableSourceFiles,
@@ -2502,13 +2502,12 @@ export async function runBuild(opts) {
   // regressed or content was deleted. It compares against a committed
   // baseline rather than a literal floor -- see page-baseline.mjs for why a
   // floor could not do the job.
-  // Relative to the project root and forward-slashed, so it matches
-  // GUARDED_SRC however --src was spelled. tbdocs also runs over
-  // test/fixtures/check-src, which has no baseline and must not be measured
-  // against the site's.
+  // Relative to the project root and forward-slashed, so it matches the `src`
+  // a baseline records however --src was spelled.
   const guardedSrc = path.relative(PROJECT_ROOT, path.resolve(opts.src ?? "docs")).replaceAll(path.sep, "/");
   // A build into another --dest compares and writes nothing -- see baseline.mjs.
   const { write: mayWrite, heldBack } = baselineWrites({
+    srcRoot,
     destRoot,
     ci: !!process.env.CI,
     serve: !!opts.serve,
@@ -2521,6 +2520,7 @@ export async function runBuild(opts) {
     write: mayWrite,
     heldBack,
     force: !!opts.updatePageBaseline,
+    file: pageBaselineOf(site.config, srcRoot),
   });
   if (drift.text) process.stdout.write(drift.text);
   if (drift.failed) failBuild();

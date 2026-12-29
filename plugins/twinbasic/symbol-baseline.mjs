@@ -73,8 +73,8 @@ const SYMBOL_GUARD = {
  *
  * @param {object} o
  * @param {string} o.src        this build's source root, repo-relative with
- *                              forward slashes; anything but GUARDED_SRC is
- *                              skipped
+ *                              forward slashes; a list that records another
+ *                              is not compared with
  * @param {Iterable<string>} o.urls  every URL in this build's index
  * @param {boolean} o.write     may the list be rewritten? (false under CI,
  *                              --serve and --dry-run, and for a --dest other

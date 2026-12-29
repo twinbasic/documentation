@@ -49,11 +49,11 @@ const IGNORED_DIRS = new Set([".git", "node_modules"]);
 // Files the build WRITES into a source directory. They are outputs, so their
 // mtime says nothing about whether the tree is current -- and because the build
 // writes them after the tree, including one would mark every fresh tree stale.
-// page-baseline.json is written by the drift guard whenever the page count
+// The page baseline is written by the drift guard whenever the page count
 // rises (builder/page-baseline.mjs), so `build.bat && check.bat` would have
-// failed on the next run after any page addition. A site names what its
-// plug-ins write so.
-const IGNORED_FILES = new Set(["page-baseline.json", ...ignoredFiles]);
+// failed on the next run after any page addition. The site names these files:
+// its page baseline, and what its plug-ins write.
+const IGNORED_FILES = new Set(ignoredFiles);
 
 // The same by their place in the repository, for a path whose name alone does
 // not tell it from a source.

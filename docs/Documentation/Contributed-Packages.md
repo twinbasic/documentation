@@ -76,9 +76,9 @@ The examples below call the package **myPackage**; write your package's name in 
    build.bat && check.bat && test.bat
    ```
 
-   A page added to the section raises the page count, and the build writes the new count to `builder/page-baseline.json`. A section that has lost a page needs `build.bat --update-page-baseline` ([The page-count drift guard](Building#the-page-count-drift-guard)).
+   A page added to the section raises the page count, and the build writes the new count to `docs/_page-baseline.json`. A section that has lost a page needs `build.bat --update-page-baseline` ([The page-count drift guard](Building#the-page-count-drift-guard)).
 
-9. **Commit it all together:** the pages, the snapshot, the samples' `Settings`, the test cases, `RunAll.twin`, `expect.json` and `builder/page-baseline.json` if it changed. In the pull request's description, paste the `examples.bat` command and the line its run ends with.
+9. **Commit it all together:** the pages, the snapshot, the samples' `Settings`, the test cases, `RunAll.twin`, `expect.json` and `docs/_page-baseline.json` if it changed. In the pull request's description, paste the `examples.bat` command and the line its run ends with.
 
 ## What the tools catch
 

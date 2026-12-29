@@ -558,12 +558,15 @@ early, not after it has set.
      Notes and pages name `builder/`, `lib/`, `book/` and `perf/` from the engine's folder, and
      everything else, and every command and link, in full.
 
+   - **Step 8, the page count** (2026-12-29): `page_baseline:` in `_config.yml` names the file,
+     `docs/_page-baseline.json` here, and a site without the key has no guard. `GUARDED_SRC` is
+     gone: a baseline's own `src` says which tree it is of, and a build of another is skipped.
+     Output differed on the Documentation pages that name the file.
+
    **What is left:**
    - A `package.json` of the engine's own, and how the site installs what it names; its own
      `biome.jsonc`; a small fixture site for its tests: `plugins.test.mjs`, `theme.test.mjs`,
      `render.test.mjs` and `check_code_regions.mjs` read this site's config and pages.
-   - `builder/page-baseline.json` is this site's page count inside the engine: it belongs beside
-     `docs/_config.yml`, named by it.
    - A tool's usage text names it from the engine's folder (`node scripts/check_lint.mjs`), which is
      not the command typed at the root.
    - `perf/pdf-specimen.mjs` imports `png.mjs` from the site.

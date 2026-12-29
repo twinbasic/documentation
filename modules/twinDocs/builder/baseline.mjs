@@ -21,40 +21,34 @@
 //     `docs/`, so a page half-deleted in an editor would ratchet a baseline
 //     down and a half-added one would ratchet it up. The comparison still
 //     runs, so the console still says what happened.
-//   - **Only a build into the default tree writes**, `docs/_site` as build.bat
-//     builds it. A build into another `--dest` is someone's private copy:
+//   - **Only a build into the default tree writes**, the source tree's own
+//     `_site`, as a build with no `--dest` writes it. A build into another `--dest` is someone's private copy:
 //     compare_trees builds two, and agents working side by side each build
 //     into a folder of their own. Each of those rewriting the committed file
 //     left every other checkout with a change to undo after every build. It
 //     still compares, and says what a build into the default tree would
 //     record. The offline archive (offline-archive-step.mjs) has the same rule.
 //
-// **A baseline describes one source tree, and the guard says which.** tbdocs
-// is not only run over `docs/`: scripts/check_links_diff.mjs spawns it over
-// test/fixtures/check-src, three pages, to compare the link check's two front
-// ends. A baseline keyed to nothing would meet that build with "905 pages
-// missing" -- a loud, confident, entirely wrong finding, on a harness whose
-// whole job is to notice when two front ends disagree. So GUARDED_SRC names
-// the tree the figures are of, each file records it, and every other source
-// root is skipped in silence rather than measured against figures that were
-// never about it.
+// **A baseline describes one source tree, and its file says which** (`src`).
+// A build of another tree that finds the file, a copy of the site or a fixture
+// that names the same one, is skipped in silence rather than measured against
+// figures that were never about it.
 
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { PROJECT_ROOT } from "./project-root.mjs";
 
-// Relative to the project root, forward slashes. The documentation site is the only tree the
-// guards have figures for.
-export const GUARDED_SRC = "docs";
-
-// The online tree build.bat writes, tbdocs's default --dest for GUARDED_SRC.
-export const GUARDED_DEST = path.join(PROJECT_ROOT, GUARDED_SRC, "_site");
+// A file as the messages name it: from the project root, with forward slashes.
+const named = (file) =>
+  path.relative(PROJECT_ROOT, file instanceof URL ? fileURLToPath(file) : path.resolve(file)).replaceAll(path.sep, "/");
 
 /**
- * May this build rewrite the committed files it compares with (the two
- * baselines and the help add-in's copy of the index)?
+ * May this build rewrite the committed files it compares with (the page
+ * baseline, and what the plug-ins' guards keep)?
  *
  * @param {object} o
+ * @param {string} o.srcRoot   the source tree this build reads, absolute
  * @param {string} o.destRoot  the online tree this build writes, absolute
  * @param {boolean} [o.ci]     the build runs under CI ($CI set)
  * @param {boolean} [o.serve]  the build is a `--serve` rebuild
@@ -63,12 +57,11 @@ export const GUARDED_DEST = path.join(PROJECT_ROOT, GUARDED_SRC, "_site");
  *   is not written when the destination is the reason, "" otherwise: CI and
  *   `--serve` compare without a word about it
  */
-export function baselineWrites({ destRoot, ci = false, serve = false, dryRun = false }) {
+export function baselineWrites({ srcRoot, destRoot, ci = false, serve = false, dryRun = false }) {
   if (ci || serve || dryRun) return { write: false, heldBack: "" };
   // Windows paths compare without case, which path.relative allows for.
-  if (path.relative(path.resolve(destRoot), GUARDED_DEST) === "") return { write: true, heldBack: "" };
-  const rel = path.relative(PROJECT_ROOT, path.resolve(destRoot)).replaceAll(path.sep, "/");
-  return { write: false, heldBack: `built into ${rel}` };
+  if (path.relative(path.resolve(destRoot), path.join(srcRoot, "_site")) === "") return { write: true, heldBack: "" };
+  return { write: false, heldBack: `built into ${named(destRoot)}` };
 }
 
 async function readBaseline(file) {
@@ -93,10 +86,10 @@ async function writeBaseline(file, record) {
 // `--src docs` form would hand the reader a build with no link or integrity
 // check, on the change most likely to have broken links. Both forms are given
 // because the wrapper is Windows-only and the docs are not.
-function acceptCommands(name) {
+function acceptCommands(name, src) {
   return (
     `         build.bat --update-${name}-baseline\n` +
-    `         node builder/tbdocs.mjs --src ${GUARDED_SRC} --check-audit-index --update-${name}-baseline\n`
+    `         node ${named(new URL("./tbdocs.mjs", import.meta.url))} --src ${src} --check-audit-index --update-${name}-baseline\n`
   );
 }
 
@@ -104,8 +97,8 @@ function acceptCommands(name) {
  * Compare this build's record with the committed baseline.
  *
  * @param {object} guard  what is compared, and the words for it
- * @param {string} guard.name  "page" or "symbol": the file is
- *        builder/<name>-baseline.json, and --update-<name>-baseline accepts a loss
+ * @param {string} guard.name  "page" or "symbol": what the messages call the
+ *        baseline, and --update-<name>-baseline accepts a loss
  * @param {string} guard.missing  the rest of the sentence that says the file
  *        is missing: what goes unchecked without it
  * @param {(record: object) => string} guard.created  the figures a new file holds
@@ -117,8 +110,8 @@ function acceptCommands(name) {
  *        gained, or "" when nothing was
  * @param {object} o
  * @param {object} o.record  what this build publishes, as the file holds it;
- *        its `src` is this build's source root, repo-relative with forward
- *        slashes, and anything but GUARDED_SRC is skipped
+ *        its `src` is this build's source tree, from the project root with
+ *        forward slashes, and a file that records another is skipped
  * @param {boolean} o.write  may the file be rewritten? (baselineWrites: false
  *        under CI, --serve and --dry-run, and for another --dest)
  * @param {string} [o.heldBack]  why it may not, said beside a gain that is not
@@ -128,8 +121,8 @@ function acceptCommands(name) {
  * @returns {Promise<{failed: boolean, text: string}>}
  */
 export async function checkBaseline(guard, { record, write, heldBack = "", force = false, file }) {
-  if (record.src !== GUARDED_SRC) return { failed: false, text: "" };
   const baseline = await readBaseline(file);
+  if (baseline && baseline.src !== record.src) return { failed: false, text: "" };
 
   if (force) {
     await writeBaseline(file, record);
@@ -141,9 +134,9 @@ export async function checkBaseline(guard, { record, write, heldBack = "", force
       return {
         failed: true,
         text:
-          `ERROR: builder/${guard.name}-baseline.json is missing, ${guard.missing}` +
+          `ERROR: ${named(file)} is missing, ${guard.missing}` +
           "       Restore it from git, or regenerate it with:\n" +
-          acceptCommands(guard.name),
+          acceptCommands(guard.name, record.src),
       };
     }
     await writeBaseline(file, record);
@@ -151,20 +144,20 @@ export async function checkBaseline(guard, { record, write, heldBack = "", force
   }
 
   const lost = guard.lost(baseline, record);
-  if (lost) return { failed: true, text: lost + acceptCommands(guard.name) };
+  if (lost) return { failed: true, text: lost + acceptCommands(guard.name, record.src) };
 
   const gained = guard.gained(baseline, record);
   if (gained && write) {
     await writeBaseline(file, record);
     return {
       failed: false,
-      text: `${guard.name} baseline raised: ${gained} (commit builder/${guard.name}-baseline.json)\n`,
+      text: `${guard.name} baseline raised: ${gained} (commit ${named(file)})\n`,
     };
   }
   if (gained && heldBack) {
     return {
       failed: false,
-      text: `${guard.name} baseline not raised: ${gained} (${heldBack}; a build into ${GUARDED_SRC}/_site records it)\n`,
+      text: `${guard.name} baseline not raised: ${gained} (${heldBack}; a build into ${record.src}/_site records it)\n`,
     };
   }
   return { failed: false, text: "" };
