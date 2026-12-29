@@ -29,9 +29,9 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createStaticHandler } from "../builder/static-files.mjs";
-import { die, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { createStaticHandler } from "../modules/twinDocs/builder/static-files.mjs";
+import { die, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { serveLoopback } from "../test/addin/pages.mjs";
 import { removeTree } from "./lib/tb-ide-copy.mjs";
 import { leaseSlot, shutdownIde } from "./lib/tb-ide.mjs";

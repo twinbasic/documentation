@@ -166,8 +166,8 @@ import {
   printHelpAndExit,
   refuseTogether,
   withUsageError,
-} from "../lib/cli.mjs";
-import { droverOption } from "./lib/drover-one.mjs";
+} from "../modules/twinDocs/lib/cli.mjs";
+import { droverOption } from "../modules/twinDocs/scripts/lib/drover-one.mjs";
 import { HarnessError, optionSeconds, secondsText, timeoutMs } from "./lib/harness-settings.mjs";
 import { findIde, unsupportedIde } from "./lib/tb-install.mjs";
 import {

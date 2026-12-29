@@ -14,8 +14,8 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { markdownFilesSync } from "../../lib/markdown-files.mjs";
-import { maskCode } from "../../lib/markdown.mjs";
+import { markdownFilesSync } from "../../modules/twinDocs/lib/markdown-files.mjs";
+import { maskCode } from "../../modules/twinDocs/lib/markdown.mjs";
 import { isDark } from "./shot-kinds.mjs";
 import { SHOT_SCALE } from "./shot-manifest.mjs";
 import { shownPixels } from "./shot-pictures.mjs";

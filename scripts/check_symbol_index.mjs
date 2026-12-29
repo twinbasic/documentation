@@ -27,11 +27,10 @@
 //   - the drift guard's refusals, which on a healthy tree it never shows.
 
 import { readFile } from "node:fs/promises";
-import { GUARDED_SRC } from "../builder/baseline.mjs";
 import { checkSymbolBaseline } from "../plugins/twinbasic/symbol-baseline.mjs";
 import { deriveSymbolIndex, headingsOf, serializeSymbolIndex, symbolPages } from "../plugins/twinbasic/symbols.mjs";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { baselineFixture, createProbes } from "./lib/gate-probes.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { baselineFixture, createProbes } from "../modules/twinDocs/scripts/lib/gate-probes.mjs";
 import { apiSnapshot, isPublicType, logicalLinesRaw, parseSources, parseTwin, projectNameOf } from "./lib/twin-api.mjs";
 import { MODIFIERS } from "./lib/twin-declarations.mjs";
 
@@ -2127,11 +2126,11 @@ check(
 const withBaseline = baselineFixture("symbol-baseline.json");
 const urlsIn = async (file) => JSON.parse(await readFile(file, "utf8")).urls;
 const BASE = ["/tB/Modules/Strings/Left", "/tB/Packages/tbIDE/ToolWindows#add"];
-const BASE_FILE = { src: GUARDED_SRC, urls: BASE };
+const BASE_FILE = { src: "docs", urls: BASE };
 
 await withBaseline(BASE_FILE, async (file) => {
   const out = await checkSymbolBaseline({
-    src: GUARDED_SRC,
+    src: "docs",
     urls: ["/tB/Modules/Strings/Left", "/tB/Packages/tbIDE/ToolWindows#add-method"],
     write: true,
     file,
@@ -2143,7 +2142,7 @@ await withBaseline(BASE_FILE, async (file) => {
   );
 });
 await withBaseline(BASE_FILE, async (file) => {
-  const out = await checkSymbolBaseline({ src: GUARDED_SRC, urls: [...BASE, "/tB/Core/Dim"], write: true, file });
+  const out = await checkSymbolBaseline({ src: "docs", urls: [...BASE, "/tB/Core/Dim"], write: true, file });
   check(
     "a new URL is accepted and recorded",
     !out.failed && (await urlsIn(file)).includes("/tB/Core/Dim"),
@@ -2151,7 +2150,7 @@ await withBaseline(BASE_FILE, async (file) => {
   );
 });
 await withBaseline(BASE_FILE, async (file) => {
-  const out = await checkSymbolBaseline({ src: GUARDED_SRC, urls: [...BASE, "/tB/Core/Dim"], write: false, file });
+  const out = await checkSymbolBaseline({ src: "docs", urls: [...BASE, "/tB/Core/Dim"], write: false, file });
   check(
     "a new URL with write:false leaves the file alone",
     !out.failed && (await urlsIn(file)).length === 2,
@@ -2159,22 +2158,27 @@ await withBaseline(BASE_FILE, async (file) => {
   );
 });
 await withBaseline(BASE_FILE, async (file) => {
-  const out = await checkSymbolBaseline({ src: GUARDED_SRC, urls: BASE, write: true, file });
+  const out = await checkSymbolBaseline({ src: "docs", urls: BASE, write: true, file });
   check("an unchanged index says nothing", !out.failed && out.text === "", show(out.text));
 });
 await withBaseline(BASE_FILE, async (file) => {
-  await checkSymbolBaseline({ src: GUARDED_SRC, urls: BASE.slice(0, 1), write: false, force: true, file });
+  await checkSymbolBaseline({ src: "docs", urls: BASE.slice(0, 1), write: false, force: true, file });
   check("--update-symbol-baseline records a removal on request", (await urlsIn(file)).length === 1);
 });
 await withBaseline(BASE_FILE, async (file) => {
-  const out = await checkSymbolBaseline({ src: "test/fixtures/check-src", urls: [], write: true, file });
+  const out = await checkSymbolBaseline({
+    src: "modules/twinDocs/test/fixtures/check-src",
+    urls: [],
+    write: true,
+    file,
+  });
   check(
     "a foreign source root is ignored, not measured",
     !out.failed && out.text === "" && (await urlsIn(file)).length === 2,
   );
 });
 await withBaseline(null, async (file) => {
-  const out = await checkSymbolBaseline({ src: GUARDED_SRC, urls: BASE, write: false, file });
+  const out = await checkSymbolBaseline({ src: "docs", urls: BASE, write: false, file });
   check(
     "a missing list fails where the build may not write (CI)",
     out.failed && out.text.includes("missing"),
@@ -2182,7 +2186,7 @@ await withBaseline(null, async (file) => {
   );
 });
 await withBaseline(null, async (file) => {
-  const out = await checkSymbolBaseline({ src: GUARDED_SRC, urls: BASE, write: true, file });
+  const out = await checkSymbolBaseline({ src: "docs", urls: BASE, write: true, file });
   check(
     "a missing list is created where it may write",
     !out.failed && (await urlsIn(file)).length === 2,

@@ -18,8 +18,8 @@
 
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { ledgerFile, readLedger, runGit, unrecordedPictures } from "./lib/shot-ledger.mjs";
 import { REVIEW_ROOT } from "./lib/shot-session.mjs";
 

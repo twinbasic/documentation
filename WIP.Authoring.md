@@ -66,7 +66,7 @@ This example...
 
 Formatting conventions:
 
-- Heading levels: the page title is `#` (a *chapter* -- a page may legitimately have more than one). Top-level sections (Example, See Also, ...) are `##`; subsections `###`. Do **not** skip `##` with the `# Title` -> `### Example` pattern many older pages use: it is a heading-order defect on the built site. `headingLevelNormalizePlugin` in [builder/render.mjs](builder/render.mjs) repairs those pages at build time (it raises `h3`->`h2` on any page that uses h1 and h3 but no h2), so existing pages need no mass edit -- but new content must use correct levels, and pages that already mix `##` and `###` are left untouched. A mixed page that skips a level is a real defect the normalizer does not repair; axe's `heading-order` rule guards the sample against it.
+- Heading levels: the page title is `#` (a *chapter* -- a page may legitimately have more than one). Top-level sections (Example, See Also, ...) are `##`; subsections `###`. Do **not** skip `##` with the `# Title` -> `### Example` pattern many older pages use: it is a heading-order defect on the built site. `headingLevelNormalizePlugin` in [builder/render.mjs](modules/twinDocs/builder/render.mjs) repairs those pages at build time (it raises `h3`->`h2` on any page that uses h1 and h3 but no h2), so existing pages need no mass edit -- but new content must use correct levels, and pages that already mix `##` and `###` are left untouched. A mixed page that skips a level is a real defect the normalizer does not repair; axe's `heading-order` rule guards the sample against it.
 - `**...**` for keywords/literal tokens; `*...*` for placeholders/arguments.
 - Code blocks use ` ```tb ` (highlighted via Shiki using the vendored `plugins/twinbasic/twinbasic.tmLanguage.json` grammar).
 - Parameter lists use the deflist `term` + `: definition` indentation pattern (NOT the MS-style markdown table).
@@ -466,7 +466,7 @@ Some kept terms are referenced by in-doc anchors. The most prominent is `idiom` 
 
 ## A new top-level section
 
-**A new top-level section needs these besides its folder**, and nothing checks the `nav_order` or the *Where content lives* line: a `nav_order` between its neighbours; an entry in `docs/_book.yml` for every page, in a part or in `left_out:` with a reason, which the build warns about under its `pdf:` summary when one is missing; a line in *Where content lives* in `docs/Documentation/Authoring.md`; and the page-count rise that `build.bat` writes to `builder/page-baseline.json`, committed with the pages. The Challenges and Videos sections are in `left_out:`. The IDE part holds every IDE page, and names its chapters one by one, so a new page in a new IDE folder warns until it goes into the part. A link from the book to a left-out page opens the website, and the pass over `book.html` lists it as `OUT OF BOOK`. A section index lists its topics by hand and sets `has_toc: false`, or the template appends a second, automatic list of its children.
+**A new top-level section needs these besides its folder**, and nothing checks the `nav_order` or the *Where content lives* line: a `nav_order` between its neighbours; an entry in `docs/_book.yml` for every page, in a part or in `left_out:` with a reason, which the build warns about under its `pdf:` summary when one is missing; a line in *Where content lives* in `docs/Documentation/Authoring.md`; and the page-count rise that `build.bat` writes to `docs/_page-baseline.json`, committed with the pages. The Challenges and Videos sections are in `left_out:`. The IDE part holds every IDE page, and names its chapters one by one, so a new page in a new IDE folder warns until it goes into the part. A link from the book to a left-out page opens the website, and the pass over `book.html` lists it as `OUT OF BOOK`. A section index lists its topics by hand and sets `has_toc: false`, or the template appends a second, automatic list of its children.
 
 ## An attribute's `Applicable to:` line
 
@@ -545,12 +545,12 @@ between them becomes something a reader needs.
 
 lunr's tokeniser splits on **whitespace and hyphens only** (`/[\s\-]+/`), and the site's
 query adds a *trailing* wildcard. Put those together and a heading written
-`### scripts/check_page_baseline.mjs` indexes as one token beginning `scripts/`, which a
+`### modules/twinDocs/scripts/check_page_baseline.mjs` indexes as one token beginning `scripts/`, which a
 reader's query `check_page_baseline` can never prefix-match. Measured:
 
 | query | results |
 |---|---|
-| `scripts/check_page_baseline.mjs` | 4 |
+| `modules/twinDocs/scripts/check_page_baseline.mjs` | 4 |
 | `check_page_baseline` | **0** |
 | `check-page-baseline` | 420, as noise --- hyphens split, so it becomes three common words |
 

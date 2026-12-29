@@ -22,8 +22,8 @@
 //     loads into none of them, and the run has no need to refuse while one is
 //     there.
 
-import { exitOnCrash } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { exitOnCrash } from "../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { runLanes } from "./lib/lane-runner.mjs";
 import path from "node:path";
 

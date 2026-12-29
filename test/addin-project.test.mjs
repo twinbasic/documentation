@@ -14,7 +14,7 @@
 // a CRLF checkout beside an LF one.
 //
 // That docs/_config.yml declares the download, at a path the publish allowlist
-// exempts, is scripts/check_publish_policy.mjs's to assert; nothing here reads
+// exempts, is modules/twinDocs/scripts/check_publish_policy.mjs's to assert; nothing here reads
 // docs/.
 //
 // Runs with a bare `node --test test/addin-project.test.mjs`: needs git, but no
@@ -34,7 +34,7 @@ import {
   packAddinProject,
   writeAddinProject,
 } from "../plugins/twinbasic/addin-project.mjs";
-import { archiveSkips } from "../builder/offline-archive-step.mjs";
+import { archiveSkips } from "../modules/twinDocs/builder/offline-archive-step.mjs";
 import {
   checkOfflineArchive,
   collectEntries,
@@ -46,9 +46,9 @@ import {
   planUnits,
   writeArchive,
   writeOfflineArchive,
-} from "../lib/offline-archive.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
-import { formatSize, linkFrom } from "../builder/counts.mjs";
+} from "../modules/twinDocs/lib/offline-archive.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
+import { formatSize, linkFrom } from "../modules/twinDocs/builder/counts.mjs";
 import { downloadsKept, refuseDownloads, testProjectRows } from "../plugins/twinbasic/downloads.mjs";
 import { importProject, packFiles, readProject } from "../scripts/impexp.mjs";
 

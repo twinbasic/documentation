@@ -225,7 +225,7 @@ import { tmpdir, userInfo } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import puppeteer from "puppeteer";
-import { createStaticHandler } from "../builder/static-files.mjs";
+import { createStaticHandler } from "../modules/twinDocs/builder/static-files.mjs";
 import {
   die,
   exitOnCrash,
@@ -235,11 +235,11 @@ import {
   refuseTogether,
   regexOption,
   withUsageError,
-} from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+} from "../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { hoverText, mouseAway, pointOf, restMouse } from "../test/addin/hover.mjs";
 import { frameEval, frameOf, serveLoopback } from "../test/addin/pages.mjs";
-import { launchBrowser } from "./lib/browser.mjs";
+import { launchBrowser } from "../modules/twinDocs/scripts/lib/browser.mjs";
 import { annotate as annotateOver, LAYER_ID, resolveAnchors, unannotate } from "./svgshot/annotate.mjs";
 import { COMPOSITE_ID, composite, uncomposite } from "./lib/shot-composite.mjs";
 import { tearBelow, tearMenu, untearMenu } from "./lib/shot-tear.mjs";
@@ -311,7 +311,7 @@ import { applyPicture, applySvg, dropPicture, restorePictures, restoreSvg, svgOf
 import { freezePage, showFrozen } from "./lib/shot-freeze.mjs";
 import { FIRST_RUN, guardSource, SETTLED, settingsHash } from "./lib/shot-first-run.mjs";
 import { sessionRun } from "./lib/shot-front.mjs";
-import { droverNodeModule, lanesRefusal, startDroverRun } from "./lib/lanes.mjs";
+import { droverNodeModule, lanesRefusal, startDroverRun } from "../modules/twinDocs/scripts/lib/lanes.mjs";
 import { ARGS_VARIABLE, relayDrover } from "./lib/shot-drover.mjs";
 import { openJournal, recoverDead, regexOf } from "./lib/shot-journal.mjs";
 import { SETTINGS_RESOURCE } from "./lib/lane-runner.mjs";
@@ -350,7 +350,7 @@ import {
   WINDOW_WHY,
   writeVerdict,
 } from "./lib/shot-stage.mjs";
-import { onStop, writeRecord } from "./lib/record-lines.mjs";
+import { onStop, writeRecord } from "../modules/twinDocs/scripts/lib/record-lines.mjs";
 import { staleBundle, writeJudged } from "./svgshot/redraw.mjs";
 import { diffPicture } from "./lib/shot-diff.mjs";
 import { attach, listen } from "./lib/tb-cdp.mjs";

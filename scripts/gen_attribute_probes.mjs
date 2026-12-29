@@ -53,8 +53,8 @@ import {
   writeProbeResources,
   writeRaw,
 } from "./lib/attribute-probe-kit.mjs";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { DOCS_DIR } from "../lib/repo-paths.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { DOCS_DIR } from "../modules/twinDocs/lib/repo-paths.mjs";
 
 exitOnCrash();
 

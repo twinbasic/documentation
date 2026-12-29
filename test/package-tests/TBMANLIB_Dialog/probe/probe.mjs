@@ -23,7 +23,7 @@ import {
   parseCli,
   printHelpAndExit,
   withUsageError,
-} from "../../../../lib/cli.mjs";
+} from "../../../../modules/twinDocs/lib/cli.mjs";
 
 const USAGE = `usage: node test/package-tests/TBMANLIB_Dialog/probe/probe.mjs [--arch win32|win64] [--timeout S] [--overlay D] <ids> [<ids> ...] [-h, --help]
 

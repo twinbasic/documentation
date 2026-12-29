@@ -3,10 +3,18 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { CliError, die, exitOnCrash, parseCli, printHelpAndExit, refuseTogether, withUsageError } from "../lib/cli.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
+import {
+  CliError,
+  die,
+  exitOnCrash,
+  parseCli,
+  printHelpAndExit,
+  refuseTogether,
+  withUsageError,
+} from "../modules/twinDocs/lib/cli.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { calloutLabelsOf } from "../plugins/twinbasic/callout-labels.mjs";
-import { markdownFiles } from "../lib/markdown-files.mjs";
+import { markdownFiles } from "../modules/twinDocs/lib/markdown-files.mjs";
 import { findIde, listIdes } from "../scripts/lib/tb-install.mjs";
 import { downloadTwinpack, latestVersion, twinpackFiles, twinservListing } from "./lib/sync.mjs";
 import {

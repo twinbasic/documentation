@@ -11,8 +11,8 @@
 // which addin_test.mjs shares; ide-test.bat is the wrapper. Not a gate.
 
 import path from "node:path";
-import { exitOnCrash } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { exitOnCrash } from "../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { runLanes } from "./lib/lane-runner.mjs";
 
 exitOnCrash();

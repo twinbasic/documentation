@@ -4,7 +4,7 @@
 The IDE screenshots drawn as SVG (scripts/svgshot/) carry their text as real
 text, in subsets of the fonts the IDE drew it with: one subset per font per
 picture, holding exactly the characters that picture needs.  This does the
-subsetting, with the same fontTools options scripts/build_fonts.py gives the
+subsetting, with the same fontTools options modules/twinDocs/scripts/build_fonts.py gives the
 site's webfonts, and keeps the hinting, so the text renders as the IDE drew it.
 
     python -m pip install "fonttools[woff]"

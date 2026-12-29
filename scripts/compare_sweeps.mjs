@@ -20,7 +20,7 @@
 
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
-import { die, exitOnCrash } from "../lib/cli.mjs";
+import { die, exitOnCrash } from "../modules/twinDocs/lib/cli.mjs";
 
 exitOnCrash();
 

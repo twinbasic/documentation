@@ -26,9 +26,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
-import { createProbes } from "./lib/gate-probes.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
+import { createProbes } from "../modules/twinDocs/scripts/lib/gate-probes.mjs";
 
 const TABLE = "WIP.EngineBoundary.md";
 const CLASSES = new Set(["A", "A, mixed", "B plug-in", "B tool", "C", "Site", "external"]);

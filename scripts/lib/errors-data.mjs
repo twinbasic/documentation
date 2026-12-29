@@ -7,8 +7,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import yaml from "js-yaml";
-import { parseFrontmatter } from "../../lib/frontmatter.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { parseFrontmatter } from "../../modules/twinDocs/lib/frontmatter.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 
 export const ERRORS_DIR = path.join(REPO_ROOT, "errors");
 export const MESSAGES_FILE = "messages.yml";

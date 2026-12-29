@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { before, test } from "node:test";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 import { sleep } from "../../scripts/lib/tb-ide.mjs";
 import { pressKey, waitFor } from "../../scripts/lib/tb-operate.mjs";
 import { scenario } from "../addin/scenario.mjs";

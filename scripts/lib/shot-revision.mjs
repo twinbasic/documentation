@@ -17,7 +17,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { isOutputTree } from "../../lib/markdown-files.mjs";
+import { isOutputTree } from "../../modules/twinDocs/lib/markdown-files.mjs";
 
 /**
  * Runs git in `cwd` and returns {status, stdout}: status 0 and its output as text, or its

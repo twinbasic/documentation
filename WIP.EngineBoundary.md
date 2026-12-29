@@ -52,8 +52,9 @@ until then the plug-ins are these files:
 |---|---|---|
 | `README.md`, `REVIEW.md`, `LICENSE`, `CNAME` | Site | twinDocs takes a copy of the licence at extraction |
 | `.gitignore`, `.gitattributes`, `.git-blame-ignore-revs`, `.gitmodules` | Site | |
-| `biome.jsonc` | Site | the lint scope of the whole repository; twinDocs gets its own in phase 6 |
-| `package.json`, `package-lock.json` | Site | twinDocs gets its own in phase 6 |
+| `twindocs.site.mjs` | Site | what the engine's gates and tools need to know of this site: its gates, the accessibility scan's sample, the freshness check's sources, the CI workflows, the gate lists' pages and the module of its tools' command-line cases |
+| `biome.jsonc` | Site | the lint scope outside twinDocs, which has its own |
+| `package.json`, `package-lock.json` | Site | names twinDocs, which has its own `package.json`, as a workspace |
 | `build.bat`, `serve.bat`, `check.bat`, `test.bat` | Site | the site's wrappers around the engine and its gates |
 | `examples.bat`, `package-tests.bat` | B tool | |
 | `addin-test.bat`, `ide-test.bat`, `try-help-addin.bat` | C | |
@@ -81,23 +82,14 @@ The job files under `jobs/` are of several classes: see [jobs](#jobs).
 `WIP.Build.md` is the engine's, but its notes on rebuilding the twinBASIC programs, and the B and
 C gates in its gate roster, stay with the twinBASIC documentation.
 
-## builder/
+## modules/twinDocs/
 
 | Path | Class | Notes |
 |---|---|---|
-| `builder/` | A | every module not named below; its `PLAN*.md`, `REVIEW*`, `FUTURE-WORK.md` and `README.md` too |
-| `builder/themes/` | A | the engine's themes, which `_config.yml`'s `theme:` names (`builder/theme.mjs`): `docs/`, the docs theme, and `bare/`, a site's that names none |
-| `builder/offline-archive-step.mjs` | A | the offline archive, which `_config.yml`'s `offline_archive:` turns on; the docs' is the help add-in's, and the twinBASIC plug-in refuses one that holds a download (`refuseArchive`) |
-| `builder/plugins.mjs` | A | loads the plug-ins `_config.yml`'s `plugins:` names and adds their tasks to the graph |
-| `builder/nav.mjs` | A, mixed | the nav tree; its rule that every page has a permalink, unless a plug-in gives the page its URL, rests on this site's layout and the help add-in |
+| `modules/twinDocs/` | A | the engine: `builder/`, `lib/`, `book/`, `perf/`, and its own `scripts/` and `test/` |
+| `modules/twinDocs/builder/nav.mjs` | A, mixed | the nav tree; its rule that every page has a permalink, unless a plug-in gives the page its URL, rests on this site's layout and the help add-in |
 
-## lib/ and book/
-
-| Path | Class | Notes |
-|---|---|---|
-| `lib/` | A | all but the three below: `cli`, `ci`, `frontmatter`, `markdown`, `markdown-files`, `repo-paths`, `sse`, `zip` and the README |
-| `lib/offline-archive.mjs` | A | the offline archive's zip writer and its check; its format is the help add-in's contract, and the add-in test lanes write an archive with it |
-| `book/` | A | the typesetter and its fonts. `book/typeset/volumes.mjs` imports `builder/book-typeset.mjs` and `builder/highlight-theme.mjs`, so `book/` and `builder/` depend on each other |
+A path in the tables above that starts with `builder/`, `lib/` or `book/` is from this folder.
 
 ## docs/
 
@@ -119,19 +111,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 
 | Path | Class | Notes |
 |---|---|---|
-| `scripts/check_a11y.mjs`, `check_a11y_fingerprint.mjs`, `check_axe_patch_equiv.mjs`, `sweep_a11y.mjs` | A | the accessibility scan |
-| `scripts/pick_a11y_sample.mjs` | A, mixed | its trait for the help add-in's box, `class="ide-addin"` |
-| `scripts/check_links.mjs`, `crawl_check.mjs` | A | |
-| `scripts/check_links_diff.mjs` | A, mixed | names `/twinBASIC-docs` and `https://docs.twinbasic.com` |
-| `scripts/check_book_coverage.mjs`, `check_code_regions.mjs`, `check_dot_fit.mjs`, `check_page_baseline.mjs`, `check_regex_safety.mjs` | A | |
-| `scripts/check_publish_policy.mjs` | A, mixed | probes the add-in project's exemption |
-| `scripts/check_tree_fresh.mjs` | A, mixed | its inputs name `add-in/`, `scripts/impexp.mjs`, `scripts/lib/twin-api.mjs`, `twin-declarations.mjs`, `test/package-tests/` and `test/example-projects/`, and it ignores two paths under `add-in/Resources/` |
-| `scripts/check_lint.mjs`, `check_cli.mjs`, `run_gates.mjs`, `compare_trees.mjs`, `build_speed.mjs`, `scripts/build-speed/`, `survey_tooling.mjs`, `drover_one.mjs` | A | the engine's development tools |
-| `scripts/build-speed/parts.mjs` | A, mixed | times the recheck of the help add-in's `site.zip` |
-| `scripts/check_engine_boundary.mjs` | A | keeps this table true |
-| `scripts/check_gate_lists.mjs`, `check_ci_workflows.mjs` | A, mixed | read this repository's `Tools.md`, `README.md` and workflows |
-| `scripts/convert_em_dash_separators.mjs` | A | |
-| `scripts/build_dot_metrics.mjs`, `build_fonts.py`, `build_book_fonts.py` | A | the font and diagram generators |
+| `scripts/check_engine_boundary.mjs` | Site | keeps this table true, until the engine has a repository of its own |
 | `scripts/impexp.mjs` | B plug-in | the build's B plug-ins import it to pack projects; also published to readers |
 | `scripts/impexp.py`, `scripts/impexp/` | B tool | published to readers; tblaunch compiles `scripts/impexp/` |
 | `scripts/check_examples.mjs`, `check_errors.mjs`, `errors.mjs`, `check_callout_evidence.mjs`, `recheck_callouts.mjs` | B tool | |
@@ -150,13 +130,8 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 
 | Path | Class | Notes |
 |---|---|---|
-| `scripts/lib/a11y-workers.mjs`, `browser.mjs`, `inter-page.mjs`, `regex-fold.mjs`, `regex-structure.mjs` | A | |
-| `scripts/lib/axe-scan.mjs` | A, mixed | `SAMPLE_PAGES` and `FULL_NAV_PAGE` are this site's pages; the site should configure them |
-| `scripts/lib/png.mjs`, `webp.mjs` | A | codecs with nothing twinBASIC in them; an engine test (`test/render.test.mjs`) uses them, as do the bug reproducers and the screenshots |
-| `scripts/lib/gate-probes.mjs`, `gate-roster.mjs`, `gate-runner.mjs` | A | |
-| `scripts/lib/gates.mjs` | A, mixed | the one list of every gate, of every class |
-| `scripts/lib/cli-cases.mjs` | A, mixed | the recorded command-line cases of every tool, of every class |
-| `scripts/lib/lanes.mjs`, `drover-one.mjs`, `record-lines.mjs` | A | the PicoLanes client, which C shares |
+| `scripts/lib/png.mjs`, `webp.mjs` | C | codecs of the screenshot tools and the bug reproducers; tbLauncher imports `png.mjs` from here |
+| `scripts/lib/site-cli-cases.mjs` | Site | the cases of the site's own tools, of every class |
 | `scripts/lib/attribute-probe-kit.mjs`, `attribute-sites.mjs`, `attribute-sweep.mjs`, `attributes-doc.mjs`, `census-scan.mjs` | B tool | |
 | `scripts/lib/twin-api.mjs`, `twin-declarations.mjs`, `twinserv-cache.mjs`, `local-package.mjs`, `tb-fences.mjs` | B tool | |
 | `scripts/lib/example-batches.mjs`, `example-run.mjs`, `errors-data.mjs`, `test-markers.mjs`, `recheck.mjs` | B tool | |
@@ -172,11 +147,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | Path | Class | Notes |
 |---|---|---|
 | `test/README.md` | A, mixed | describes every test folder |
-| `test/discover.test.mjs`, `plugins.test.mjs`, `theme.test.mjs`, `source-watch.test.mjs`, `search-index.test.mjs`, `strftime.test.mjs`, `typeset.test.mjs`, `run-gates.test.mjs`, `build-speed.test.mjs` | A | |
-| `test/render.test.mjs` | A, mixed | imports `plugins/twinbasic/callout-labels.mjs` and the twinBASIC plug-in's render module, for the callout labels and the `[!ADDIN]` box |
-| `test/search.test.mjs` | A, mixed | imports `eval/site_search.mjs`, the site's evaluation harness, and reads its source; and the twinBASIC plug-in's `search.mjs` |
-| `test/fixtures/check-src/`, `test/fixtures/typeset/` | A | |
-| `test/addin-project.test.mjs` | B plug-in | |
+| `test/addin-project.test.mjs`, `twinbasic-plugin.test.mjs` | B plug-in | |
 | `test/indexer.test.mjs`, `example-batches.test.mjs`, `png.test.mjs` | B tool | |
 | `test/example-projects/`, `test/package-tests/`, `test/repro-templates/`, `test/llvm/`, `test/services/`, `test/static-linking/` | B tool | |
 | `test/broker.test.mjs`, `ide-folders.test.mjs`, `ide-js.test.mjs`, `listen.test.mjs`, `shot-review.test.mjs`, `svgshot.test.mjs`, `compact-image.test.mjs`, `webp.test.mjs`, `vba-host.test.mjs`, `tb-automation.test.mjs` | C | |
@@ -187,7 +158,6 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 
 | Path | Class | Notes |
 |---|---|---|
-| `perf/` | A | the engine's lab notebook (decision 1 of `builder/PLAN-TOOLING-REVIEW.md`) |
 | `eval/` | Site | the use-case evaluation of this documentation |
 | `wisdom/` | Site | the Discord harvester |
 | `indexer/` | B tool | |

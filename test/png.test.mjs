@@ -25,7 +25,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
 import zlib from "node:zlib";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import {
   comparePngs,
   composeComparison,

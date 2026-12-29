@@ -76,13 +76,13 @@ that hides it.
 
 What building R1 takes:
 
-- **`themePairPlugin`** ([builder/render.mjs](builder/render.mjs)): write the dark image as the
+- **`themePairPlugin`** ([builder/render.mjs](modules/twinDocs/builder/render.mjs)): write the dark image as the
   span above, class moved from the `<img>` to the span, in a renderer rule (not the token stream,
   so the figure rule still sees two image tokens). `aria-label` is `renderInlineAsText` of the
   image's children, escaped.
-- **`lightOnly`** ([builder/theme-pictures.mjs](builder/theme-pictures.mjs)): delete the span with
+- **`lightOnly`** ([builder/theme-pictures.mjs](modules/twinDocs/builder/theme-pictures.mjs)): delete the span with
   its image. **`pngPictures`**: rewrite `srcset` as well as `src` and `href`.
-- **`HTML_COMBINED_RE`** ([builder/offline-rewrite.mjs](builder/offline-rewrite.mjs)): add `srcset`
+- **`HTML_COMBINED_RE`** ([builder/offline-rewrite.mjs](modules/twinDocs/builder/offline-rewrite.mjs)): add `srcset`
   beside `href|src` (one URL, no descriptor; a URL ending in a comma would be misread).
 - **`figure.js`**: in `shownImage`, take the laid-out image among `.fig-container img`
   (`getClientRects().length`), since the dark `<img>`'s own `display` is not `none` when only its
@@ -90,10 +90,10 @@ What building R1 takes:
 - **`custom.scss`**: in zoom, the span is the flex item, so `.fig-container[data-zoomed] > img`
   needs a counterpart for `> .pic-dark`. **Never give the span a `display`**: one such rule
   outranks the theme's `display: none` and shows both pictures.
-- **Tests and notes:** `test/render.test.mjs` (the `themePairPlugin and lightOnly` blocks), the
+- **Tests and notes:** `modules/twinDocs/test/render.test.mjs` (the `themePairPlugin and lightOnly` blocks), the
   "Pictures in two themes" rule in [WIP.Build.md](WIP.Build.md), row 12 of
   `docs/Documentation/Pipeline-Stages.md`. Gates: `build.bat && check.bat && test.bat` and
-  `node scripts/compare_trees.mjs`, which should differ only in the picture markup.
+  `node modules/twinDocs/scripts/compare_trees.mjs`, which should differ only in the picture markup.
 
 `figure.js` and the figure CSS are also what item 2 changes, so whichever lands second rebases on
 the other.
@@ -166,7 +166,7 @@ page: from the sidebar's `nav_external_links` and the header's `aux_links`.
 ### Item 5: a check
 
 Only w3m and lynx are needed: `w3m -dump` and `lynx -dump` over the pages the accessibility check
-samples (`scripts/pick_a11y_sample.mjs`), flagging a picture's description printed twice,
+samples (`modules/twinDocs/scripts/pick_a11y_sample.mjs`), flagging a picture's description printed twice,
 `(BUTTON)` in lynx, in w3m an empty list item, an empty input `[   ]` or a `[basename]` from an
 image with an empty alt or none, and a diagram's run of labels (until item 3 is decided, report
 only how many).

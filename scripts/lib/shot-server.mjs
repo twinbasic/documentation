@@ -24,9 +24,9 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
-import { isOutputTree } from "../../lib/markdown-files.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../../lib/repo-paths.mjs";
-import { createSseChannel } from "../../lib/sse.mjs";
+import { isOutputTree } from "../../modules/twinDocs/lib/markdown-files.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
+import { createSseChannel } from "../../modules/twinDocs/lib/sse.mjs";
 import { readBundle } from "../svgshot/bundle.mjs";
 import { encodePng } from "./png.mjs";
 import { svgOf } from "./shot-apply.mjs";
@@ -75,7 +75,7 @@ import {
   reviewPictures,
   undecidedRefusal,
 } from "./shot-review.mjs";
-import { recordLine } from "./record-lines.mjs";
+import { recordLine } from "../../modules/twinDocs/scripts/lib/record-lines.mjs";
 import { createRunHost, readRun } from "./shot-host.mjs";
 import { EXIT_KIND, followPath, kindOf, runOf, TERMINAL_RUN_PATH, terminalRunOf } from "./shot-runs.mjs";
 import { commandOf, optionOf, parseSession, runPaths, sessionPaths } from "./shot-session.mjs";

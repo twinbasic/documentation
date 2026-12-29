@@ -13,9 +13,9 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import path from "node:path";
-import { DOCS_DIR, REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 import { defaultBundleCache } from "../svgshot/bundle.mjs";
-import { readRecords } from "./record-lines.mjs";
+import { readRecords } from "../../modules/twinDocs/scripts/lib/record-lines.mjs";
 import { baselineAt } from "./shot-git-worker.mjs";
 import { createRunHost } from "./shot-host.mjs";
 import { openManifest } from "./shot-manifest.mjs";

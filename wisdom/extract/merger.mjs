@@ -17,7 +17,7 @@
 
 import { existsSync, mkdirSync, readFileSync, copyFileSync } from "node:fs";
 import { join } from "node:path";
-import { blockRegions, splitOnMarker } from "../../lib/markdown.mjs";
+import { blockRegions, splitOnMarker } from "../../modules/twinDocs/lib/markdown.mjs";
 import { writeFileAtomic } from "../files.mjs";
 import { buildEmissionKeySet, emissionKey } from "./state.mjs";
 

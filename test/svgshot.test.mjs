@@ -39,7 +39,7 @@ import path from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { ENGINE_ROOT, REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import {
   BUNDLE_VERSION,
   bundleFile,
@@ -91,7 +91,14 @@ import {
 import { cssUrls, rewriteCssUrls } from "../scripts/lib/shot-freeze.mjs";
 import { decodePng, encodePng, pngSize } from "../scripts/lib/png.mjs";
 import { settleCapture } from "../scripts/lib/shot-settle.mjs";
-import { onStop, parseRecord, readRecords, recordLine, sendStop, STOP_LINE } from "../scripts/lib/record-lines.mjs";
+import {
+  onStop,
+  parseRecord,
+  readRecords,
+  recordLine,
+  sendStop,
+  STOP_LINE,
+} from "../modules/twinDocs/scripts/lib/record-lines.mjs";
 import {
   pngVerdict,
   readStrength,
@@ -139,7 +146,7 @@ import {
   SHOWN_CONSOLE_TIME,
   SHOWN_IMPORT_TIME,
 } from "../scripts/lib/shot-time.mjs";
-import { launchBrowser } from "../scripts/lib/browser.mjs";
+import { launchBrowser } from "../modules/twinDocs/scripts/lib/browser.mjs";
 import { sameSvgAs, sameWhy } from "../scripts/svgshot/keep.mjs";
 import {
   earlierPngDecision,
@@ -1964,7 +1971,7 @@ describe("bundles", () => {
 
   describe("web fonts in a bundle", () => {
     const font = (name) =>
-      `data:font/woff2;base64,${fs.readFileSync(`${REPO_ROOT}/builder/themes/docs/assets/fonts/${name}`).toString("base64")}`;
+      `data:font/woff2;base64,${fs.readFileSync(`${ENGINE_ROOT}/builder/themes/docs/assets/fonts/${name}`).toString("base64")}`;
     // The rules of one family split in two by unicode-range, as a site serves it: Inter has
     // capitals and punctuation, Cascadia Mono the space and lower case, though both have them all.
     const rules = [
@@ -2757,7 +2764,7 @@ describe("inline svgs", () => {
 });
 
 describe("web fonts as WOFF2", () => {
-  const read = (name) => fs.readFileSync(`${REPO_ROOT}/builder/themes/docs/assets/fonts/${name}`);
+  const read = (name) => fs.readFileSync(`${ENGINE_ROOT}/builder/themes/docs/assets/fonts/${name}`);
   const dataUrl = (name) => `data:font/woff2;base64,${read(name).toString("base64")}`;
 
   test("the tables a face is chosen by are read from the compressed font", () => {

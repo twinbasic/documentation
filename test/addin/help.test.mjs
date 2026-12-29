@@ -37,10 +37,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { before, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { offlineArchiveOf } from "../../builder/offline-archive-step.mjs";
-import { readSiteConfig } from "../../builder/plugins.mjs";
-import { createStaticHandler } from "../../builder/static-files.mjs";
-import { writeOfflineArchive } from "../../lib/offline-archive.mjs";
+import { offlineArchiveOf } from "../../modules/twinDocs/builder/offline-archive-step.mjs";
+import { readSiteConfig } from "../../modules/twinDocs/builder/plugins.mjs";
+import { createStaticHandler } from "../../modules/twinDocs/builder/static-files.mjs";
+import { writeOfflineArchive } from "../../modules/twinDocs/lib/offline-archive.mjs";
 import { attach } from "../../scripts/lib/tb-cdp.mjs";
 import { timeoutMs } from "../../scripts/lib/harness-settings.mjs";
 import { ARCHIVE_COMPILE_MS } from "../../scripts/lib/tb-addin.mjs";
@@ -74,7 +74,7 @@ const INDEX = path.join(ADDIN, "Resources", "SYMBOLS", "symbols.json");
 const DOCS = path.join(ROOT, "docs");
 const BUILT = path.join(DOCS, "_site");
 const BUILT_OFFLINE = path.join(DOCS, "_site-offline");
-const FRESH_GATE = path.join(ROOT, "scripts", "check_tree_fresh.mjs");
+const FRESH_GATE = path.join(ROOT, "modules", "twinDocs", "scripts", "check_tree_fresh.mjs");
 // "serving site.zip, <n> files, at <origin>", which the add-in prints when it
 // has the archive.
 const SERVING = /^serving site\.zip, \d+ files, at (http:\/\/localhost:\d+)$/;

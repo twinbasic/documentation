@@ -35,7 +35,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 
 /** The repository's manifest, for the pictures under docs/. */
 export const MANIFEST = path.join(REPO_ROOT, "test", "shots", "manifest.json");

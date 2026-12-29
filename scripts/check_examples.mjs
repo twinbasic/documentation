@@ -86,9 +86,9 @@ import {
   refuseTogether,
   regexOption,
   withUsageError,
-} from "../lib/cli.mjs";
-import { droverOption } from "./lib/drover-one.mjs";
-import { mapLines } from "../lib/markdown.mjs";
+} from "../modules/twinDocs/lib/cli.mjs";
+import { droverOption } from "../modules/twinDocs/scripts/lib/drover-one.mjs";
+import { mapLines } from "../modules/twinDocs/lib/markdown.mjs";
 import {
   ARCH_KEY,
   ARCHES,
@@ -156,7 +156,7 @@ import { buildNumber, findIde, unsupportedIde } from "./lib/tb-install.mjs";
 import { packTree } from "./lib/tb-project.mjs";
 import { ensurePackage } from "./lib/twinserv-cache.mjs";
 import { finishTidy, keepRunFolder, startTidy, sweepRunFolders } from "./lib/tb-registry.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 
 const TEMPLATES = path.join(REPO_ROOT, "test", "example-projects");
 

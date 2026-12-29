@@ -10,6 +10,8 @@ permalink: /Documentation/Development/Authoring
 
 The starting point for writing or editing a documentation page: frontmatter, headings, formatting, prose style, attribution and links. To build and preview, see [Building and Deployment](Building). For the URL contract a page's `permalink` must honour, see [Permanent Links](Permanent-Links).
 
+Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+
 The best guide is an existing page of the same kind. Open a sibling in the same sidebar folder and match its shape. Two worked reference pages to imitate: [`Const.md`](https://github.com/twinbasic/documentation/blob/main/docs/Reference/Core/Const.md) and [`Dim.md`](https://github.com/twinbasic/documentation/blob/main/docs/Reference/Core/Dim.md).
 
 * TOC goes here
@@ -92,7 +94,7 @@ the wrong one quietly undoes the allowlist. Decide whether you are adding a
 A **type** is an extension the site will go on using --- a new image format, a new
 font format --- so the next file of that kind publishes without further thought.
 Add the extension to `SOURCE_EXTENSIONS` in
-[`builder/publish-policy.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/publish-policy.mjs)
+[`builder/publish-policy.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/publish-policy.mjs)
 in the same commit as the file.
 
 A **file** is one particular download or sample whose extension you would not
@@ -115,7 +117,7 @@ does not exist aborts the build.
 **Prefer `bundle_extra` unless you are adding a type.** Widening
 `SOURCE_EXTENSIONS` to `.json` for one download makes every stray `.json` under
 `docs/` publishable again --- a `docs/secrets.json` would reach a public URL.
-`scripts/check_publish_policy.mjs` asserts that a `bundle_extra` exemption stays
+`modules/twinDocs/scripts/check_publish_policy.mjs` asserts that a `bundle_extra` exemption stays
 pinned to its declared path and never leaks to the extension.
 
 How the refusal is enforced is in
@@ -388,7 +390,7 @@ about that sentence, not about the site.
 - Parameter lists use the definition-list pattern (a term line, then a `: definition` line beneath it), not a markdown table.
 - **An inline code span cannot start or end with a single space.** CommonMark removes one space from each end of a span whose content is not all spaces, so `` ` 1  2 ` `` renders as `1  2`. That matters when the padding *is* the value shown --- what `Debug.Print` emits into its 14-column print zones, a fixed-width return such as [Partition](../tB/Modules/Interaction/Partition)'s. Write two spaces at each end to get one, and confirm against the built HTML rather than the preview.
 - **The IDE's own words** are written as the IDE spells them, in bold: **Project Explorer**, **Break On All Errors**. A menu path is bold with an arrow, **File → Export Project**. A key is written `<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>`: each key in mixed case and by name, with no spaces around the `+`. Arrows are `<kbd>Up</kbd>`, `<kbd>Down</kbd>`, `<kbd>Left</kbd>` and `<kbd>Right</kbd>`, never a glyph.
-- For dashes, write `--` in the source (it renders as an en-dash) or `---` (an em-dash). Never paste a literal `–` or `—`. The build does not reject one, so a stray dash ships silently. `scripts/convert_em_dash_separators.mjs` is the normaliser, and it is run by hand.
+- For dashes, write `--` in the source (it renders as an en-dash) or `---` (an em-dash). Never paste a literal `–` or `—`. The build does not reject one, so a stray dash ships silently. `modules/twinDocs/scripts/convert_em_dash_separators.mjs` is the normaliser, and it is run by hand.
 
 ### A code sample that holds a fence marker
 {: #fence-in-fence }
@@ -1155,7 +1157,7 @@ commit, and the retired URL named in the commit message.
 
 **The page count falls, and the drift guard fails on a fall.** A rise rewrites
 the baseline by itself; a fall needs one build with `--update-page-baseline`, and
-`builder/page-baseline.json` is committed with the deletions. [The
+`docs/_page-baseline.json` is committed with the deletions. [The
 page-count drift guard](Building#the-page-count-drift-guard) has the command.
 
 **A page that other pages name as their `parent:` cannot simply be deleted.** The nav

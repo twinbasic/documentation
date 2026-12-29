@@ -451,7 +451,7 @@ headers has its API and rules:
 | Writing a verdict (`applyPicture`, `applySvg`, `restorePictures`, `dropPicture`) | `scripts/lib/shot-apply.mjs` |
 | A bundle into the cache | `copyBundle`, `BUNDLE_CACHE` in `scripts/svgshot/bundle.mjs` |
 | The git listing, commit | `scripts/lib/shot-revision.mjs` (`changedPictures`, `workingChanges`, `commitPaths`) |
-| A child's report | `scripts/lib/record-lines.mjs` |
+| A child's report | `modules/twinDocs/scripts/lib/record-lines.mjs` |
 | The pages' HTML, server-sent events, installs, a PNG's size | `shot-views.mjs`, `lib/sse.mjs`, `tb-install.mjs`, `png.mjs` |
 
 Rules the headers cannot state:
@@ -464,7 +464,7 @@ Rules the headers cannot state:
 - **`diffSvg` returns `strength`**, a byte per device pixel of the clip (the distance with the
   one-pixel shift allowed), from which `stats.pct8`, `pct32` and `pct96` are `shareOff`.
 - **`builder/` keeps its own PNG-size readers** (`theme-pictures.mjs`, `vendor-assets.mjs`):
-  `builder/` may import nothing under `scripts/` but `impexp.mjs` (`biome.jsonc`).
+  `builder/` may import nothing under `scripts/` (`biome.jsonc`).
 - **A chip shows a PNG look's `why` as it is**, but `earlier` as *decided before, other bytes*
   (`LOOK_LABELS`, `shot-pages.mjs`), since beside *PNG: updated* it read as a second state.
 
@@ -505,7 +505,7 @@ Every module's header says what it does; this is the map, with the rules it has 
 
 | Part | Where |
 |---|---|
-| The tool | `scripts/shot_review.mjs [--port N] [--retake <regex> \| --replay <regex>] [--jobs N] [--ide <exe>]`; command-line cases in `scripts/lib/cli-cases.mjs`. Ctrl+C stops the runs by their stdin and waits; a second kills them |
+| The tool | `scripts/shot_review.mjs [--port N] [--retake <regex> \| --replay <regex>] [--jobs N] [--ide <exe>]`; command-line cases in `scripts/lib/site-cli-cases.mjs`. Ctrl+C stops the runs by their stdin and waits; a second kills them |
 | Session | `scripts/lib/shot-session.mjs` |
 | A run, and a run from a request (`runOf`) | `scripts/lib/shot-runs.mjs` |
 | The model (pure) | `scripts/lib/shot-review.mjs` |

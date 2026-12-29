@@ -46,7 +46,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { packFiles } from "../../scripts/impexp.mjs";
-import { posix } from "../../builder/paths.mjs";
+import { posix } from "../../modules/twinDocs/builder/paths.mjs";
 
 const exec = promisify(execFile);
 

@@ -22,9 +22,9 @@ import {
   refuseTogether,
   regexOption,
   withUsageError,
-} from "../../lib/cli.mjs";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
-import { onStop, writeRecord } from "../lib/record-lines.mjs";
+} from "../../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
+import { onStop, writeRecord } from "../../modules/twinDocs/scripts/lib/record-lines.mjs";
 import { sessionRun } from "../lib/shot-front.mjs";
 import { applyPicture, applySvg, restoreSvg, svgOf } from "../lib/shot-apply.mjs";
 import { decodePng } from "../lib/png.mjs";

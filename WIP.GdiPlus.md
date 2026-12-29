@@ -22,7 +22,7 @@ The owner's rule, in [WIP.md, Lanes](WIP.md#lanes).
   by what else the machine does.
 - The samples: `check_examples.mjs --only "^Reference/Contributed/GdiPlus/" --drover`.
 - One probe: `tbbuild.mjs --drover`, `tbrun.mjs --drover`, `bug_repro.mjs --drover`; anything else
-  through `node scripts/drover_one.mjs -- <command>`.
+  through `node modules/twinDocs/scripts/drover_one.mjs -- <command>`.
 
 **A run with `--package-from` before a version is published** shows what its cases say of the new
 sources. Every case passes on 1.0.2.0, so a run against new sources may list new cases and nothing

@@ -34,9 +34,15 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { exitOnCrash, parseCli, printHelpAndExit, regexOption, withUsageError } from "../../lib/cli.mjs";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
-import { LAUNCH_ARGS, withBrowser } from "../lib/browser.mjs";
+import {
+  exitOnCrash,
+  parseCli,
+  printHelpAndExit,
+  regexOption,
+  withUsageError,
+} from "../../modules/twinDocs/lib/cli.mjs";
+import { ENGINE_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
+import { LAUNCH_ARGS, withBrowser } from "../../modules/twinDocs/scripts/lib/browser.mjs";
 import { decodePng } from "../lib/png.mjs";
 import { svgOfPage } from "./bundle.mjs";
 import { diffSvg } from "./diff.mjs";
@@ -85,7 +91,7 @@ const only =
 const out = cli.values.out ?? null;
 
 const PAGES = path.join(import.meta.dirname, "bench");
-const FONTS = path.join(REPO_ROOT, "builder", "themes", "docs", "assets", "fonts");
+const FONTS = path.join(ENGINE_ROOT, "builder", "themes", "docs", "assets", "fonts");
 const BASELINE = path.join(PAGES, "baseline.json");
 // Each page is laid out in this viewport.
 const VIEW = { width: 800, height: 400 };

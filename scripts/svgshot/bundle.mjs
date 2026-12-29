@@ -48,7 +48,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 import { compactImage } from "../lib/compact-image.mjs";
 import { pngSize } from "../lib/png.mjs";
 import { collectBundle } from "./capture.mjs";

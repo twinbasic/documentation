@@ -7,7 +7,7 @@ produced) and [WIP.A11y.md](WIP.A11y.md) (the scan that a change in type metrics
 
 ## The three faces
 
-All SIL OFL 1.1, committed as subset `.woff2` under [builder/themes/docs/assets/fonts/](builder/themes/docs/assets/fonts/)
+All SIL OFL 1.1, committed as subset `.woff2` under [builder/themes/docs/assets/fonts/](modules/twinDocs/builder/themes/docs/assets/fonts/)
 beside their licence files.
 
 | Face | Where |
@@ -27,14 +27,14 @@ Serif, so no reader downloads it.
 ### Regenerating the fonts
 
 How the `.woff2` files are produced is in [WIP.Fonts.md](WIP.Fonts.md). **Regenerating any face
-means regenerating the book's static instances too** (`python scripts/build_book_fonts.py`,
+means regenerating the book's static instances too** (`python modules/twinDocs/scripts/build_book_fonts.py`,
 [WIP.BookTypeset.md](WIP.BookTypeset.md#rules)). Two things from it
 touch this file: **regenerating Inter means regenerating `builder/inter-metrics.json` too**
 (see [Teaching Graphviz what Inter measures](#teaching-graphviz-what-inter-measures)), and the
 generator is Python for a reason documented there that should be read before anyone tries to
 port it.
 
-`python scripts/build_fonts.py` (needs a network connection) and `node scripts/build_dot_metrics.mjs`
+`python modules/twinDocs/scripts/build_fonts.py` (needs a network connection) and `node modules/twinDocs/scripts/build_dot_metrics.mjs`
 (needs only a browser) produce committed artifacts, not build output; a build needs neither.
 
 ### Diagrams, and the rest of the type system
@@ -44,10 +44,10 @@ shared diagrams, `Images/` beside a page for one that belongs to it. The `.svg`
 is a build artifact.
 
 - **Edit the `.dot`, never the `.svg`**, and never set a diagram's `font-family` anywhere else: a Don't in [WIP.md](WIP.md#donts), with its reason. Graphviz's WASM build has no font machinery at all --- it falls back to Times for any face it does not know.
-- `node scripts/check_dot_fit.mjs` is the gate on exactly that, and runs inside `check.bat`. Run it after touching any diagram.
+- `node modules/twinDocs/scripts/check_dot_fit.mjs` is the gate on exactly that, and runs inside `check.bat`. Run it after touching any diagram.
 - **A diagram whose boxes link** (a `URL` on a node or cluster, relative to the page's rendered URL, which the browser resolves it against: a markdown link on the same page is first looked up against the source file's folder, so the two can be written differently, as on `Documentation/index.md`) declares its nodes in reading order and sets `outputorder=nodesfirst`: that order is the Tab order. Each linked box has a `tooltip`, a sentence or two on what it links to; without one the hover text is the raw label. `builder/inline-diagram.mjs` makes it a group of links when it is inlined; `Tools-Groups.dot` is the example.
 - **Scale a diagram whole, or not at all.** Stretching an SVG up inflates its labels; shrinking the text alone unmoors the labels from their boxes.
-- **A `@font-face` added to [builder/themes/docs/sass/docs/_fonts.scss](builder/themes/docs/sass/docs/_fonts.scss) needs its stack added to [builder/themes/docs/sass/modules-dark.scss](builder/themes/docs/sass/modules-dark.scss) as well**, and must stay inside the `emit-font-faces` mixin: a Don't in [WIP.md](WIP.md#donts), with its reason.
+- **A `@font-face` added to [builder/themes/docs/sass/docs/_fonts.scss](modules/twinDocs/builder/themes/docs/sass/docs/_fonts.scss) needs its stack added to [builder/themes/docs/sass/modules-dark.scss](modules/twinDocs/builder/themes/docs/sass/modules-dark.scss) as well**, and must stay inside the `emit-font-faces` mixin: a Don't in [WIP.md](WIP.md#donts), with its reason.
 - **Run the full a11y sweep after any change that moves type metrics.** An inline element's measured height is its font's content area, so `target-size` results move with the face. The sample can stay clean while the full sweep regresses ([why](#why-this-is-not-only-a-cosmetic-change)).
 
 ## Why this is not only a cosmetic change
@@ -75,24 +75,24 @@ depends on the font, the surrounding layout and the viewport at once.
 
 ## Where the wiring lives
 
-- [builder/themes/docs/sass/docs/_fonts.scss](builder/themes/docs/sass/docs/_fonts.scss) --- the
+- [builder/themes/docs/sass/docs/_fonts.scss](modules/twinDocs/builder/themes/docs/sass/docs/_fonts.scss) --- the
   `@font-face` rules (as a **mixin**) and the `$tb-body-font-family` / `$tb-mono-font-family` stacks.
-- [builder/themes/docs/css/just-the-docs-combined.scss](builder/themes/docs/css/just-the-docs-combined.scss)
+- [builder/themes/docs/css/just-the-docs-combined.scss](modules/twinDocs/builder/themes/docs/css/just-the-docs-combined.scss)
   --- includes `fonts.emit-font-faces` and passes the stacks into JTD's
   `$body-font-family` / `$mono-font-family` through the `meta.load-css` `$with` map.
-- [builder/themes/docs/sass/modules-dark.scss](builder/themes/docs/sass/modules-dark.scss) --- passes the
+- [builder/themes/docs/sass/modules-dark.scss](modules/twinDocs/builder/themes/docs/sass/modules-dark.scss) --- passes the
   same two stacks again. **This is not redundant.** The dark compilation
   re-emits every JTD base rule under `html[data-theme="dark"]`, which raises
   `body { font-family: ... }` in specificity; leave the dark side on
   the defaults and the site renders Inter in light mode and system fonts in
   dark, invisible unless you check both themes.
-- [builder/themes/docs/template.mjs](builder/themes/docs/template.mjs) --- `fontPreloads()` emits the
+- [builder/themes/docs/template.mjs](modules/twinDocs/builder/themes/docs/template.mjs) --- `fontPreloads()` emits the
   two `<link rel="preload">` tags. `crossorigin` is mandatory even same-origin:
   font fetches are always CORS-mode, and a preload whose mode does not match
   the `@font-face` fetch is not reused, so the file downloads twice.
-- [book/typeset/style.mjs](book/typeset/style.mjs) --- the book's three families (`SERIF`,
+- [book/typeset/style.mjs](modules/twinDocs/book/typeset/style.mjs) --- the book's three families (`SERIF`,
   `SANS`, `MONO`) and every size and weight it sets them in; `book/fonts/` holds the static
-  instance of each, which `scripts/build_book_fonts.py` writes from the webfonts
+  instance of each, which `modules/twinDocs/scripts/build_book_fonts.py` writes from the webfonts
   ([WIP.BookTypeset.md](WIP.BookTypeset.md#fonts)).
 
 Two rules:
@@ -119,8 +119,8 @@ PostScript families, and falls back to Times for anything else: `fontname="Inter
 byte-identical geometry to `fontname="NoSuchFontXYZ"`. Times is far narrower than Inter,
 so every box comes out about 11% too small and labels are painted outside their boxes.
 axe does not evaluate SVG `<text>` geometry, so no accessibility scan reports this.
-[builder/dot-metrics.mjs](builder/dot-metrics.mjs) fixes the cause
-([below](#teaching-graphviz-what-inter-measures)); the gate `node scripts/check_dot_fit.mjs`
+[builder/dot-metrics.mjs](modules/twinDocs/builder/dot-metrics.mjs) fixes the cause
+([below](#teaching-graphviz-what-inter-measures)); the gate `node modules/twinDocs/scripts/check_dot_fit.mjs`
 renders every committed diagram with the real webface and fails if a label sits outside
 the box Graphviz drew for it.
 
@@ -136,7 +136,7 @@ the box Graphviz drew for it.
 
 Widths are in the family's **own em units** (2048 for this table), not AFM thousandths, so a
 search of the WASM for the AFM values finds nothing. `builder/inter-metrics.json` is in the
-same scale, generated by `scripts/build_dot_metrics.mjs` from the committed webfonts, measured
+same scale, generated by `modules/twinDocs/scripts/build_dot_metrics.mjs` from the committed webfonts, measured
 in a browser rather than read out of the font binary: the browser's shaped advance is the
 number to match. The residual is kerning, which a per-character table cannot express; it errs
 *wide*, which is the safe direction.
@@ -196,7 +196,7 @@ dark mode. A cluster or edge that links has its label at `g > a > text`, which t
 ## Diagram exports carry their own font
 
 The four export buttons of each inlined diagram all route through `serializeWithFonts` in
-[builder/themes/docs/assets/js/figure.js](builder/themes/docs/assets/js/figure.js), which embeds the faces the diagram paints
+[builder/themes/docs/assets/js/figure.js](modules/twinDocs/builder/themes/docs/assets/js/figure.js), which embeds the faces the diagram paints
 with as `data:` URIs in an inline `@font-face`, because **an exported diagram is cut off from
 the page's `@font-face` rules**: an SVG handed to `new Image()` renders in "secure static
 mode", which fetches nothing external, and a downloaded `.svg` has no access to this site's
@@ -246,4 +246,4 @@ book's three families, and one font for each face the SVG pictures' text is in.
 
 A font preload is a CORS-mode fetch; under `file://` Chrome fails it with `ERR_FAILED` while
 the `@font-face` fetch beside it succeeds. So `stripFontPreloads` in
-[builder/offline-rewrite.mjs](builder/offline-rewrite.mjs) removes it from that tree only.
+[builder/offline-rewrite.mjs](modules/twinDocs/builder/offline-rewrite.mjs) removes it from that tree only.

@@ -81,7 +81,7 @@ import {
   parseCli,
   printHelpAndExit,
   withUsageError,
-} from "../lib/cli.mjs";
+} from "../modules/twinDocs/lib/cli.mjs";
 import {
   ALL_PACKAGES_SKIP,
   CASES_PER_IDE,
@@ -101,10 +101,10 @@ import {
   testSettings,
   testSources,
 } from "../plugins/twinbasic/package-test-projects.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { embeddedPackages } from "./lib/example-batches.mjs";
 import { HarnessError, packageTimeoutArgs, readHarness } from "./lib/harness-settings.mjs";
-import { droverNodeModule, lanesRefusal, relayRun, startDroverRun } from "./lib/lanes.mjs";
+import { droverNodeModule, lanesRefusal, relayRun, startDroverRun } from "../modules/twinDocs/scripts/lib/lanes.mjs";
 import { stageLocalPackage } from "./lib/local-package.mjs";
 import {
   ARCHES,

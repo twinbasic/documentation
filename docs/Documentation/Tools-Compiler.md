@@ -354,14 +354,14 @@ Exit codes: **0** done --- it runs (`start`), answered (`status`) or has stopped
 ## drover_one.mjs
 {: #drover-one }
 
-    node scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>] | --book | --timing] -- <program> [<arg> ...]
-    node scripts/drover_one.mjs --available
+    node modules/twinDocs/scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>] | --book | --timing] -- <program> [<arg> ...]
+    node modules/twinDocs/scripts/drover_one.mjs --available
 
 Runs one command under Drover, the job runner of Lanes ([PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes), the submodule in `modules/PicoLanes`; `git submodule update --init modules/PicoLanes` checks it out), which shares the machine's processors among several projects' builds and tests. It is for a probe that no tool's own `--drover` covers. The command is the one unit of `jobs/one.job.json`. The tool prints what the command prints, and exits with the command's own exit code. A `stop` line on its standard input stops the job, as Drover's own standard input does.
 
 `--wide` takes `jobs/one-wide.job.json` instead, for a command that runs several IDEs at once. That job asks for a width of the processors, and the command's option for how many it runs at once is set to at most the width given: `--jobs` unless `--jobs-option` names another, with `--jobs-default` as its value when the command gives none (default 1).
 
-`--book` takes `jobs/book.job.json` instead, for work on the PDF book, so that the book's runs are a job of their own in Drover's history. `perf/pictures-pdf.mjs` takes `--drover`, which runs as this job; a book tool with no `--drover` of its own, such as `perf/compare-pictures.py` or `perf/inventory-tags.py`, runs as `node scripts/drover_one.mjs --book -- python perf/<tool> ...`.
+`--book` takes `jobs/book.job.json` instead, for work on the PDF book, so that the book's runs are a job of their own in Drover's history. `perf/pictures-pdf.mjs` takes `--drover`, which runs as this job; a book tool with no `--drover` of its own, such as `perf/compare-pictures.py` or `perf/inventory-tags.py`, runs as `node modules/twinDocs/scripts/drover_one.mjs --book -- python perf/<tool> ...`.
 
 `--timing` takes `jobs/one-timing.job.json` instead, for a command whose result is a time, such as [`build_speed.mjs`](Tools-Build#build-speed). Its unit runs at Drover's priority `timing`, above normal priority, and holds seven more lanes idle beside its own, so that less runs beside it while it is timed.
 

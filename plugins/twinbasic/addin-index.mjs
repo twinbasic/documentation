@@ -17,8 +17,10 @@
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
-import { GUARDED_SRC } from "../../builder/baseline.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
+
+// The source tree whose index the add-in carries.
+const DOCS = "docs";
 
 export const ADDIN_INDEX_REL = "add-in/Resources/SYMBOLS/symbols.json";
 
@@ -41,7 +43,7 @@ export async function syncAddinIndex({
   heldBack = "",
   file = path.join(REPO_ROOT, ADDIN_INDEX_REL),
 }) {
-  if (src !== GUARDED_SRC || !json) return "";
+  if (src !== DOCS || !json) return "";
   let current = null;
   try {
     current = await readFile(file, "utf8");
@@ -51,7 +53,7 @@ export async function syncAddinIndex({
   if (current === json) return "";
   if (!write) {
     const why = heldBack ? ` (${heldBack})` : "";
-    const who = heldBack ? `a build into ${GUARDED_SRC}/_site` : "a local build";
+    const who = heldBack ? `a build into ${DOCS}/_site` : "a local build";
     return `add-in index: ${ADDIN_INDEX_REL} differs from this build's index${why}; ${who} rewrites it\n`;
   }
   await mkdir(path.dirname(file), { recursive: true });

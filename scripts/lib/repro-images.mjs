@@ -16,9 +16,9 @@
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 import { comparePngs, composeComparison, decodePng, encodePng } from "./png.mjs";
-import { fileEntry } from "../../lib/zip.mjs";
+import { fileEntry } from "../../modules/twinDocs/lib/zip.mjs";
 
 /** The environment variable the capture modules read the folder from. */
 export const IMAGES_ENV = "BUGREPRO_IMAGES";

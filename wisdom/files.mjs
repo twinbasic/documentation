@@ -7,7 +7,7 @@
 // so is a frontmatter block.
 
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { parseFrontmatter } from "../lib/frontmatter.mjs";
+import { parseFrontmatter } from "../modules/twinDocs/lib/frontmatter.mjs";
 
 /**
  * Write `text` to `path` through a temp file and a rename.  The caller makes

@@ -11,10 +11,10 @@
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { numberOption, regexOption } from "../../lib/cli.mjs";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { numberOption, regexOption } from "../../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 import { browserShot, SHOTS } from "../svgshot/chrome/shots.mjs";
-import { readRecords, sendStop } from "./record-lines.mjs";
+import { readRecords, sendStop } from "../../modules/twinDocs/scripts/lib/record-lines.mjs";
 import { appendEvent, RUN_TOOLS, runPaths, STAGED_TOOLS } from "./shot-session.mjs";
 
 /** The kind of record a run writes its events as (--events). */

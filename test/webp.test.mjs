@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { decodePng, encodePng } from "../scripts/lib/png.mjs";
 import { framesOf, stripOf } from "../scripts/lib/shot-animation.mjs";
 import {

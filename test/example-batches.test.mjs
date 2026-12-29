@@ -20,7 +20,7 @@ import { EventEmitter } from "node:events";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
 import { runProbes, TEMPLATE_ARCH, TEMPLATE_BASE } from "../scripts/lib/example-batches.mjs";
@@ -48,9 +48,14 @@ import { buildTimeoutMessage, checkCapture } from "../scripts/lib/tb-run.mjs";
 import { reproAnswersBoxes, reproProblem, vb6Probes } from "../scripts/lib/vb6.mjs";
 import { embeddedFolders, settingsVersion, stageLocalPackage } from "../scripts/lib/local-package.mjs";
 import { APPLIES as BUG_REPRO_APPLIES, droverJobs, filedItem } from "../scripts/lib/bug-repro-cli.mjs";
-import { BOOK_JOB, TIMING_JOB, exitOf as droverOneExit, innerCommand } from "../scripts/lib/drover-one.mjs";
+import {
+  BOOK_JOB,
+  TIMING_JOB,
+  exitOf as droverOneExit,
+  innerCommand,
+} from "../modules/twinDocs/scripts/lib/drover-one.mjs";
 import { laneUnits, SETTINGS_RESOURCE } from "../scripts/lib/lane-runner.mjs";
-import { relayRun } from "../scripts/lib/lanes.mjs";
+import { relayRun } from "../modules/twinDocs/scripts/lib/lanes.mjs";
 import { exitOf as packageTestsExit, fileSafe } from "../scripts/lib/package-tests-drover.mjs";
 import {
   cachePaths,
@@ -724,7 +729,7 @@ test("a lane that clears saved settings, and no other, holds the machine's one s
   }
 });
 
-// One command under Drover (scripts/lib/drover-one.mjs): a tool's --drover and drover_one.mjs.
+// One command under Drover (modules/twinDocs/scripts/lib/drover-one.mjs): a tool's --drover and drover_one.mjs.
 test("one command under Drover: its --jobs within the width, and its own exit code", () => {
   const cmd = ["node", "scripts/check_examples.mjs", "--only", "Core", "--jobs", "6"];
   const jobs = { option: "--jobs", default: 4 };

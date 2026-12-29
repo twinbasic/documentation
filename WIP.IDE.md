@@ -43,7 +43,7 @@ What is open is in the kit, `TODO.md` in `.claude/scratch/ide-docs/` (gitignored
 
 **A landing page with children has a trailing slash** (`/tB/IDE/Customising/`, `/tB/IDE/AddIns/`): without it the link check resolves `Customising#anchor` to the child folder.
 
-**Language names in a script the font subsets lack** (Cyrillic, Devanagari, Malayalam, CJK) are written in English only; the subsets cover Latin and Greek (`scripts/build_fonts.py`).
+**Language names in a script the font subsets lack** (Cyrillic, Devanagari, Malayalam, CJK) are written in English only; the subsets cover Latin and Greek (`modules/twinDocs/scripts/build_fonts.py`).
 
 **Nav order.** The chapters take `nav_order` 1--10 in the table's order; `IDE Reference` has 99; a page with no `nav_order` sorts after the Reference.
 

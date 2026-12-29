@@ -31,7 +31,7 @@
 // half-typed heading; never from a build into another --dest, someone's
 // private copy; and only for the source tree the list describes.
 
-import { checkBaseline } from "../../builder/baseline.mjs";
+import { checkBaseline } from "../../modules/twinDocs/builder/baseline.mjs";
 
 export const SYMBOL_BASELINE_PATH = new URL("./symbol-baseline.json", import.meta.url);
 
@@ -73,8 +73,8 @@ const SYMBOL_GUARD = {
  *
  * @param {object} o
  * @param {string} o.src        this build's source root, repo-relative with
- *                              forward slashes; anything but GUARDED_SRC is
- *                              skipped
+ *                              forward slashes; a list that records another
+ *                              is not compared with
  * @param {Iterable<string>} o.urls  every URL in this build's index
  * @param {boolean} o.write     may the list be rewritten? (false under CI,
  *                              --serve and --dry-run, and for a --dest other

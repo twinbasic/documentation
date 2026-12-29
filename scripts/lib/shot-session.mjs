@@ -45,7 +45,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 
 /** The folder under the shared one that holds each worktree's own, by the worktree's name. */
 export const CHECKOUTS = "checkouts";

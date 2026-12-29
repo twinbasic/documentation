@@ -12,6 +12,8 @@ permalink: /Documentation/Development/Tools
 
 Reference for every executable in the documentation repository. This page covers the nine Windows batch wrappers at the repository root, the conventions every command-line tool shares, and the configuration files the tools read. The tools themselves --- the Node and Python scripts under `scripts/`, the twinBASIC programs [`imagestrip`](Tools-IDE#imagestrip), [`impexp`](Tools-Compiler#impexp) and [`tbbroker`](Tools-Compiler#tbbroker), `tbdocs` and its flags, and the PDF render driver --- are on group pages, grouped by what they work on. For the day-to-day workflow, see [Building and Deployment](Building). To modify the build pipeline, see [tbdocs Internals](Builder).
 
+Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+
 * TOC goes here
 {:toc}
 
@@ -65,7 +67,7 @@ The twinBASIC edition of [`impexp`](Tools-Compiler#impexp) is a Windows program 
 
 POSIX:
 
-    node builder/tbdocs.mjs --src docs --check-audit-index [extra tbdocs flags]
+    node modules/twinDocs/builder/tbdocs.mjs --src docs --check-audit-index [extra tbdocs flags]
 
 Renders the documentation, forwarding extra arguments through `%*`. Produces `_site/`, `_site-offline/` and `_site-pdf/`, unless `--no-offline` / `--no-pdf` or the `also_build_offline` / `also_build_pdf` keys in `_config.yml` turn one off. It sets [the PDF book](Tools-Build#the-pdf-book) into `_site-pdf/`, one PDF per volume, unless `--no-book` or `also_build_book: false` turns it off. Each volume's file is named in [`_book.yml`](Book-Configuration); to rename one, change its `file:` there, and the release's file names in `tbdocs-gh-pages.yml` and the Downloads page's links where they no longer match. A local build also writes the [help archive](Tools-Build#the-help-archive), unless `--no-offline-archive` is given.
 
@@ -81,7 +83,7 @@ Exit codes, those of [`tbdocs`](Tools-Build#tbdocs): **0** nothing to report; **
 
 POSIX:
 
-    node builder/tbdocs.mjs --src docs --serve [extra tbdocs flags]
+    node modules/twinDocs/builder/tbdocs.mjs --src docs --serve [extra tbdocs flags]
 
 Starts a live preview, forwarding extra arguments through `%*`. After an initial build it serves the site on port 4000 (`--port <N>` changes it), rebuilds on each change under `docs/`, and reloads a connected browser after each successful rebuild. The offline and PDF passes are skipped. Ctrl+C stops it. **Only failures (4xx, 5xx, server exceptions) are logged.** **An edit under `builder/` does not reach a running preview**; restart it --- see [why `serve.bat` does not show a builder change](Extending#serve-does-not-reload).
 
@@ -91,17 +93,17 @@ Exit codes, those of `tbdocs`: **0** the server was stopped with Ctrl+C, **2** a
 
     check.bat
 
-The gates that read the built site; run `build.bat` first. Link and integrity checking is in `build.bat` (see [tbdocs](Tools-Build#tbdocs)), and tests of the toolchain are in [`test.bat`](#testbat). Five steps, the check set of `scripts/lib/gates.mjs`, which [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) runs: the first alone, and if it passes the others several at a time, each to its end:
+The gates that read the built site; run `build.bat` first. Link and integrity checking is in `build.bat` (see [tbdocs](Tools-Build#tbdocs)), and tests of the toolchain are in [`test.bat`](#testbat). Five steps, the check set of `twindocs.site.mjs`, which [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) runs: the first alone, and if it passes the others several at a time, each to its end:
 
-1. [`scripts/check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) --- refuses a tree older than the sources that produced it.
-2. [`scripts/check_dot_fit.mjs`](Tools-Site-Checks#check-dot-fit) --- re-renders every committed diagram with the real webfont and fails if a label sits outside its box.
-3. [`scripts/pick_a11y_sample.mjs --check`](Tools-Site-Checks#pick-a11y-sample) --- verifies the sample still covers every markup construct the site uses.
+1. [`modules/twinDocs/scripts/check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) --- refuses a tree older than the sources that produced it.
+2. [`modules/twinDocs/scripts/check_dot_fit.mjs`](Tools-Site-Checks#check-dot-fit) --- re-renders every committed diagram with the real webfont and fails if a label sits outside its box.
+3. [`modules/twinDocs/scripts/pick_a11y_sample.mjs --check`](Tools-Site-Checks#pick-a11y-sample) --- verifies the sample still covers every markup construct the site uses.
 4. [`scripts/check_shot_sizes.mjs`](Tools-Site-Checks#check-shot-sizes) --- fails a page whose declared size for a screenshot is not its pixels over its scale.
-5. [`scripts/check_a11y.mjs`](Tools-Site-Checks#check-a11y) --- the puppeteer + axe-core accessibility scan.
+5. [`modules/twinDocs/scripts/check_a11y.mjs`](Tools-Site-Checks#check-a11y) --- the puppeteer + axe-core accessibility scan.
 
 POSIX:
 
-    node scripts/run_gates.mjs --set check
+    node modules/twinDocs/scripts/run_gates.mjs --set check
 
 Exit codes: **0** every step passed, **1** a step failed, **2** the steps could not run, as [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) gives them; each step's own code is in its entry.
 
@@ -111,55 +113,56 @@ A local pass of [`check_a11y.mjs`](Tools-Site-Checks#check-a11y) does not predic
 
     test.bat
 
-The tests the toolchain has to pass. Forty-three steps, the test set of `scripts/lib/gates.mjs`, which [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) runs several at a time, each to its end:
+The tests the toolchain has to pass. Forty-four steps, the test set of `twindocs.site.mjs`, which [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) runs several at a time, each to its end:
 
-1. [`scripts/check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy) --- verifies the publish allowlist still refuses the types it should. Needs neither a browser nor a built tree.
-2. [`scripts/check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) --- verifies the two gate lists on this page still match the wrappers that run them.
-3. [`scripts/check_ci_workflows.mjs`](Tools-Toolchain-Tests#check-ci-workflows) --- verifies both CI workflows run the gates the wrappers run, build as `build.bat` does, and set the test reporter for their build job.
-4. [`scripts/check_lint.mjs`](Tools-Toolchain-Tests#check-lint) --- runs Biome's linter and formatter check over the tooling and fails on any finding, warnings and layout included.
-5. [`test/search.test.mjs`](Tools-Toolchain-Tests#search-test) --- unit tests for the site search: what the search entries hold, and that the page loads and queries the index as the build writes it.
-6. [`test/search-index.test.mjs`](Tools-Toolchain-Tests#search-index-test) --- verifies the search index the build writes on several threads is, byte for byte, the index lunr makes on one.
-7. [`test/render.test.mjs`](Tools-Toolchain-Tests#render-test) --- unit tests for the markdown-it plugins, on inputs no page holds.
-8. [`test/plugins.test.mjs`](Tools-Toolchain-Tests#plugins-test) --- unit tests for the interface to the site's plug-ins: how they are loaded and refused, and where their tasks go in the build's graph.
-9. [`test/theme.test.mjs`](Tools-Toolchain-Tests#theme-test) --- unit tests for the interface to the site's theme: which one is loaded and what is refused, a site's own file in place of the theme's, and the plain page of a site that names no theme.
-10. [`test/source-watch.test.mjs`](Tools-Toolchain-Tests#source-watch-test) --- unit tests for how `serve.bat` hears of an edit: every one is reported, and nothing a rebuild writes.
-11. [`test/strftime.test.mjs`](Tools-Toolchain-Tests#strftime-test) --- unit tests for the footer's date formatter, which no build calls.
-12. [`test/png.test.mjs`](Tools-Toolchain-Tests#png-test) --- unit tests for the pictures of a bug reproducer: PNG decoding, comparing and the side-by-side image, the files behind `images` and `expect.imagesDiffer`, and the refusals of `bug_repro.mjs`.
-13. [`test/compact-image.test.mjs`](Tools-Toolchain-Tests#compact-image-test) --- unit tests for what an embedded image keeps: an editor's metadata goes, a notice of ownership and terms stays. The half that runs [`imagestrip`](Tools-IDE#imagestrip) is skipped unless its exe is named.
-14. [`test/svgshot.test.mjs`](Tools-Toolchain-Tests#svgshot-test) --- unit tests that an SVG screenshot is written on one line, that its underlines are placed as Chromium places them, that a background image is sized by its bytes, that a frame's page is placed inside its frame, that a web font is found and cut as the page uses it, that the page's own `<svg>` icons are found and kept apart, that a colour filter is baked into the colours it paints, and that a picture is drawn again from its bundle as the SVG tools need.
-15. [`test/shot-review.test.mjs`](Tools-Toolchain-Tests#shot-review-test) --- unit tests for the [screenshot review tool](Tools-IDE#shot-review): its session, what its pages show, its writes under `docs`, and its server, with a stand-in run in place of the screenshot tools and the commit in a scratch repository.
-16. [`test/example-batches.test.mjs`](Tools-Toolchain-Tests#example-batches-test) --- runs `check_examples.mjs`'s probes, which test how samples are batched and how a crashed batch is cut down, without an IDE.
-17. [`test/ide-folders.test.mjs`](Tools-Toolchain-Tests#ide-folders-test) --- unit tests for the temp folder and profile an IDE leaves behind, and that ending it removes them and no other folder, without an IDE.
-18. [`test/broker.test.mjs`](Tools-Toolchain-Tests#broker-test) --- tests [`tbbroker`](Tools-Compiler#tbbroker), which hands out private desktops, slots and ports, and its Node client. Skipped unless `TBBROKER_EXE` names a built broker.
-19. [`test/addin-project.test.mjs`](Tools-Toolchain-Tests#addin-project-test) --- unit tests for how the build packs the help add-in's project file: exactly the files git tracks in `add-in/`, never `Resources/HELP/`, the same bytes from any checkout.
-20. [`test/indexer.test.mjs`](Tools-Toolchain-Tests#indexer-test) --- unit tests for the package indexer: the VB6 preprocessing, the files of a package, the `api.json` built from them (sorted by code unit, nested types by their path, values and fields in declaration order, the same bytes from the same files) and the differ that compares two of them.
-21. [`test/ide-js.test.mjs`](Tools-Toolchain-Tests#ide-js-test) --- unit tests for [`ide_js.mjs`](Tools-Defects#ide-js), which reads, names and patches the IDE's minified `main.js`: the byte-exact round trip, how a name carries to another build, and a fix patched in as the smallest edit, on a few lines written in the test.
-22. [`test/discover.test.mjs`](Tools-Toolchain-Tests#discover-test) --- unit tests for the source tree's inventory, which the build reads in pieces on its lanes: the same in any number of pieces, on a small tree of the tests' own.
-23. [`test/build-speed.test.mjs`](Tools-Toolchain-Tests#build-speed-test) --- unit tests for the modules of [`build_speed.mjs`](Tools-Build#build-speed) that read the build's Gantt chart and a CPU profile: a chart drawn with the build's writer is read back to the same times.
-24. [`test/wisdom-merge.test.mjs`](Tools-Toolchain-Tests#wisdom-merge-test) --- unit tests for the merge of [Wisdom](Wisdom), which grafts the drafts of an extract run into `staging.md`: two drafts of one run for the same page, section and thread are both kept.
-25. [`test/listen.test.mjs`](Tools-Toolchain-Tests#listen-test) --- unit tests for `listen`, through which the tools hear an IDE's protocol events, and a check that no listener goes around it.
-26. [`test/webp.test.mjs`](Tools-Toolchain-Tests#webp-test) --- unit tests for the reader and writer of lossless WebP that the screenshot tools' animations use: files written by libwebp are read, and what the module writes it reads back.
-27. [`test/typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test) --- unit tests for the book's typesetter, with which the build writes the PDF book: its font reader, its PDF syntax, its PDF writer, its reader of `book.html` and its layout.
-28. [`test/run-gates.test.mjs`](Tools-Toolchain-Tests#run-gates-test) --- unit tests for the gate runner, `scripts/run_gates.mjs`, with which CI runs every gate of this list and of `check.bat`: the gates read from the wrappers, the order they start in, and running them several at a time.
-29. [`test/tb-automation.test.mjs`](Tools-Toolchain-Tests#tb-automation-test) --- unit tests for the client of the IDE automation protocol: a compile's rows and counts in the forms the CDP code gives, the IDE's arguments, and the pipe client against a stand-in server.
-30. [`scripts/check_regex_safety.mjs`](Tools-Toolchain-Tests#check-regex-safety) --- refuses a regex that can backtrack exponentially, written as a literal or built from constants.
-31. [`scripts/check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) --- verifies no pre-render rewrite alters the contents of a code fence or code span, that the rewrites over rendered HTML leave a raw `<pre>` or `<code>` alone, and that `lib/markdown.mjs` and `lib/frontmatter.mjs` pass their probes.
-32. [`scripts/check_page_baseline.mjs`](Tools-Toolchain-Tests#check-page-baseline) --- verifies the page-count drift guard still refuses a fall.
-33. [`scripts/check_book_coverage.mjs`](Tools-Toolchain-Tests#check-book-coverage) --- verifies the build still warns about a page `docs/_book.yml` does not mention.
-34. [`scripts/check_package_tests.mjs`](Tools-Toolchain-Tests#check-package-tests) --- verifies every NOTE and WARNING of a contributed package's section names the test cases behind it, and that each package test project is in order.
-35. [`scripts/check_callout_evidence.mjs`](Tools-Toolchain-Tests#check-callout-evidence) --- verifies every callout labelled with a twinBASIC build names what checks it, and that every marker names a reproducer, lane, sample, error data file or LLVM probe mode that exists.
-36. [`scripts/check_errors.mjs`](Tools-Toolchain-Tests#check-errors) --- verifies every page's Common Errors section is what the run-time error data under `errors/` writes, and that the data is in order.
-37. [`scripts/check_symbol_index.mjs`](Tools-Toolchain-Tests#check-symbol-index) --- verifies the symbol index still places each kind of symbol, and its drift guard still refuses a lost URL.
-38. [`scripts/check_twin_parsers.mjs`](Tools-Toolchain-Tests#check-twin-parsers) --- verifies the scanners of twinBASIC source and of the attribute reference still read the shapes each once misread.
-39. [`scripts/check_attribute_sweep.mjs`](Tools-Toolchain-Tests#check-attribute-sweep) --- verifies the logic of the attribute sweep: its site skeletons, how it reads a probe's diagnostics, how it batches probes, and how it compares the answers with `Attributes.md`.
-40. [`scripts/check_cli.mjs`](Tools-Toolchain-Tests#check-cli) --- verifies `lib/cli.mjs`, the command-line parser, and each tool's recorded command-line errors.
-41. [`scripts/check_impexp_parity.mjs`](Tools-Toolchain-Tests#check-impexp-parity) --- verifies the editions of the impexp tool pass the same built-in tests, and exit, print and write the same for one sequence of commands. Without Python it reports itself skipped and passes, except in CI. It compares the twinBASIC edition too, when `IMPEXP_EXE` names its built exe.
-42. [`scripts/check_axe_patch_equiv.mjs`](Tools-Toolchain-Tests#check-axe-patch-equiv) --- verifies the vendored axe source patch still produces identical colour values.
-43. [`scripts/check_engine_boundary.mjs`](Tools-Toolchain-Tests#check-engine-boundary) --- verifies the table of the engine's boundary puts every file git tracks in exactly one class.
+1. [`modules/twinDocs/scripts/check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy) --- verifies the publish allowlist still refuses the types it should. Needs neither a browser nor a built tree.
+2. [`modules/twinDocs/scripts/check_gate_lists.mjs`](Tools-Toolchain-Tests#check-gate-lists) --- verifies the two gate lists on this page still match the wrappers that run them.
+3. [`modules/twinDocs/scripts/check_ci_workflows.mjs`](Tools-Toolchain-Tests#check-ci-workflows) --- verifies both CI workflows run the gates the wrappers run, build as `build.bat` does, and set the test reporter for their build job.
+4. [`modules/twinDocs/scripts/check_lint.mjs`](Tools-Toolchain-Tests#check-lint) --- runs Biome's linter and formatter check over the tooling and fails on any finding, warnings and layout included.
+5. [`modules/twinDocs/test/search.test.mjs`](Tools-Toolchain-Tests#search-test) --- unit tests for the site search: what the search entries hold, and that the page loads and queries the index as the build writes it.
+6. [`modules/twinDocs/test/search-index.test.mjs`](Tools-Toolchain-Tests#search-index-test) --- verifies the search index the build writes on several threads is, byte for byte, the index lunr makes on one.
+7. [`modules/twinDocs/test/render.test.mjs`](Tools-Toolchain-Tests#render-test) --- unit tests for the markdown-it plugins, on inputs no page holds.
+8. [`modules/twinDocs/test/plugins.test.mjs`](Tools-Toolchain-Tests#plugins-test) --- unit tests for the interface to the site's plug-ins: how they are loaded and refused, and where their tasks go in the build's graph.
+9. [`modules/twinDocs/test/theme.test.mjs`](Tools-Toolchain-Tests#theme-test) --- unit tests for the interface to the site's theme: which one is loaded and what is refused, a site's own file in place of the theme's, and the plain page of a site that names no theme.
+10. [`modules/twinDocs/test/source-watch.test.mjs`](Tools-Toolchain-Tests#source-watch-test) --- unit tests for how `serve.bat` hears of an edit: every one is reported, and nothing a rebuild writes.
+11. [`modules/twinDocs/test/strftime.test.mjs`](Tools-Toolchain-Tests#strftime-test) --- unit tests for the footer's date formatter, which no build calls.
+12. [`modules/twinDocs/test/discover.test.mjs`](Tools-Toolchain-Tests#discover-test) --- unit tests for the source tree's inventory, which the build reads in pieces on its lanes: the same in any number of pieces, on a small tree of the tests' own.
+13. [`modules/twinDocs/test/build-speed.test.mjs`](Tools-Toolchain-Tests#build-speed-test) --- unit tests for the modules of [`build_speed.mjs`](Tools-Build#build-speed) that read the build's Gantt chart and a CPU profile: a chart drawn with the build's writer is read back to the same times.
+14. [`modules/twinDocs/test/typeset.test.mjs`](Tools-Toolchain-Tests#typeset-test) --- unit tests for the book's typesetter, with which the build writes the PDF book: its font reader, its PDF syntax, its PDF writer, its reader of `book.html` and its layout.
+15. [`modules/twinDocs/test/run-gates.test.mjs`](Tools-Toolchain-Tests#run-gates-test) --- unit tests for the gate runner, `modules/twinDocs/scripts/run_gates.mjs`, with which CI runs every gate of this list and of `check.bat`: the gates read from the wrappers, the order they start in, and running them several at a time.
+16. [`modules/twinDocs/scripts/check_regex_safety.mjs`](Tools-Toolchain-Tests#check-regex-safety) --- refuses a regex that can backtrack exponentially, written as a literal or built from constants.
+17. [`modules/twinDocs/scripts/check_code_regions.mjs`](Tools-Toolchain-Tests#check-code-regions) --- verifies no pre-render rewrite alters the contents of a code fence or code span, that the rewrites over rendered HTML leave a raw `<pre>` or `<code>` alone, and that `lib/markdown.mjs` and `lib/frontmatter.mjs` pass their probes.
+18. [`modules/twinDocs/scripts/check_page_baseline.mjs`](Tools-Toolchain-Tests#check-page-baseline) --- verifies the page-count drift guard still refuses a fall.
+19. [`modules/twinDocs/scripts/check_book_coverage.mjs`](Tools-Toolchain-Tests#check-book-coverage) --- verifies the build still warns about a page `docs/_book.yml` does not mention.
+20. [`modules/twinDocs/scripts/check_cli.mjs`](Tools-Toolchain-Tests#check-cli) --- verifies `lib/cli.mjs`, the command-line parser, and each tool's recorded command-line errors.
+21. [`modules/twinDocs/scripts/check_axe_patch_equiv.mjs`](Tools-Toolchain-Tests#check-axe-patch-equiv) --- verifies the vendored axe source patch still produces identical colour values.
+22. [`test/png.test.mjs`](Tools-Toolchain-Tests#png-test) --- unit tests for the pictures of a bug reproducer: PNG decoding, comparing and the side-by-side image, the files behind `images` and `expect.imagesDiffer`, and the refusals of `bug_repro.mjs`.
+23. [`test/compact-image.test.mjs`](Tools-Toolchain-Tests#compact-image-test) --- unit tests for what an embedded image keeps: an editor's metadata goes, a notice of ownership and terms stays. The half that runs [`imagestrip`](Tools-IDE#imagestrip) is skipped unless its exe is named.
+24. [`test/svgshot.test.mjs`](Tools-Toolchain-Tests#svgshot-test) --- unit tests that an SVG screenshot is written on one line, that its underlines are placed as Chromium places them, that a background image is sized by its bytes, that a frame's page is placed inside its frame, that a web font is found and cut as the page uses it, that the page's own `<svg>` icons are found and kept apart, that a colour filter is baked into the colours it paints, and that a picture is drawn again from its bundle as the SVG tools need.
+25. [`test/shot-review.test.mjs`](Tools-Toolchain-Tests#shot-review-test) --- unit tests for the [screenshot review tool](Tools-IDE#shot-review): its session, what its pages show, its writes under `docs`, and its server, with a stand-in run in place of the screenshot tools and the commit in a scratch repository.
+26. [`test/example-batches.test.mjs`](Tools-Toolchain-Tests#example-batches-test) --- runs `check_examples.mjs`'s probes, which test how samples are batched and how a crashed batch is cut down, without an IDE.
+27. [`test/ide-folders.test.mjs`](Tools-Toolchain-Tests#ide-folders-test) --- unit tests for the temp folder and profile an IDE leaves behind, and that ending it removes them and no other folder, without an IDE.
+28. [`test/broker.test.mjs`](Tools-Toolchain-Tests#broker-test) --- tests [`tbbroker`](Tools-Compiler#tbbroker), which hands out private desktops, slots and ports, and its Node client. Skipped unless `TBBROKER_EXE` names a built broker.
+29. [`test/addin-project.test.mjs`](Tools-Toolchain-Tests#addin-project-test) --- unit tests for how the build packs the help add-in's project file: exactly the files git tracks in `add-in/`, never `Resources/HELP/`, the same bytes from any checkout.
+30. [`test/twinbasic-plugin.test.mjs`](Tools-Toolchain-Tests#twinbasic-plugin-test) --- unit tests for what the twinBASIC plug-in gives the renderer and the search: the callout labels, the `> [!ADDIN]` box, and which names the search ranks first.
+31. [`test/indexer.test.mjs`](Tools-Toolchain-Tests#indexer-test) --- unit tests for the package indexer: the VB6 preprocessing, the files of a package, the `api.json` built from them (sorted by code unit, nested types by their path, values and fields in declaration order, the same bytes from the same files) and the differ that compares two of them.
+32. [`test/ide-js.test.mjs`](Tools-Toolchain-Tests#ide-js-test) --- unit tests for [`ide_js.mjs`](Tools-Defects#ide-js), which reads, names and patches the IDE's minified `main.js`: the byte-exact round trip, how a name carries to another build, and a fix patched in as the smallest edit, on a few lines written in the test.
+33. [`test/wisdom-merge.test.mjs`](Tools-Toolchain-Tests#wisdom-merge-test) --- unit tests for the merge of [Wisdom](Wisdom), which grafts the drafts of an extract run into `staging.md`: two drafts of one run for the same page, section and thread are both kept.
+34. [`test/listen.test.mjs`](Tools-Toolchain-Tests#listen-test) --- unit tests for `listen`, through which the tools hear an IDE's protocol events, and a check that no listener goes around it.
+35. [`test/webp.test.mjs`](Tools-Toolchain-Tests#webp-test) --- unit tests for the reader and writer of lossless WebP that the screenshot tools' animations use: files written by libwebp are read, and what the module writes it reads back.
+36. [`test/tb-automation.test.mjs`](Tools-Toolchain-Tests#tb-automation-test) --- unit tests for the client of the IDE automation protocol: a compile's rows and counts in the forms the CDP code gives, the IDE's arguments, and the pipe client against a stand-in server.
+37. [`scripts/check_package_tests.mjs`](Tools-Toolchain-Tests#check-package-tests) --- verifies every NOTE and WARNING of a contributed package's section names the test cases behind it, and that each package test project is in order.
+38. [`scripts/check_callout_evidence.mjs`](Tools-Toolchain-Tests#check-callout-evidence) --- verifies every callout labelled with a twinBASIC build names what checks it, and that every marker names a reproducer, lane, sample, error data file or LLVM probe mode that exists.
+39. [`scripts/check_errors.mjs`](Tools-Toolchain-Tests#check-errors) --- verifies every page's Common Errors section is what the run-time error data under `errors/` writes, and that the data is in order.
+40. [`scripts/check_symbol_index.mjs`](Tools-Toolchain-Tests#check-symbol-index) --- verifies the symbol index still places each kind of symbol, and its drift guard still refuses a lost URL.
+41. [`scripts/check_twin_parsers.mjs`](Tools-Toolchain-Tests#check-twin-parsers) --- verifies the scanners of twinBASIC source and of the attribute reference still read the shapes each once misread.
+42. [`scripts/check_attribute_sweep.mjs`](Tools-Toolchain-Tests#check-attribute-sweep) --- verifies the logic of the attribute sweep: its site skeletons, how it reads a probe's diagnostics, how it batches probes, and how it compares the answers with `Attributes.md`.
+43. [`scripts/check_impexp_parity.mjs`](Tools-Toolchain-Tests#check-impexp-parity) --- verifies the editions of the impexp tool pass the same built-in tests, and exit, print and write the same for one sequence of commands. Without Python it reports itself skipped and passes, except in CI. It compares the twinBASIC edition too, when `IMPEXP_EXE` names its built exe.
+44. [`scripts/check_engine_boundary.mjs`](Tools-Toolchain-Tests#check-engine-boundary) --- verifies the table of the engine's boundary puts every file git tracks in exactly one class.
 
 POSIX:
 
-    node scripts/run_gates.mjs --set test
+    node modules/twinDocs/scripts/run_gates.mjs --set test
 
 Exit codes: **0** every step passed, **1** a step failed, **2** the steps could not run, as [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates) gives them; each step's own code is in its entry.
 

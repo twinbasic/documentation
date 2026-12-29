@@ -3,7 +3,7 @@
 // redirectStubs), the substitution and the rules for a name are in
 // builder/counts.mjs: a name is a derivation over build state, never a constant.
 
-import { blockRegions } from "../../lib/markdown.mjs";
+import { blockRegions } from "../../modules/twinDocs/lib/markdown.mjs";
 
 const REF_PREFIX = "Reference/";
 const DOC_PREFIX = "Documentation/";

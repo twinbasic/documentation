@@ -22,7 +22,7 @@
 // writes nothing. Exit codes: see USAGE.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { die, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import { die, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
 import { buildNumber, findIde } from "./lib/tb-install.mjs";
 
 exitOnCrash();

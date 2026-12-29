@@ -34,10 +34,10 @@
 //   - sentinelIndex (the same module), which reads that check from the console;
 //     a line the IDE prints after a return must not read as the probe ending.
 
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
 import { parseTargets } from "./lib/attributes-doc.mjs";
 import { scanText } from "./lib/census-scan.mjs";
-import { createProbes } from "./lib/gate-probes.mjs";
+import { createProbes } from "../modules/twinDocs/scripts/lib/gate-probes.mjs";
 import { classify } from "./lib/tb-fences.mjs";
 import { IDE_FLAG, SENTINEL, sentinelIndex, TBRUN_FILE, WRAPPER_SUB, wrapProbe } from "./lib/tb-probe.mjs";
 import { declareParts, logicalLinesRaw, parseTwin, stripComments } from "./lib/twin-api.mjs";

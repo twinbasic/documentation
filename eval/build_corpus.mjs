@@ -15,9 +15,9 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { CliError, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { isOutputTree } from "../lib/markdown-files.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { CliError, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { isOutputTree } from "../modules/twinDocs/lib/markdown-files.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 
 exitOnCrash();
 
@@ -70,9 +70,9 @@ const EXCLUDED_PATHS = [
   // has. Mirrored, it points every evaluator at a file WITHHELD removes, and
   // the evaluator reports a dead end.
   "CLAUDE.md",
-  "builder/themes/docs/assets/fonts",
+  "modules/twinDocs/builder/themes/docs/assets/fonts",
   "wisdom/data",
-  "perf/results",
+  "modules/twinDocs/perf/results",
   "package-lock.json",
   // The harness itself. eval/usecases.md names the hazard each case probes,
   // so leaving it in the corpus hands every evaluator the answer key.

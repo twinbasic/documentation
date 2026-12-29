@@ -6,7 +6,7 @@
     {
       "name": "run_gates",
       "cwd": "..",
-      "run": ["node", "scripts/run_gates.mjs"],
+      "run": ["node", "modules/twinDocs/scripts/run_gates.mjs"],
       "leave": 30
     }
   ]

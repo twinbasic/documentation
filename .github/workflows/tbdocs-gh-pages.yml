@@ -82,7 +82,7 @@ jobs:
         # --check runs the link and site-integrity check over the HTML the
         # build already holds in worker memory, across all three trees,
         # instead of writing them out and reading ~270 MB back through
-        # scripts/check_links.mjs. Do NOT also add a check_links.mjs pass:
+        # modules/twinDocs/scripts/check_links.mjs. Do NOT also add a check_links.mjs pass:
         # it would check the same bytes a second time.
         #
         # --check-audit-index adds the index audit on top: a diff of the
@@ -119,7 +119,7 @@ jobs:
         # builds the same way, so a pull request meets the same refusal before
         # it is merged. Never pass --no-pdf or --no-book here
         # (check_ci_workflows.mjs refuses them).
-        run: node builder/tbdocs.mjs --src docs --url '${{ steps.pages.outputs.origin }}' --baseurl '${{ steps.pages.outputs.base_path }}' --no-fetch-assets --check-audit-index
+        run: node modules/twinDocs/builder/tbdocs.mjs --src docs --url '${{ steps.pages.outputs.origin }}' --baseurl '${{ steps.pages.outputs.base_path }}' --no-fetch-assets --check-audit-index
       # The gates both workflows run, in one list: see
       # .github/actions/run-gates/action.yml, which check_ci_workflows.mjs
       # checks against test.bat and check.bat. checks.yml runs only on pull

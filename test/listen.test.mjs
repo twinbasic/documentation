@@ -114,7 +114,7 @@ describe("listen", () => {
 });
 
 // The files the check reads: the tooling's JavaScript, not what is vendored or installed.
-const TREES = ["scripts", "test", "lib", "builder", "book", "plugins", "eval", "wisdom", "indexer"];
+const TREES = ["scripts", "test", "modules/twinDocs", "plugins", "eval", "wisdom", "indexer"];
 const SKIP = new Set(["node_modules", "llvm-cache", "ide-js"]);
 
 // Files that compare the names of protocol *commands* a fake page was sent, which no listener

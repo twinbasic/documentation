@@ -16,7 +16,13 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { choiceOption, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../../../lib/cli.mjs";
+import {
+  choiceOption,
+  exitOnCrash,
+  parseCli,
+  printHelpAndExit,
+  withUsageError,
+} from "../../../../modules/twinDocs/lib/cli.mjs";
 import { packTree } from "../../../../scripts/lib/tb-project.mjs";
 import { checkDriver } from "../verifier/lib/imports.mjs";
 
