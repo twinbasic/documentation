@@ -8,15 +8,18 @@ are at every step. The plan was settled with the owner on 2026-12-28.
 **Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
 steps, [the spike on the page's content](#the-spike-on-the-pages-content) and the steps it added to
 phase 4, so phase 4 is done. **Phase 5, the docs theme, is under way on the branch
-`engine-plugin-files`**, in the worktree below, ahead of `staging`: read this file there, whose
-phase 5 says what is done and what is left. Three add-in lanes fail on BETA 1064
+`engine-plugin-files`**, in the worktree below, ahead of `staging`: its code is done and checked, and
+its documentation and its test are left ([Phases](#phases), 5, "What is left"). Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
 - **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), built, with its `node_modules` junction. The owner has the finished steps
   fast-forwarded to `staging` as they are done (2026-12-29); pushing is the owner's.
+- **The branch goes to `staging` when what is left of phase 5 is done**, not before: until then
+  the Documentation pages name the new paths and describe the old tasks.
 - **The help add-in's lanes passed after phase 4** (2026-12-29, BETA 1067): `help`, `help-offline`,
-  `keys-help` and `symbols`. Run them again after a step that touches what the add-in reads.
+  `keys-help` and `symbols`. Run them again after a step that touches what the add-in reads: **phase 5 does**
+  (the offline page's scripts and the archive), and they have not been run since.
 
 ## Scope
 
@@ -150,7 +153,7 @@ an engine file with a twinBASIC or site part. Each phase takes these:
 |---|---|
 | 3, done | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
 | 4 | done |
-| 5 | the docs theme's site parts: `docs/_sass/`, `nav.mjs`'s permalink rule, the name `tb-highlight.css` in `template.mjs` |
+| 5 | done but `nav.mjs`'s permalink rule, which phase 4's `pageUrls` made harmless to a site whose URLs a plug-in gives |
 | 6 | the gates: `scripts/lib/gates.mjs`, `cli-cases.mjs`, `axe-scan.mjs`, `check_tree_fresh.mjs`, `pick_a11y_sample.mjs`, `check_links_diff.mjs`, `check_publish_policy.mjs`, `check_gate_lists.mjs`, `check_ci_workflows.mjs`, `build-speed/parts.mjs`, `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
 
 **Any site text in the config is a string or an anchored link to a markdown file:**
@@ -414,7 +417,7 @@ early, not after it has set.
        templates, since the template hook is phase 5's. A draft was left out. What was left over was
        the docs theme's: `just-the-docs.js`, `vendor/`, `nav.html`, the stylesheets that fail to
        compile, and the two stylesheets that are in the index and are not written.
-   - **How a step is checked.** For a run of steps that each compare identical, build the before side
+   - **How a step is checked**, in this phase and the next ones. For a run of steps that each compare identical, build the before side
      once: `compare_trees.mjs --keep`, its `.compare-trees/before/.compare-out` copied out, then
      `--before-tree <copy>/site` for each step. Before the commit, three runs at the same time:
      `node scripts/drover_one.mjs -- node scripts/compare_trees.mjs` (it compares with `HEAD`; not
@@ -428,6 +431,9 @@ early, not after it has set.
        --case fixture-built-offline --a script --b fused`, a few seconds. Phases 3 and 4 went to
        CI without it, and failed there: the build forbids a site its own `url:`, which the fixture
        did not link to, and it claimed a highlight stylesheet the fixture does not have.
+     - A branch's commit can be checked in a second worktree, detached, with a `node_modules`
+       junction of its own, while the next step is written in the first. Remove the junction before
+       the worktree.
      - A new file is staged first: `check_engine_boundary.mjs` reads what git tracks.
      - A step that touches `book/typeset/` also compares the PDF volumes of a build before and
        after, which `compare_trees.mjs` leaves out, by each page's decoded content, not by the
@@ -438,6 +444,79 @@ early, not after it has set.
 5. **The docs theme out of the content tree.** `template.mjs`, the nav, the SCSS, the site
    scripts and the fonts become the docs theme, which a site can override or replace. Gate: same
    bytes.
+
+   **What each step decided** (owner, 2026-12-29: the theme's folder is `builder/themes/docs/`,
+   inside the engine, and a site whose `_config.yml` names no `theme:` gets a bare page):
+   - **A theme is a module of its own kind**, not a plug-in: `theme:` is `docs`, or a module path
+     relative to the project root. `builder/theme.mjs` loads it, and its opening comment is the
+     reference for every hook.
+   - **Step 1, compared identical:** `page`, a module the render lanes import (`html`, `online`,
+     `offline`), and `prepare`, which the `buildInit` task calls after `nav`. `templatePhase`,
+     `buildInitConfig` and `buildInitFn` are gone; `templatePage` and `buildInit` are left.
+   - **Step 2, compared identical:** `files` (`nav.html` online, `nav.js` offline), `offlineAssets`
+     (an asset changed for the offline tree, or `null` for one it does not have) and `llmsNote`.
+     The offline page's strips and its site-root script moved to the theme's `page.mjs`, and the
+     patches of `just-the-docs.js` to its `offline-js.mjs`.
+   - **Step 3, compared identical:** `styles` and `assets`. The tasks `scssLight` and `scssDark`
+     are now `scssPlan` (main thread) and its fan-out `scssSource:i`, which `scss` joins.
+     `highlight.stylesheet` names the highlighting's stylesheet, and a site with no
+     `highlight.themes` has none (`highlightCssRel` in `outputs.mjs`). A file of the site's at the
+     path of a theme's asset is used instead of it.
+   - **Step 4, compared identical:** `themes/bare/`, for a site that names no theme; `search`, by
+     which a theme with no search box gets no index unless the site says `search_enabled: true`; and
+     `controls`, without which the renderer writes no Copy button and no figure bar. Tried on two
+     throwaway sites, one with no theme and one with a theme of its own.
+   - **Step 5, the move**, meant to change output: the template, the stylesheets, the scripts, the
+     webfonts and the patched just-the-docs are in `builder/themes/docs/`. The compiled stylesheet
+     was byte-identical; what differed was the pages, their markdown copies and the search data
+     where they name a path, comments in two published scripts, and the static-file count, so
+     `page-baseline.json` went down with `--update-page-baseline`. `serve` watches the theme's
+     folders too (`themeFolders`); that was not tried in a running `serve.bat`.
+   - **Step 6, the site's own style**, meant to change output: `docs/_sass/custom/custom.scss` holds
+     what only these pages need (`.ide-addin`, the Toolbox icons, the download cards, the command
+     index), and takes the place of just-the-docs' empty `custom/custom.scss`. The stylesheet has
+     the same rules in another order. The theme's own rules, which had that name, are in
+     `builder/themes/docs/sass/docs/docs.scss`.
+   - **Sass looks in the folder of the file that names a partial before any load path**, so a site can
+     replace a partial of the theme only where the theme's sources are in another folder.
+   - **`nav.mjs` stays in the core:** `llms.txt` and the book read the nav tree.
+   - **The last commit's checks** (before a rebase that changed no code): every gate, the link checker's
+     own check and the index audit passed, and `compare_trees.mjs` listed only the differences above;
+     its offline and PDF lists were not read line by line.
+
+   **What is left**, in order:
+   1. **The Documentation pages.** Search them for `scssLight`, `scssDark`, `templatePhase`,
+      `initData`, `buildInitConfig`, `buildInitFn`, `compileLightScss`,
+      `enumerateVendoredThemeAssets`, `stripSeo`, `stripFontPreloads`, `injectSearchSetup` and
+      `navTree` in what `writeAux` returns.
+      - `Pipeline-Stages.md`: the handler table (`scssSource: 3`, and no 4); the task sections of
+        `scssLight`, `nav`, `buildInit` (now after `nav`), `dispatch` (it takes the
+        `themeData` of `buildInit`), `render:i`, `scss`, `writeAssets`, `writeAux`, `writeOffline`; and the
+        symbol tables of `scss.mjs`, `template.mjs`, `offline.mjs` and `offline-rewrite.mjs`, with
+        a new one for `theme.mjs`.
+      - `Builder.md`: the module tables, the task lists and their drawing, "Asset layout" and
+        "Project styling" (whose table of files is the old `docs/_sass/`), and "Changing a typeface",
+        whose third step names the fixture's stub fonts, which are gone.
+      - `Authoring.md`, "Adding a CSS rule", is still right about where a rule goes, but says that
+        everything the page loads is compiled from `docs/_sass/`.
+      - `Extending.md`: the handler table, the `render` handler's stages in the two worked examples,
+        "Styling is not an extension point", what `serve` watches, and a new section, "Writing a
+        theme", beside "Writing a plug-in".
+      - `Building.md` and `Tools-Toolchain-Tests.md`: what `serve` watches, and
+        `builder/offline.mjs` as the place of the offline search.
+      - `docs/assets/images/dot/scheduler-dag.dot`: the nodes `SL` and `SD`, and `buildInit`'s edges.
+   2. **`test/theme.test.mjs`, a gate:** what `theme:` may be, a site's file in place of a theme's
+      asset, the order of the load paths, the bare page and its canonical link online alone, and
+      `controls: false`. It needs its line in `scripts/lib/gates.mjs` and in `Tools.md`, a row in
+      WIP.Build.md's gate roster, and one in WIP.EngineBoundary.md.
+   3. **The help add-in's lanes** (`help`, `help-offline`, `keys-help`, `symbols`), and `serve.bat`
+      by hand: a change to a theme's `.scss` must rebuild the page.
+   4. **To `staging`**, by a fast-forward; pushing is the owner's.
+
+   **Left for later:** `search-index.mjs` loads lunr from the docs theme's folder, and a site with
+   the docs theme and no search still gets `lunr.min.js`; `check_links.mjs` knows the docs theme's
+   `nav.html` by name; and the renderer writes just-the-docs' classes for tables and code whatever
+   the theme.
 6. **Gates split, the engine's folder sealed.** The engine's gates take the site's config; the
    site lists its own gates; the meta gates are given the list page and the workflows they read.
    The engine gets its own folder and `package.json`, a Biome rule that forbids it to import the
@@ -481,7 +560,7 @@ page. With four small changes in a copy of the engine and one plug-in, every HTM
 own `dist/`. What still differed was files the engine adds and a site cannot turn off. The page's
 frontmatter reads the same through js-yaml as through gray-matter.
 
-**The four changes the build needed**, of which the second is still to do, in phase 5:
+**The four changes the build needed**, all made since, the second as phase 5's theme:
 
 1. **`pageUrls({ pages, config }) => Map<page, url>`**, called in `discover` over all the pages at
    once, since a project page's URL depends on its index page. It must also be able to leave a page
@@ -528,8 +607,8 @@ frontmatter reads the same through js-yaml as through gray-matter.
   `pdf.mjs`), and `injectGanttChart` looks for `/Documentation/Development/BuildInfo`.
 
 **What follows from it.** Changes 1, 3 and 4, the markdown setting, the outputs a site turns off and
-the files a plug-in gives in place of the engine's are phase 4's steps 20 to 24. The template, and all that the docs theme always writes, are
-phase 5's: the template hook is what a theme is. The offline tree, the source folders and `--serve`
+the files a plug-in gives in place of the engine's are phase 4's steps 20 to 24. The template, and all
+that the docs theme always writes, were phase 5's: the template hook is what a theme is. The offline tree, the source folders and `--serve`
 wait for phase 7, where the page needs them. Each leaves the docs' bytes as they are.
 
 ## Open

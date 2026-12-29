@@ -137,7 +137,7 @@ nothing. What to keep when changing it:
   archive) runs before the lane's first task that is not a `discoverRead`. **A module
   `discover-read.mjs` imports is paid for by every lane before the first piece**: keep it
   to the YAML parser and `paths.mjs`. The glob library stays in `discover.mjs`.
-- **The other early lane tasks wait for `discoverList`** (`scssLight`, `scssDark`, `dot`,
+- **The other early lane tasks wait for `discoverList`** (`scssPlan`'s pieces, `dot`,
   `packTests`, `warmInit`), or the first lanes up would take them and load the second
   stage while the pieces wait for a lane. The pieces have the highest priority.
 - **Two pieces below eight CPUs, four from eight on** (`discoverPieces`; owner,
@@ -590,7 +590,7 @@ space from each end of a code span whose content is not all spaces, so `` ` 1 â€
 
 - `compress.mjs` treats inline `<code>` as a preserved region as well as `<pre>`
   (`CODE_BLOCK_RE`).
-- `custom/custom.scss` gives inline code `white-space: pre-wrap` (not `pre`, so a
+- the docs theme's `docs.scss` gives inline code `white-space: pre-wrap` (not `pre`, so a
   long snippet still wraps), because a browser collapses runs inside inline code by default.
 
 **Making `<code>` a split boundary has one trap.** The collapse function trims each segment's
@@ -906,7 +906,7 @@ member's URL is the heading under Properties and not a prose section of the same
 ### The Downloads page
 
 Cards are `<div class="download-card">` inside `<div class="download-grid">` (styles at the end of
-`custom.scss`), with the theme's `.btn` for each file. The release job publishes every same-site
+`docs/_sass/custom/custom.scss`), with the theme's `.btn` for each file. The release job publishes every same-site
 link on the built page that has the `download` attribute, beside the zip and the PDF, so a new
 download needs no change to the workflow. `{{tbdocs:size:<site path>}}` gives a published file's
 size and `{{tbdocs:packageTestRows}}` the test projects' rows, both expanded before render; the
@@ -1211,7 +1211,7 @@ archive, carry both; the book carries the light one alone, a plain `<img>` (`lig
   whose `decode()` never settles: `gotoPage` in `scripts/lib/axe-scan.mjs` waits only for images that
   are laid out, made eager (else `check.bat` hangs until the protocol timeout).
 - **CSS, no script.** The head script sets `data-theme` before first paint, so there is no flash.
-  `custom.scss` hides `.pic-light` under `dark-theme` (both of its selectors, so both dark modes) and
+  The docs theme's `docs.scss` hides `.pic-light` under `dark-theme` (both of its selectors, so both dark modes) and
   `.pic-dark` under `light-theme`, its exact complement in `builder/themes/docs/sass/docs/_theme.scss`. No rule
   gives the shown image a `display` of its own.
 - **The sibling comes from the static-file list**, the set `relativeLinksPlugin` already resolves

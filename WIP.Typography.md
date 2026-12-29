@@ -167,7 +167,7 @@ Graphviz drew it. Natural size is the correct target: Graphviz writes labels at 
 with one user unit a point, so at 1:1 a label is 12pt = 16px at 96dpi, the site's body size.
 `max-width` still shrinks anything too wide for the column, geometry and labels together; the
 Zoom control covers reading those. A diagram narrower than the column is **centred**
-(`display: block` plus `margin-inline: auto` in `custom/custom.scss`), since
+(`display: block` plus `margin-inline: auto` in the docs theme's `docs.scss`), since
 an inline `<svg>` would pool the shortfall on the right.
 
 ### Diagram scale in the book: 10.5/12, never a text-only shrink
@@ -187,7 +187,7 @@ Graphviz emits `<text>` with no `fill`, so it inherits SVG's initial black. For 
 that is right: those sit on the diagrams' light amber fill in both themes. A **cluster label
 and an edge label sit on the page background**, and black on the dark theme's background is
 1.40:1; axe's colour-contrast rule does not evaluate SVG text, so no scan reports it.
-`custom/custom.scss` gives `g.cluster > text` and `g.edge > text` `fill: currentColor`.
+the docs theme's `docs.scss` gives `g.cluster > text` and `g.edge > text` `fill: currentColor`.
 
 The selector is scoped to **direct** children, because node text must keep the dark ink its own
 light fill needs. Do not widen it to all `text`: node labels would go light on a light fill in

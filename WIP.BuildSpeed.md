@@ -88,7 +88,7 @@ First measurements: a build with eight lanes, and one whose flushes write nothin
 
 ### The stylesheets are compiled in every build
 
-`scssLight` (0.8 to 1.2 s) and `scssDark` (0.9 to 2.4 s) each hold a lane that then starts
+`scssSource:0`, the light stylesheet (0.8 to 1.2 s), and `scssSource:1`, the dark one (0.9 to 2.4 s), each hold a lane that then starts
 Shiki and joins the render late (about 0.7 s late on CI). In a serve rebuild they still held two
 lanes until about 2 s in one run.
 

@@ -25,7 +25,7 @@ What is easy to break:
 - It scans each page **in both themes and at two viewports**. Dark mode is a separate
   stylesheet: it re-emits every JTD base rule under `html[data-theme=dark]`, which raises its
   specificity from (0,0,1) to (0,1,2), so a root-level single-class rule in
-  `custom/custom.scss` that overrides a bare element selector **applies in light mode and
+  the docs theme's `docs.scss` that overrides a bare element selector **applies in light mode and
   silently does not in dark**. Prefix such rules with `.main-content`.
 - It injects a **patched** axe bundle (`SOURCE_PATCHES['plain-color-fields']` in
   `axe-scan.mjs`: `Color2`'s WeakMap-emulated `#private` fields become plain properties, about
@@ -79,7 +79,7 @@ are reachable and labelled, so a ring that is drawn and then clipped away passes
 `auto`, so it is a scroll container that clips at its padding box on all four sides: an outset
 ring on anything in there loses every side on the clip edge. Only a manual keyboard pass sees
 it. So the theme toggle gets an inset ring (`outline-offset: -2px` on `#theme-toggle`, in
-`custom/custom.scss`; an id selector, to out-rank the dark compilation's
+the docs theme's `docs.scss`; an id selector, to out-rank the dark compilation's
 `html[data-theme=dark] .btn-reset:focus-visible`), and **Chrome's UA `outline: auto` does not
 rescue a link in there either**: it clips top and bottom like any outset ring, so the "twinBASIC
 Home" link has an author ring at `outline-offset: -2px` too
@@ -111,7 +111,7 @@ is `notRendered`**, so the feature costs one tab stop per page.
   `renderChildrenNav`. A future page-level addition that *does* need to reach the book goes in
   that field, not behind a marker attribute.
 - **`min-height` for target-size belongs to `.main-content summary`** (same specificity, later
-  in `custom/custom.scss`); a local `min-height` on `.section-links > summary` silently loses.
+  in the docs theme's `docs.scss`); a local `min-height` on `.section-links > summary` silently loses.
   The summary keeps the UA's `display: list-item`: `display: flex` makes Chrome drop the
   disclosure triangle, the only thing marking it as openable.
 - axe excludes `aria-hidden` subtrees wholesale, so the icon vanishing from `link-name` and

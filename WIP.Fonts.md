@@ -30,7 +30,7 @@ what Inter measures](WIP.Typography.md#teaching-graphviz-what-inter-measures).
 - **`opsz` is pinned and `wght` is not.** Keeping the optical-size axis costs ~70 KB per face,
   more than trimming the character set would save. Keeping `wght` variable is what lets the
   vendored `layout.scss` and `navigation.scss` go on asking for `font-weight: 350` and get a
-  real 350. (The vendored theme asks, not `custom/custom.scss`; `_fonts.scss`'s own comment
+  real 350. (The vendored theme asks, not the docs theme's `docs.scss`; `_fonts.scss`'s own comment
   gets this wrong.)
 - **The subset is whole Unicode blocks, not the exact character census**, so that pages not yet
   written have headroom: an uncovered codepoint falls back to a system font, the inconsistency
