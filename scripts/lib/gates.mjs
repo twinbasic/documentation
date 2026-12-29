@@ -194,7 +194,7 @@ export const GATES = {
     // RegExp(...) whose arguments the source decides, since assembling a
     // pattern from constants would otherwise be a way out. Its own probes ride along
     // in the same run, so a green line cannot be a dead gate. No tree, no
-    // browser, ~10 s.
+    // browser, ~5 s.
     "scripts/check_regex_safety.mjs",
     // The pre-render rewrites in render.mjs run over RAW markdown, so none
     // of them knows what is code -- and this site's subject matter is code.

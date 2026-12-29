@@ -45,6 +45,8 @@ Refuses a regex that can backtrack exponentially. Parses every `.mjs` under `bui
 
 **It reads regex literals and every `new RegExp(...)` whose arguments can be resolved from the source.** Patterns built from shared fragments --- `const NUM = "..."; new RegExp(`${WRAP}${NUM}`)` --- are checked too. `--census` lists a construction it cannot resolve, with the reason --- *a function parameter, check the call sites*, *a `let`, so its value is not fixed* --- so the blind spot is a short list.
 
+**Most patterns are settled by their structure alone.** Exponential backtracking needs an unbounded loop (`*`, `+`, `{n,}`) that can match one text in two ways. A pattern whose every unbounded loop repeats a fixed sequence of characters and classes cannot have it, and `scripts/lib/regex-structure.mjs` proves that without recheck. Recheck analyses the rest. `--census` sends it every pattern, so that each is classified as safe or polynomial, and takes much longer.
+
 **An exponential regex does not fail a build, it stops one.** The corpus passes until a page contains the trigger; then a worker sits inside `String.replace` and never returns, and the build prints its last line. `VOID_TAGS_RE` in `builder/render.mjs` shipped that way, triggered by two ordinary alt strings (`Line/Column`, `/Packages/WinDevLib`). The [stall watchdog](Building#when-a-build-stops) ends such a run after two minutes and names the wedged task and its pages, but does not make the regex safe. This gate checks the regex instead of waiting for content to trigger it.
 
 **When it refuses one**, the report gives the file, the line, the pattern, and a **witness**: an input that makes the pattern blow up. Keep it, and paste it whole into a scratch `re.test(witness)` to watch the fault and, after the rewrite, to confirm the fix. A shortened witness may not trigger it: one 492-character witness ran for more than 30 seconds, while its first 70 characters returned in under a millisecond.
@@ -55,9 +57,9 @@ The cause is always the same: **two parts of the pattern can match the same char
 
 The gate fails on **exponential only**. About a fifth of the patterns are polynomial, nearly all the ordinary `<tag[^>]*>` shape on bounded input, and failing them would mean fifty findings. Ignore the `degN` a census prints: the native backend and the pure-JavaScript fallback disagree on it, though both agree on exponential-or-not.
 
-Two sets of probes run in every pass, not only behind `--self-test`. Eight are regexes with known answers in both directions, including the three this repository shipped. Fourteen cover the folding: eight constructions that must resolve to an exact pattern, and six that must be refused with a reason.
+Three sets of probes run in every pass, not only behind `--self-test`. One holds regexes with known answers in both directions, including the three this repository shipped. One covers the folding: constructions that must resolve to an exact pattern, and others that must be refused with a reason. One covers the structural proof: patterns it must settle, and patterns it must leave to recheck.
 
-A probe that comes back wrong is a 1, like a finding. A failure to do the job at all --- a file that would not parse, a regex that could not be analysed, a crash --- is a 2, and a 2 wins over a 1 in one run. That is the [convention for a gate's exit codes](Extending#conventions).
+A probe that comes back wrong is a 1, like a finding. A failure to do the job at all --- a file that would not parse, a regex that could not be analysed, or that recheck gave no answer for in 30 seconds, a crash --- is a 2, and a 2 wins over a 1 in one run. That is the [convention for a gate's exit codes](Extending#conventions).
 
 Exit codes: **0** no regex can backtrack exponentially (with `--self-test`, every probe was classified correctly); **1** a regex can backtrack exponentially, or a probe came back wrong (also `--self-test`); **2** the gate could not run, and 2 wins over 1: a refused command line, a file it could not parse, a regex it could not analyse, or a crash.
 

@@ -47,7 +47,7 @@ import { droverNodeModule, lanesRefusal, relayRun, startDroverRun } from "./lib/
 exitOnCrash();
 
 const PRECONDITIONS = ["check_tree_fresh.mjs"];
-const FIRST = ["check_a11y.mjs", "check_regex_safety.mjs", "check_cli.mjs", "test/ide-folders.test.mjs"];
+const FIRST = ["check_a11y.mjs", "check_cli.mjs", "test/ide-folders.test.mjs"];
 const DEFAULT_TIMEOUT_S = 900;
 const JOB_FILE = "gates.job.json";
 // Under Drover: the stand-in's command line, a JSON array, for the process Drover starts.

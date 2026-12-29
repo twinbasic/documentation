@@ -44,6 +44,12 @@
 // identically, which is the assertion this gate rests on; the degree is
 // for ranking a census, not for quoting.
 //
+// Most regexes never reach recheck. One whose every unbounded loop has a body
+// with a single path through it cannot be exponential, which
+// scripts/lib/regex-structure.mjs proves in microseconds where recheck takes up
+// to seconds; recheck gets the rest, and the probes. `--census` sends it every
+// regex, since the proof does not tell safe from polynomial.
+//
 // Scope: regex literals, plus every `new RegExp(...)` whose arguments can
 // be folded to constants from the source alone -- see
 // `scripts/lib/regex-fold.mjs` for which shapes fold and why each rule is
@@ -78,6 +84,7 @@ import * as walk from "acorn-walk";
 import fg from "fast-glob";
 
 import { foldConstructedRegexes, moduleExports } from "./lib/regex-fold.mjs";
+import { provedNotExponential } from "./lib/regex-structure.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 
@@ -241,6 +248,41 @@ const FOLD_NEGATIVES = [
     reason: /`P` is not a `const` in this file/ },
 ];
 
+// ── Structure probes ─────────────────────────────────────────────────────────
+//
+// What the structural proof settles, recheck never sees, so a proof that holds
+// for too much would pass an exponential regex. Both directions here too; and
+// no exponential entry of PROBES may be proved.
+// biome-ignore format: a table, one entry per line
+const STRUCTURE_PROBES = [
+  { name: "a tag scan",                               proved: true,  pattern: String.raw`<(t[dh])([^>]*)>` },
+  { name: "adjacent loops, polynomial at most",       proved: true,  pattern: String.raw`\s*\s*x+?$` },
+  { name: "a loop over a fixed group",                proved: true,  pattern: String.raw`(?:ab[c)\]])+\d{2,}$` },
+  { name: "loops in an optional group and lookahead", proved: true,  pattern: String.raw`(?=a*b)(?:x+|y*)?$` },
+  { name: "a backreference outside a loop",           proved: true,  pattern: String.raw`(["'])(.*?)\1` },
+  { name: "a loop in a loop",                         proved: false, pattern: String.raw`(a+)+$` },
+  { name: "a loop in a counted loop",                 proved: false, pattern: String.raw`(?:a*){2,}$` },
+  { name: "an alternation in a loop",                 proved: false, pattern: String.raw`(?:a|a)*$` },
+  { name: "an optional part in a loop",               proved: false, pattern: String.raw`(?:aa?)*$` },
+  { name: "a counted range in a loop",                proved: false, pattern: String.raw`(?:a{1,2})*$` },
+  { name: "a loop two groups down",                   proved: false, pattern: String.raw`(?:x((?:a)+))*$` },
+  { name: "a backreference in a loop",                proved: false, pattern: String.raw`(a)(?:\1a)*$` },
+  { name: "a loop in a lookahead's loop",             proved: false, pattern: String.raw`(?=(a+)+$)` },
+  { name: "the v flag",                               proved: false, pattern: "[a]", flags: "v" },
+  { name: "\\u{2} without the u flag, a counted u",    proved: false, pattern: String.raw`\u{2}` },
+];
+
+function structureSelfTest() {
+  const probes = [
+    ...STRUCTURE_PROBES,
+    ...PROBES.filter((p) => p.expect === "exponential").map((p) => ({ ...p, proved: false })),
+  ];
+  return probes.map((p) => {
+    const got = provedNotExponential(p.pattern, p.flags);
+    return [got === p.proved, `structure: ${p.name}`, got === p.proved ? "" : `expected ${p.proved}, got ${got}`];
+  });
+}
+
 function foldSelfTest() {
   const out = [];
   const parseProbe = (src) =>
@@ -371,13 +413,30 @@ async function extractRegexes() {
 
 // ── Checking ─────────────────────────────────────────────────────────────────
 
+const CHECK_TIMEOUT_MS = 10_000;
+// recheck 4.5.0 overflows its stack on some regexes, a backreference inside the
+// group it names among them, and then never answers: its own timeout does not
+// cover that, and the gate would wait for ever.
+const ANSWER_TIMEOUT_MS = 3 * CHECK_TIMEOUT_MS;
+
+function answered(promise) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`recheck gave no answer in ${ANSWER_TIMEOUT_MS / 1000} s`)),
+      ANSWER_TIMEOUT_MS,
+    );
+  });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
 async function checkList(list) {
   const { check } = await import("recheck");
   const out = [];
   for (const r of list) {
     let verdict, degree, attack;
     try {
-      const res = await check(r.pattern, r.flags, { timeout: 10000 });
+      const res = await answered(check(r.pattern, r.flags, { timeout: CHECK_TIMEOUT_MS }));
       if (res.status === "safe") verdict = "safe";
       else if (res.status === "vulnerable") {
         verdict = res.complexity?.type ?? "vulnerable";
@@ -397,9 +456,7 @@ async function checkList(list) {
 // one at a time, so awaiting several checks concurrently in a single
 // process buys nothing -- measured at 42.5 s for concurrency 1 against
 // 37.5 s for 16. Parallelism has to come from separate processes, each
-// with its own agent. Serial native is ~19 s for 178 literals; sharded
-// it is a few seconds, which is the difference between a gate that lives
-// in check.bat and one that gets moved to CI and then ignored.
+// with its own agent.
 function runShard(payload) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "--shard"], {
@@ -423,8 +480,13 @@ function runShard(payload) {
   });
 }
 
+// One process for this many regexes. The gate sends recheck a few dozen, and a
+// process for every CPU gained a second over four (4.8 s against 5.8 s) while
+// taking the CPUs from the gates beside it; a census sends all of them.
+const REGEXES_PER_SHARD = 10;
+
 async function checkAll(regexes) {
-  const shards = Math.max(1, Math.min(os.cpus().length, 16, regexes.length));
+  const shards = Math.max(1, Math.min(os.cpus().length, 16, Math.ceil(regexes.length / REGEXES_PER_SHARD)));
   if (shards === 1) return checkList(regexes);
   // Round-robin rather than contiguous blocks: the expensive literals
   // cluster by file (render.mjs alone holds 69 of them), so contiguous
@@ -478,14 +540,17 @@ async function gate({ census }) {
   const t0 = Date.now();
   const { regexes, files, literals, constructed, unresolved, parseFailures } = await extractRegexes();
   const foldProbes = foldSelfTest();
+  const structureProbes = structureSelfTest();
+  const open = census ? regexes : regexes.filter((r) => !provedNotExponential(r.pattern, r.flags));
+  const proved = regexes.length - open.length;
 
   // The probes ride along in the same sharded run rather than sitting
-  // behind a separate --self-test nobody remembers to invoke. They cost
-  // 8 more literals out of ~186 and they are what distinguishes "no
+  // behind a separate --self-test nobody remembers to invoke. They are
+  // what distinguishes "no
   // exponential regex in the tree" from "this gate has stopped
   // detecting exponential regexes".
   const tagged = [
-    ...regexes.map((r) => ({ ...r, probe: null })),
+    ...open.map((r) => ({ ...r, probe: null })),
     ...PROBES.map((p) => ({ ...p, file: "<probe>", line: 0, probe: p.expect })),
   ];
   const all = await checkAll(tagged);
@@ -501,6 +566,7 @@ async function gate({ census }) {
 
   console.log(
     `regex safety: ${literals} literals + ${constructed} constructed in ${files.length} files, ${secs}s -- ` +
+      `${proved ? `${proved} not exponential by structure; of the other ${open.length}, ` : ""}` +
       `${(by.safe ?? []).length} safe, ${(by.polynomial ?? []).length} polynomial, ` +
       `${(by.unknown ?? []).length} undecided, ${exponential.length} exponential` +
       `${unresolved.length ? `; ${unresolved.length} construction(s) not resolvable` : ""}` +
@@ -555,6 +621,13 @@ async function gate({ census }) {
         "  unresolved list, where nothing checks them and the run still passes.",
     );
   }
+  const badStructure = structureProbes.filter(([ok]) => !ok);
+  if (badStructure.length) {
+    failed = true;
+    console.error(`\nFAIL: ${badStructure.length} of ${structureProbes.length} structure probes failed.`);
+    for (const [, name, detail] of badStructure) console.error(`  ${name}: ${detail}`);
+    console.error("  A regex wrongly proved safe is never sent to recheck.");
+  }
   if (parseFailures.length) {
     broken = true;
     console.error(`\nFAIL: ${parseFailures.length} file(s) could not be parsed, so their regexes were never checked:`);
@@ -587,7 +660,8 @@ async function gate({ census }) {
   if (!failed && !broken) {
     console.log(
       `ok    no regex can backtrack exponentially ` +
-        `(${probeResults.length} classification + ${foldProbes.length} fold probes correct)`,
+        `(${probeResults.length} classification + ${foldProbes.length} fold + ` +
+        `${structureProbes.length} structure probes correct)`,
     );
   }
   return broken ? 2 : failed ? 1 : 0;
@@ -595,7 +669,8 @@ async function gate({ census }) {
 
 async function selfTest() {
   let bad = 0;
-  for (const [ok, name, detail] of foldSelfTest()) {
+  const structureProbes = structureSelfTest();
+  for (const [ok, name, detail] of [...foldSelfTest(), ...structureProbes]) {
     if (!ok) bad++;
     console.log(`  ${ok ? "ok   " : "FAIL "} ${name}${ok || !detail ? "" : `: ${detail}`}`);
   }
@@ -615,7 +690,7 @@ async function selfTest() {
   }
   console.log(
     `ok    ${results.length} classification + ${FOLD_PROBES.length + FOLD_NEGATIVES.length} ` +
-      `fold probes correct, both directions`,
+      `fold + ${structureProbes.length} structure probes correct, both directions`,
   );
   return 0;
 }
@@ -657,7 +732,8 @@ if (values.shard) {
   const chunks = [];
   for await (const c of process.stdin) chunks.push(c);
   const list = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  process.stdout.write(JSON.stringify(await checkList(list)));
+  // Exits by itself: an unanswered request would keep the process alive.
+  process.stdout.write(JSON.stringify(await checkList(list)), () => process.exit(0));
 } else {
   try {
     process.exitCode = values.selfTest ? await selfTest() : await gate({ census: values.census });
