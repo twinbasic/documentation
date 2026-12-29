@@ -548,7 +548,7 @@ function kramdownTablesAndLists(md) {
   // tables.scss:11), and a scroll container a keyboard user cannot focus
   // cannot be scrolled without a pointer. Unconditional, as on code blocks --
   // whether a given table overflows depends on the viewport, so there is no
-  // render-time answer. custom.scss gives the focus a visible ring.
+  // render-time answer. the docs theme's docs.scss gives the focus a visible ring.
   md.renderer.rules.table_open = (tokens, idx, opts, _env, slf) =>
     slf.renderToken(tokens, idx, opts).replace(/<table>/, `<div class="table-wrapper" tabindex="0"><table>`);
   md.renderer.rules.table_close = (tokens, idx, opts, _env, slf) =>
@@ -2742,13 +2742,13 @@ const figureGroup = (format, buttons) =>
 const zoomGroup = () => figureGroup(null, [figureButton("zoom", "Zoom", "zoom")]);
 
 // Whether a figure is tall enough to have its bar stood on end beside it, in the margin
-// (custom.scss, `.fig-wrap[data-tall]`): at least as tall as that bar, as the page shows it
+// (docs.scss, `.fig-wrap[data-tall]`): at least as tall as that bar, as the page shows it
 // in the 736px content column a window that wide has. A shorter figure would leave the
 // paragraph after it pushed down by the bar's height, so its bar lies flat, beside it or
 // above it. Decided here, from sizes the page already states, so that nothing moves once
 // the page has loaded; a figure whose size is not known is taken as short.
 //
-// The bar's height follows from custom.scss: a group is 2px of padding at each end, its
+// The bar's height follows from docs.scss: a group is 2px of padding at each end, its
 // format sign (18px and 8px of margin), and 28px buttons 1px apart; groups are 6px apart.
 const FIGURE_COLUMN = 736;
 const barHeight = (groups) =>

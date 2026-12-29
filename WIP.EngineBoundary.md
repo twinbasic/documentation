@@ -106,6 +106,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `docs/` | Site | every page and picture not named below |
 | `docs/_config.yml`, `docs/_book.yml`, `docs/CNAME`, `docs/404.html`, `docs/favicon.png`, `docs/.gitignore` | Site | |
 | `docs/book.html` | A | the page of layout `book-combined` that the book's assembler fills (`builder/book.mjs`); its body is a stale comment from the Jekyll build |
+| `docs/_sass/` | Site | the style rules only this site's pages need; the docs theme compiles them with its own |
 | `docs/assets/images/dot/`, `docs/assets/images/gantt.svg` | A | the engine's own diagrams and its build chart |
 | `docs/assets/thumbnails/` | Site | video poster frames |
 | `docs/Documentation/` | Site | `index.md`, `Authoring.md`, `Building.md`, `Permanent-Links.md`, `Wisdom.md`, and `Images/` |

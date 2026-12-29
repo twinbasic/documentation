@@ -1,0 +1,133 @@
+// The twinBASIC documentation's own style rules, for what only its pages have. The
+// docs theme's are in builder/themes/docs/, and its light compilation loads this
+// file after them (css/just-the-docs-combined.scss), in place of just-the-docs'
+// empty custom/custom.scss. It is emitted once, at root level, so a rule for the
+// dark theme goes in the theme's `dark-theme` mixin.
+
+@use "docs/theme" as *;
+
+// What an add-in adds to the IDE, on a page that documents the IDE itself
+// (`> [!ADDIN] title`, render.mjs's titledBox): a grey box holding a <details>,
+// open until the reader folds it. The tint is the text colour's, as a figure's
+// bar is (the theme's docs.scss, .fig-group), so it darkens the page in the light theme
+// and lightens it in the dark one with no rule per theme, and every colour
+// inside it keeps the contrast it has on the page. The summary keeps the UA's
+// `list-item` display: its triangle is what says it folds (see .section-links
+// in docs.scss).
+.ide-addin {
+  margin-bottom: 1rem;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+
+  > details > summary {
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  > details[open] > summary {
+    margin-bottom: 0.5rem;
+  }
+
+  > details > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+// A control's Toolbox icon (docs/Reference/Images/Toolbox/), which a class page shows
+// before its opening sentence and the Controls page before each control's link. It is
+// taller than the text, so it is centred on the line; on the baseline it stands above it.
+img[src*="/Images/Toolbox/"] {
+  vertical-align: middle;
+}
+
+// ── Download cards (the Downloads page) ──────────────────────────────────
+//
+// `<div class="download-grid">` holds `<div class="download-card">`s, each a
+// heading, a paragraph, a `.download-meta` line and a `.download-actions` row
+// of `.btn` links (the theme's, styled in both themes) and one
+// `.download-doc` link. The grid takes as many 18rem columns as fit, and one
+// at phone width. Each card is a column the height of its grid row, and the
+// actions row's top margin takes the slack, so the buttons of the cards in one
+// row line up along the bottom whatever the length of the text above them.
+//
+// The heading's top margin is the theme's `.main-content h3`, which the dark
+// re-emission raises to (0,2,2); `> :first-child` here is (0,3,0) and wins in
+// both themes (see "The specificity trap" in Builder.md).
+.download-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.download-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.25rem;
+  border: 1px solid #e6e1e8; // $grey-lt-300
+  border-radius: 6px;
+
+  > p {
+    margin: 0 0 0.75rem;
+  }
+}
+
+.main-content .download-card > :first-child {
+  margin-top: 0;
+}
+
+// A flex column does not collapse margins, so the meta line's top margin would
+// add to the paragraph's bottom one; collapsed, the paragraph's was the gap.
+.main-content .download-card > .download-meta {
+  margin-top: 0;
+}
+
+@include dark-theme {
+  .download-card {
+    border-color: #44434d; // dark $border-color
+  }
+}
+
+.download-card > .download-meta {
+  font-size: 0.875em;
+}
+
+.download-card > .download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: auto 0 0;
+}
+
+.download-size {
+  font-weight: 400;
+  font-size: 0.875em;
+}
+
+// Pushed to the right end of the row, after the buttons.
+.download-doc {
+  margin-left: auto;
+
+  &::after {
+    content: " \2192" / "";
+  }
+}
+
+// A command's name on the Keyboard Shortcuts page. The heading above the table shows the prefix,
+// so here it takes no width. It stays in the text, at no size and not hidden, so that the browser's
+// find, the site's search, a double-click and a screen reader all get the whole name.
+.command-prefix {
+  font-size: 0;
+}
+
+// That page's contents list: a line of its own for each of its 37 short headings would fill more
+// than a screen before the first table.
+.command-index #markdown-toc {
+  columns: 12rem;
+
+  li {
+    break-inside: avoid;
+  }
+}

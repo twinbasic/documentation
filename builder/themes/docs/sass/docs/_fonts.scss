@@ -64,7 +64,7 @@ $tb-mono-font-family:
 
 @mixin emit-font-faces {
   // Inter -- wght 100..900 in one variable file, so `font-weight: 350`
-  // (custom.scss uses it twice) is a real 350 rather than a UA-dependent
+  // (docs.scss uses it twice) is a real 350 rather than a UA-dependent
   // snap to the nearest static instance.
   @font-face {
     font-family: "Inter";
