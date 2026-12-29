@@ -148,6 +148,23 @@
 # nav_order ascending with title tie-break, then nav_order-less pages
 # alphabetically by title. Groups by owning index URL so an index and
 # its sub-pages stay adjacent.
+#
+# ── The book's texts ──────────────────────────────────────────────────
+# Each is a string, or `<file>.md#<id>`: the text under that heading of
+# a markdown file in docs/, up to the next heading of its level or above.
+#
+#   title         -- the title page's heading; default: _config.yml's title.
+#   subtitle      -- the title page's subtitle in a book of one volume (a
+#                    volume's title page names the volume instead).
+#   volumes_intro -- the paragraph before the list of the volumes.
+#   creator       -- the PDF's creator, in its document information.
+
+subtitle: Reference Manual & Tutorials
+volumes_intro: >-
+  The twinBASIC documentation is printed in volumes, each a PDF file of its own.
+  A link to a page in another volume opens that volume's file, so keep the files
+  together in one folder.
+creator: twinBASIC documentation
 
 volumes:
   - title: Using twinBASIC

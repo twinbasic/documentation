@@ -143,7 +143,7 @@ function pathOnly(u) {
 
 // The kinds symbols.json uses that name a *type* (a page of its own) vs a
 // *member* (something documented on/under a type's page). See
-// builder/symbols.mjs's typeKind()/memberKind().
+// plugins/twinbasic/symbols.mjs's typeKind()/memberKind().
 const TYPE_KINDS = new Set([
   "class", "module", "interface", "enum", "control", "object", "type", "package",
 ]);

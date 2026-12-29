@@ -45,12 +45,18 @@ export const REPORT_FILE = "book-report.json";
 // The most kinds of problem the summary lists; the report has them all.
 const MAX_PROBLEMS = 40;
 
-// What every piece on a lane shares: the book's fonts as read, and the syntax colours.
+// What every piece on a lane shares: the book's fonts as read, and the syntax colours of
+// the site's `highlight:` themes.
 let faces = null;
 let theme = null;
-const lane = async () => {
+let themeOf;
+const lane = async (highlight = null) => {
   faces ??= new Faces();
-  theme ??= await loadHighlightTheme();
+  const key = JSON.stringify([highlight?.themes, highlight?.theme_reader]);
+  if (theme === null || key !== themeOf) {
+    theme = await loadHighlightTheme(highlight);
+    themeOf = key;
+  }
   return { faces, theme };
 };
 
@@ -73,11 +79,13 @@ const part = (source, plan, start, end) =>
  * @param {((html: string) => string) | null} [o.edit] a change to its sections before they
  *   are read: the piece with the Build Info page gets its chart this way
  * @param {Baked | null} [o.baked] the pictures' work done ahead (bakePictures)
+ * @param {{ themes?: string } | null} [o.highlight] _config.yml's `highlight:`, whose
+ *   themes colour the code
  * @returns {Promise<{ refused?: string, ms: number }>}
  */
-export async function setPiece({ source, plan, chunk, out, edit = null, baked = null }) {
+export async function setPiece({ source, plan, chunk, out, edit = null, baked = null, highlight = null }) {
   const started = performance.now();
-  const { faces, theme } = await lane();
+  const { faces, theme } = await lane(highlight);
   let html = part(source, plan, chunk.start, chunk.end);
   if (edit) html = edit(html);
   let book;
@@ -117,7 +125,8 @@ export async function setPiece({ source, plan, chunk, out, edit = null, baked = 
  * @param {object} o
  * @param {import("./book-source.mjs").BookSource} o.source the book
  * @param {string} o.pdfRoot the PDF tree, which the volume is written into
- * @param {{ headEnd: number, tailStart: number, volumes: object[] }} o.plan bookChunks's plan
+ * @param {{ headEnd: number, tailStart: number, creator?: string | null, volumes: object[] }} o.plan
+ *   bookChunks's plan, with the PDF's creator (the site's book config)
  * @param {number} o.v the volume, counted from 0
  * @param {string[]} o.pieces the files its pieces wrote (setPiece), in their order
  * @returns {Promise<object>} `{ volume, refused }` where the reader refused the book;
@@ -126,7 +135,7 @@ export async function setPiece({ source, plan, chunk, out, edit = null, baked = 
  */
 export async function joinVolume({ source, pdfRoot, plan, v, pieces }) {
   const started = performance.now();
-  const { faces } = await lane();
+  faces ??= new Faces();
   const chunks = pieces.map((file) => deserialize(readFileSync(file)));
   for (const file of pieces) rmSync(file, { force: true });
   const refused = [...new Set(chunks.filter((c) => c.refused).map((c) => c.refused))];
@@ -152,6 +161,7 @@ export async function joinVolume({ source, pdfRoot, plan, v, pieces }) {
   const result = joinChunks(chunks, {
     title: volume.title,
     lang: first.lang,
+    creator: plan.creator ?? null,
     faces,
     elsewhere: (id) => {
       const other = ids.volumeOf.get(id);

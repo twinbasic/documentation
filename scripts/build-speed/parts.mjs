@@ -12,6 +12,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import zlib from "node:zlib";
+import yaml from "js-yaml";
 
 const OUTPUT_TREES = ["_site*/**", "_serve/**", "_pdf/**"];
 const ms = (t) => `${t.toFixed(0)} ms`;
@@ -54,16 +55,20 @@ function time(label, fn, runs = 5) {
 
 // What markdownInit is made of (builder/tbdocs.mjs): the link tables, the
 // counts, the parser, and the scan for placeholders with the scans inside it.
-async function markdownInit({ imp, srcRoot }) {
+async function markdownInit({ imp, srcRoot, tree }) {
   const { discover } = await imp("builder/discover.mjs");
   const { deriveCounts, checkPlaceholders, deriveDownloads, findCountRefs } = await imp("builder/counts.mjs");
   const { buildLinkTables, createMarkdownIt, serializeLinkTables } = await imp("builder/render.mjs");
   const { blockRegions, maskCode } = await imp("lib/markdown.mjs");
   const { pages, staticFiles } = await quietly(() => discover(srcRoot, OUTPUT_TREES));
   const state = { pages, staticFiles };
+  // The site's own counts are its plug-ins' (counts); a tree older than the
+  // plug-ins has every count in deriveCounts.
+  const plug = await imp("builder/plugins.mjs").catch(() => null);
+  const plugins = plug ? await plug.loadPlugins(await plug.readSiteConfig(srcRoot), tree) : [];
   console.log(`${pages.length} pages, ${staticFiles.length} static files`);
   const linkTables = time("buildLinkTables", () => buildLinkTables(pages));
-  const counts = time("deriveCounts", () => deriveCounts(state, { redirectStubs: 0 }));
+  const counts = time("deriveCounts", () => deriveCounts(state, { redirectStubs: 0, plugins }));
   const md = time("createMarkdownIt", () =>
     createMarkdownIt({
       highlighter: null,
@@ -186,7 +191,7 @@ async function indexTerms(ctx) {
 }
 
 // A file deflated as one stream and as pieces joined into one stream (pigz's
-// method, lib/help-archive.mjs), by level, piece size and whether a piece is
+// method, lib/offline-archive.mjs), by level, piece size and whether a piece is
 // primed with the 32 KB before it. The pieces run on Node's thread pool here,
 // four at a time, where the build runs them on its lanes.
 async function deflate(ctx, { file }) {
@@ -225,10 +230,20 @@ async function deflate(ctx, { file }) {
 // The help archive's deflating on one thread, whole files and pieces apart, and
 // the end-of-build recheck of the archive the tree's last build wrote.
 async function archive(ctx) {
-  const { helpArchiveSkips } = await ctx.imp("builder/help-archive-step.mjs");
-  const lib = await ctx.imp("lib/help-archive.mjs");
+  // The tree's skip list: its docs/_config.yml's offline_archive, or, in a
+  // checkout from before that key, the step module's own.
+  // Before the archive's modules were renamed, they were the help-archive ones.
+  const either = (now, before) => ctx.imp(now).catch(() => ctx.imp(before));
+  const step = await either("builder/offline-archive-step.mjs", "builder/help-archive-step.mjs");
+  const skip = step.offlineArchiveOf
+    ? step.offlineArchiveOf(
+        yaml.load(readFileSync(path.join(ctx.tree, "docs/_config.yml"), "utf8")),
+        path.join(ctx.tree, "docs"),
+      ).skip
+    : step.helpArchiveSkips;
+  const lib = await either("lib/offline-archive.mjs", "lib/help-archive.mjs");
   const root = path.join(ctx.tree, "docs/_site-offline");
-  const units = lib.planUnits(lib.listFiles(root, helpArchiveSkips));
+  const units = lib.planUnits(lib.listFiles(root, skip));
   for (const [what, list] of [
     ["whole files", units.filter((u) => !u.piece)],
     ["pieces of large files", units.filter((u) => u.piece)],
@@ -241,11 +256,11 @@ async function archive(ctx) {
     );
   }
   const t = performance.now();
-  const problems = await lib.checkHelpArchive({
+  const problems = await (lib.checkOfflineArchive ?? lib.checkHelpArchive)({
     src: root,
     zip: path.join(ctx.tree, "add-in/Resources/HELP/site.zip"),
     mayDiffer: ["BuildInfo.html", "assets/images/gantt.svg"],
-    skip: helpArchiveSkips,
+    skip,
   });
   console.log(`the recheck of site.zip: ${ms(performance.now() - t)}, ${problems.length} problems`);
 }

@@ -35,7 +35,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseCalloutLabel } from "../../lib/callout-labels.mjs";
+import { parseCalloutLabel } from "../../plugins/twinbasic/callout-labels.mjs";
 import { blockRegions } from "../../lib/markdown.mjs";
 import { REPO_ROOT } from "../../lib/repo-paths.mjs";
 

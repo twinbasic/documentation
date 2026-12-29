@@ -1422,7 +1422,7 @@ function resolver(parsed) {
 }
 
 /**
- * The record builder/package-api.json keeps of each package's types, from
+ * The record plugins/twinbasic/package-api.json keeps of each package's types, from
  * parsed packages keyed by project name.
  *
  * Every type a package declares is kept, public or not. Which ones code outside

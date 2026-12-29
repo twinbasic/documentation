@@ -96,7 +96,7 @@ export const TREES = {
       captureRedirectStub: false,
     },
     // Catches live-site links the offlinify rewrite missed.
-    forbid: ["https://docs.twinbasic.com"],
+    forbidsSite: true,
     crossFile: { sitemap: false, search: false, canonical: false },
     fallbackExts: FALLBACK_EXTS,
     indexFiles: INDEX_FILES,
@@ -111,7 +111,7 @@ export const TREES = {
     // collects its forbidden links, and reported under a name of their
     // own: here they are expected, and the list says which pages the
     // book leaves out and still links to.
-    forbid: ["https://docs.twinbasic.com"],
+    forbidsSite: true,
     forbidReport: { tag: "OUT OF BOOK", reason: "not in the book; opens the website", noun: "out of book" },
     crossFile: { sitemap: false, search: false, canonical: false },
     // book.html is one flattened document whose links are almost
@@ -123,6 +123,20 @@ export const TREES = {
     noFail: true,
   },
 };
+
+/**
+ * One of TREES, with the links it forbids. A tree that `forbidsSite` forbids
+ * links to the site's own `url:` (as the build has it, after `--url`, with no
+ * trailing slash), the address the offline rewrite and the book link to; a
+ * site with no `url:` has nothing to forbid.
+ *
+ * @param {"online" | "offline" | "pdf"} which
+ * @param {string} [siteUrl]  the site's `url:`
+ */
+export function checkTreeFor(which, siteUrl) {
+  const tree = TREES[which];
+  return { ...tree, forbid: tree.forbidsSite && siteUrl ? [siteUrl] : null };
+}
 
 // ── Per-chunk work (worker side) ────────────────────────────────────
 
@@ -327,13 +341,13 @@ export function joinChunks(chunks, { root, tree, basePath = "", relFiles = [], s
   if (!tree.crossFile.sitemap) {
     // Not a skip: this tree's definition does not include the check.
   } else if (aux.sitemapXml == null) {
-    skipped.push("sitemap: sitemap.xml was not generated, skipping");
+    skipped.push("sitemap: the build did not write sitemap.xml, or a plug-in did, skipping");
   } else {
     sitemapIssues = checkSitemap(aux.sitemapXml, contentRels, basePath, aux.sitemapOptOut).sort();
   }
 
-  if (!tree.crossFile.search) {
-    // As above.
+  if (!tree.crossFile.search || aux.searchOff) {
+    // As above, or the site has no search (search_enabled: false).
   } else if (aux.searchJson == null) {
     skipped.push("search: search-data.json was not generated, skipping");
   } else {

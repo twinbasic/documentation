@@ -70,7 +70,7 @@ $alert-colors-dark: (
     fill: currentColor;
   }
 
-  // What the callout applies to: `> [!WARNING] BETA 1005` (lib/callout-labels.mjs).
+  // What the callout applies to: `> [!WARNING] BETA 1005` (plugins/twinbasic/callout-labels.mjs).
   // A tag in the title's own colour, so each palette's contrast covers it. The
   // stylesheets end with a bare `span { color }` (see the footer in custom.scss),
   // and the dark one's is scoped under the theme's selectors: three classes
@@ -90,7 +90,7 @@ $alert-colors-dark: (
 }
 
 // What an add-in adds to the IDE, on a page that documents the IDE itself
-// (`> [!ADDIN] title`, render.mjs's addinBox): a grey box holding a <details>,
+// (`> [!ADDIN] title`, render.mjs's titledBox): a grey box holding a <details>,
 // open until the reader folds it. The tint is the text colour's, as a figure's
 // bar is (custom.scss, .fig-group), so it darkens the page in the light theme
 // and lightens it in the dark one with no rule per theme, and every colour

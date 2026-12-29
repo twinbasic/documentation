@@ -30,7 +30,7 @@
   main task before it claims the next, so two main tasks never interleave their
   I/O. An experiment that let them overlap gained nothing: the tail is CPU-bound
   on the main thread, and overlapping only stretched each task. Work that must
-  overlap has to move to a worker; `writePdf` and `helpArchive` did, behind the
+  overlap has to move to a worker; `writePdf` and `offlineArchive` did, behind the
   main task `bookPayload`, for about 0.75 s off the tail.
 - **Workerizing `writeOffline` was declined** (it is still a main-thread task): the
   structured clone of `pages[]` costs 37--65 ms, the `offline` handler would

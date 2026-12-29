@@ -15,8 +15,8 @@
 // §1 for why.
 //
 // Two extra fields, `names` and `qualified`, are joined in from the
-// symbol index (`tB/symbols.json`'s in-memory form) once both it and the
-// per-chunk entries exist -- see `joinSymbolsToEntries` below and
+// symbols a plug-in names (the twinBASIC plug-in's are its symbol index)
+// once both they and the per-chunk entries exist -- see `joinSymbolsToEntries` below and
 // WIP.Search.md's "Design" §2. They are two fields rather than one
 // `symbols` field because BM25 discounts a match inside a long field:
 // keeping bare names separate from the longer `Container.Name` forms
@@ -743,18 +743,18 @@ function normalizeSymbolUrl(u) {
   return hashIdx === -1 ? pathPart : pathPart + s.slice(hashIdx);
 }
 
-// Joins `tB/symbols.json`'s in-memory symbols (each `{ name, container,
-// url, ... }`, see `symbols.mjs`'s `deriveSymbolIndex`) onto the search
-// entries whose `relUrl` names the same URL, attaching three fields:
+// Joins the symbols the plug-ins name (plugins.mjs, `searchSymbols`; each
+// `{ name, container, url, primary }`) onto the search entries whose
+// `relUrl` names the same URL, attaching three fields:
 //
 //   - `names`: every distinct symbol name at that URL, space-separated.
 //   - `qualified`: every distinct `Container.Name` form, space-
 //     separated, for symbols that have a container (a bare statement or
 //     operator does not).
 //   - `primary`: the names in `names` that a reader typing that name most
-//     likely wants, per `isPrimarySymbol` below. The client ranks these
-//     first, so `Left` finds the Strings function before 40 controls'
-//     `Left` properties (WIP.Search.md, "Reader intent").
+//     likely wants: those whose symbol says `primary`. The client ranks
+//     these first, so `Left` finds the Strings function before 40
+//     controls' `Left` properties (WIP.Search.md, "Reader intent").
 //
 // Mutates and returns `entries` -- called once, right before rendering,
 // over the full flattened array, so there is no benefit to allocating a
@@ -763,8 +763,6 @@ function normalizeSymbolUrl(u) {
 // into `writeSearchDataFromChunks`) so it can be unit-tested against
 // synthetic entries and symbols without going through a page render.
 export function joinSymbolsToEntries(entries, symbols) {
-  const moduleNames = new Set();
-  for (const s of symbols ?? []) if (s.kind === "module") moduleNames.add(s.name.toLowerCase());
   const byUrl = new Map();
   // The symbol index is in URL order, so a symbol is mostly at the URL of the
   // one before it.
@@ -779,7 +777,7 @@ export function joinSymbolsToEntries(entries, symbols) {
     }
     bucket.names.add(s.name);
     if (s.container) bucket.qualified.add(`${s.container}.${s.name}`);
-    if (isPrimarySymbol(s, moduleNames)) bucket.primary.add(s.name);
+    if (s.primary) bucket.primary.add(s.name);
   }
   for (const e of entries) {
     const bucket = byUrl.get(normalizeSymbolUrl(e.relUrl));
@@ -789,23 +787,6 @@ export function joinSymbolsToEntries(entries, symbols) {
     if (bucket.primary.size) e.primary = [...bucket.primary].join(" ");
   }
   return entries;
-}
-
-// The first of the reader-intent tiers (WIP.Search.md, "Reader intent"):
-// a type -- a page of its own -- or a language element, meaning a
-// statement, keyword, operator, attribute or directive outside any
-// package, or a procedure or property of a *module*, such as the Strings
-// module's Left. Class members and enum constants are the lower tiers.
-// eval/search_quality.mjs's `intentTier` states the same rule
-// independently, as the ground truth this is measured against.
-const PRIMARY_TYPE_KINDS = new Set(["class", "module", "interface", "enum", "control", "object", "type", "package"]);
-const PRIMARY_LANGUAGE_KINDS = new Set(["statement", "keyword", "operator", "attribute", "directive"]);
-const MODULE_MEMBER_KINDS = new Set(["function", "property", "sub", "method"]);
-
-function isPrimarySymbol(s, moduleNames) {
-  if (PRIMARY_TYPE_KINDS.has(s.kind)) return true;
-  if (PRIMARY_LANGUAGE_KINDS.has(s.kind)) return s.package == null;
-  return MODULE_MEMBER_KINDS.has(s.kind) && Boolean(s.container) && moduleNames.has(s.container.toLowerCase());
 }
 
 // Per-entry JSON shape matching the upstream Liquid template's output

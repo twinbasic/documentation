@@ -18,7 +18,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isOutputTree, OUTPUT_TREES } from "../lib/markdown-files.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { PROJECT_ROOT } from "./project-root.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -148,7 +148,7 @@ export async function preparePageDirs(pages, staticFiles, destRoot, offlineRoot)
 }
 
 export function isUnderProject(destRoot) {
-  const rel = path.relative(REPO_ROOT, destRoot);
+  const rel = path.relative(PROJECT_ROOT, destRoot);
   return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
 }
 

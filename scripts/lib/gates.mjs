@@ -62,6 +62,10 @@ export const GATES = {
     // the corpus does not hold, so a plugin that is wrong only there still
     // fails. No tree, no browser, well under a second.
     "--test test/render.test.mjs",
+    // Unit tests for builder/plugins.mjs, the interface to the site's
+    // plug-ins. The build loads one that is in order, so it never reaches a
+    // refusal. No tree, no browser, well under a second.
+    "--test test/plugins.test.mjs",
     // Unit tests for builder/strftime.mjs, the footer's date formatter,
     // which no build calls today because no page sets a date for it.
     // No tree, no browser, well under a second.
@@ -104,7 +108,7 @@ export const GATES = {
     // restarted broker. Skipped unless TBBROKER_EXE names a built broker. Each run
     // starts brokers on pipes and desktop names of its own. Starts no IDE; about 7 s.
     "--test test/broker.test.mjs",
-    // Unit tests for builder/addin-project.mjs, which packs add-in/ into the
+    // Unit tests for plugins/twinbasic/addin-project.mjs, which packs add-in/ into the
     // help add-in's project file the build publishes: the project holds
     // exactly the files git tracks there, never Resources/HELP/, and the same
     // bytes from a CRLF checkout as from an LF one. A build checks only that
@@ -170,6 +174,11 @@ export const GATES = {
     // reported. Its gates are small scripts written in the test. No tree, no
     // browser, a few seconds.
     "--test test/run-gates.test.mjs",
+    // The client of the IDE automation protocol (scripts/lib/tb-automation.mjs):
+    // the rows and counts its compileProject gives, which must read as the CDP
+    // code's, its arguments' template, and the pipe client against a stand-in
+    // server on a pipe of its own. No IDE, no tree, under a second.
+    "--test test/tb-automation.test.mjs",
     // A regex that backtracks exponentially is a hang waiting for the
     // right input, and nothing that reads the site can see it: the corpus
     // passes until some page happens to contain the trigger, and then the
@@ -272,6 +281,12 @@ export const GATES = {
     // first. Staleness does not matter here, which is why this does not
     // sit behind check_tree_fresh.mjs.
     "scripts/check_axe_patch_equiv.mjs",
+    // WIP.EngineBoundary.md puts every tracked file in one class (engine,
+    // twinBASIC plug-in or tool, harness, site), and the phases of
+    // WIP.Engine.md move files by it. A file added without a row, a row whose
+    // file is gone, or two rows that disagree would leave it quietly wrong.
+    // Reads git ls-files and the table; its probes plant tables of their own.
+    "scripts/check_engine_boundary.mjs",
   ],
   // The gates that read the built site: every one interrogates docs/ or the
   // tree built from it, so this is the set a content-only change needs.

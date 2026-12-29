@@ -30,10 +30,24 @@ import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 import { CliError, exitOnCrash, numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import yaml from "js-yaml";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
-import { buildIndex, exactName, indexTermKey, loadSearchLunr, phraseKey } from "../builder/search-index.mjs";
+import {
+  buildIndex as buildSiteIndex,
+  exactName,
+  indexTermKey,
+  loadSearchLunr,
+  phraseKey,
+  stopWordsOf,
+} from "../builder/search-index.mjs";
 
-export { buildIndex };
+// The index as this documentation's build makes it, with its _config.yml's
+// search: settings: `stop_words: false` keeps `Do`, `For` and `With`.
+const SITE_CONFIG = yaml.load(fs.readFileSync(path.join(REPO_ROOT, "docs", "_config.yml"), "utf8"));
+const INDEX_OPTIONS = { stopWords: stopWordsOf(SITE_CONFIG) };
+export function buildIndex(lunr, docs, options = INDEX_OPTIONS) {
+  return buildSiteIndex(lunr, docs, options);
+}
 
 function parseArgs(argv) {
   const { values, positionals, n } = withUsageError(() => {

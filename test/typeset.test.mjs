@@ -690,7 +690,7 @@ test("the reader gives each kind of block", () => {
       "alert",
       "figure",
       "figure",
-      "addin",
+      "box",
       "list",
       "footnotes",
     ],

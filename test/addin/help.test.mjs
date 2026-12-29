@@ -10,7 +10,7 @@
 // TB_DOCS_HELP_SITE, which Open in browser opens. The lane named help builds
 // the add-in without the help archive, so the pane's frame loads that site
 // too; the lane named help-offline builds it with an archive of the built
-// offline tree (lib/help-archive.mjs, the writer a build uses too), so the frame
+// offline tree (lib/offline-archive.mjs, the writer a build uses too), so the frame
 // loads the add-in's own server. Either way every page a case reaches is a page of the
 // build, and nothing comes from the network. Run build.bat first.
 // Each case is a line and column in helphost/Sources/Cases.twin, so a change to
@@ -37,9 +37,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { before, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { helpArchiveSkips } from "../../builder/help-archive-step.mjs";
+import { offlineArchiveOf } from "../../builder/offline-archive-step.mjs";
+import { readSiteConfig } from "../../builder/plugins.mjs";
 import { createStaticHandler } from "../../builder/static-files.mjs";
-import { writeHelpArchive } from "../../lib/help-archive.mjs";
+import { writeOfflineArchive } from "../../lib/offline-archive.mjs";
 import { attach } from "../../scripts/lib/tb-cdp.mjs";
 import { timeoutMs } from "../../scripts/lib/harness-settings.mjs";
 import { ARCHIVE_COMPILE_MS } from "../../scripts/lib/tb-addin.mjs";
@@ -70,8 +71,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..");
 const ADDIN = path.join(ROOT, "add-in");
 const INDEX = path.join(ADDIN, "Resources", "SYMBOLS", "symbols.json");
-const BUILT = path.join(ROOT, "docs", "_site");
-const BUILT_OFFLINE = path.join(ROOT, "docs", "_site-offline");
+const DOCS = path.join(ROOT, "docs");
+const BUILT = path.join(DOCS, "_site");
+const BUILT_OFFLINE = path.join(DOCS, "_site-offline");
 const FRESH_GATE = path.join(ROOT, "scripts", "check_tree_fresh.mjs");
 // "serving site.zip, <n> files, at <origin>", which the add-in prints when it
 // has the archive.
@@ -409,13 +411,13 @@ scenario("the help add-in: F1 and the help pane", (lane) => {
       const fresh = spawnSync(process.execPath, [FRESH_GATE, "--tree", BUILT_OFFLINE], { encoding: "utf8" });
       assert.equal(fresh.status, 0, `${BUILT_OFFLINE} is stale or missing; run build.bat first:\n${fresh.stderr}`);
       try {
-        await writeHelpArchive({
+        await writeOfflineArchive({
           src: BUILT_OFFLINE,
           out: path.join(src, "Resources", "HELP", "site.zip"),
-          skip: helpArchiveSkips,
+          skip: offlineArchiveOf(await readSiteConfig(DOCS), DOCS).skip,
         });
       } catch (err) {
-        assert.fail(`writeHelpArchive failed: ${err.message}${err.problems ? `\n${err.problems.join("\n")}` : ""}`);
+        assert.fail(`writeOfflineArchive failed: ${err.message}${err.problems ? `\n${err.problems.join("\n")}` : ""}`);
       }
     }
     await lane.addAddin(src, offline ? { timeout: timeoutMs("compile") + ARCHIVE_COMPILE_MS } : {});

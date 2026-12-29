@@ -36,7 +36,7 @@ import {
   DONE,
   F_PIN_TO_PRED,
   F_RUN_ON_MAIN,
-  HANDLERS,
+  handlerIndex,
   NOT_READY,
   packPayloads,
   setDepCount,
@@ -49,7 +49,7 @@ import {
  * @param {object} o
  * @param {string} o.from        the main-thread task whose submit() this is
  * @param {string} o.prefix      the pieces are `${prefix}:0` ...
- * @param {string} o.handler     the lane handler that runs each piece (HANDLERS)
+ * @param {string} o.handler     the lane handler that runs each piece (HANDLERS, or a plug-in's)
  * @param {unknown[]} o.payloads one per piece, JSON
  * @param {string[]} [o.after]   tasks each piece waits for besides `from`
  * @param {string} [o.pinTo]     the prefix of an earlier fan-out from the same
@@ -68,7 +68,7 @@ export function fanOut(
   const idMap = scheduler._idMapping;
   const count = payloads.length;
   if (count === 0) return [];
-  const handlerIdx = HANDLERS[handler];
+  const handlerIdx = handlerIndex(handler);
   if (handlerIdx == null) throw new Error(`fanOut ${prefix}: unknown handler "${handler}"`);
   const indexOf = (name) => {
     const idx = idMap.nameToIdx.get(name);

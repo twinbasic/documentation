@@ -1,5 +1,5 @@
 {
-  "comment": "The build zips this folder as tB/Packages/Contributed/tbKMode/tbKMode-verifier.zip beside the package's section (builder/package-tests.mjs). The zip carries a copy of the shared twinBASIC scanner in lib/scanner/, and lib/scanner.mjs names that copy, so it needs nothing outside itself.",
+  "comment": "The build zips this folder as tB/Packages/Contributed/tbKMode/tbKMode-verifier.zip beside the package's section (plugins/twinbasic/package-tests.mjs). The zip carries a copy of the shared twinBASIC scanner in lib/scanner/, and lib/scanner.mjs names that copy, so it needs nothing outside itself.",
   "zip": "tbKMode-verifier.zip",
   "folder": "tbKMode-verifier",
   "vendor": [

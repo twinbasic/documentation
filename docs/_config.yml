@@ -19,11 +19,29 @@ back_to_top_text: "Back to top"
 
 footer_content: 'Copyright &copy; 2025 TWINBASIC LTD (Company No. 16590181, VAT No. GB497509439)'
 
-# Sources pages are adapted from, other than VBA-Docs (whose pages say
-# `vba_attribution: true`). A page adapted from one says `attribution: <key>`,
-# and its footer names the source and links to the licence. A licence_url that
-# starts with `/` is a page of this site. An unknown key fails the build.
+# Sources pages are adapted from. A page adapted from one says
+# `attribution: <key>`, and its footer names the source and links to the
+# licence. A licence_url that starts with `/` is a page of this site. An entry
+# may give `footer:` instead, the items its footer shows, each a label, a text
+# and the url the text links to. An unknown key fails the build.
+#
+# `attribution_flags:` names the entry a frontmatter key gives a page that sets
+# it true: a page adapted from VBA-Docs says `vba_attribution: true`.
+attribution_flags:
+  vba_attribution: vba-docs
+
 attributions:
+  vba-docs:
+    footer:
+      - label: License
+        text: CC-BY-4.0
+        url: https://github.com/MicrosoftDocs/VBA-Docs/blob/main/LICENSE
+      - label: Code license
+        text: MIT
+        url: https://github.com/MicrosoftDocs/VBA-Docs/blob/main/LICENSE-CODE
+      - label: Attribution
+        text: VBA-Docs
+        url: https://github.com/MicrosoftDocs/VBA-Docs/tree/main
   skia:
     source: Skia
     source_url: https://github.com/google/skia
@@ -41,6 +59,12 @@ attributions:
     notice: Copyright (c) 2013 The libgit2 contributors
     license: MIT
     license_url: https://github.com/libgit2/www.libgit2.org/blob/main/COPYING
+
+# Lets another program show the pages without the site's navigation and header, in
+# its own theme: `?pane=1` and `?theme=light` or `dark` on a page's URL, kept for
+# the pages reached from it. The IDE help add-in opens them so. See earlyScript in
+# builder/template.mjs.
+embedded_view: true
 
 # Footer last edited timestamp -- page must have `last_modified_date`
 # defined in the frontmatter for the value to render.
@@ -91,6 +115,38 @@ picture_svg:
   online: true
   offline: false
   book: true
+
+# The build's plug-ins (builder/plugins.mjs), each a module path relative to the
+# project root. The twinBASIC plug-in holds what the build does for this
+# documentation alone: for now, the symbol index (tB/symbols.json), the IDE help
+# add-in's project (addin_project:) and the package test projects (package_tests:).
+plugins:
+  - plugins/twinbasic/plugin.mjs
+
+# Code highlighting (builder/highlight.mjs). The paths are relative to the
+# project root. `themes` is the folder of the twinBASIC IDE's own Light.theme
+# and Dark.theme, which colour every fence, in the site and in the book, and
+# `theme_reader` the module that reads them (builder/highlight-theme.mjs); each
+# grammar is a TextMate grammar, and its `aliases` are the fence labels that
+# select it. Without this block a fence is highlighted only by Shiki's bundled
+# grammars, and without colours.
+highlight:
+  themes: plugins/twinbasic/themes
+  theme_reader: plugins/twinbasic/ide-theme.mjs
+  grammars:
+    - file: plugins/twinbasic/twinbasic.tmLanguage.json
+      aliases: [tb, twinbasic, vb, vba]
+
+# The site's own markup in its pages (builder/render.mjs, markdownSettings).
+# `shortcut_scheme` is the scheme of a link to a page by the name its `shortcut:`
+# frontmatter gives it: `[5](tb:Errors#5)`. A site without the key has no such
+# links. `hidden_fences` are the words that keep a fence out of the page and out
+# of its markdown copy when one stands after its language: ```tb hidden. Here they
+# mark what only scripts/check_examples.mjs reads: `hidden`, the context a page's
+# samples compile with, and `probe`, a run that checks a statement of the page.
+markdown:
+  shortcut_scheme: tb
+  hidden_fences: [hidden, probe]
 
 # Files written to `_site/` that have no purpose in the offline tree --
 # Pages / crawler metadata and the concatenated `book.html` that feeds
@@ -144,16 +200,50 @@ bundle_extra:
 # trees at dest, beside the Help Add-In page that offers it. Only the files git
 # tracks there are packed, with the symbol index this build wrote. The publish
 # allowlist exempts dest by path, as it does a bundle_extra entry; a .twinproj
-# anywhere else is still refused. See builder/addin-project.mjs.
+# anywhere else is still refused. See plugins/twinbasic/addin-project.mjs.
 addin_project:
   src: ../add-in
   dest: tB/IDE/AddIns/downloads/tbDocsHelp.twinproj
+
+# The archive of the offline tree that the IDE help add-in embeds as its resource
+# HELP/site.zip (dest, relative to docs/; gitignored), which the add-in's project
+# file carries too. Only a build into docs/_site writes it, and --no-offline-archive
+# skips it. `name` labels the build's summary line. See builder/offline-archive-step.mjs.
+#
+# `skip` is what the archive leaves out of the offline tree: patterns in the form
+# offline_exclude takes, against each file's path in the tree. The pages left out
+# are still linked from every page's navigation, from the search and from prose;
+# the add-in's server answers a request for a file the archive lacks with a
+# redirect to the website.
+offline_archive:
+  name: help archive
+  dest: ../add-in/Resources/HELP/site.zip
+  skip:
+    # The documentation's own development: its tools, build and authoring, and
+    # BuildInfo. Its pictures are in Documentation/Images.
+    - Documentation/**
+    # BuildInfo's chart, which the build writes after the archive.
+    - assets/images/gantt.svg
+    # Links to videos, which YouTube does not let the help pane show in its
+    # frame, and their poster frames, which only these pages and the
+    # documentation's own show.
+    - Videos.html
+    - Videos/**
+    - assets/thumbnails/**
+    # Contests that are over.
+    - Challenges.html
+    - Challenges/**
+    # The files readers download: they stay on the website. Each is in a
+    # `downloads` folder beside the page that documents it, and the twinBASIC
+    # plug-in refuses an archive that holds a file the Downloads page offers
+    # (plugins/twinbasic/downloads.mjs).
+    - "**/downloads/**"
 
 # The contributed packages' test projects, which the build packs from src (one folder per
 # package, relative to docs/) with the Settings of the package's sample template in templates,
 # and writes into the online tree as <dest>/<Package>/<Package>-tests.twinproj, beside the
 # package's section. The publish allowlist exempts those paths, as it does addin_project's. See
-# builder/package-tests.mjs and test/package-tests/README.md.
+# plugins/twinbasic/package-tests.mjs and test/package-tests/README.md.
 package_tests:
   src: ../test/package-tests
   templates: ../test/example-projects
@@ -186,6 +276,10 @@ search:
   # term, and a list item or table row that leads with bold. See WIP.Search.md,
   # "Term entries".
   term_entries: [/tB/IDE]
+  # Keep lunr's English stop words in the index (builder/search-index.mjs,
+  # stopWordsOf): `Do`, `For` and `With` are twinBASIC keywords, and with the
+  # filter a query for one could never match.
+  stop_words: false
 
 exclude:
   # Underscore-prefixed entries AT THE SOURCE ROOT -- _config.yml,

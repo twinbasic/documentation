@@ -141,8 +141,9 @@ digraph tools_groups {
         t31 [label="discover.test"]             t32 [label="build-speed.test"]
         t33 [label="wisdom-merge.test"]         t34 [label="webp.test"]
         t35 [label="run_gates"]                 t36 [label="run-gates.test"]
-        t1 -> t5 -> t9  -> t13 -> t17 -> t21 -> t25 -> t29 -> t33
-        t2 -> t6 -> t10 -> t14 -> t18 -> t22 -> t26 -> t30 -> t34
+        t37 [label="check_engine_boundary"]     t38 [label="tb-automation.test"]
+        t1 -> t5 -> t9  -> t13 -> t17 -> t21 -> t25 -> t29 -> t33 -> t37
+        t2 -> t6 -> t10 -> t14 -> t18 -> t22 -> t26 -> t30 -> t34 -> t38
         t3 -> t7 -> t11 -> t15 -> t19 -> t23 -> t27 -> t31 -> t35
         t4 -> t8 -> t12 -> t16 -> t20 -> t24 -> t28 -> t32 -> t36
         { rank=same; t5  t6  t7  t8  }
@@ -153,6 +154,7 @@ digraph tools_groups {
         { rank=same; t25 t26 t27 t28 }
         { rank=same; t29 t30 t31 t32 }
         { rank=same; t33 t34 t35 t36 }
+        { rank=same; t37 t38 }
     }
 
     // ---- row 4 ----
@@ -162,10 +164,11 @@ digraph tools_groups {
         e1 [label="check_examples"]     e2 [label="gen_attribute_probes"]
         e3 [label="census_attributes"]  e4 [label="sweep_attributes"]
         e5 [label="package_tests"]  e6 [label="vba_host_test"]
-        e7 [label="skia_pictures"]
+        e7 [label="skia_pictures"]  e8 [label="compare_sweeps"]
         e1 -> e3 -> e5
         e4 -> e6 -> e7
         e2 -> e4
+        e5 -> e8
         { rank=same; e3 e4 }
     }
     subgraph cluster_ide {
@@ -278,7 +281,7 @@ digraph tools_groups {
     b7 [URL="Tools-Build#build-dot-metrics"
         tooltip="Measures the advance widths of Inter in a browser and writes builder/inter-metrics.json, which the build installs into Graphviz before it lays out a diagram."]
     b8 [URL="Tools-Build#twin-index"
-        tooltip="Indexes the twinBASIC packages into api.json snapshots, lists the symbols that the reference has still to document, change or remove, and writes builder/package-api.json for the symbol index."]
+        tooltip="Indexes the twinBASIC packages into api.json snapshots, lists the symbols that the reference has still to document, change or remove, and writes plugins/twinbasic/package-api.json for the symbol index."]
 
     s1  [URL="Tools-Site-Checks#check-links"
          tooltip="Checks the links of a built tree on the filesystem, plus optional integrity checks. Several passes run in parallel."]
@@ -390,6 +393,10 @@ digraph tools_groups {
          tooltip="Runs the gates of test.bat and check.bat several at a time, under Drover where it is available and on every logical CPU on CI, and prints each gate's output whole when it ends."]
     t36 [URL="Tools-Toolchain-Tests#run-gates-test"
          tooltip="Runs unit tests for the gate runner: the gates read from their list, the order they start in, and running them several at a time with each gate's output handed over whole."]
+    t37 [URL="Tools-Toolchain-Tests#check-engine-boundary"
+         tooltip="Verifies that the table of the engine's boundary puts every file git tracks in exactly one class."]
+    t38 [URL="Tools-Toolchain-Tests#tb-automation-test"
+         tooltip="Runs unit tests for the client of the IDE automation protocol: the rows and counts of a compile as the CDP code gives them, the IDE's arguments, and the pipe client against a stand-in server."]
     t30 [URL="Tools-Toolchain-Tests#check-callout-evidence"
          tooltip="Verifies that every callout labelled with a twinBASIC build names what checks it, and that every marker names a reproducer, lane, sample, error data file or LLVM probe mode that exists."]
 
@@ -408,6 +415,8 @@ digraph tools_groups {
         tooltip="Hosts an ActiveX sample control on an Access form in a Trusted Location, by automation in 64-bit Access, and reads back what its events and methods did."]
     e7 [URL="Tools-Samples#skia-pictures"
         tooltip="Draws the pictures of the tbSkiaPackage section with the package itself, in both themes, and writes them beside its pages."]
+    e8 [URL="Tools-Samples#compare-sweeps"
+        tooltip="Compares the raw results of two attribute sweeps, as a sweep over the IDE automation protocol is held against one over CDP."]
 
     i1 [URL="Tools-IDE#addin-test"
         tooltip="Runs the add-in scenarios under test/addin/, each lane in its own process with a private copy of the twinBASIC install."]

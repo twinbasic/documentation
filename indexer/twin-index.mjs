@@ -5,7 +5,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { CliError, die, exitOnCrash, parseCli, printHelpAndExit, refuseTogether, withUsageError } from "../lib/cli.mjs";
 import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
-import { calloutLabelsOf } from "../lib/callout-labels.mjs";
+import { calloutLabelsOf } from "../plugins/twinbasic/callout-labels.mjs";
 import { markdownFiles } from "../lib/markdown-files.mjs";
 import { findIde, listIdes } from "../scripts/lib/tb-install.mjs";
 import { downloadTwinpack, latestVersion, twinpackFiles, twinservListing } from "./lib/sync.mjs";
@@ -54,7 +54,7 @@ const execFileP = promisify(execFile);
 const INDEXER_DIR = path.join(REPO_ROOT, "indexer");
 const STORE_PATH = path.join(INDEXER_DIR, ".packages");
 const SNAPSHOTS_PATH = path.join(INDEXER_DIR, "snapshots");
-const PACKAGE_API_PATH = path.join(REPO_ROOT, "builder", "package-api.json");
+const PACKAGE_API_PATH = path.join(REPO_ROOT, "plugins", "twinbasic", "package-api.json");
 const DOCS_REF_DIR = path.join(DOCS_DIR, "Reference");
 
 const DEFAULT_PACKAGES = ["VBA", "VBRUN", "VB"];
@@ -149,7 +149,7 @@ async function walkDir(dir) {
   return results;
 }
 
-// The labelled callouts of the markdown under `dir` (lib/callout-labels.mjs), each
+// The labelled callouts of the markdown under `dir` (plugins/twinbasic/callout-labels.mjs), each
 // `{ file, line, label, items }`, `file` relative to the repository with `/`.
 async function labelledCallouts(dir) {
   const found = [];
@@ -204,7 +204,7 @@ Commands:
   analyze   Diff API snapshots against documented baseline
   draft     Place the pages analyze's report asks for: the file of each, its
             parent and its permalink, in indexer/.packages/draft/
-  derive    Write builder/package-api.json, the package half of the symbol
+  derive    Write plugins/twinbasic/package-api.json, the package half of the symbol
             index, from the built-in and default packages
 
 sync reads the built-in and default packages from the local twinBASIC install,
@@ -246,7 +246,7 @@ Options:
   --check                derive: fail if the file is stale, instead of
                          writing it
   --out <file>           derive: write somewhere other than
-                         builder/package-api.json
+                         plugins/twinbasic/package-api.json
   -h, --help             Print this text and exit
 
 Exit codes:
@@ -1290,7 +1290,7 @@ async function runDraft(filter) {
 
 // --- derive command ---
 
-// Writes builder/package-api.json from every built-in and default package of one
+// Writes plugins/twinbasic/package-api.json from every built-in and default package of one
 // build: the snapshots hold only the documented packages, and keep no declaration
 // order. `install` is `{ root, beta }` to read, else the release of `tag` is
 // downloaded, else the latest release (deriveSource decides).

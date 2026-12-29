@@ -14,6 +14,15 @@
 import path from "node:path";
 import { REPO_ROOT } from "../../lib/repo-paths.mjs";
 
+// A site whose one plug-in has options on tbdocs's command line.
+const PLUGIN_SITE = {
+  "_config.yml": "plugins: [plug.mjs]\n",
+  "plug.mjs": `export default { name: "demo", options: {
+    gaps: { type: "string", value: "path", help: "list\\nthe gaps" },
+    redo: { type: "boolean", help: "do it again" },
+  } };`,
+};
+
 // biome-ignore format: a table, one entry per line
 const CASES = [
   // A command-line error in tbdocs and check_links exits 2, as in every tool,
@@ -226,7 +235,9 @@ const CASES = [
   { tool: "scripts/check_lint.mjs", args: ["--"], exit: 2, stderr: "check_lint: unexpected argument: --\nusage: node scripts/check_lint.mjs [--staged]\n" },
   { tool: "scripts/check_lint.mjs", args: ["--staged=1"], exit: 2, stderr: "check_lint: --staged takes no value\nusage: node scripts/check_lint.mjs [--staged]\n" },
   { tool: "scripts/check_lint.mjs", args: ["--bogus"], exit: 2, stderr: "check_lint: unknown option: --bogus\nusage: node scripts/check_lint.mjs [--staged]\n" },
-  { tool: "scripts/compare_trees.mjs", args: ["--help"], exit: 0, stdout: /^usage: node scripts\/compare_trees\.mjs \[--before <ref>\] / },
+  { tool: "scripts/compare_trees.mjs", args: ["--help"], exit: 0, stdout: /^usage: node scripts\/compare_trees\.mjs \[--before <ref> \| --before-tree <dir>\] / },
+  { tool: "scripts/compare_trees.mjs", args: ["--before", "HEAD", "--before-tree", "x"], exit: 2, stderr: /^compare_trees: --before and --before-tree cannot be given together\n\nusage: node scripts\/compare_trees\.mjs / },
+  { tool: "scripts/compare_trees.mjs", args: ["--before-tree", "no-such-tree"], exit: 2, stderr: /^compare_trees: --before-tree: .*no-such-tree does not exist\n\nusage: node scripts\/compare_trees\.mjs / },
   { tool: "scripts/compare_trees.mjs", args: ["--bogus"], exit: 2, stderr: /^compare_trees: unknown option: --bogus\n\nusage: node scripts\/compare_trees\.mjs / },
   { tool: "scripts/compare_trees.mjs", args: ["stray"], exit: 2, stderr: /^compare_trees: unexpected argument: stray\n\nusage: node scripts\/compare_trees\.mjs / },
   { tool: "scripts/compare_trees.mjs", args: ["--before"], exit: 2, stderr: /^compare_trees: --before needs a value\n\nusage: node scripts\/compare_trees\.mjs / },
@@ -353,7 +364,6 @@ const CASES = [
   { tool: "builder/tbdocs.mjs", args: ["--src"], exit: 2, stderr: "--src needs a value\n" },
   { tool: "builder/tbdocs.mjs", args: ["--url"], exit: 2, stderr: "--url needs a value\n" },
   { tool: "builder/tbdocs.mjs", args: ["--check-findings"], exit: 2, stderr: "--check-findings needs a value\n" },
-  { tool: "builder/tbdocs.mjs", args: ["--symbol-gaps", "--serve"], exit: 2, stderr: "--symbol-gaps needs a value\n" },
   { tool: "builder/tbdocs.mjs", args: ["--dest", "--"], exit: 2, stderr: "--dest needs a value\n" },
   { tool: "builder/tbdocs.mjs", args: ["--stall-timeout"], exit: 2, stderr: "--stall-timeout needs a value\n" },
   { tool: "builder/tbdocs.mjs", args: ["--stall-timeout", "-1"], exit: 2, stderr: "--stall-timeout needs a value\n" },
@@ -379,6 +389,14 @@ const CASES = [
     stderr: /^refusing --dest (.+): it is or contains the source tree \1, which cleaning it would delete\n$/ },
   { tool: "builder/tbdocs.mjs", args: ["--src=.", "--dest=sub"], exit: 2,
     stderr: /^refusing --dest (.+)[\\/]sub: it is inside the source tree, so a build would read its output back as source, or serve would rebuild on its own writes\. Use a folder directly under \1 whose name starts with _site, _serve, _pdf, or one inside such a folder, or one outside \1\.\n$/ },
+  // The options of a site's plug-in, which are known only once --src's _config.yml is read.
+  { tool: "builder/tbdocs.mjs", args: ["--src", ".", "--gaps", "--serve"], files: PLUGIN_SITE, exit: 2, stderr: "--gaps needs a value\n" },
+  { tool: "builder/tbdocs.mjs", args: ["--gaps=x", "--src=.", "--bogus"], files: PLUGIN_SITE, exit: 2, stderr: "unknown option: --bogus\n" },
+  { tool: "builder/tbdocs.mjs", args: ["--gaps=x"], files: PLUGIN_SITE, exit: 2, stderr: "unknown option: --gaps=x\n" },
+  { tool: "builder/tbdocs.mjs", args: ["--src=.", "--help"], files: PLUGIN_SITE, exit: 0, exitCodes: true,
+    stdout: /\n\nOptions of the site's demo plug-in:\n\n {2}--gaps <path> {16}list\n {31}the gaps\n {2}--redo {23}do it again\n\nExit codes:\n/ },
+  { tool: "builder/tbdocs.mjs", args: ["--src=.", "--help"], files: { ...PLUGIN_SITE, "plug.mjs": 'export default { name: "demo", options: { port: { type: "boolean", help: "x" } } };' },
+    exit: 2, stderr: /plug-in demo: option --port already has a meaning/ },
 ];
 
 // Every tool prints its usage on stdout and exits 0 for
@@ -415,6 +433,7 @@ const HELP_TOOLS = {
   "scripts/check_cli.mjs": null,
   "scripts/check_code_regions.mjs": null,
   "scripts/check_dot_fit.mjs": null,
+  "scripts/check_engine_boundary.mjs": null,
   "scripts/check_examples.mjs": null,
   "scripts/check_gate_lists.mjs": null,
   "scripts/check_impexp_parity.mjs": null,
@@ -504,6 +523,7 @@ const REFUSALS = {
   "scripts/check_cli.mjs": [null],
   "scripts/check_code_regions.mjs": [null],
   "scripts/check_dot_fit.mjs": [null],
+  "scripts/check_engine_boundary.mjs": [null],
   "scripts/check_examples.mjs": ["only", { prefix: "check_examples: " }],
   "scripts/check_gate_lists.mjs": [null],
   "scripts/check_impexp_parity.mjs": [null],
@@ -1167,7 +1187,7 @@ bad(
   bad(tool, ["bogus", "--query=1"], "--query takes no value\n");
   // derive covers every package and has options of its own. Each of its cases
   // carries --check, so that one whose refusal stopped firing would read the
-  // install and compare, never write builder/package-api.json.
+  // install and compare, never write plugins/twinbasic/package-api.json.
   bad(tool, ["derive", "--check", "--package", "VBA"], "--package does not apply to derive\n");
   bad(tool, ["derive", "--check", "--packages", "VBA,VB"], "--packages does not apply to derive\n");
   bad(tool, ["derive", "--check", "--all"], "--all does not apply to derive\n");

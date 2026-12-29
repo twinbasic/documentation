@@ -21,31 +21,33 @@ import { unpackShared } from "./sab-broadcast.mjs";
 // that the handlers read as they would with static imports.
 // biome-ignore format: one module per line
 let compileLightScss, compileDarkScss, regenerateDot, deflateGroup, assembleBookSource, writeBookTree, unpackBookPayload,
-  createMarkdownIt, renderPhase, markdownCopy, markdownCopyRel,
+  ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules, markdownCopy, markdownCopyRel,
   navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav,
   deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries,
   addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals,
-  headingsOf, isSymbolPage, computeChunkSeo, pictureSvgOutputs, pngPictures,
-  deriveOfflinePage, isWebsiteOnlyLink, websiteOf, normalizeBaseurl;
+  computeChunkSeo, pictureSvgOutputs, pngPictures,
+  deriveOfflinePage, isWebsiteOnlyLink, websiteOf, normalizeBaseurl, outputsOf;
 let _rest = null;
 const loadRest = () =>
   (_rest ??= (async () => {
     const start = Date.now();
     ({ compileLightScss, compileDarkScss } = await import("./scss.mjs"));
     ({ regenerateDot } = await import("./dot.mjs"));
-    ({ deflateGroup } = await import("./help-archive-step.mjs"));
+    ({ deflateGroup } = await import("./offline-archive-step.mjs"));
     ({ assembleBookSource, writeBookTree } = await import("./pdf.mjs"));
     ({ unpackBookPayload } = await import("./book-payload.mjs"));
-    ({ createMarkdownIt, renderPhase } = await import("./render.mjs"));
+    ({ ADMONITION_TYPES, createMarkdownIt, markdownSettings, renderPhase, useMarkdownModules } = await import(
+      "./render.mjs"
+    ));
     ({ markdownCopy, markdownCopyRel } = await import("./markdown-copy.mjs"));
     ({ navTreeVersion, renderFullNav, templatePhase, withOnlineNav, withPartialNav } = await import("./template.mjs"));
     ({ deriveSearchEntries, entryKeys, labelKey, packSearchEntries, readSearchEntries } = await import("./search.mjs"));
     ({ addSlice, loadSearchLunr, sliceDocs, sliceVectors, unpackTotals } = await import("./search-index.mjs"));
-    ({ headingsOf, isSymbolPage } = await import("./symbols.mjs"));
     ({ computeChunkSeo } = await import("./seo.mjs"));
     ({ pictureSvgOutputs, pngPictures } = await import("./theme-pictures.mjs"));
     ({ deriveOfflinePage, isWebsiteOnlyLink, websiteOf } = await import("./offline-rewrite.mjs"));
     ({ normalizeBaseurl } = await import("./url.mjs"));
+    ({ outputsOf } = await import("./outputs.mjs"));
     parentPort.postMessage({ coldBoot: { type: "cold2", start, end: Date.now() } });
   })());
 
@@ -64,6 +66,7 @@ import {
   F_RUN_WHEN_IDLE,
   F_UNIQUE_PER_WORKER,
   MAX_LANES,
+  PLUGIN_HANDLER_BASE,
 } from "./sab-scheduler.mjs";
 
 if (workerData?.spawnTime) parentPort.postMessage({ coldBoot: { start: workerData.spawnTime, end: Date.now() } });
@@ -89,6 +92,18 @@ async function sharedData() {
   return _shared;
 }
 
+// What each plug-in's render module reads of a page (builder/plugins.mjs,
+// render), by the plug-in's name, added to what its pageData stamped on the page;
+// undefined when none has anything to say.
+function pluginDataOf(p, pagePlugins) {
+  let data = p.pluginData;
+  for (const { name, page } of pagePlugins) {
+    const own = page(p);
+    if (own !== undefined) data = { ...data, [name]: { ...data?.[name], ...own } };
+  }
+  return data;
+}
+
 // ── Handler table ───────────────────────────────────────────────────────────
 
 const handlers = {
@@ -104,7 +119,7 @@ const handlers = {
 
   async warmInit() {
     const { initHighlighter } = await import("./highlight.mjs");
-    await initHighlighter();
+    await initHighlighter({ highlight: await highlightConfig() });
     return {};
   },
 
@@ -126,15 +141,40 @@ const handlers = {
       counts,
       downloads,
       latePages,
+      renderModules,
+      markdownModules,
     } = await sharedData();
 
     const { initHighlighter } = await import("./highlight.mjs");
-    const highlighter = await initHighlighter();
+    const highlighter = await initHighlighter({ highlight: await highlightConfig() });
     const linkTables = reconstructLinkTables(linkTablesData);
     const staticFiles = new Set(staticFilesArr);
     const svgContents = new Map(Object.entries(svgContentsMap ?? {}));
     const vendoredVideos = new Map(Object.entries(vendoredVideosObj ?? {}));
     const vendoredImages = new Map(Object.entries(vendoredImagesObj ?? {}));
+    // The plug-ins' part of a page's render (builder/plugins.mjs, render).
+    const pagePlugins = [];
+    let calloutLabel = null;
+    const boxes = {};
+    for (const { name, url } of renderModules ?? []) {
+      const module = (await import(url)).default ?? {};
+      if (module.page) pagePlugins.push({ name, page: module.page });
+      if (module.calloutLabel) {
+        if (calloutLabel) throw new Error(`plug-in ${name}: another plug-in already reads the callouts' labels`);
+        calloutLabel = module.calloutLabel;
+      }
+      for (const [box, className] of Object.entries(module.boxes ?? {})) {
+        if (!/^[a-z]+$/.test(box) || !/^[a-z][a-z0-9-]*$/.test(className)) {
+          throw new Error(
+            `plug-in ${name}: box ${box}, "${className}": a name is lower-case letters and a class is one CSS class`,
+          );
+        }
+        if (Object.hasOwn(ADMONITION_TYPES, box) || Object.hasOwn(boxes, box)) {
+          throw new Error(`plug-in ${name}: [!${box.toUpperCase()}] already has a meaning`);
+        }
+        boxes[box] = className;
+      }
+    }
     const markdown = createMarkdownIt({
       highlighter,
       linkTables,
@@ -146,8 +186,12 @@ const handlers = {
       vendoredImages,
       counts,
       downloads,
+      calloutLabel,
+      boxes,
+      ...markdownSettings(siteData.config),
       termPrefixes: siteData.config.search?.term_entries ?? [],
     });
+    await useMarkdownModules(markdown, markdownModules, siteData.config);
     const site = { ...siteData, markdown };
 
     let offlineBase = null;
@@ -163,14 +207,20 @@ const handlers = {
     // must not pay it on sixteen lanes. Hence the dynamic import here
     // rather than a static one at module scope.
     if (checkTrees) {
-      const { checkChunk, treeIndexFor, normalizeBasePath: normBase, TREES } = await import("./check.mjs");
+      const {
+        checkChunk,
+        checkTreeFor,
+        treeIndexFor,
+        normalizeBasePath: normBase,
+        TREES,
+      } = await import("./check.mjs");
       _checkChunk = checkChunk;
       _checkEnv = {};
       for (const [which, { rels, baseurl: bu }] of Object.entries(checkTrees)) {
         const root = ctx.destRoot + TREES[which].suffix;
         _checkEnv[which] = {
           root,
-          tree: TREES[which],
+          tree: checkTreeFor(which, siteData.config.url),
           basePath: normBase(bu),
           index: treeIndexFor(root, rels),
           ...(which === "offline" && offlineBase ? { forbidExempt: (url) => isWebsiteOnlyLink(url, offlineBase) } : {}),
@@ -182,7 +232,16 @@ const handlers = {
     // each picture's SVG named back as its PNG; the others get it as rendered.
     const svgOutputs = pictureSvgOutputs(siteData.config);
     const asPng = (html) => pngPictures(html, staticFiles, baseurl || "");
-    _renderEnv = { site, initData, offlineBase, svgOutputs, asPng, latePages: new Set(latePages ?? []) };
+    _renderEnv = {
+      site,
+      initData,
+      offlineBase,
+      svgOutputs,
+      asPng,
+      latePages: new Set(latePages ?? []),
+      pagePlugins,
+      outputs: outputsOf(siteData.config),
+    };
     return {};
   },
 
@@ -192,7 +251,7 @@ const handlers = {
       offlineWritten = 0,
       offlineMisses = 0,
       markdownWritten = 0;
-    // Each file written into the offline tree, with its size: the help archive deals out
+    // Each file written into the offline tree, with its size: the offline archive deals out
     // its deflating from these once every flush is done (tbdocs.mjs: archivePlan).
     const offlineFiles = [];
 
@@ -256,23 +315,6 @@ const handlers = {
     return { dotStats };
   },
 
-  // The contributed packages' test projects and published tools, packed in
-  // memory (package-tests.mjs) from the package_tests entry that config
-  // broadcast. The bytes go back to the main thread, where downloadSizes reads
-  // their sizes and packageTests writes them. A failure goes back too, for
-  // packageTests to report: it fails the build without stopping it. The
-  // module is imported here, by the one lane that packs.
-  async packTests() {
-    const { packAllPackageTests, packageTestsOf } = await import("./package-tests.mjs");
-    const cfg = packageTestsOf({ package_tests: unpackShared(await taskData("packageTests")) }, ctx.srcRoot);
-    if (!cfg) return {};
-    try {
-      return await packAllPackageTests(cfg);
-    } catch (err) {
-      return { failed: true, error: err.message };
-    }
-  },
-
   // One slice of the search index (search-index.mjs, step 1): its entries
   // added to a builder that stays on this lane, for the indexVectors:i pinned
   // here; what it returns goes to indexMerge.
@@ -280,9 +322,9 @@ const handlers = {
   // them into, with what indexSlices decided since beside it in the payload.
   async indexAdd(taskIdx) {
     const plan = await fanOutPayload(taskIdx);
-    const { chunks, twins } = await taskData("indexEntries");
+    const { chunks, twins, stopWords } = await taskData("indexEntries");
     const docs = sliceDocs(plan, (chunk, from, to) => readSearchEntries(chunks[chunk], from, to));
-    const { state, added } = addSlice(loadSearchLunr(), docs, twins);
+    const { state, added } = addSlice(loadSearchLunr(), docs, twins, { stopWords });
     _indexSlices.set(plan.slice, state);
     return added;
   },
@@ -297,7 +339,7 @@ const handlers = {
     return sliceVectors(loadSearchLunr(), state, unpackTotals(await taskData("indexTotals"), slice));
   },
 
-  // One group of the help archive's units (help-archive-step.mjs).
+  // One group of the offline archive's units (offline-archive-step.mjs).
   async archiveDeflate(taskIdx) {
     return deflateGroup(await fanOutPayload(taskIdx));
   },
@@ -334,7 +376,7 @@ const handlers = {
       ctx.destRoot,
       { check: book.check },
     );
-    _bookCheck = checkBook ?? null;
+    _bookCheck = checkBook ? { ...checkBook, siteUrl: book.site.config.url } : null;
     return counters;
   },
 
@@ -357,6 +399,7 @@ const handlers = {
       out,
       edit: svg ? (html) => withPaperChart(html, svg) : null,
       baked: await bakedRecords(),
+      highlight: await highlightConfig(),
     });
   },
 
@@ -392,18 +435,19 @@ const handlers = {
   // path for a single file.
   async checkBook() {
     if (!_bookCheck) return null;
-    const { html, rels } = _bookCheck;
+    const { html, rels, siteUrl } = _bookCheck;
     _bookCheck = null;
-    const { checkChunk, joinChunks, treeIndexFor, TREES } = await import("./check.mjs");
+    const { checkChunk, checkTreeFor, joinChunks, treeIndexFor, TREES } = await import("./check.mjs");
     const root = ctx.destRoot + TREES.pdf.suffix;
-    const env = { root, tree: TREES.pdf, basePath: "", index: treeIndexFor(root, rels) };
+    const tree = checkTreeFor("pdf", siteUrl);
+    const env = { root, tree, basePath: "", index: treeIndexFor(root, rels) };
     let chunk;
     try {
       chunk = checkChunk([{ destPath: "book.html", html }], env);
     } catch (err) {
       chunk = { error: `book check failed: ${err.message}` };
     }
-    return joinChunks([chunk], { root, tree: TREES.pdf, relFiles: ["book.html"] });
+    return joinChunks([chunk], { root, tree, relFiles: ["book.html"] });
   },
 
   async render(taskIdx) {
@@ -463,7 +507,7 @@ const handlers = {
     const batch = [];
     for (const p of chunk) {
       if (p.html !== undefined) {
-        const markdownRel = markdownCopyRel(p);
+        const markdownRel = env.outputs.markdownCopies ? markdownCopyRel(p) : null;
         let markdown;
         if (markdownRel !== null) {
           try {
@@ -496,7 +540,7 @@ const handlers = {
       if (k === undefined) keyOf.set(s, (k = labelKey(s)));
       return k;
     };
-    const derived = deriveSearchEntries(chunk, env.site);
+    const derived = env.outputs.search ? deriveSearchEntries(chunk, env.site) : [];
     const searchKeys = derived.map((e) => entryKeys(e, key));
     const searchEntries = derived.map((e) => ({
       doc: e.doc,
@@ -514,8 +558,7 @@ const handlers = {
         destPath: p.destPath,
         renderedContent: p.renderedContent,
         offlineMisses: p.offlineMisses,
-        // For the symbol index, which every lane waits for likewise.
-        headings: isSymbolPage(p) && typeof p.renderedContent === "string" ? headingsOf(p.renderedContent) : undefined,
+        pluginData: pluginDataOf(p, env.pagePlugins),
       })),
       searchEntries,
       searchKeys,
@@ -530,6 +573,27 @@ const handlers = {
 // integer → function.  Built once at module load.
 const handlerById = [];
 for (const [name, id] of Object.entries(HANDLERS)) handlerById[id] = handlers[name];
+
+// The plug-ins' lane handlers (builder/plugins.mjs, lane), from the list each
+// build's init carries: every id from PLUGIN_HANDLER_BASE up is the last
+// build's, and is replaced. The module is imported when one of its handlers
+// first runs on this lane, so a lane that never runs one never loads it.
+const pluginLane = {
+  get ctx() {
+    return ctx;
+  },
+  lane: myLane,
+  taskData: (key) => taskData(key),
+  fanOutPayload: (taskIdx) => fanOutPayload(taskIdx),
+};
+function setPluginHandlers(modules) {
+  handlerById.length = Math.min(handlerById.length, PLUGIN_HANDLER_BASE);
+  for (const { url, ids } of modules ?? []) {
+    for (const [name, id] of Object.entries(ids)) {
+      handlerById[id] = async (taskIdx) => (await import(url)).default[name](taskIdx, pluginLane);
+    }
+  }
+}
 
 let _renderEnv = null;
 let _pendingFlush = [];
@@ -568,6 +632,11 @@ let _indexSlices = new Map(); // search index slice -> its builder, from indexAd
 async function taskData(key) {
   while (!_taskData.has(key)) await new Promise((resolve) => setImmediate(resolve));
   return _taskData.get(key);
+}
+
+// _config.yml's `highlight:`, as the config task broadcast it (tbdocs.mjs).
+async function highlightConfig() {
+  return unpackShared(await taskData("highlight"));
 }
 
 // A fan-out piece's payload (fan-out.mjs): its fan-out's SharedArrayBuffer is
@@ -638,6 +707,7 @@ parentPort.on("message", (msg) => {
     _taskData = new Map();
     _bookCheck = null;
     _indexSlices = new Map();
+    setPluginHandlers(msg.pluginHandlers);
     pullLoop();
     return;
   }

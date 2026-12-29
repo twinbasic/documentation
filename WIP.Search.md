@@ -554,7 +554,7 @@ first, and lower tiers must still appear below them; nothing is excluded:
    operator, attribute or directive with no package, or a function, property,
    sub or method whose container is a module (so `Time$` → DateTime's `Time`,
    and `Left` → the Strings function, not the `Left` property of 30
-   controls). `isPrimarySymbol` in `builder/search.mjs` states this rule for
+   controls). `isPrimary` in `plugins/twinbasic/search.mjs` states this rule for
    the index; `intentTier` in `eval/search_quality.mjs` states it again,
    independently, as the ground truth the index is measured against.
 2. **Members** of classes.
@@ -681,7 +681,7 @@ test for what each asserts. The rules a change must keep:
 | `names` | bare names of the symbols documented at the entry's URL (build join) | 100 |
 | `qualified` | their `Container.Name` forms (build join), plus the stem twins whole | 500 |
 | `exact` | each `names` entry as `exactName()` writes it; derived in the browser, so the download doesn't grow | 50 |
-| `primary` | the `names` that are types or language elements (build join, `isPrimarySymbol`), as `exactName()` writes them | 1000 |
+| `primary` | the `names` that are types or language elements (build join, the twinBASIC plug-in's `searchNames`), as `exactName()` writes them | 1000 |
 | `page` | the page's own title (`doc`), so a page whose title the reader typed outranks a section of another page that only mentions it | 5 |
 | `index` | hand-marked terms (see below) | 1000 |
 | `relUrl` | the entry's URL | 1 (lunr's default) |

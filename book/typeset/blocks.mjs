@@ -27,7 +27,7 @@
 // The structure follows the blocks: a heading is H1 to H6 by its nesting, a paragraph P,
 // a list L of LI, each a Lbl (its marker) and an LBody; a definition list is a list
 // whose terms are the labels; a table is Table, THead and TBody, TR, TH and TD; a code
-// block is Code; a quotation BlockQuote; a callout and an add-in's box are each a Div
+// block is Code; a quotation BlockQuote; a callout and a box with a title are each a Div
 // whose title is a P; a picture and a diagram are each a Figure.
 
 import { element, HeadingLevels } from "./structure.mjs";
@@ -231,8 +231,8 @@ export class BlockSetter {
         return this.#table(b, ctx);
       case "figure":
         return this.#figure(b, ctx);
-      case "addin":
-        return this.#addin(b, ctx);
+      case "box":
+        return this.#box(b, ctx);
       case "summary":
         return this.#summary(b, ctx);
       case "footnotes":
@@ -729,9 +729,9 @@ export class BlockSetter {
     return [row];
   }
 
-  // What an add-in adds to the IDE: a tinted box with a title.
-  #addin(b, ctx) {
-    const A = this.#style.addin;
+  // A tinted box with a title: on the twinBASIC documentation, what an add-in adds to the IDE.
+  #box(b, ctx) {
+    const A = this.#style.box;
     const frame = { x: ctx.left, width: ctx.width, fill: A.fill, radius: A.radius };
     const inner = {
       ...ctx,

@@ -48,7 +48,7 @@ const IGNORED_DIRS = new Set([".git", "node_modules"]);
 // page-baseline.json is written by the drift guard whenever the page count
 // rises (builder/page-baseline.mjs), so `build.bat && check.bat` would have
 // failed on the next run after any page addition. symbol-baseline.json is the
-// same for the symbol index's URLs (builder/symbol-baseline.mjs), and is
+// same for the symbol index's URLs (plugins/twinbasic/symbol-baseline.mjs), and is
 // rewritten by any build that adds a heading. package-api.json is not here: the
 // build reads it, and it decides the bytes of tB/symbols.json.
 const IGNORED_FILES = new Set(["page-baseline.json", "symbol-baseline.json"]);
@@ -72,11 +72,14 @@ const IGNORED_PATHS = new Set(["add-in/Resources/HELP", "add-in/Resources/SYMBOL
 // and a package's published tool is zipped with a copy of the twinBASIC scanner,
 // scripts/lib/twin-api.mjs and twin-declarations.mjs. book/ is the
 // typesetter and its fonts, with which the build sets the PDF book's volumes.
+// plugins/ holds the plug-ins docs/_config.yml names, which add tasks to the
+// build (builder/plugins.mjs).
 const DEFAULT_SOURCES = [
   "docs",
   "builder",
   "lib",
   "book",
+  "plugins",
   "add-in",
   "scripts/impexp.mjs",
   "scripts/lib/twin-api.mjs",

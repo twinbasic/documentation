@@ -18,6 +18,7 @@ you are about to change.
 | write, update or judge a contributed package's section, its test cases or its Experimental status, or draft an issue about one of its defects | [WIP.Contributed.md](WIP.Contributed.md) --- the rules for contributed packages and what each section decided; then [test/package-tests/README.md](test/package-tests/README.md) to write a case |
 | run `tbbuild`, `tbrun`, a lane of `addin-test` or `ide-test`, or `ide_js`, or change the twinBASIC compiler harness | [WIP.Harness.md](WIP.Harness.md) --- its rules, then `export`, the attribute census, `tbbuild`, `tbrun`, the add-in test runner |
 | start an IDE or a program on a private desktop, choose a port for one, or change `tbbroker` | [WIP.Broker.md](WIP.Broker.md) --- the broker that hands out desktops, slots and ports, and its protocol |
+| work on twinDocs, making the build engine stand on its own with the twinBASIC layer as plug-ins | [WIP.Engine.md](WIP.Engine.md) --- the owner's decisions, the two sites, the plug-in levels, the ties to this repository and the phases; then [WIP.EngineBoundary.md](WIP.EngineBoundary.md) for the class of each file, which `check_engine_boundary.mjs` holds to every tracked file |
 | a new twinBASIC BETA has been installed | [WIP.NewBeta.md](WIP.NewBeta.md) --- the checklist, in order |
 | change `builder/`, `scripts/`, or any gate | [WIP.Build.md](WIP.Build.md) --- the pipeline and why each gate exists |
 | make the build faster, or measure it | [WIP.BuildSpeed.md](WIP.BuildSpeed.md) --- the rules, how to measure, where the time is, and the work that is open |
@@ -175,10 +176,20 @@ Those repositories' own sessions do that work (owner, 2026-12-25). What concerns
   protocol stays complete.
 - **The client our tools will use, `scripts/lib/tb-automation.mjs`, lives here.** Each tool is
   ported to the protocol in turn, each run compared with its CDP run, until no tool uses CDP.
+  Taken over from tbIDEAutomation 0.34.0 (its `port/`), not imported from that checkout.
+  **`sweep_attributes.mjs` is the first, behind `--protocol <tblaunch exe>`**; CDP stays its
+  default until the owner says otherwise. `jobs/sweep-protocol.job.json` runs a narrowed sweep
+  both ways on win32 and win64, and `compare_sweeps.mjs` compares each pair's results
+  ([Tools-Samples](docs/Documentation/Tools-Samples.md#compare-sweeps)). The protocol's
+  compile gets two limits, the opening compile's and the target switch's, as the CDP code has.
+  Code 4 (a crash) over the protocol has been met only for a compiler ended by
+  `test.killCompiler` after the opening compile (win32 and win64, tblaunch 68.0), not yet for a
+  probe that crashes it. A crash that comes after `compiler.setTarget` answers ends `wait.idle` at
+  once, and is waited for, not read as a timeout.
 - **The protocol is published only when** the implementation on the current IDE runs and our tools
   operate the IDE through it alone. Then the tbdocs sessions write its public documentation here.
-- Those repositories use SHA-256 object names, and this one SHA-1: history goes between them by
-  `git fast-export` piped into `git fast-import`, never by a fetch.
+- Those repositories use SHA-1 object names, as this one does, so history can be fetched between
+  them directly.
 - Where they are checked out is in `LOCAL.md`, which git ignores and `CLAUDE.md` imports.
 
 ## Authoring a page
@@ -263,9 +274,11 @@ Three self-hosted faces, one system, everywhere the docs render: **Inter** (web 
 
 **Anything that participates in rendering the online site, the offline site, or the PDF book is handled by [tbdocs](builder/), the in-tree Node.js static site generator.** Module-level documentation lives next to the code under `builder/`; the user-facing summary is on the [tbdocs Internals](docs/Documentation/Builder.md) page.
 
+**What the build does for twinBASIC alone goes in `plugins/twinbasic/`**, the plug-in that `docs/_config.yml`'s `plugins:` names, never in `builder/`, which imports nothing from `plugins/`; what any site could use goes in `builder/`, with a setting in `_config.yml` where sites differ. The interface is in [builder/plugins.mjs](builder/plugins.mjs)'s opening comment and [Writing a plug-in](docs/Documentation/Extending.md#writing-a-plug-in).
+
 ### Tooling is JavaScript
 
-Everything under `scripts/`, `builder/`, `lib/`, `book/`, `eval/`, `wisdom/` and `indexer/` is
+Everything under `scripts/`, `builder/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/` and `indexer/` is
 Node.js, and a new tool joins them there. A few files and folders are not, each for a stated reason: [WIP.Build.md](WIP.Build.md#what-is-not-javascript-and-how-each-is-rebuilt) lists them and says how each twinBASIC one is rebuilt, since no gate can build it.
 **tblaunch (the launcher repository) compiles the sources of `scripts/impexp/` and `scripts/broker/` from this checkout**: renaming or adding a module there, giving one a public name tblaunch also has, or changing the members of `ImpexpSource` or `BrokerHost`, is done with the tblaunch session.
 **No tool makes a desktop of its own**: each leases one
@@ -281,7 +294,7 @@ The full accounting is in [WIP.Build.md](WIP.Build.md).
 leaves. `sync` indexes every package's sources into an `api.json`; `analyze` compares the
 current ones with the snapshots committed in `indexer/snapshots/` (those of the build each
 section's `indexed_from` names) and lists the public symbols to create, update and remove, in
-`indexer/.packages/report.json`; `derive` writes `builder/package-api.json`, the package half
+`indexer/.packages/report.json`; `derive` writes `plugins/twinbasic/package-api.json`, the package half
 of the build's symbol index. It needs a twinBASIC install (or `--release`, for a machine
 without one), is outside every gate and CI, and is documented in
 [Tools-Build](docs/Documentation/Tools-Build.md#twin-index) and
@@ -332,7 +345,7 @@ and what actually collides inside one project.
 
 ## Build / preview
 
-- `build.bat` — runs `node builder\tbdocs.mjs --src docs --check-audit-index` (which implies `--check`) and produces three trees in one pass: the online copy at `_site/`, a `file://`-browsable copy at `_site-offline/`, and the PDF book at `_site-pdf/`: it assembles the book's source, `book.html`, in memory, and sets the volumes from it on its lanes, in pieces joined per volume (`twinBASIC-Book-<n>.pdf`, the volumes and their files named in `_book.yml`; [WIP.BookTypeset.md](WIP.BookTypeset.md#rules)). Toggle `also_build_offline` / `also_build_pdf` / `also_build_book` in `_config.yml` (or pass `--no-offline` / `--no-pdf` / `--no-book`) to skip one. A book the typesetter's reader refuses, or whose layout reports a problem, makes the build exit 1, in CI too. Setting the book is most of a full build's time; `--no-book` is the quick build. `--book-html` also writes `book.html` and its pictures into `_site-pdf/` and link-checks it, for debugging the book. `--check` runs the link + integrity check over the HTML while it is still in worker memory; `build.bat --no-check` gets a plain build. A build also writes the help add-in's archive, `add-in/Resources/HELP/site.zip` (see [The help archive](WIP.Build.md#the-help-archive) in WIP.Build.md); `--no-help-archive` skips it, and CI never passes it.
+- `build.bat` — runs `node builder\tbdocs.mjs --src docs --check-audit-index` (which implies `--check`) and produces three trees in one pass: the online copy at `_site/`, a `file://`-browsable copy at `_site-offline/`, and the PDF book at `_site-pdf/`: it assembles the book's source, `book.html`, in memory, and sets the volumes from it on its lanes, in pieces joined per volume (`twinBASIC-Book-<n>.pdf`, the volumes and their files named in `_book.yml`; [WIP.BookTypeset.md](WIP.BookTypeset.md#rules)). Toggle `also_build_offline` / `also_build_pdf` / `also_build_book` in `_config.yml` (or pass `--no-offline` / `--no-pdf` / `--no-book`) to skip one. A book the typesetter's reader refuses, or whose layout reports a problem, makes the build exit 1, in CI too. Setting the book is most of a full build's time; `--no-book` is the quick build. `--book-html` also writes `book.html` and its pictures into `_site-pdf/` and link-checks it, for debugging the book. `--check` runs the link + integrity check over the HTML while it is still in worker memory; `build.bat --no-check` gets a plain build. A build also writes the help add-in's archive, `add-in/Resources/HELP/site.zip` (see [The help archive](WIP.Build.md#the-help-archive) in WIP.Build.md); `--no-offline-archive` skips it, and CI never passes it.
 - `serve.bat` — runs `tbdocs --serve`: initial build, then a long-lived process with watcher, debounced rebuilds, and SSE-driven browser auto-reload. Writes to `docs/_serve/` (disjoint from `build.bat`'s `_site*/`) and skips the offline + PDF passes — so a one-off `build.bat` for the PDF or offline mirror doesn't disturb the live preview. Ctrl+C to stop.
 - `check.bat` — the gates that read the built site, the check set of `scripts/lib/gates.mjs`, run by `scripts/run_gates.mjs --set check` (under Drover where the clone is usable, [Lanes](#lanes)): a freshness check that refuses a stale tree (`scripts/check_tree_fresh.mjs`), run first and alone, then the DOT diagram fit check (`scripts/check_dot_fit.mjs`), the a11y sample-coverage check (`scripts/pick_a11y_sample.mjs --check`), the screenshot-size check (`scripts/check_shot_sizes.mjs`), which reads the pages, not the built site, and the accessibility check (`scripts/check_a11y.mjs`), which audits 4 pages at once and holds 4 lanes ([WIP.A11y.md](WIP.A11y.md)). The link + integrity check runs in `build.bat`. 33 s on 2026-12-25, the accessibility check 22 s of it.
 - `test.bat` — the tests the *toolchain* has to pass, the test set of `scripts/lib/gates.mjs`, run by `scripts/run_gates.mjs --set test`, several at a time; its list is [Tools.md](docs/Documentation/Tools.md#testbat)'s, and the [gate roster](WIP.Build.md#the-gate-roster) says what each asks. The longest gate is `check_cli` or `check_regex_safety`, at some 30 s on a loaded machine. See [What belongs in test.bat rather than check.bat](WIP.Build.md#what-belongs-in-testbat-rather-than-checkbat).
@@ -364,7 +377,7 @@ flag of its own. It is public as **PicoLanes**
 (<https://github.com/Sunderland-Ober-Consulting/PicoLanes>, owner, 2026-12-26); its working
 checkout is `D:\wc\test-resources`.
 
-- **`modules/PicoLanes` is a git submodule pinned at a release tag, `spec-0.29.5` now.** A fresh
+- **`modules/PicoLanes` is a git submodule pinned at a release tag, `spec-0.30.0` now.** A fresh
   clone gets it with `git submodule update --init modules/PicoLanes`. **Moving the pin to another
   tag is the owner's word**, and nothing in it is edited from here: a fault or a wish goes to the
   Lanes session (its name in `ListAgents`, "Test resource allocation" when this was written),
@@ -463,13 +476,13 @@ build.bat && check.bat
 
 On the dev box that is ~4 s of build against 33 s of check, of which the axe scan is 22 s (2026-12-25, under Drover). Since the build sets the book, a full build is some 30 to 40 s, nearly all of it the first volume's task (2026-12-27, under Drover beside other jobs); `build.bat --no-book` is the 4 s build. [builder/PLAN-checks.md](builder/PLAN-checks.md) records how the link checker sits in the build's task graph and its cost; the axe follow-ons are designed there but not implemented.
 
-**If the change touched `builder/`, `scripts/`, `lib/`, `book/`, `eval/`, `wisdom/`, `indexer/`, `test/`, `add-in/`, the site's scripts in `docs/assets/js/`, a wrapper or a workflow, run `test.bat` as well** --- another ~23 s. Most of its gates cannot be affected by an edit under `docs/` at all. **A few can.** `check_errors.mjs` compares the reference pages' Common Errors sections with the data under `errors/`, so edit the data and run `node scripts/errors.mjs write`, never the section. `check_package_tests.mjs` reads the callouts of the contributed packages' sections. `check_callout_evidence.mjs` reads every labelled callout and every marker, so a new callout labelled `BETA <n>` without its `<!-- test: ... -->` fails it. `check_lint.mjs` lints the site's scripts in `docs/assets/js/` along with the tooling. `check_gate_lists.mjs` reads `README.md` and every page under `docs/Documentation/`, so an edit to any developer page that states a gate count can fail it. `check_code_regions.mjs` reads every page too: after adding an unusual code construct (a fence whose contents include a fence marker, a 4-space indented block, an admonition wrapping a fence), run `test.bat` and read the built page ([WIP.Build.md](WIP.Build.md#the-code-region-gate)):
+**If the change touched `builder/`, `scripts/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/`, `indexer/`, `test/`, `add-in/`, the site's scripts in `docs/assets/js/`, a wrapper or a workflow, run `test.bat` as well** --- another ~23 s. Most of its gates cannot be affected by an edit under `docs/` at all. **A few can.** `check_errors.mjs` compares the reference pages' Common Errors sections with the data under `errors/`, so edit the data and run `node scripts/errors.mjs write`, never the section. `check_package_tests.mjs` reads the callouts of the contributed packages' sections. `check_callout_evidence.mjs` reads every labelled callout and every marker, so a new callout labelled `BETA <n>` without its `<!-- test: ... -->` fails it. `check_lint.mjs` lints the site's scripts in `docs/assets/js/` along with the tooling. `check_gate_lists.mjs` reads `README.md` and every page under `docs/Documentation/`, so an edit to any developer page that states a gate count can fail it. `check_code_regions.mjs` reads every page too: after adding an unusual code construct (a fence whose contents include a fence marker, a 4-space indented block, an admonition wrapping a fence), run `test.bat` and read the built page ([WIP.Build.md](WIP.Build.md#the-code-region-gate)):
 
 ```sh
 build.bat && check.bat && test.bat
 ```
 
-**If the change touched `builder/`, compare the output as well.** `node
+**If the change touched `builder/` or `plugins/`, compare the output as well.** `node
 scripts/compare_trees.mjs` builds `HEAD` and the working tree from two git
 worktrees and compares the three trees byte for byte, in about ten seconds. A
 refactor must come out identical; any other change should differ exactly where

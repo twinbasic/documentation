@@ -37,7 +37,6 @@ export const HANDLERS = {
   render: 7,
   writePdf: 9,
   checkBook: 10,
-  packTests: 11,
   // The pieces of fan-outs (fan-out.mjs).
   indexAdd: 12,
   indexVectors: 13,
@@ -48,6 +47,24 @@ export const HANDLERS = {
   joinVolume: 18,
   assembleBook: 19,
 };
+
+// The plug-ins' lane handlers (builder/plugins.mjs, laneHandlers): their ids
+// start here, after every engine id, in the order the plug-ins and their lane
+// modules name them. Set on the main thread for each build before its graph
+// is written into the SAB; a lane is sent the same table with the build's init
+// (cpu-worker.mjs).
+export const PLUGIN_HANDLER_BASE = 64;
+let _pluginHandlers = new Map();
+
+/** The plug-ins' handlers for this build: name -> id, from PLUGIN_HANDLER_BASE up. */
+export function setPluginHandlers(ids) {
+  _pluginHandlers = new Map(Object.entries(ids));
+}
+
+/** A handler's id, the engine's or a plug-in's; undefined for a name neither has. */
+export function handlerIndex(name) {
+  return HANDLERS[name] ?? _pluginHandlers.get(name);
+}
 
 // ── SAB layout ───────────────────────────────────────────────────────────────
 //
@@ -257,7 +274,7 @@ export function allocSchedulerSAB(taskDefs, workerCount, opts = {}) {
 
     const idx = nameToIdx.get(name);
     const handlerName = def.handler ?? name;
-    const hIdx = HANDLERS[handlerName];
+    const hIdx = handlerIndex(handlerName);
     if (hIdx == null) throw new Error(`"${name}" has unknown handler "${handlerName}"`);
 
     const perWorkerDeps = (def.perWorkerDeps ?? []).map((depName) => {
@@ -535,7 +552,7 @@ export function verifySchedulerSAB(taskDefs, views, idMapping) {
         errors.push(`handlerIdx "${name}" (runOnMain): got ${views.handlerIdx[idx]}, want -1`);
     } else {
       const handlerName = def.handler ?? name;
-      const wantH = HANDLERS[handlerName];
+      const wantH = handlerIndex(handlerName);
       if (wantH == null) errors.push(`"${name}" has unknown handler "${handlerName}"`);
       else if (views.handlerIdx[idx] !== wantH)
         errors.push(`handlerIdx "${name}": got ${views.handlerIdx[idx]}, want ${wantH}`);

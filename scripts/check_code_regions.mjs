@@ -85,7 +85,13 @@ import MarkdownIt from "markdown-it";
 import deflist from "markdown-it-deflist";
 import { checkPlaceholders, formatSize, packedDownloads, validateCountNames } from "../builder/counts.mjs";
 import { discover } from "../builder/discover.mjs";
-import { applyPostRenderRewrites, applyPreRenderRewrites, createMarkdownIt } from "../builder/render.mjs";
+import { readSiteConfig } from "../builder/plugins.mjs";
+import {
+  applyPostRenderRewrites,
+  applyPreRenderRewrites,
+  createMarkdownIt,
+  markdownSettings,
+} from "../builder/render.mjs";
 import { isHiddenFence, markdownCopy } from "../builder/markdown-copy.mjs";
 import { injectAnchorHeadings } from "../builder/template.mjs";
 import { parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
@@ -99,14 +105,17 @@ import { convertText } from "./convert_em_dash_separators.mjs";
 // it must not inherit the site's plugin stack (which rewrites content itself).
 const md = new MarkdownIt({ html: true });
 
+// The site's own markup: the words that leave a fence out of a page.
+const settings = markdownSettings(await readSiteConfig(DOCS_DIR));
+
 // The literal regions of a source, in document order, as type-tagged strings.
-// With `shown`, a fence marked `hidden` or `probe` is left out, as the page and its markdown
-// copy leave it out (isHiddenFence).
+// With `shown`, a fence marked with one of the site's hidden_fences words is left out, as the
+// page and its markdown copy leave it out (isHiddenFence).
 function codeRegions(src, { shown = false } = {}) {
   const out = [];
   const walk = (tokens) => {
     for (const t of tokens) {
-      if (shown && t.type === "fence" && isHiddenFence(t.info)) continue;
+      if (shown && t.type === "fence" && isHiddenFence(t.info, settings.hiddenFences)) continue;
       if (t.type === "fence" || t.type === "code_block" || t.type === "code_inline") {
         out.push(`${t.type}:${t.content}`);
       }
@@ -263,6 +272,7 @@ const copyMd = createMarkdownIt({
   baseurl: "",
   staticFiles: new Set(),
   counts: { pages: 7 },
+  ...settings,
 });
 const copyOf = (src, frontmatter = { title: "T" }) =>
   markdownCopy({ rawContent: src, frontmatter }, copyMd, { href: copyResolver });
@@ -562,23 +572,30 @@ async function hashProbe() {
   }
 }
 
-// The download placeholders ({{tbdocs:size:<path>}}, {{tbdocs:packageTestRows}}) are expanded
+// The download placeholders ({{tbdocs:size:<path>}}, and a plug-in's text, {{tbdocs:rows}} here) are expanded
 // in the page's source between the code mask and its restore: one in a fence, a code span and a
 // definition-list fence stays as written, one in a raw HTML block and one on a table line is
-// expanded, links relative to the page. The validator refuses a path the build does not publish,
+// expanded, each page with its own text, whose links are relative to it. The validator refuses a path the build does not publish,
 // one it cannot size, the help add-in's project, and an argument where there is none, each at
 // its line of the file.
 function downloadProbe() {
-  const tests = {
-    dest: "tB/Packages/Contributed",
-    packages: [{ pkg: "Fmt", rel: "tB/Packages/Contributed/Fmt/Fmt-tests.twinproj", bytes: 2048 }],
-  };
+  // What the build makes of the packed files, for two pages that hold the text.
+  const packedFile = { rel: "tB/Packages/Contributed/Fmt/Fmt-tests.twinproj", bytes: new Uint8Array(2048) };
+  const made = packedDownloads({
+    sizes: { "a/x.bin": 43 * 1024 + 5, "a/y.bin": 1.25 * 1048576 },
+    packedArgs: {},
+    textRefs: ["/Downloads", "/tB/Packages/Contributed/"].map((permalink) => ({ permalink, name: "rows" })),
+    textNames: ["rows"],
+    makeText: (name, { link, size }) =>
+      `| ${name} | ${link("tB/Packages/Contributed/Fmt/")} | ${link(packedFile.rel)} | ${size(packedFile.bytes.length)} |`,
+    packed: [packedFile],
+  });
   const md = createMarkdownIt({
     highlighter: null,
     linkTables: null,
     baseurl: "",
     staticFiles: new Set(),
-    downloads: { sizes: { "a/x.bin": 43 * 1024 + 5, "a/y.bin": 1.25 * 1048576 }, tests },
+    downloads: made,
   });
   const src = [
     "```tb",
@@ -589,14 +606,14 @@ function downloadProbe() {
     "",
     "T",
     ": ```",
-    "  {{tbdocs:packageTestRows}}",
+    "  {{tbdocs:rows}}",
     "  ```",
     "",
     '<p><a href="a/x.bin">x <span>{{tbdocs:size:a/x.bin}}</span></a> {{tbdocs:size:a/y.bin}}</p>',
     "",
     "| P | F | S |",
     "|---|---|---|",
-    "{{tbdocs:packageTestRows}}",
+    "{{tbdocs:rows}}",
     "",
   ].join("\n");
   const out = applyPreRenderRewrites(src, md, { permalink: "/Downloads" }).split("\n");
@@ -604,11 +621,11 @@ function downloadProbe() {
   assert.equal(out[11], '<p><a href="a/x.bin">x <span>43 KB</span></a> 1.3 MB</p>');
   assert.equal(
     out[15],
-    '| [Fmt](tB/Packages/Contributed/Fmt/) | <a href="tB/Packages/Contributed/Fmt/Fmt-tests.twinproj" download>Fmt-tests.twinproj</a> | 2 KB |',
+    "| rows | tB/Packages/Contributed/Fmt/ | tB/Packages/Contributed/Fmt/Fmt-tests.twinproj | 2 KB |",
   );
-  assert.match(
-    applyPreRenderRewrites("{{tbdocs:packageTestRows}}", md, { permalink: "/tB/Packages/Contributed/" }),
-    /^\| \[Fmt\]\(Fmt\/\) \| <a href="Fmt\/Fmt-tests\.twinproj" download>/,
+  assert.equal(
+    applyPreRenderRewrites("{{tbdocs:rows}}", md, { permalink: "/tB/Packages/Contributed/" }),
+    "| rows | Fmt/ | Fmt/Fmt-tests.twinproj | 2 KB |",
   );
 
   const downloads = {
@@ -617,30 +634,37 @@ function downloadProbe() {
       ["tB/add-in.twinproj", "the help add-in's project embeds the offline tree"],
       ["s.css", "rewritten"],
     ]),
+    texts: ["rows"],
   };
   const page = (body) => ({ srcRel: "p.md", contentLine: 4, rawContent: body });
   const check = (body) =>
     checkPlaceholders([page(body)], { pages: 1 }, downloads, md).problems.map((p) =>
       p.split("\n").slice(0, 2).join(" "),
     );
-  assert.deepEqual(check("a\n\n{{tbdocs:size:a/x.bin}} {{tbdocs:size:a/z.bin}}\n{{tbdocs:size}}\n{{tbdocs:pages:x}}"), [
-    "p.md:6   {{tbdocs:size:a/z.bin}}: the build does not publish a/z.bin; a size is known for the static files under docs/, the bundle_extra files and the package test projects",
-    "p.md:7   {{tbdocs:size}}: a size needs the site path of a file: {{tbdocs:size:<site path>}}",
-    "p.md:8   {{tbdocs:pages:x}}: a count name takes no argument",
-  ]);
+  assert.deepEqual(
+    check(
+      "a\n\n{{tbdocs:size:a/x.bin}} {{tbdocs:size:a/z.bin}}\n{{tbdocs:size}}\n{{tbdocs:pages:x}} {{tbdocs:rows:x}}",
+    ),
+    [
+      "p.md:6   {{tbdocs:size:a/z.bin}}: the build does not publish a/z.bin; a size is known for the static files under docs/, the bundle_extra files and the files the build packs",
+      "p.md:7   {{tbdocs:size}}: a size needs the site path of a file: {{tbdocs:size:<site path>}}",
+      "p.md:8   {{tbdocs:pages:x}}: a count name takes no argument",
+      "p.md:8   {{tbdocs:rows:x}}: takes no argument",
+    ],
+  );
   assert.match(check("{{tbdocs:size:tB/add-in.twinproj}}")[0], /embeds the offline tree/);
   assert.match(check("{{tbdocs:size:s.css}}")[0], /rewritten/);
   assert.deepEqual(check("`{{tbdocs:size:nope}}`\n\n```\n{{tbdocs:size:nope}}\n```"), []);
 
   // A file the build packs while the pages render has no size yet: its placeholder is accepted,
-  // and so is the table, and each page that holds one is named as late. packedDownloads then
-  // has the sizes and the rows; a tool is sized and is no row.
+  // and so is the text, and each page that holds one is named as late. packedDownloads then
+  // has the sizes and the texts.
   const withPacked = { ...downloads, packed: new Set(["t/P/P-tests.twinproj", "t/P/tool.zip"]) };
   const checked = checkPlaceholders(
     [
-      { srcRel: "early.md", rawContent: "{{tbdocs:size:a/x.bin}} `{{tbdocs:packageTestRows}}`" },
+      { srcRel: "early.md", rawContent: "{{tbdocs:size:a/x.bin}} `{{tbdocs:rows}}`" },
       { srcRel: "size.md", rawContent: "{{tbdocs:size:/t/P/tool.zip}} {{tbdocs:size:a/x.bin}}" },
-      { srcRel: "rows.md", rawContent: "{{tbdocs:packageTestRows}}" },
+      { srcRel: "rows.md", permalink: "/rows", rawContent: "{{tbdocs:rows}}" },
     ],
     { pages: 1 },
     withPacked,
@@ -650,27 +674,30 @@ function downloadProbe() {
   assert.deepEqual(checked.late, ["size.md", "rows.md"]);
   assert.deepEqual(checked.sizes, { "a/x.bin": 1 });
   assert.deepEqual(checked.packedArgs, { "/t/P/tool.zip": "t/P/tool.zip" });
+  assert.deepEqual(checked.textRefs, [{ permalink: "/rows", name: "rows" }]);
   const packed = [
-    { pkg: "P", rel: "t/P/P-tests.twinproj", bytes: new Uint8Array(2048), kind: "tests" },
-    { pkg: "P", rel: "t/P/tool.zip", bytes: new Uint8Array(3072), kind: "tool" },
+    { rel: "t/P/P-tests.twinproj", bytes: new Uint8Array(2048) },
+    { rel: "t/P/tool.zip", bytes: new Uint8Array(3072) },
   ];
-  assert.deepEqual(packedDownloads({ ...checked, dest: "t", packed }), {
+  const texts = { textNames: ["rows"], makeText: (_, { link }) => link("t/P/") };
+  assert.deepEqual(packedDownloads({ ...checked, ...texts, packed }), {
     sizes: { "a/x.bin": 1, "/t/P/tool.zip": 3072 },
-    tests: { dest: "t", packages: [{ pkg: "P", rel: "t/P/P-tests.twinproj", bytes: 2048 }] },
+    textNames: ["rows"],
+    texts: { "/rows": { rows: "t/P/" } },
   });
-  assert.throws(() => packedDownloads({ ...checked, dest: "t", packed: [] }), /was to be packed, and was not/);
+  assert.throws(() => packedDownloads({ ...checked, ...texts, packed: [] }), /was to be packed, and was not/);
   // Before the files are packed a parser has the static sizes alone, and refuses the rest.
   const early = createMarkdownIt({
     highlighter: null,
     linkTables: null,
     baseurl: "",
     staticFiles: new Set(),
-    downloads: { sizes: checked.sizes, tests: null },
+    downloads: { sizes: checked.sizes, textNames: ["rows"], texts: null },
   });
   assert.equal(applyPreRenderRewrites("{{tbdocs:size:a/x.bin}}", early, { permalink: "/" }), "1 KB");
   assert.throws(
-    () => applyPreRenderRewrites("{{tbdocs:packageTestRows}}", early, { permalink: "/" }),
-    /before the test projects were packed/,
+    () => applyPreRenderRewrites("{{tbdocs:rows}}", early, { permalink: "/" }),
+    /before the files it is made of were packed/,
   );
   assert.throws(() => applyPreRenderRewrites("{{tbdocs:size:/t/P/tool.zip}}", early, { permalink: "/" }), /waits/);
   assert.deepEqual([1, 1023, 1024, 44000, 1048000, 1048576, 1.25 * 1048576].map(formatSize), [

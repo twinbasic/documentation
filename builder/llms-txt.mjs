@@ -8,8 +8,9 @@
 // listing that page and its children, in nav order; the top-level pages with none are the list
 // above the first section. A link goes to the page's markdown copy (markdown-copy.mjs), and its
 // note is the page's summary, the sentence its `<meta name="description">` holds (seo.mjs,
-// pageSummary). The paragraph above the lists names the symbol index (tB/symbols.json) and
-// nav.html, the whole nav tree.
+// pageSummary). The paragraph above the lists holds what the plug-ins say (llmsNote,
+// plugins.mjs; the twinBASIC plug-in names its symbol index) and names nav.html, the whole nav
+// tree.
 //
 // _config.yml's `llms_txt` gives the summary and names the top-level pages whose sections go
 // under `## Optional`. A name there that is no top-level page fails the build, rather than
@@ -18,7 +19,6 @@
 import path from "node:path";
 import { markdownCopyUrl } from "./markdown-copy.mjs";
 import { pageSummary } from "./seo.mjs";
-import { SYMBOL_INDEX_REL } from "./symbols.mjs";
 import { NAV_TREE_REL } from "./template.mjs";
 import { absoluteUrl } from "./url.mjs";
 import { writeFileMkdirp } from "./write.mjs";
@@ -27,19 +27,21 @@ export const LLMS_TXT_REL = "llms.txt";
 
 /**
  * Write /llms.txt into `destRoot`. `pages` have their renderedContent; `site` has its config
- * and navTree.
+ * and navTree; `plugins` are the build's, for their notes.
  *
  * @returns {Promise<{links: number, sections: number}>}
  */
-export async function writeLlmsTxt(pages, site, destRoot) {
-  const { text, links, sections } = renderLlmsTxt(pages, site);
+export async function writeLlmsTxt(pages, site, destRoot, plugins = []) {
+  const { text, links, sections } = renderLlmsTxt(pages, site, plugins);
   await writeFileMkdirp(path.join(destRoot, LLMS_TXT_REL), text);
   return { links, sections };
 }
 
 /** The file's text, and how many links and sections it has. */
-export function renderLlmsTxt(pages, site) {
+export function renderLlmsTxt(pages, site, plugins = []) {
   const config = site.config ?? {};
+  const url = (sitePath) => absoluteUrl(sitePath, config);
+  const notes = plugins.map((p) => p.llmsNote?.({ config, url })).filter(Boolean);
   const settings = config.llms_txt ?? {};
   const byPermalink = new Map(pages.map((p) => [p.permalink, p]));
   const tree = site.navTree ?? [];
@@ -59,11 +61,11 @@ export function renderLlmsTxt(pages, site) {
   let links = 0;
   const entry = (node) => {
     const page = byPermalink.get(node.url);
-    const url = page ? markdownCopyUrl(page) : null;
-    if (!url) return null;
+    const copy = page ? markdownCopyUrl(page) : null;
+    if (!copy) return null;
     links++;
     const note = pageSummary(page);
-    return `- [${escapeLinkText(node.title)}](${absoluteUrl(url, config)})${note ? `: ${note}` : ""}`;
+    return `- [${escapeLinkText(node.title)}](${url(copy)})${note ? `: ${note}` : ""}`;
   };
   const list = (nodes) => nodes.map(entry).filter(Boolean).join("\n");
 
@@ -75,14 +77,7 @@ export function renderLlmsTxt(pages, site) {
       "markdown's links to other pages. Each page's HTML names its own markdown in " +
       '`<link rel="alternate" type="text/markdown">`.',
     "",
-    `To find the page that documents a name, read ${absoluteUrl(`/${SYMBOL_INDEX_REL}`, config)}: ` +
-      "every name the reference documents of the language (its statements, keywords, operators, " +
-      "attributes, directives and data types) and of the default and built-in packages (their " +
-      "modules, classes, controls, members, events, enumerations and their values), each with the " +
-      "URL of the page or the heading that documents it. For the markdown, add `.md` to the URL as " +
-      "above, before any `#` fragment. The contributed packages are not in it: the Contributed " +
-      "Packages page, linked below, lists their sections. " +
-      `${absoluteUrl(`/${NAV_TREE_REL}`, config)} lists every page, in the order of the site's navigation.`,
+    [...notes, `${url(`/${NAV_TREE_REL}`)} lists every page, in the order of the site's navigation.`].join(" "),
     "",
   );
 

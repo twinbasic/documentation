@@ -5,7 +5,7 @@
 // links to. The offline tree holds no copy: its links to the file go to the website, as a link
 // to the help add-in's project file does (offline-rewrite.mjs, computeWebsiteUrl).
 //
-// The project is put together by lib/package-tests.mjs, as scripts/package_tests.mjs puts the
+// The project is put together by plugins/twinbasic/package-test-projects.mjs, as scripts/package_tests.mjs puts the
 // one it runs together, except that the package itself is not in it: the project keeps its
 // reference to the package and has no Packages/ folder, so the IDE resolves the package as a
 // linked one, from the reader's %APPDATA%\twinBASIC\packages (the project's description and the
@@ -18,7 +18,7 @@
 
 //
 // A package's published tool (a folder of the package's with a publish.json, packageTools in
-// lib/package-tests.mjs; test/package-tests/README.md, "Tools of one package") is zipped beside
+// plugins/twinbasic/package-test-projects.mjs; test/package-tests/README.md, "Tools of one package") is zipped beside
 // the test project, as <dest>/<Package>/<zip>, its files under one folder: every file of the tool's
 // folder but publish.json, `rewrite` replacing a file's text, and `vendor` adding files from
 // outside the folder (a path relative to the tool's folder), so that the zip needs nothing else.
@@ -37,10 +37,10 @@ import {
   templateSettings,
   testSettings,
   testSources,
-} from "../lib/package-tests.mjs";
-import { zipFiles } from "../lib/zip.mjs";
-import { packFiles } from "../scripts/impexp.mjs";
-import { posix } from "./paths.mjs";
+} from "./package-test-projects.mjs";
+import { zipFiles } from "../../lib/zip.mjs";
+import { packFiles } from "../../scripts/impexp.mjs";
+import { posix } from "../../builder/paths.mjs";
 
 // Every entry's time: a fixed one, so the zip's bytes follow its files alone.
 const ZIP_TIME = new Date(2000, 0, 1, 0, 0, 0);

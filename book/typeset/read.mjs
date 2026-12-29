@@ -28,7 +28,10 @@
 //             { type: "code", language, lines: [[{ text, cls }]] }
 //             { type: "quote", blocks }
 //             { type: "alert", kind, title, labels, icon, blocks }
-//             { type: "addin", title, blocks }
+//             { type: "box", title, blocks }
+//               a box with a title: a <div> of one class, whatever it is, that begins with a
+//               <span> holding a <span> of that class with "-title" added (builder/render.mjs,
+//               titledBox)
 //             { type: "figure", kind, tall, scale, label, image | svg }
 //             { type: "footnotes", items: [{ id, blocks }] }
 //             { type: "rule" }
@@ -53,6 +56,13 @@ const classesOf = (node) => (node.attribs.class ?? "").split(/[ \t\n\r\f]+/).fil
 const isAside = (node) => node.type === "comment" || node.type === "directive";
 // A child that is content: not an aside, and not the white space between elements.
 const isContent = (node) => !isAside(node) && (node.type !== "text" || !isBlank(node.data));
+
+// The title of a <div> of the class `cls` that is a box (the document's "box"), or null.
+const boxTitle = (node, cls) => {
+  const head = node.children.find(isContent);
+  const title = head?.type === "tag" && head.name === "span" && head.children.find((c) => c.type === "tag");
+  return title && title.name === "span" && classesOf(title).includes(`${cls}-title`) ? title : null;
+};
 
 // The tags that are inline content. A <span> is not among them: each use of it has a rule of its own.
 const INLINE = new Set(["a", "strong", "b", "em", "code", "kbd", "sup", "sub", "br", "img"]);
@@ -383,13 +393,14 @@ class Reader {
       if (cls.includes("highlighter-rouge")) return this.code(node);
       if (cls.includes("markdown-alert")) return this.alert(node);
       if (cls.includes("fig-wrap")) return this.figure(node);
-      if (cls.includes("ide-addin")) return this.addin(node);
       if (cls.includes("footnotes")) return this.footnotes(node);
       if (cls.includes("command-index")) {
         this.check(node, { classes: ["command-index"] });
         const list = this.only(node, "ul");
         return list ? this.list(list, "command-index") : null;
       }
+      const title = cls.length === 1 ? boxTitle(node, cls[0]) : null;
+      if (title) return this.box(node, cls[0], title);
     }
     this.problem(node, "an element there is no rule for");
     return null;
@@ -578,20 +589,12 @@ class Reader {
     return block;
   }
 
-  addin(node) {
-    this.check(node, { classes: ["ide-addin"] });
-    const block = { type: "addin", title: [], blocks: [] };
-    const kids = node.children.filter(isContent);
-    const head = kids[0];
-    const title = head?.type === "tag" && head.name === "span" && head.children.find((c) => c.type === "tag");
-    if (title && title.name === "span" && classesOf(title).includes("ide-addin-title")) {
-      this.check(head);
-      this.check(title, { classes: ["ide-addin-title"] });
-      block.title = this.inlines(title.children);
-      kids.shift();
-    } else this.problem(node, "the add-in box does not begin with its title");
-    block.blocks = this.flow(kids, node, false);
-    return block;
+  box(node, cls, title) {
+    const [head, ...kids] = node.children.filter(isContent);
+    this.check(node, { classes: [cls] });
+    this.check(head);
+    this.check(title, { classes: [`${cls}-title`] });
+    return { type: "box", title: this.inlines(title.children), blocks: this.flow(kids, node, false) };
   }
 
   footnotes(node) {

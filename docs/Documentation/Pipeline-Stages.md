@@ -32,7 +32,7 @@ The inventory creates one page object per `.md` or `.html` source file with pars
 | `frontmatter` | `discover` | `object` | Parsed YAML frontmatter. A leading UTF-8 BOM is stripped first (it would otherwise hide the frontmatter and file the page as a static asset). An unquoted value that ends in `#` gets a `discover:` warning naming its file and line, since YAML reads `#` after a space as a comment. Only named keys are read, so an unrecognised key such as a package page's `indexed_from` is inert. |
 | `rawContent` | `discover` | `string` | Body text after the frontmatter block. |
 | `contentLine` | `discover` | `number` | The 1-based line of the source file on which `rawContent` starts. `validateCountNames` adds it to a line of `rawContent`, so its messages name the line of the file. |
-| `permalink` | `discover` | `string` | URL path from `frontmatter.permalink`. `computePermalink` falls back to `/<srcRel>.html`, but `nav`'s `validatePermalinks` aborts the build first: the file tree does not mirror the URL tree. |
+| `permalink` | `discover` | `string` | URL path from `frontmatter.permalink`. `computePermalink` falls back to `/<srcRel>.html`, but `nav`'s `validatePermalinks` aborts the build first: the file tree does not mirror the URL tree. A plug-in's [`pageUrls`](Extending#3-use-the-other-hooks) gives a page another. |
 | `destPath` | `discover` | `string` | Filesystem path within the output root, e.g. `Reference/Core/Dim.html`. |
 | `layoutDefault` | `discover` | `boolean` | `true` when frontmatter has no explicit `layout:` key. |
 | `imageScope` | `discover` | `boolean` | `true` when `srcRel` contains an `Images/` segment. Phase 3 uses this to validate image paths. |
@@ -104,7 +104,7 @@ Every task is an entry in the static `TASKS` object in [`tbdocs.mjs`](https://gi
 |---|---|---|---|
 | `expected` | `string[]` | yes | Names of predecessor tasks. The scheduler builds successor edges from this list. |
 | `execute` | `(inputs, ctx, state, scheduler?) → result` | for main tasks | Body. `inputs` is a `{ [predName]: predOutput }` object; `ctx` holds `srcRoot`, `destRoot`, `opts`, `workerCount`; `state` is the `SharedState`. |
-| `handler` | `string` | for worker tasks | Name of the handler function in `cpu-worker.mjs`. Must appear in the `HANDLERS` map in `sab-scheduler.mjs`. |
+| `handler` | `string` | for worker tasks | Name of the handler function in `cpu-worker.mjs`, which must appear in the `HANDLERS` map in `sab-scheduler.mjs`, or in a [plug-in](Extending#writing-a-plug-in)'s lane module. |
 | `submit` | `(out, state, scheduler) → void` | yes | Synchronous output router. Runs on the main thread after `execute` (or after the worker message arrives). Merges the delta into `state` and may register dynamic tasks (e.g. `dispatch.submit`). |
 | `runOnMain` | `boolean` | no | Task body runs on the main thread. The main loop claims; workers skip. Default `false` for tasks with `handler:`. |
 | `on_demand` | `boolean` | no | Seed task that is **not** auto-started. Becomes claimable only when a successor would otherwise be runnable. |
@@ -113,7 +113,7 @@ Every task is an entry in the static `TASKS` object in [`tbdocs.mjs`](https://gi
 | `survives_reset` | `boolean` | no | The per-lane done flags survive an SAB reset between builds in serve mode. |
 | `perWorkerDeps` | `string[]` | no | Names of `unique_per_worker` tasks that must have run on the claiming lane. |
 | `pinnedTo` / `F_PIN_TO_PRED` | (dynamic) | no | Must run on the same lane that ran the named predecessor. Set via the `pinnedTo` array, not in the task def directly. |
-| `priority` | `number` | no | When several tasks are READY, the **highest** value claims first. Default `0`; `dispatch.submit` gives each `flush:i` `priority: 1`, so a pending flush outranks a fresh render. The book's joins, `join<v>:0`, have `4`, and so does `pieceChart:i`, which is ready last, behind `bookChart`: at `3` every lane that came free took a plain piece before it. `bookAssemble` and its other pieces, `bake:i` and `piece:i`, have `3`: the book is the build's longest work. Among tasks of one priority a lane takes the one fanned out first, so `typesetPlan` fans out the plain pieces heaviest first. The help archive's pages, `archiveDeflate:i`, have `3` too, so the lanes deflate them as soon as the pages are written. The search index's `indexVectors:i` have `5`, above the book: each is about a tenth of a second, pinned to its lane, and one left behind a piece held up `searchIndex`. So do `archiveLateDeflate:i`, which `helpArchive`, `checkReport` and so `bookChart` wait for, and `writePdf` and `checkBook`, which `checkReport` waits for: without `--book-html` each is over at once, but needs a lane to claim it, and behind the pieces it waited seconds. The index's `indexAdd:i` have `2`, and `archiveMidDeflate:i` has `1`: it fills the time the lanes would wait. |
+| `priority` | `number` | no | When several tasks are READY, the **highest** value claims first. Default `0`; `dispatch.submit` gives each `flush:i` `priority: 1`, so a pending flush outranks a fresh render. The book's joins, `join<v>:0`, have `4`, and so does `pieceChart:i`, which is ready last, behind `bookChart`: at `3` every lane that came free took a plain piece before it. `bookAssemble` and its other pieces, `bake:i` and `piece:i`, have `3`: the book is the build's longest work. Among tasks of one priority a lane takes the one fanned out first, so `typesetPlan` fans out the plain pieces heaviest first. The help archive's pages, `archiveDeflate:i`, have `3` too, so the lanes deflate them as soon as the pages are written. The search index's `indexVectors:i` have `5`, above the book: each is about a tenth of a second, pinned to its lane, and one left behind a piece held up `searchIndex`. So do `archiveLateDeflate:i`, which `offlineArchive`, `checkReport` and so `bookChart` wait for, and `writePdf` and `checkBook`, which `checkReport` waits for: without `--book-html` each is over at once, but needs a lane to claim it, and behind the pieces it waited seconds. The index's `indexAdd:i` have `2`, and `archiveMidDeflate:i` has `1`: it fills the time the lanes would wait. |
 | `consolidate` | `boolean` | no | Combine timings across lanes into one Gantt swimlane (`render:i` / `flush:i`). |
 | `ganttSection` | `string` | no | Section header for the Gantt chart row (`Seeds` / `Spine` / `Render` / `Write` / `Index` / `Check`). |
 
@@ -126,14 +126,14 @@ export const HANDLERS = {
   warmInit: 0, renderEnvInit: 1, flush: 2,
   scssLight: 3, scssDark: 4, dot: 5,
   render: 7,
-  writePdf: 9, checkBook: 10, packTests: 11,
+  writePdf: 9, checkBook: 10,
   indexAdd: 12, indexVectors: 13, archiveDeflate: 14,
   discoverRead: 15, typesetPiece: 16, bakePictures: 17,
   joinVolume: 18, assembleBook: 19,
 };
 ```
 
-The reverse table (`handlerById`) is built when the worker module loads.
+The reverse table (`handlerById`) is built when the worker module loads. The plug-ins' handlers, `packTests` here, get the IDs from `PLUGIN_HANDLER_BASE` up, and each lane is sent them with the build's init.
 
 ### Static vs dynamic tasks
 
@@ -143,7 +143,7 @@ The reverse table (`handlerById`) is built when the worker module loads.
 
 The lanes are the build's only threads. A task whose work can run in parallel splits it into pieces and adds each piece to the graph as a lane task with [`fanOut`](#fan-outmjs). The scheduler then places the pieces on the lanes that are free, and the Gantt chart on [Build Info](BuildInfo) shows each piece on the lane that ran it.
 
-A task therefore never starts a worker thread or a process for its work, and never puts CPU work on Node's thread pool, which is what the functions of `node:zlib` do unless their name ends in `Sync`. File reads and writes may use the pool. The two exceptions are named in `biome.jsonc`: `worker-pool.mjs` and `cpu-worker.mjs` are the lanes, and `build-info.mjs` and `addin-project.mjs` run `git`. [`check_lint.mjs`](Tools-Toolchain-Tests#check-lint) refuses any other import of `worker_threads`, `cluster` or `child_process` in `builder/`, and any import from `node:zlib` in `builder/` or `lib/` other than a `Sync` function, `crc32` or `constants`.
+A task therefore never starts a worker thread or a process for its work, and never puts CPU work on Node's thread pool, which is what the functions of `node:zlib` do unless their name ends in `Sync`. File reads and writes may use the pool. The two exceptions are named in `biome.jsonc`: `worker-pool.mjs` and `cpu-worker.mjs` are the lanes, and `build-info.mjs` and `addin-project.mjs` run `git`. [`check_lint.mjs`](Tools-Toolchain-Tests#check-lint) refuses any other import of `worker_threads`, `cluster` or `child_process` in `builder/` or `plugins/`, and any import from `node:zlib` there or in `lib/` other than a `Sync` function, `crc32` or `constants`.
 
 ---
 
@@ -157,7 +157,7 @@ The tasks that start the build. `config` has no predecessor and is claimable as 
 config.execute({}, ctx) → { config }
 ```
 
-Reads `<srcRoot>/_config.yml`, applies the `ctx.opts.baseurl` and `ctx.opts.url` overrides, and returns the parsed object to `discover`. `submit` broadcasts the config's `package_tests` entry to the lanes as the `"packageTests"` task data, for [`packTests`](#packtests-worker).
+Takes `<srcRoot>/_config.yml` as `runBuild` parsed it to load the plug-ins, applies the `ctx.opts.baseurl` and `ctx.opts.url` overrides, and returns the object to `discover`. `submit` broadcasts to the lanes the config's `highlight` entry and what each plug-in's `broadcast` returns, such as the `"packageTests"` task data for [`packTests`](#packtests-worker).
 
 ### `buildInfo` (main)
 
@@ -186,7 +186,7 @@ Handlers call `compileLightScss(srcRoot)` and `compileDarkScss(srcRoot)`. Each c
 highlighterInit.expected = ["config"]
 ```
 
-Calls `loadHighlightTheme()` from `highlight-theme.mjs`: loads `Light.theme` and `Dark.theme`, derives the palette, returns the generated `tb-highlight.css`. Does **not** initialise Shiki on main; each worker builds its own via `warmInit`.
+Calls `loadHighlightTheme(config.highlight)` from `highlight-theme.mjs`: has the module `highlight.theme_reader` names read the site's colour themes, derives the palette, returns the generated `tb-highlight.css`. Does **not** initialise Shiki on main; each worker builds its own via `warmInit`.
 
 ### `loadData` (main)
 
@@ -289,11 +289,11 @@ Calls `buildInitConfig(state.site)` from `template.mjs` to pre-render the config
 markdownInit.expected = ["discover", "vendorAssets", "deriveRedirects"]
 ```
 
-Builds the link tables (`buildLinkTables(state.pages)`) and derives the `{{tbdocs:<name>}}` counts registry (`deriveCounts(state, { redirectStubs: stubs.length })` from `counts.mjs`), throwing if a page names a count that does not exist. The redirect-stub count is why `deriveRedirects` is a predecessor.
+Builds the link tables (`buildLinkTables(state.pages)`) and derives the `{{tbdocs:<name>}}` counts registry (`deriveCounts(state, { redirectStubs, plugins })` from `counts.mjs`), throwing if a page names a count that does not exist. The redirect-stub count is why `deriveRedirects` is a predecessor.
 
-It also checks the downloads that `{{tbdocs:size:<site path>}}` and `{{tbdocs:packageTestRows}}` state (`deriveDownloads`, then `checkPlaceholders`, which throws on a path the build does not publish or cannot size). A static file's size is known here. The contributed packages' test projects and published tools are not packed yet: [`packTests`](#packtests-worker) packs them on a lane, and this task does not wait for it. It takes their paths from a listing of their folders (`packageTestRels`), accepts a placeholder that names one, and records each page that states such a size or lists the test projects as a **late page**, in `state.site.latePages`. Only the sizes the pages ask for travel to the workers, as `state.site.downloads`; [`downloadSizes`](#downloadsizes-main) adds the packed files' sizes for the late pages.
+It also checks the downloads that `{{tbdocs:size:<site path>}}` and `{{tbdocs:packageTestRows}}` state (`deriveDownloads`, then `checkPlaceholders`, which throws on a path the build does not publish or cannot size). A static file's size is known here. The contributed packages' test projects and published tools are not packed yet: [`packTests`](#packtests-worker) packs them on a lane, and this task does not wait for it. It takes their paths from the twinBASIC plug-in (`packs.rels`, a listing of their folders), accepts a placeholder that names one, and records each page that states such a size or lists the test projects as a **late page**, in `state.site.latePages`. Only the sizes the pages ask for travel to the workers, as `state.site.downloads`; [`downloadSizes`](#downloadsizes-main) adds the packed files' sizes for the late pages.
 
-It then instantiates the shared markdown-it (`createMarkdownIt({ highlighter: null, linkTables, baseurl, staticFiles, vendoredVideos, vendoredImages, counts })`), serializes the link tables (`serializeLinkTables(linkTables)`) for the workers, and computes site-level SEO (`computeSiteSeo(state.site.config, state.site.markdown)`). It writes `counts`, `markdown`, `linkTablesSerialized`, `seoSiteTitle` and `seoLogoUrl` to `state.site`. Per-page SEO is **not** computed here; each render worker does it via `computeChunkSeo`.
+It then instantiates the shared markdown-it (`createMarkdownIt({ highlighter: null, linkTables, baseurl, staticFiles, vendoredVideos, vendoredImages, counts, ...markdownSettings(config) })`), puts the plug-ins' own rules on it (`useMarkdownModules`), serializes the link tables (`serializeLinkTables(linkTables)`) for the workers, and computes site-level SEO (`computeSiteSeo(state.site.config, state.site.markdown)`). It writes `counts`, `markdown`, `linkTablesSerialized`, `seoSiteTitle` and `seoLogoUrl` to `state.site`. Per-page SEO is **not** computed here; each render worker does it via `computeChunkSeo`.
 
 ### `deriveRedirects` (main)
 
@@ -334,7 +334,7 @@ packTests.expected = ["config", "discoverList"]
 packTests → { packed, ms } | { failed, error } | {}
 ```
 
-Packs each contributed package's test project, and zips each published tool, in memory (`packAllPackageTests` in `package-tests.mjs`), from the `"packageTests"` task data that `config` broadcast. The lane imports `package-tests.mjs` when it runs the task, so the other lanes do not load it. The bytes return to the main thread, where `downloadSizes` reads their sizes and `packageTests` writes them into the online tree. A config without `package_tests` packs nothing, and a failure returns as `{ failed, error }`.
+Packs each contributed package's test project, and zips each published tool, in memory (`packAllPackageTests` in the twinBASIC plug-in's `package-tests.mjs`), from the `"packageTests"` task data that `config` broadcast. The lane imports `package-tests.mjs` when it runs the task, so the other lanes do not load it. The bytes return to the main thread, where `downloadSizes` reads their sizes and `packageTests` writes them into the online tree. A config without `package_tests` packs nothing, and a failure returns as `{ failed, error }`.
 
 No page waits for this task except the late pages. It therefore runs at any time from the start of the build to the render of those pages, on whichever lane is free.
 
@@ -344,7 +344,7 @@ No page waits for this task except the late pages. It therefore runs at any time
 downloadSizes.expected = ["markdownInit", "packTests"]
 ```
 
-Adds the packed files' sizes to `state.site.downloads` (`packedDownloads` in `counts.mjs`): the size of each packed file a page names, and the rows of the test projects' table. It throws when `packTests` failed. `submit` broadcasts the result to the lanes as the `"downloads"` task data, before the task is marked done. The render chunks that hold a late page wait for this task; see [`dispatch`](#dispatch-main).
+Adds the packed files' sizes to `state.site.downloads` (`packedDownloads` in `counts.mjs`): the size of each packed file a page names, and the texts the plug-in makes of them (`packs.texts`), here the rows of the test projects' table. It throws when `packTests` failed. `submit` broadcasts the result to the lanes as the `"downloads"` task data, before the task is marked done. The render chunks that hold a late page wait for this task; see [`dispatch`](#dispatch-main).
 
 ### `dispatch` (main)
 
@@ -359,7 +359,7 @@ dispatch.execute() → { chunks, sharedSAB, lateChunks }
 `execute`:
 
 1. Slices `state.pages` into `workerCount × SLICES_PER_WORKER` chunks (one chunk per worker at most, for small page counts).
-2. Computes the `sitePaths` set via `buildSitePathsSync` from `offline-rewrite.mjs`, using the vendored theme asset list from `enumerateVendoredThemeAssets()` rather than reading `_site/assets/`. The list also holds the path of the help add-in's project file when `_config.yml` declares one (`addinProjectOf`), since [`addinProject`](#addinproject-main) writes it only after the render.
+2. Computes the `sitePaths` set via `buildSitePathsSync` from `offline-rewrite.mjs`, using the vendored theme asset list from `enumerateVendoredThemeAssets()` rather than reading `_site/assets/`. The list also holds the files the plug-ins say they write (`onlineFiles`), such as the help add-in's project file, which [`addinProject`](#addinproject-main) writes only after the render.
 3. Derives each output tree's inventory with `deriveTreeRels` and runs `unpublishableTreePaths` from `publish-policy.mjs` over it, **throwing** on anything that is not a publishable type. This sweep sees what `discover`'s cannot: redirect stubs, vendored theme assets, and the generated `sitemap.xml` and `search-data.json`. The inventory is shared with `checkTrees` below.
 4. Builds the shared payload and packs it into one SAB via `packShared` from `sab-broadcast.mjs`: config, site-level SEO, pre-rendered chrome + sidebar, serialized link tables, static-file relative-path set, baseurl, site-paths array, offline-exclude patterns, skip-offline flag, the inlined `svgContents`, the `vendoredVideos` / `vendoredImages` maps from `vendorAssets`, and `checkTrees` (per-tree `rels` + `baseurl`, or absent when `--check` is off).
 
@@ -409,7 +409,7 @@ Per-lane render environment setup. Handler:
 2. Unpacks the shared payload via `unpackShared(_sharedSAB)`.
 3. Awaits `initHighlighter()`.
 4. Rebuilds the link-table `Map`s from the serialized pair arrays, and the `svgContents`, `vendoredVideos` and `vendoredImages` `Map`s from their serialized objects.
-5. Builds the worker's own markdown-it via `createMarkdownIt({...})`, passing those maps in. They let `figurePlugin`, `videoLinkPlugin` and `remoteImagePlugin` resolve a reference without touching the filesystem.
+5. Builds the worker's own markdown-it via `createMarkdownIt({...})`, passing those maps in, and puts the plug-ins' own rules on it (`useMarkdownModules`). They let `figurePlugin`, `videoLinkPlugin` and `remoteImagePlugin` resolve a reference without touching the filesystem.
 6. Builds the offline base state (site-paths set, normalised baseurl) when `!skipOffline`.
 7. When `checkTrees` is set, imports `check.mjs` dynamically (`htmlparser2` costs ~23 ms, which a build without `--check` should not pay on every lane) and builds this lane's per-tree check environment (`root`, `tree`, `basePath`, and a `treeIndexFor` index per tree) into `_checkEnv`.
 8. Stores the result in the worker's module-scope `_renderEnv`.
@@ -426,11 +426,11 @@ Handler (`render` in `cpu-worker.mjs`):
 6. Store `{ destPath, html, offlineHtml, offlineMisses, markdown }` on the worker's `_pendingFlush` FIFO for the matching `flush:i`, `markdown` being the page's markdown copy and its path.
 7. `deriveSearchEntries(chunk, env.site)` --- per-section search entries, with any [index entries](Authoring#index-entries-for-the-site-search) the page's frontmatter or headings name. Remove `sourcePage` and the chunk-local `i` before returning (main assigns global indices).
 8. For the tasks that follow the last chunk, which every lane waits for, the part of their work that one page or one entry decides:
-   - `headingsOf(p.renderedContent)` for each page the symbol index reads (`isSymbolPage` in `symbols.mjs`), for `symbolPlace`.
+   - each plug-in's `page(p)`, from its `render` module. The twinBASIC plug-in's returns `headingsOf(p.renderedContent)` for each page the symbol index reads (`isSymbolPage` in `symbols.mjs`), for `symbolPlace`.
    - `entryKeys(e)` for each entry --- the keys `settleLabels` compares it by, and its labels --- for `searchEntries`. The entries themselves hold no `labels`.
    - `packSearchEntries(searchEntries)` --- the chunk's entries in one `SharedArrayBuffer`, each as the head and the tail of its text in `search-data.json`. `searchData` copies them into the file, and the lanes that build the search index read their entries from them.
 
-Returns `{ pages, searchEntries, searchKeys, searchPacked }`. The `submit()` callback (registered by `dispatch.submit`) merges `renderedContent` / `offlineMisses` / `headings` into the master `Page` objects via `state.pageByDest`, and writes the other three into `state.searchChunks[i]`, `state.searchKeys[i]` and `state.searchPacked[i]`.
+Returns `{ pages, searchEntries, searchKeys, searchPacked }`. The `submit()` callback (registered by `dispatch.submit`) merges `renderedContent` / `offlineMisses` / `pluginData` into the master `Page` objects via `state.pageByDest`, and writes the other three into `state.searchChunks[i]`, `state.searchKeys[i]` and `state.searchPacked[i]`.
 
 ### `renderJoin` (main, `on_demand`)
 
@@ -514,11 +514,11 @@ symbolPlace.expected   = ["renderJoin", "packageApi"]      // main
 searchEntries.expected = ["renderJoin", "symbolPlace"]     // main
 ```
 
-When the last render chunk ends, every lane waits until `indexSlices` gives it a slice of the search index, and `indexSlices` waits for `symbolPlace` and `searchEntries`. The three run one after another on the main thread, so they do only the work that needs every page. The render lanes do the part that one page or one entry decides, as [`render:i`](#renderi-worker-dynamic) lists. A task that only writes a file comes after them: `symbolIndex` and `searchData`. `TASKS` declares the three before every other task that can be ready at that moment, because the main thread takes the first ready task in declaration order.
+When the last render chunk ends, every lane waits until `indexSlices` gives it a slice of the search index, and `indexSlices` waits for `symbolPlace` and `searchEntries`. The three run one after another on the main thread, so they do only the work that needs every page. The render lanes do the part that one page or one entry decides, as [`render:i`](#renderi-worker-dynamic) lists. A task that only writes a file comes after them: `symbolIndex` and `searchData`. The three are declared before every other task that can be ready at that moment (the first two are the twinBASIC plug-in's, placed by `declaredBefore`), because the main thread takes the first ready task in declaration order.
 
-- **`packageApi`** reads and parses `builder/package-api.json`, the package half of the symbol index, while the lanes render. The build fails, naming `node indexer/twin-index.mjs derive`, if the file is missing.
-- **`symbolPlace`** makes the symbol index in memory: `symbolPages(state.pages)`, then `deriveSymbolIndex({ pages, api })` from `symbols.mjs`. It depends on `renderJoin` because an entry's anchor is the id the render gave its heading; each page's headings came back with its render chunk. Returns `{ pages, api, result }`.
-- **`searchEntries`** makes the final search entries: `consolidateSearchEntries(state.searchChunks, symbolPlace.result.symbols, state.searchKeys)` from `search.mjs`. It flattens the per-chunk entry arrays, checks that no index term is the main entry (`index`) of two entries (`checkIndexTerms`, which throws naming them), drops the term entries a main term answers and gives each remaining label to its entry (`settleLabels`), renumbers the global `i` index, and joins the symbols onto the matching entries by URL (`joinSymbolsToEntries`, adding the `names` / `qualified` / `primary` fields --- see `WIP.Search.md`'s "Design" §2). Returns `{ entries, places }`: `places[n]` is entry n's chunk and its place in that chunk, by which `searchData` and `indexSlices` find the entry's packed text.
+- **`packageApi`** reads and parses `plugins/twinbasic/package-api.json`, the package half of the symbol index, while the lanes render. The build fails, naming `node indexer/twin-index.mjs derive`, if the file is missing.
+- **`symbolPlace`** makes the symbol index in memory: `symbolPages(state.pages)`, then `deriveSymbolIndex({ pages, api })` from `symbols.mjs`. It depends on `renderJoin` because an entry's anchor is the id the render gave its heading; each page's headings came back with its render chunk. Returns `{ pages, api, result, symbols }`, `symbols` being what `searchNames` in the plug-in's `search.mjs` makes of the index for the search.
+- **`searchEntries`** makes the final search entries: `consolidateSearchEntries(state.searchChunks, symbols, state.searchKeys)` from `search.mjs`. It flattens the per-chunk entry arrays, checks that no index term is the main entry (`index`) of two entries (`checkIndexTerms`, which throws naming them), drops the term entries a main term answers and gives each remaining label to its entry (`settleLabels`), renumbers the global `i` index, and joins the symbols onto the matching entries by URL (`joinSymbolsToEntries`, adding the `names` / `qualified` / `primary` fields --- see `WIP.Search.md`'s "Design" §2). Returns `{ entries, places }`: `places[n]` is entry n's chunk and its place in that chunk, by which `searchData` and `indexSlices` find the entry's packed text.
 
 ### `searchData` (main)
 
@@ -566,20 +566,20 @@ Writes `tB/symbols.json`, the [symbol index](Building#the-symbol-index), from wh
 
 The result fields:
 
-- `urls`: every distinct URL in the index. `runBuild` passes it to `checkSymbolBaseline` from `symbol-baseline.mjs` after the check report, beside the page-count guard.
+- `urls`: every distinct URL in the index. The plug-in's `guard` passes it to `checkSymbolBaseline` from `symbol-baseline.mjs` after the check report, beside the page-count guard.
 - `unplaced`: the package pages that gave no entry; the summary prints them.
-- `json`: the text of `tB/symbols.json`. `runBuild` passes it to `syncAddinIndex` from `addin-index.mjs` for the help add-in's copy, and `addinProject` packs it into the add-in's project file.
+- `json`: the text of `tB/symbols.json`. The `guard` passes it to `syncAddinIndex` from `addin-index.mjs` for the help add-in's copy, and `addinProject` packs it into the add-in's project file.
 
 `checkReport` waits for this task, since `tB/symbols.json` is in the online tree's index and `--check-audit-index` must not look for it early.
 
 ### `addinProject` (main)
 
 ```js
-addinProject.expected = ["symbolIndex", "prepDest", "helpArchive", "addinFiles"]
-addinProject.execute({ symbolIndex, helpArchive }) → { rel, bytes, files, untracked, roots, ms } | { failed, rel, error } | null
+addinProject.expected = ["symbolIndex", "prepDest", "offlineArchive", "addinFiles"]
+addinProject.execute({ symbolIndex, offlineArchive }) → { rel, bytes, files, untracked, roots, ms } | { failed, rel, error } | null
 ```
 
-Writes the help add-in's project file, the download [Help Add-In](../../tB/IDE/AddIns/Help) offers (see [Build and Generation Tools](Tools-Build#the-help-add-ins-project-file)). Reads `addin_project` from the config with `addinProjectOf`, and returns `null` when the config declares none or under `--dry-run`. Otherwise calls `writeAddinProject` from `addin-project.mjs` with the add-in's folder (`src`, resolved against the source root), `symbolIndex.json` and the trees to write: the online tree, and the offline tree unless the build has none or `offline_exclude` leaves the file out of it. `dispatch` has already put `dest` in both trees' indexes and in `sitePaths`, so links to the file resolve. `checkReport` waits for this task. The list of files is the one [`addinFiles`](#addinfiles-main) asked `git` for (`state.addinListing`), so this task does not wait for `git` to start. A failure (`git` missing, an unreadable file) is returned, not thrown, so the trees are still written; `runBuild` prints the result and fails the build on `failed`. Takes ~100 ms.
+Writes the help add-in's project file, the download [Help Add-In](../../tB/IDE/AddIns/Help) offers (see [Build and Generation Tools](Tools-Build#the-help-add-ins-project-file)). Reads `addin_project` from the config with `addinProjectOf`, and returns `null` when the config declares none or under `--dry-run`. Otherwise calls `writeAddinProject` from `addin-project.mjs` with the add-in's folder (`src`, resolved against the source root), `symbolIndex.json` and the trees to write: the online tree, and the offline tree unless the build has none or `offline_exclude` leaves the file out of it. `dispatch` has already put `dest` in both trees' indexes and in `sitePaths`, so links to the file resolve. `checkReport` waits for this task. The list of files is the one [`addinFiles`](#addinfiles-main) asked `git` for (`state.addinListing`), so this task does not wait for `git` to start. A failure (`git` missing, an unreadable file) is returned, not thrown, so the trees are still written; the plug-in's `report` prints the result and fails the build on `failed`. Takes ~100 ms.
 
 ### `writeAux` (main)
 
@@ -590,8 +590,8 @@ writeAux.expected = ["writeAssets", "searchData", "flushJoin", "renderJoin", "de
 In parallel:
 
 - `writeRedirects(state.pages, state.site, destRoot, stubs)` from `redirects.mjs` --- one HTML stub per `redirect_from:` entry, each with `<script>location=…</script>`, `<meta http-equiv="refresh">`, `<link rel="canonical">` and a noscript `<a>` fallback.
-- `writeSitemap(state.pages, state.site, destRoot, urls)` from `sitemap.mjs` --- `sitemap.xml` and `robots.txt` with a `Sitemap:` reference.
-- `writeLlmsTxt(state.pages, state.site, destRoot)` from `llms-txt.mjs` --- `llms.txt`, from the nav tree and each listed page's `renderedContent`.
+- `writeSitemap(state.pages, state.site, destRoot, urls, given)` from `sitemap.mjs` --- `sitemap.xml` and `robots.txt` with a `Sitemap:` reference, less one that a plug-in writes (`given`).
+- `writeLlmsTxt(state.pages, state.site, destRoot)` from `llms-txt.mjs` --- `llms.txt`, from the nav tree and each listed page's `renderedContent`, unless the site turns it off or a plug-in writes it.
 - `renderNavTreePage(state.site, renderFullNav(state.site))` from `template.mjs`, written as `nav.html` --- the whole nav tree, which an online page's `nav-tree.js` grafts in and its "Contents" link opens.
 
 Returns `{ redirectStats, sitemapStats, llmsStats, navTree, searchStats }` (the search stats come from the `searchData` input; `navTree` is `nav.html`'s text, which `linkJoin` checks with the online tree's redirect stubs).
@@ -604,7 +604,7 @@ writeOffline.expected = ["writeAux", "writeAssets"]
 
 Calls `writeOffline(state.staticFiles, state.site, destRoot, { auxStats, sitePaths, profileOffline })` from `offline.mjs`. `render:i` / `flush:i` have already rewritten and written the per-page HTML. This task does the rest: CSS `url()` rewriting, the `just-the-docs.js` AST patch (`deriveOfflineJtdJs`), the offline `nav.js` (the whole nav tree with its links relative to the site's root), theme assets and redirect stubs. `sitePaths` comes from `state.sitePaths`.
 
-### The help archive: `archivePlan` to `helpArchive`
+### The help archive: `archivePlan` to `offlineArchive`
 {: #helparchive-worker }
 
 ```js
@@ -614,22 +614,22 @@ archiveMid.expected           = ["archivePlan", "writeOffline"]             // m
 archiveMidDeflate:i.expected  = ["archiveMid"]                              // worker, dynamic, priority 1
 archiveLate.expected          = ["archivePlan", "searchIndex"]              // main
 archiveLateDeflate:i.expected = ["archiveLate"]                             // worker, dynamic, priority 5
-helpArchive.expected          = ["archivePlan", "archiveMid", "archiveLate", ...every group]   // main
+offlineArchive.expected          = ["archivePlan", "archiveMid", "archiveLate", ...every group]   // main
 ```
 
-Write `add-in/Resources/HELP/site.zip`, the archive of the offline tree, less the sections in `HELP_ARCHIVE_SKIP`, that the IDE help add-in embeds (see [Build and Generation Tools](Tools-Build#the-help-archive)). The functions are in `help-archive-step.mjs`, over `lib/help-archive.mjs`.
+Write `add-in/Resources/HELP/site.zip`, the archive of the offline tree, less what `offline_archive.skip` in `_config.yml` lists, that the IDE help add-in embeds (see [Build and Generation Tools](Tools-Build#the-help-archive)). The functions are in `offline-archive-step.mjs`, over `lib/offline-archive.mjs`.
 
 The deflating is split into **units**: a whole file, or one piece of 1 MB of a larger file. A large file's pieces are joined into one deflate stream. Every piece but the last ends with a sync flush, which ends it on a byte boundary without ending the stream, and each piece is primed with the 32 KB of the file before it. The bytes depend only on the piece size, never on how many lanes ran the units, nor on which part of the archive a file is deflated in.
 
 Each file is deflated as soon as the task that writes it is done, in three parts:
 
-1. **`archivePlan`** runs once the flushes have written the pages (`flushJoin`) and `scss` the offline stylesheet. It takes the files from what those tasks report they wrote, each with its size, rather than walking the tree, so that a file another task is still writing is never taken. `planHelpArchive` decides whether this build writes the archive, refuses one that would hold a file the Downloads page offers, and deals the units into one group for each lane. Its `submit` adds an `archiveDeflate:i` for each group with [`fanOut`](#fan-outmjs), of priority 3: the lanes deflate the pages as soon as the last chunk is flushed, before they build the search index (`indexSlices` waits for `archivePlan`) and long before the book's bakes want them.
+1. **`archivePlan`** runs once the flushes have written the pages (`flushJoin`) and `scss` the offline stylesheet. It takes the files from what those tasks report they wrote, each with its size, rather than walking the tree, so that a file another task is still writing is never taken. `planOfflineArchive` decides whether this build writes the archive, refuses one that would hold a file the Downloads page offers, and deals the units into one group for each lane. Its `submit` adds an `archiveDeflate:i` for each group with [`fanOut`](#fan-outmjs), of priority 3: the lanes deflate the pages as soon as the last chunk is flushed, before they build the search index (`indexSlices` waits for `archivePlan`) and long before the book's bakes want them.
 2. **`archiveMid`** runs once `writeOffline` has written the rest of the tree: statics, theme assets, redirect stubs and `nav.js`. `planMidFiles` lists every file of the tree `archivePlan` did not take, less `LATE_FILES`, and deals them as `archiveMidDeflate:i`, of priority 1, which fill the time the lanes would wait.
 3. **`archiveLate`** runs once `searchIndex` has written `search-index.js`, the one file in `LATE_FILES`. `planLateFiles` deals its pieces in the same way, as `archiveLateDeflate:i`, of priority 5: above the book's pieces, which would otherwise keep them, and with them `bookChart`, waiting.
 4. **The groups** run `deflateGroup` on a lane. Each unit is read, deflated and inflated again, and the result is compared with the bytes read. A failure comes back as `{ error }`, so that it fails the build without stopping it.
-5. **`helpArchive`** joins the units into entries (`finishHelpArchive`), writes the zip, reads it back and checks it against what it assembled and against the list of files.
+5. **`offlineArchive`** joins the units into entries (`finishOfflineArchive`), writes the zip, reads it back and checks it against what it assembled and against the list of files.
 
-`helpArchive` returns the zip's bytes, which `addinProject` packs into the add-in's project file, and its path, which `runBuild` checks the offline tree against once the Gantt chart is injected (`recheckHelpArchive`). The tasks write nothing for a source root other than `docs`, a `--dest` other than `docs/_site`, and under `--serve`, `--dry-run` or `--no-help-archive`: `archivePlan` then returns a plan with no groups.
+`offlineArchive` returns the zip's bytes, which `addinProject` packs into the add-in's project file, and its path, which `runBuild` checks the offline tree against once the Gantt chart is injected (`recheckOfflineArchive`). The tasks write nothing for a source root other than `docs`, a `--dest` other than `docs/_site`, and under `--serve`, `--dry-run` or `--no-offline-archive`: `archivePlan` then returns a plan with no groups.
 
 `archivePlan`, `bookPayload` and `typesetPlan` are declared before the index's main-thread tasks in `TASKS`: the main thread claims its ready tasks in declaration order, so once the pages are written it deals out the archive's pages first, then starts the book, the build's longest work. The index has time to spare.
 
@@ -759,7 +759,8 @@ The link and integrity check over rendered pages, which the standalone [`scripts
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `TREES` | `object` | Per-tree configuration: `suffix`, `label`, the `checkOpts` that tree enables, and its `forbid` prefixes. `online` and `offline` always set `checkRemoteAssets: true`. |
+| `TREES` | `object` | Per-tree configuration: `suffix`, `label`, the `checkOpts` that tree enables, and `forbidsSite` on a tree that forbids links to the site's own `url:`, the offline tree and the book. `online` and `offline` always set `checkRemoteAssets: true`. |
+| `checkTreeFor` | `(which, siteUrl) → tree` | One of `TREES` with its `forbid` prefixes: `[siteUrl]` for a tree that `forbidsSite`, `null` otherwise or with no `url:`. Every check passes this, not the bare entry. |
 | `FALLBACK_EXTS` | `string[]` | Extensions appended when a target does not exist as-is (`["html"]`, mirroring Pages' extensionless URLs). |
 | `INDEX_FILES` | `string[]` | Filenames tried when a URL resolves to a directory. |
 | `checkChunk` | `(docs, env) → chunkResult` | Checks one chunk of `{ destPath, html }` against one tree. Runs inside `flush:i`; `check_links.mjs` runs it once over a whole tree. |
@@ -775,7 +776,7 @@ The link and integrity check over rendered pages, which the standalone [`scripts
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `deriveTreeRels` | `(which, …) → string[]` | Every relative path the build believes it emitted into a given tree: pages, redirect stubs, auxiliaries, static files, theme assets, generated DOT SVGs, minus offline exclusions. The check's oracle uses it instead of the filesystem; `auditIndex` verifies it. |
+| `deriveTreeRels` | `(which, …) → string[]` | Every relative path the build believes it emitted into a given tree: pages, redirect stubs, auxiliaries, static files, theme assets, generated DOT SVGs, minus offline exclusions and the files of an output the site turns off (`outputs.mjs`). The check's oracle uses it instead of the filesystem; `auditIndex` verifies it. |
 | `posix` | `(p) → string` | Backslash-to-slash path normalisation. |
 
 ### `fnmatch.mjs`
@@ -849,14 +850,14 @@ The allowlist of file types that may reach a published tree. Every non-page unde
 | `SOURCE_EXTENSIONS` | `Set<string>` | Extensions a file discovered under `docs/` may carry. |
 | `BUILD_EXTENSIONS` | `Set<string>` | Extensions the build itself emits, additionally allowed in a tree inventory. |
 | `EXTENSIONLESS_FILENAMES` | `Set<string>` | Exact basenames allowed with no extension (`CNAME`). |
-| `publishPolicyFor` | `(config) → { declared, generated }` | Reads `bundle_extra` into `declared`, the set of individually declared published paths, which are exempt by path rather than by extension on both surfaces; and `addin_project`'s `dest` into `generated`, a path the build writes itself, exempt on the tree surface only. |
+| `publishPolicyFor` | `(config, { generated? }) → { declared, generated, types }` | Reads `bundle_extra` into `declared`, the set of individually declared published paths, which are exempt by path rather than by extension on both surfaces. `generated` holds the paths the plug-ins write or pack, exempt on the tree surface only. `types` holds the extensions of `publish_types:`, which a site adds to `SOURCE_EXTENSIONS`; this site names none, and `check_publish_policy.mjs` refuses one. |
 | `unpublishableSourceFiles` | `(staticFiles, policy) → findings[]` | Source sweep. Each finding has `rel`, `from` (the path on disk) and `why`. |
 | `unpublishableTreePaths` | `(rels, policy) → findings[]` | Tree sweep over a `deriveTreeRels` inventory. |
 | `formatPublishRefusal` | `(findings, { surface, label }) → string` | The abort message: every finding named, plus the fix appropriate to the surface. |
 
 ### `nav.mjs`
 
-Runs two build-aborting integrity checks before building the tree: `validatePermalinks` (every page declares its own URL) and `validateNavIntegrity` (every `parent:` resolves to exactly one page). Both failures would otherwise be silent: a page at a URL nobody chose, or a page missing from the sidebar.
+Runs two build-aborting integrity checks before building the tree: `validatePermalinks` (every page declares its own URL, or a plug-in gives it one) and `validateNavIntegrity` (every `parent:` resolves to exactly one page). Both failures would otherwise be silent: a page at a URL nobody chose, or a page missing from the sidebar.
 
 | Symbol | Signature | Description |
 |---|---|---|
@@ -954,8 +955,10 @@ Both HTML escapers convert a value that is not a string with `String` first.
 | `renderPhase` | `(pages, site, staticFiles?) → Promise<void>` | Renders each page's `rawContent` to `renderedContent` via the supplied site's markdown-it. Skips `layout: book-combined`. |
 | `applyPreRenderRewrites` | `(rawContent, md) → string` | The pre-render source rewrite chain the render stage applies to each page before parsing: normalises line endings to LF, masks code with `maskCode` from `lib/markdown.mjs` using the site's markdown-it instance `md`, runs the four kramdown-parity rewrites, restores the code, then runs `rewriteAdmonitions` with the same instance. Throws a `TypeError` when `md` is omitted. Exported so `check_code_regions.mjs` and `check_examples.mjs` test the real chain. |
 | `applyPostRenderRewrites` | `(html) → string` | The rewrites over a page's rendered HTML after parsing: `normaliseVoidTags` writes each void tag self-closed and in lower case (`<BR>` becomes `<br />`), then `padEmptyCells` puts a no-break space in each empty table cell. Both go through `replaceOutsideCode`. Exported for `scripts/check_code_regions.mjs`. |
-| `createMarkdownIt` | `({ highlighter, linkTables, baseurl, staticFiles, svgContents?, vendoredVideos?, vendoredImages?, counts? }) → MarkdownIt` | Builds the configured markdown-it instance: the plugins tabulated below, in their fixed order, plus renderer-rule overrides. `svgContents` is a `Map<srcRel, string>` of pre-read SVG file contents; when present, `figurePlugin` replaces a diagram (a lone `.svg` image) with a figure holding the inline SVG. `vendoredVideos` and `vendoredImages` are the maps `videoLinkPlugin` and `remoteImagePlugin` resolve against, and `counts` is the registry `countPlugin` substitutes from. See [Extending](Extending#adding-a-markdown-it-plugin) for how to add a plugin. |
-| `initHighlighter` | (re-export from `highlight.mjs`) | `() → Promise<object>`. Initialises Shiki with the bundled twinBASIC grammar. |
+| `createMarkdownIt` | `({ highlighter, linkTables, baseurl, staticFiles, svgContents?, vendoredVideos?, vendoredImages?, counts?, shortcutScheme?, hiddenFences?, dialect?, headingIds?, calloutLabel?, boxes? }) → MarkdownIt` | Builds the configured markdown-it instance: the plugins tabulated below, in their fixed order, plus renderer-rule overrides. `svgContents` is a `Map<srcRel, string>` of pre-read SVG file contents; when present, `figurePlugin` replaces a diagram (a lone `.svg` image) with a figure holding the inline SVG. `vendoredVideos` and `vendoredImages` are the maps `videoLinkPlugin` and `remoteImagePlugin` resolve against, and `counts` is the registry `countPlugin` substitutes from. See [Extending](Extending#adding-a-markdown-it-plugin) for how to add a plugin. |
+| `useMarkdownModules` | `(md, modules, config) → Promise<MarkdownIt>` | Puts the plug-ins' own markdown-it rules (`markdown`, [Writing a plug-in](Extending#writing-a-plug-in)) on an instance, after the builder's. |
+| `markdownSettings` | `(config) → { shortcutScheme, hiddenFences, dialect, headingIds }` | What `_config.yml`'s `markdown:` says of the site's own markup, for `createMarkdownIt`: the scheme of a [page shortcut](Authoring#page-shortcuts), the words that leave a fence out of the page, the `dialect` (`kramdown`, the default, or `commonmark`, which turns off everything that only matches kramdown), and whether a heading gets an id from its text (`heading_ids`). A tool that renders this site's pages passes them too. |
+| `initHighlighter` | (re-export from `highlight.mjs`) | See [`highlight.mjs`](#highlightmjs). |
 | `buildLinkTables` | `(pages) → { byPath, byUrl, byRedirect }` | Map lookups keyed by `srcRel`, `permalink`, and `redirect_from` entries. |
 | `serializeLinkTables` | `(lt) → { byPath, byUrl, byRedirect }` | Serializes the Maps to `[key, permalink]` pair arrays for structured-clone transfer to workers. |
 | `rewriteAdmonitions` | `(src, md) → string` | GFM admonition rewrite to the `markdown-alert markdown-alert-<type>` class structure with the five SVG octicons. Leaves an admonition alone when its `[!TYPE]` line is inside a region that `blockRegions` from `lib/markdown.mjs` reports with the site's markdown-it instance `md`; a fence inside an admonition is part of its body. Throws a `TypeError` when `md` is omitted. |
@@ -1021,13 +1024,13 @@ For **renderer rules**, order inverts. Both image plugins capture the current `m
 | Symbol | Signature | Description |
 |---|---|---|
 | `PLACEHOLDER_RE` | `RegExp` | Matches a `{{tbdocs:<name>}}` or `{{tbdocs:<name>:<argument>}}` placeholder and captures the name and the argument. Used by the `substitute` helper that `countPlugin` calls, and by `findCountRefs` to locate placeholders in a page's raw markdown. |
-| `deriveCounts` | `(state, extra) → Record<string, number>` | Derives every named count from build state: page, static-file, reference-page and documentation-page totals, folder-style reference indexes and how many of them have a permalink ending in a slash, packages (total, default, built-in), attribute anchors, enumerations, sample projects, and `extra.redirectStubs`. Called by `markdownInit` to build `state.site.counts`, whose keys are the names a page may use. |
+| `deriveCounts` | `(state, { redirectStubs, plugins }) → Record<string, number>` | The named counts: the builder's `pages`, `staticFiles` and `redirectStubs`, then what each plug-in's `counts` returns. The twinBASIC plug-in's are the reference's: reference and documentation pages, packages (total, default, built-in), attribute anchors, enumerations, sample projects. Refuses a name given twice. Called by `markdownInit` to build `state.site.counts`, whose keys are the names a page may use. |
 | `countPlugin` | `(md, ctx) → void` | A markdown-it plugin, the last one `createMarkdownIt` applies. Substitutes each `{{tbdocs:<name>}}` placeholder in prose and image alt text with the value `ctx.counts` holds under that name, and leaves an unknown name as written; code spans and fences are untouched. Its core rule is pushed last, so it runs after `replacements`. Does nothing when `ctx.counts` is absent. |
 | `findCountRefs` | `(rawContent, md) → { name, arg, line }[]` | Finds every `{{tbdocs:...}}` reference outside code in a page's raw source. Code is what `maskCode` from `lib/markdown.mjs` hides with the site's markdown-it instance `md`, as the pre-render rewrites do: every line of a fence (`blockRegions`), and the code spans of any other line (`splitCodeSpans`). Only the lines that hold a placeholder are cut into spans, since a placeholder cannot span lines. `line` is 1-based in `rawContent`. Called by `checkPlaceholders` for each page. |
 | `checkPlaceholders` | `(pages, counts, downloads, md) → { problems, sizes, packedArgs, late }` | `validateCountNames` for all placeholders: also refuses a `size` whose path the build does not publish or cannot size before the page renders (`downloads.refused`, which names the help add-in's project, stylesheets and SVGs), a `size` without a path, an argument on a name that takes none, and either download placeholder when `downloads` is `null`. `sizes` holds the bytes of each file named, which is all the workers are sent. A `size` that names a file in `downloads.packed` is accepted without a size: `packedArgs` maps its argument to the file's path, and `late` names each page that states such a size or lists the test projects. |
-| `deriveDownloads` | `(state, { packed, addinDest }) → { files, refused, packed }` | What is known before render: the sizes of the static files discover found (the `bundle_extra` files among them), the paths that are published but cannot be sized, each with its reason, and the paths of the files `packTests` packs (`packed`), which have no size yet. |
-| `packedDownloads` | `({ sizes, packedArgs, dest, packed }) → { sizes, tests }` | The downloads as the late pages need them, once `packTests` has packed: `sizes` with each packed file a page names added, and `tests`, one row for each package test project. Throws when a file a page names was not packed. Called by `downloadSizes`. |
-| `expandDownloadPlaceholders` | `(src, downloads, permalink) → string` | Expands `{{tbdocs:size:<site path>}}` as `43 KB` or `1.2 MB`, and `{{tbdocs:packageTestRows}}` as one table row for each package test project, with links relative to `permalink`. `applyPreRenderRewrites` calls it on the source with code masked, using the `downloads` the page's `md` carries. |
+| `deriveDownloads` | `(state, { packed, texts, online }) → object` | What is known before render: the sizes of the static files discover found (the `bundle_extra` files among them), the paths that are published but cannot be sized, each with its reason (the plug-ins' `onlineFiles`), and the paths of the files a plug-in packs (`packed`), which have no size yet. |
+| `packedDownloads` | `({ sizes, packedArgs, textRefs, textNames, makeText, packed }) → { sizes, textNames, texts }` | The downloads as the late pages need them, once the plug-in's task has packed: `sizes` with each packed file a page names added, and `texts`, what `makeText` makes of the files for each page that holds such a placeholder. Throws when a file a page names was not packed. Called by `downloadSizes`. |
+| `expandDownloadPlaceholders` | `(src, downloads, permalink) → string` | Expands `{{tbdocs:size:<site path>}}` as `43 KB` or `1.2 MB`, and a packed text such as `{{tbdocs:packageTestRows}}` as the plug-in made it for the page at `permalink`. `applyPreRenderRewrites` calls it on the source with code masked, using the `downloads` the page's `md` carries. |
 | `formatSize` | `(bytes) → string` | Whole KB (1024-based, at least 1) below a mebibyte, MB with one decimal from there. |
 | `validateCountNames` | `(pages, counts, md) → string[]` | Checks every page's count references against the known `counts` names via `findCountRefs`. Returns one message per unknown reference, giving the file and line (the reference's line in `rawContent`, moved down by the page's `contentLine`), the nearest known name when one is within an edit distance of three, and every known name. Empty when every reference is known. `markdownInit` throws when the result is non-empty. |
 | `findSurvivingPlaceholder` | `(html) → string\|null` | Scans rendered HTML, outside `<code>` and `<pre>`, for a `{{tbdocs:...}}` placeholder that survived rendering; returns the first or `null`. `renderPhase` in `render.mjs` calls it after each page renders and throws on a survivor. |
@@ -1036,13 +1039,14 @@ For **renderer rules**, order inverts. Both image plugins capture the current `m
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `initHighlighter` | `() → Promise<{ render, themeCss }>` | Initialises Shiki, loads the bundled twinBASIC grammar, returns a `render(code, lang)` function plus the loaded theme CSS. |
+| `initHighlighter` | `({ highlight?, root? }) → Promise<{ render, themeCss }>` | Initialises Shiki with its bundled grammars and those `highlight.grammars` names, and returns a `render(code, lang)` function plus the theme's CSS. One instance for each configuration. |
+| `siteHighlighter` | `(srcRoot, root?) → Promise<object>` | The same for a tool or a test, from the site's `_config.yml`. |
 
 ### `highlight-theme.mjs`
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `loadHighlightTheme` | `(themesDir?) → Promise<{ scopeToClass, css }>` | Reads the `.theme` files, groups TextMate-scope tokens by their (light-props, dark-props) pair, assigns one CSS class per unique pair, and returns the scope-to-class lookup plus the generated CSS. A token colour below 4.5:1 against the code-block background is raised to meet WCAG AA (lightness moved away from the background, hue and saturation preserved), and the emitted rule has a `raised to 4.5:1` comment naming the original colour. |
+| `loadHighlightTheme` | `(highlight, root?) → Promise<{ classForScope, css, lightPalette }>` | Has the module `highlight.theme_reader` names read the colours in the folder `highlight.themes`, groups the kinds of code by their (light-props, dark-props) pair, assigns one CSS class per unique pair, and returns the scope-to-class lookup, the generated CSS and the light palette for the book. A token colour below 4.5:1 against the code-block background is raised to meet WCAG AA (lightness moved away from the background, hue and saturation preserved), and the emitted rule has a `raised to 4.5:1` comment naming the original colour. |
 
 ### `template.mjs`
 
@@ -1102,7 +1106,7 @@ For **renderer rules**, order inverts. Both image plugins capture the current `m
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `writeSitemap` | `(pages, site, destRoot, urls?) → Promise<{ entries }>` | Writes `sitemap.xml` + `robots.txt`. Accepts pre-computed URL list from `deriveSitemap`. |
+| `writeSitemap` | `(pages, site, destRoot, urls?, given?) → Promise<{ entries, robots, xml }>` | Writes `sitemap.xml` + `robots.txt`, less those `given` names, which a plug-in writes. Accepts pre-computed URL list from `deriveSitemap`. |
 | `deriveSitemapUrls` | `(pages, site) → string[]` | Sorted absolute URL list. Filters `sitemap: false` and `/404.html`. |
 | `sitemapIncludes` | `(page) → boolean` | The opt-out predicate on its own: `frontmatter.sitemap !== false && permalink !== "/404.html"`. Exported so `linkJoin` exempts the same pages the generator skipped. |
 
@@ -1117,7 +1121,7 @@ For **renderer rules**, order inverts. Both image plugins capture the current `m
 | `searchDataBytes` | `(entries, places, packed) → Buffer` | `search-data.json`'s bytes: each entry's number and late fields, around the head and tail copied from its chunk's buffer. |
 | `searchDocs` | `(entries) → object` | The entries as `search-data.json` holds them, parsed, without a parse of the file. |
 | `writeSearchData` | `({ entries, places }, packed, destRoot) → Promise<{ entries, json, docs }>` | Writes `assets/js/search-data.json`. Used by the `searchData` task. |
-| `joinSymbolsToEntries` | `(entries, symbols) → entries` | Attaches `names` / `qualified` / `primary` (the names that are types or language elements) to each entry whose `relUrl` matches a symbol's `url`, after normalising both (strip a trailing `/index` or `/index.html`, then a trailing slash; the `#fragment`, if any, is compared as-is). Mutates and returns `entries`. |
+| `joinSymbolsToEntries` | `(entries, symbols) → entries` | Attaches `names` / `qualified` / `primary` (the names whose symbol says `primary`) to each entry whose `relUrl` matches a symbol's `url`, after normalising both (strip a trailing `/index` or `/index.html`, then a trailing slash; the `#fragment`, if any, is compared as-is). Mutates and returns `entries`. |
 | `deriveSearchEntries` | `(pages, site) → object[]` | Pure compute. One entry per heading-bounded section of each titled page. Each entry: `{ i, doc, title, content, url, relUrl, sourcePage }`. Called by render workers, which drop `sourcePage` and the chunk-local `i` before posting back. |
 | `renderEntryString` | `(entry) → string` | Per-entry JSON shape matching the upstream template output byte for byte. |
 | `searchIncludes` | `(page) → boolean` | The opt-out predicate: a page is indexed when it has a `title` and does not set `search_exclude: true`. Exported for `linkJoin`, as `sitemapIncludes` is. |
@@ -1147,19 +1151,6 @@ The one definition of the site search's lunr index: its fields and boosts (`FIEL
 | `searchIndexFile` | `(indexJson, docs) → string` | `search-index.json`'s text: `{"docs": ..., "index": ...}`, the entries minified and the index as given. |
 | `offlineSearchIndexJs` | `(fileText) → string` | Wraps `search-index.json` as `window.SEARCH_INDEX = JSON.parse('…')` for the offline tree. |
 
-### `symbols.mjs`
-
-| Symbol | Signature | Description |
-|---|---|---|
-| `symbolPages` | `(pages) → object[]` | The pages under `/tB/`, each as `{ src, url, title, parent, symbols, excludeFromDocs, headings }`. `headings` is the page's own when its render worker set it, and is read from `renderedContent` otherwise. |
-| `isSymbolPage` | `(page) → boolean` | Whether `symbolPages` reads a page: one under `/tB/`, or a summary page. |
-| `headingsOf` | `(html) → { level, id, text }[]` | Every heading of a rendered page, in order, with the id the render gave it. A scan for `<hN`, not a regex over the page. |
-| `deriveSymbolIndex` | `({ pages, api }) → { symbols, interfaces, packages, gaps, unplaced }` | Pure compute. The entries, the interface-to-class and package-name maps, the public symbols no page documents, and the package pages that gave no entry. |
-| `serializeSymbolIndex` | `(result, api) → string` | The published file: a header, then one entry to a line. |
-| `reportableGaps` | `(result, pages, api) → object[]` | `gaps` less what a package's `exclude_from_docs:` names and the types inside a non-public one. What `--symbol-gaps` writes. |
-| `PACKAGE_FOLDERS` | `{ folder, projects }[]` | Each package folder under `Reference/`, and the project names it documents. |
-| `SYMBOL_INDEX_REL`, `SYMBOL_INDEX_FORMAT` | `string`, `number` | `tB/symbols.json`, and the `format` it declares. |
-
 ### `baseline.mjs`
 
 | Symbol | Signature | Description |
@@ -1168,30 +1159,6 @@ The one definition of the site search's lunr index: its fields and boosts (`FIEL
 | `GUARDED_DEST` | `string` | The absolute path of `docs/_site`, the online tree `build.bat` writes. |
 | `baselineWrites` | `({ destRoot, ci?, serve?, dryRun? }) → { write, heldBack }` | Whether this build may rewrite the committed files it compares with: the two baselines and the help add-in's copy of the index. `write` is set only for a build into `GUARDED_DEST` outside CI, `--serve` and `--dry-run`. `heldBack` names the destination (`built into .claude/my-site`) when it is the reason, and is `""` otherwise. Called by `runBuild`, and probed by `scripts/check_page_baseline.mjs`. |
 | `checkBaseline` | `(guard, { record, write, heldBack, force, file }) → Promise<{ failed, text }>` | The drift guard `checkPageBaseline` and `checkSymbolBaseline` share. `guard` names the file (`"page"` or `"symbol"`) and says what a loss and a gain are; `record` is what this build publishes, as the file holds it. Does nothing unless `record.src` is `GUARDED_SRC`. With `force` it writes `record` to `file`. Otherwise a missing file fails, or is created when `write` is set; a loss fails; and a gain rewrites `file` when `write` is set, or is reported as not raised when `heldBack` says why. The file is `record` as JSON, indented two spaces, with a closing newline. |
-
-### `symbol-baseline.mjs`
-
-| Symbol | Signature | Description |
-|---|---|---|
-| `checkSymbolBaseline` | `({ src, urls, write, heldBack, force, file }) → Promise<{ failed, text }>` | The symbol index's drift guard: fails on a URL `builder/symbol-baseline.json` has and `urls` does not, rewrites the file when `urls` adds one and `write` is set (or says it did not, when `heldBack` says why), and does nothing for a source root other than `docs`. |
-| `SYMBOL_BASELINE_PATH` | `URL` | `builder/symbol-baseline.json`. |
-
-### `addin-index.mjs`
-
-| Symbol | Signature | Description |
-|---|---|---|
-| `syncAddinIndex` | `({ src, json, write, heldBack, file }) → Promise<string>` | Compares `json`, the `tB/symbols.json` this build wrote, with the help add-in's committed copy, and rewrites the copy when they differ and `write` is set; otherwise it says that they differ, and names the destination when `heldBack` does. Does nothing for a source root other than `GUARDED_SRC`, or when `json` is empty (`--dry-run`). Returns the line to print, `""` when the copy is current; a difference never fails the build. Called by `runBuild` after the symbol index's drift guard. |
-| `ADDIN_INDEX_REL` | `string` | `"add-in/Resources/SYMBOLS/symbols.json"`, the default `file` under the repository root. |
-
-### `addin-project.mjs`
-
-| Symbol | Signature | Description |
-|---|---|---|
-| `addinProjectOf` | `(config) → { src, dest } \| null` | The download `_config.yml`'s `addin_project` declares, `dest` without a leading slash; `null` unless both ends are given. |
-| `listAddinFiles` | `(dir) → Promise<{ tracked, untracked }>` | The files of `dir` that git tracks, and those it neither tracks nor ignores, from one `git ls-files`. |
-| `packAddinProject` | `({ dir, symbols, listing }) → Promise<{ bytes, files, untracked }>` | Packs the files `listing` names, or those `listAddinFiles(dir)` returns when it is given none, as the working folder holds them, less `Resources/HELP/`, with CRLF made LF outside `Resources/`, and `symbols` in place of `Resources/SYMBOLS/symbols.json` when given. Packs them in memory with `packFiles` from `scripts/impexp.mjs`, which gives the bytes `importProject` would give for the same files in a folder. `untracked` lists the files git does not track that were left out. Throws when git fails or tracks no `Settings`. |
-| `writeAddinProject` | `({ dir, symbols, roots, rel, listing }) → Promise<{ rel, bytes, files, untracked, roots, ms }>` | Packs once and writes the file at `rel` in each of `roots`. |
-| `formatAddinProject` | `(result, dirLabel, indent) → string` | The line `runBuild` prints, and a second naming any untracked file left out. |
 
 ### `page-baseline.mjs`
 
@@ -1269,11 +1236,11 @@ The handler table is built from the imported `HANDLERS` constant:
 | `flush` | inline | Drains the next `_pendingFlush` batch to disk. |
 | `scssLight` / `scssDark` | `scss.mjs` | Light/dark palette compile. |
 | `dot` | `dot.mjs` | `regenerateDot` over `srcRoot`. |
-| `packTests` | `package-tests.mjs` | `packAllPackageTests` over the `"packageTests"` task data; imports the module when it runs. |
+| `packTests` | the twinBASIC plug-in's `lane.mjs` | `packAllPackageTests` over the `"packageTests"` task data. A plug-in's handlers come from its own lane module, which a lane imports when it first runs one. |
 | `render` | inline | Five-stage chunk render: `renderPhase` → `computeChunkSeo` → `templatePhase` → offline → `deriveSearchEntries`. |
 | `indexAdd` | `search-index.mjs` | `addSlice` over its slice's entries, which `sliceDocs` reads from the `"indexEntries"` task data as the plan in its `fanOutPayload` says; keeps the builder in `_indexSlices` for `indexVectors`. |
 | `indexVectors` | `search-index.mjs` | `sliceVectors` over the builder `indexAdd` kept on this lane, with the `"indexTotals"` task data. |
-| `archiveDeflate` | `help-archive-step.mjs` | `deflateGroup` over the units in its `fanOutPayload`. Runs `archiveDeflate:i`, `archiveMidDeflate:i` and `archiveLateDeflate:i`. |
+| `archiveDeflate` | `offline-archive-step.mjs` | `deflateGroup` over the units in its `fanOutPayload`. Runs `archiveDeflate:i`, `archiveMidDeflate:i` and `archiveLateDeflate:i`. |
 | `assembleBook` | `pdf.mjs` | Waits for the `"book"` task data, unpacks it with `unpackBookPayload`, and assembles the book's source in memory (`assembleBookSource`). |
 | `writePdf` | `pdf.mjs` | With `--book-html`: writes the book's source from the `"bookSource"` task data into the PDF tree (`writeBookTree`) and keeps the book for `checkBook`; otherwise `null`. |
 | `checkBook` | inline | `checkChunk` over the book `writePdf` kept on this lane; `null` without `--check` or `--book-html`. |
@@ -1331,7 +1298,69 @@ The handler table is built from the imported `HANDLERS` constant:
 |---|---|---|
 | `OPTIONS` | `{ [flag]: { type, empty? } }` | `tbdocs`'s flags, in the table shape `lib/cli.mjs`'s `parseCli` reads: `"string"` for a flag that takes a value, `"boolean"` for the rest. `--baseurl` alone has `empty: true`, since an empty base URL is the site root. `--no-check`, `--no-offline`, `--no-pdf` and `--no-fetch-assets` are flags of their own, not negations. |
 | `DEFAULTS` | frozen `BuildOpts` | The options a build takes with no flags given --- the defaults in the `BuildOpts` table below. `fetchAssets` is left out. |
-| `parseCommandLine` | `(argv) → BuildOpts` | Reads `argv` (without Node's own two entries) through `parseCli`, then applies the flags in the order given, so a `--no-check` undoes only the check flags before it. Throws a `CliError` whose message `main()` prints before it exits 2: `unknown option: <arg>`, `unexpected argument: <arg>`, `<flag> takes no value`, `<flag> needs a value`, `<flag> needs a non-empty value`, a `--port` or `--stall-timeout` value that is not a number in its range (`--port expects a whole number from 1 to 65535, got: <value>`), or a `--url` that is not an absolute `http` or `https` URL. |
+| `parseCommandLine` | `(argv, plugins?) → BuildOpts` | Reads `argv` (without Node's own two entries) through `parseCli`, then applies the flags in the order given, so a `--no-check` undoes only the check flags before it. Throws a `CliError` whose message `main()` prints before it exits 2: `unknown option: <arg>`, `unexpected argument: <arg>`, `<flag> takes no value`, `<flag> needs a value`, `<flag> needs a non-empty value`, a `--port` or `--stall-timeout` value that is not a number in its range (`--port expects a whole number from 1 to 65535, got: <value>`), or a `--url` that is not an absolute `http` or `https` URL. |
+
+### `plugins.mjs`
+
+| Symbol | Signature | Description |
+|---|---|---|
+| `readSiteConfig` | `(srcRoot) → Promise<object>` | The source tree's `_config.yml`, parsed. |
+| `loadPlugins` | `(config, root?) → Promise<Plugin[]>` | Imports the modules `plugins:` names, in its order, and checks each one's name and options. |
+| `composeTasks` | `(tasks, plugins) → object` | `TASKS` with the plug-ins' tasks added, each where its `declaredBefore` puts it, and with `checkReport`, `searchEntries` and `downloadSizes` waiting for the tasks that ask for it. |
+| `laneHandlers` | `(plugins) → Promise<{ ids, modules }>` | The IDs of the plug-ins' lane handlers, and the modules a lane imports them from. |
+| `onlineFilesOf` | `(plugins, { config, srcRoot }) → { rel, unsized }[]` | The files the plug-ins write into the online tree. |
+| `givePageUrls` | `(plugins, pages, config) → pages` | The pages with the URLs the plug-ins give them, without those a plug-in leaves out. |
+| `markdownModulesOf` | `(plugins) → { name, url }[]` | The plug-ins' markdown modules, for `useMarkdownModules`. |
+| `packerOf` | `(plugins) → Plugin\|null` | The plug-in that packs files. |
+
+[Writing a plug-in](Extending#writing-a-plug-in) describes what a plug-in exports.
+
+### `outputs.mjs`
+
+| Symbol | Signature | Description |
+|---|---|---|
+| `outputsOf` | `(config) → { markdownCopies, llmsTxt, search }` | Whether the site has each output: `markdown_copies`, `llms_txt` and `search_enabled` in `_config.yml`, each on unless it is `false`. `llms.txt` lists the markdown copies, so a site without them has none. |
+
+### The twinBASIC plug-in's modules
+
+These are in `plugins/twinbasic/`.
+
+#### `symbols.mjs`
+
+| Symbol | Signature | Description |
+|---|---|---|
+| `symbolPages` | `(pages) → object[]` | The pages under `/tB/`, each as `{ src, url, title, parent, symbols, excludeFromDocs, headings }`. `headings` is the page's own when its render worker set it, and is read from `renderedContent` otherwise. |
+| `isSymbolPage` | `(page) → boolean` | Whether `symbolPages` reads a page: one under `/tB/`, or a summary page. |
+| `headingsOf` | `(html) → { level, id, text }[]` | Every heading of a rendered page, in order, with the id the render gave it. A scan for `<hN`, not a regex over the page. |
+| `deriveSymbolIndex` | `({ pages, api }) → { symbols, interfaces, packages, gaps, unplaced }` | Pure compute. The entries, the interface-to-class and package-name maps, the public symbols no page documents, and the package pages that gave no entry. |
+| `serializeSymbolIndex` | `(result, api) → string` | The published file: a header, then one entry to a line. |
+| `reportableGaps` | `(result, pages, api) → object[]` | `gaps` less what a package's `exclude_from_docs:` names and the types inside a non-public one. What `--symbol-gaps` writes. |
+| `PACKAGE_FOLDERS` | `{ folder, projects }[]` | Each package folder under `Reference/`, and the project names it documents. |
+| `SYMBOL_INDEX_REL`, `SYMBOL_INDEX_FORMAT` | `string`, `number` | `tB/symbols.json`, and the `format` it declares. |
+
+#### `symbol-baseline.mjs`
+
+| Symbol | Signature | Description |
+|---|---|---|
+| `checkSymbolBaseline` | `({ src, urls, write, heldBack, force, file }) → Promise<{ failed, text }>` | The symbol index's drift guard: fails on a URL `plugins/twinbasic/symbol-baseline.json` has and `urls` does not, rewrites the file when `urls` adds one and `write` is set (or says it did not, when `heldBack` says why), and does nothing for a source root other than `docs`. |
+| `SYMBOL_BASELINE_PATH` | `URL` | `plugins/twinbasic/symbol-baseline.json`. |
+
+#### `addin-index.mjs`
+
+| Symbol | Signature | Description |
+|---|---|---|
+| `syncAddinIndex` | `({ src, json, write, heldBack, file }) → Promise<string>` | Compares `json`, the `tB/symbols.json` this build wrote, with the help add-in's committed copy, and rewrites the copy when they differ and `write` is set; otherwise it says that they differ, and names the destination when `heldBack` does. Does nothing for a source root other than `GUARDED_SRC`, or when `json` is empty (`--dry-run`). Returns the line to print, `""` when the copy is current; a difference never fails the build. Called by `runBuild` after the symbol index's drift guard. |
+| `ADDIN_INDEX_REL` | `string` | `"add-in/Resources/SYMBOLS/symbols.json"`, the default `file` under the repository root. |
+
+#### `addin-project.mjs`
+
+| Symbol | Signature | Description |
+|---|---|---|
+| `addinProjectOf` | `(config) → { src, dest } \| null` | The download `_config.yml`'s `addin_project` declares, `dest` without a leading slash; `null` unless both ends are given. |
+| `listAddinFiles` | `(dir) → Promise<{ tracked, untracked }>` | The files of `dir` that git tracks, and those it neither tracks nor ignores, from one `git ls-files`. |
+| `packAddinProject` | `({ dir, symbols, listing }) → Promise<{ bytes, files, untracked }>` | Packs the files `listing` names, or those `listAddinFiles(dir)` returns when it is given none, as the working folder holds them, less `Resources/HELP/`, with CRLF made LF outside `Resources/`, and `symbols` in place of `Resources/SYMBOLS/symbols.json` when given. Packs them in memory with `packFiles` from `scripts/impexp.mjs`, which gives the bytes `importProject` would give for the same files in a folder. `untracked` lists the files git does not track that were left out. Throws when git fails or tracks no `Settings`. |
+| `writeAddinProject` | `({ dir, symbols, roots, rel, listing }) → Promise<{ rel, bytes, files, untracked, roots, ms }>` | Packs once and writes the file at `rel` in each of `roots`. |
+| `formatAddinProject` | `(result, dirLabel, indent) → string` | The line `runBuild` prints, and a second naming any untracked file left out. |
 
 ### `tbdocs.mjs` orchestrator
 
@@ -1360,8 +1389,8 @@ The handler table is built from the imported `HANDLERS` constant:
 | `checkFindings` | `null` | Implies `check`. Path to write the findings JSON to. |
 | `fetchAssets` | `null` | Force remote-asset vendoring on or off. `null` means "download unless `$CI` is set". |
 | `updatePageBaseline` | `false` | Record this build's page and static-file counts in `builder/page-baseline.json` whichever way they moved. |
-| `updateSymbolBaseline` | `false` | Record this build's symbol-index URLs in `builder/symbol-baseline.json` whichever left it. |
-| `symbolGaps` | `null` | Path to write the public symbols no page documents to, as JSON. |
+| `updateSymbolBaseline` | absent | The twinBASIC plug-in's `--update-symbol-baseline`. Record this build's symbol-index URLs in `plugins/twinbasic/symbol-baseline.json` whichever left it. |
+| `symbolGaps` | absent | The twinBASIC plug-in's `--symbol-gaps`. Path to write the public symbols no page documents to, as JSON. |
 | `serve` | `false` | Start the dev server instead of the one-shot build. |
 | `port` | `4000` | HTTP port for serve mode. |
 | `stallTimeoutMs` | `120000` | How long the build waits with no task completing before it fails, naming what was outstanding. `0` disables the watchdog. |

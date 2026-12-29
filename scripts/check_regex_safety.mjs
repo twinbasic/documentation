@@ -126,6 +126,7 @@ const SOURCE_GLOBS = [
   "scripts/**/*.mjs",
   "lib/**/*.mjs",
   "book/**/*.mjs",
+  "plugins/**/*.mjs",
   "eval/*.mjs",
   "wisdom/**/*.mjs",
   "indexer/**/*.mjs",

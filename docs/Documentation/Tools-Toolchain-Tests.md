@@ -27,7 +27,8 @@ A clean build shows only that nothing in `docs/` is refused, which an allowlist 
 - six must keep publishing: `.png`, `.PNG`, `.woff2`, `.txt`, `.html`, `CNAME`;
 - `bundle_extra` exemptions stay scoped to the exact declared path, not the extension everywhere;
 - the [help add-in's project file](Tools-Build#the-help-add-ins-project-file) publishes from the output trees at its declared path, and a `.twinproj` nowhere else;
-- `SOURCE_EXTENSIONS` and `BUILD_EXTENSIONS` stay disjoint. Folding them together would make a stray `docs/secrets.json` publishable without failing any other assertion.
+- `SOURCE_EXTENSIONS` and `BUILD_EXTENSIONS` stay disjoint. Folding them together would make a stray `docs/secrets.json` publishable without failing any other assertion;
+- `publish_types:` in `_config.yml` adds only the types it names, and `docs/_config.yml` does not set it, since each type it names publishes every such file.
 
 It also checks the refusal *message* for a `.md`, which says the opening `---` must be the first line. That advice is right only because the other likely causes are handled elsewhere: a UTF-8 BOM is stripped before parsing, and malformed YAML aborts with its own error. All three behaviours are asserted against real files.
 
@@ -121,7 +122,7 @@ The same question as [`check_gate_lists.mjs`](#check-gate-lists), asked of the t
 
 - `checks.yml` and `tbdocs-gh-pages.yml` each run every gate [`test.bat`](Tools#testbat) and [`check.bat`](Tools#checkbat) run, with the same arguments and in each wrapper's own order;
 - the two workflows run the same gate steps in the same order;
-- each workflow's build passes every argument [`build.bat`](Tools#buildbat) passes, plus `--no-fetch-assets`, and never `--no-help-archive`, because the help add-in's project file that CI publishes would then hold no [help archive](Tools-Build#the-help-archive);
+- each workflow's build passes every argument [`build.bat`](Tools#buildbat) passes, plus `--no-fetch-assets`, and never `--no-offline-archive`, because the help add-in's project file that CI publishes would then hold no [help archive](Tools-Build#the-help-archive);
 - each workflow's build job sets `NODE_OPTIONS: --test-reporter=dot`, so that a `node --test` step prints a dot for each test and the failures in full, where it would otherwise print TAP, many lines for each test that passed. GitHub refuses `NODE_OPTIONS` from a step through `$GITHUB_ENV`, so the job's `env:` is where it can be set.
 
 Without this gate, a dropped step, a gate added to a wrapper and never to CI, or a lost `--check-audit-index` would leave CI green over a check it had stopped making.
@@ -163,7 +164,7 @@ Exit codes: **0** every gate passed; **1** a gate failed, was ended at the timeo
     node scripts/check_lint.mjs
     node scripts/check_lint.mjs --staged
 
-Runs Biome, pinned to an exact version, over the tooling: `builder/`, `scripts/`, `lib/`, `book/`, `eval/`, `wisdom/`, `indexer/`, `test/` and the site's scripts in `docs/assets/js/`, less the exceptions that `biome.jsonc` at the repository root lists and explains. It runs `biome check`, which lints and checks formatting in one pass. No browser, no built tree, a fraction of a second.
+Runs Biome, pinned to an exact version, over the tooling: `builder/`, `scripts/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/`, `indexer/`, `test/` and the site's scripts in `docs/assets/js/`, less the exceptions that `biome.jsonc` at the repository root lists and explains. It runs `biome check`, which lints and checks formatting in one pass. No browser, no built tree, a fraction of a second.
 
 The lint rules are Biome's correctness and suspicious groups, which find defects; none is about style. `biome.jsonc` names the few it turns off and the one it adds, `noUndeclaredVariables`, each with its reason. It declares the page globals --- `axe`, `Paged` --- only for the files whose code runs in that page.
 
@@ -225,6 +226,27 @@ They cover the ellipsis plugin, which keeps the dots past the third in a run suc
 - a link in neither tree stays as written and is counted.
 
 And they cover the links of a page's [markdown copy](Building#markdown-for-agents): a `tb:` shortcut, a path from the source file's folder, a path from the page's URL, a `redirect_from:` alias, a folder-style page, the home page and a reference definition each go to the copy of the page they reach, with their fragment; an image, a fragment of the page itself, another site, a path that is no page and a footnote's text stay as the HTML has them. Each runs twice: with the main thread's link tables, which hold the pages, and with a worker's, which hold the stubs `serializeLinkTables` ships.
+
+No browser, no built tree, well under a second.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
+## plugins.test.mjs
+{: #plugins-test }
+
+    node --test test/plugins.test.mjs
+
+Unit tests for `builder/plugins.mjs`, the interface through which a site adds its own work to the build (see [Writing a plug-in](Extending#writing-a-plug-in)). The build loads one plug-in, which is in order, so it never reaches a refusal.
+
+They give it small plug-ins of their own, and check:
+
+- a config that names no plug-in, and one that names several, which load in its order;
+- the refusal of a module that is no plug-in, and of a name, task, lane handler, option or written file that already exists;
+- where a plug-in's task goes among the builder's, and which of the builder's tasks wait for it;
+- the IDs of the lane handlers, which follow the builder's own;
+- the URLs a plug-in gives the pages, the page it leaves out, and the URLs that are refused.
+
+One test loads the plug-ins that `docs/_config.yml` names.
 
 No browser, no built tree, well under a second.
 
@@ -374,7 +396,7 @@ Exit codes: **0** every test passed, or the file was skipped, **1** a test faile
 
     node --test test/addin-project.test.mjs
 
-Unit tests for `builder/addin-project.mjs`, which packs the help add-in's folder, `add-in/`, into the project file the build publishes beside [Help Add-In](../../tB/IDE/AddIns/Help) (see [The help add-in's project file](Tools-Build#the-help-add-ins-project-file)). The build's index audit says only that the file is in each tree; nothing else reads what it holds.
+Unit tests for `plugins/twinbasic/addin-project.mjs`, which packs the help add-in's folder, `add-in/`, into the project file the build publishes beside [Help Add-In](../../tB/IDE/AddIns/Help) (see [The help add-in's project file](Tools-Build#the-help-add-ins-project-file)). The build's index audit says only that the file is in each tree; nothing else reads what it holds.
 
 The first test packs the real `add-in/` and compares the project, file by file, with the files git tracks there. A file lost or gained, a changed file or a `Resources/HELP/` file in the project fails it.
 
@@ -386,7 +408,7 @@ The others pack fixture folders, each a git repository of its own:
 - a CRLF checkout packs to the same bytes as an LF one, and two packs are identical;
 - the file is written into exactly the trees it is given.
 
-A second group writes small archives with `lib/help-archive.mjs` and checks them against their tree, as the build does at its end. A tree as it was archived has no differences, only the files named may differ in content, and any other changed, added or removed file is named. A file larger than the archive's piece size is deflated in pieces: its entry inflates in one pass to the file, with the file's CRC-32, and the archive's bytes are the same however the pieces are grouped and ordered.
+A second group writes small archives with `lib/offline-archive.mjs` and checks them against their tree, as the build does at its end. A tree as it was archived has no differences, only the files named may differ in content, and any other changed, added or removed file is named. A file larger than the archive's piece size is deflated in pieces: its entry inflates in one pass to the file, with the file's CRC-32, and the archive's bytes are the same however the pieces are grouped and ordered.
 
 Needs git; no browser, no built tree, no twinBASIC, about 1 s.
 
@@ -528,6 +550,21 @@ No browser, no built tree, a few seconds.
 
 Exit codes: **0** every test passed, **1** a test failed.
 
+## tb-automation.test.mjs
+{: #tb-automation-test }
+
+    node --test test/tb-automation.test.mjs
+
+Unit tests for `scripts/lib/tb-automation.mjs`, the client of the IDE automation protocol, through which [`sweep_attributes.mjs --protocol`](Tools-Samples#sweep-attributes) compiles:
+
+- **The answer's forms.** A problem the protocol gives becomes the row the problems panel shows: its code before its message, each run of whitespace one space. The counts are in the order the CDP code reads them: errors, warnings, hints, infos. The sweep sorts rows into its probes by these forms, so a row in another form would be read as a stray.
+- **The IDE's arguments.** A template's `{pipe}`, `{profile}` and `{project}` are filled in, and a template without `{project}` gets the project first. The project the IDE reports open is matched by name, in any case, with or without an extension.
+- **The pipe client.** Against a stand-in server on a pipe of the test's own: answers are matched to their requests by id, an event that came before an answer waits for whoever asks for it and is given out once, a line split over two reads is read whole, a wait ends when the pipe closes, and a pipe that never appears fails after its timeout. These are skipped off Windows, where a named pipe does not exist, so on CI only the first two parts run.
+
+Starts no IDE and no other program. No browser, no built tree, under a second.
+
+Exit codes: **0** every test passed, **1** a test failed.
+
 ## check_page_baseline.mjs
 {: #check-page-baseline }
 
@@ -613,7 +650,7 @@ Exit codes: **0** every probe passed and every section matches its data, **1** a
 
     node scripts/check_symbol_index.mjs
 
-Verifies the [symbol index](Building#the-symbol-index) still places each kind of symbol, and that its drift guard still refuses a URL the index has stopped publishing. Every probe is a fixture of its own --- a few lines of twinBASIC, a page or three, a scratch baseline file --- so it needs no built tree and no twinBASIC install, and never touches `builder/symbol-baseline.json`. Under a second.
+Verifies the [symbol index](Building#the-symbol-index) still places each kind of symbol, and that its drift guard still refuses a URL the index has stopped publishing. Every probe is a fixture of its own --- a few lines of twinBASIC, a page or three, a scratch baseline file --- so it needs no built tree and no twinBASIC install, and never touches `plugins/twinbasic/symbol-baseline.json`. Under a second.
 
 A build that indexes the reference cleanly says nothing about the rules that did not fire on it, so each rule is asserted against the case that made it necessary:
 
@@ -705,3 +742,14 @@ It is the companion to the [fingerprint gate](Tools-Site-Checks#check-a11y-finge
 Run this gate before adopting a new `SOURCE_PATCHES` entry and after **every** axe-core upgrade. The patches are pinned to the bundle's current text, so an upgrade needs this gate *and* the fingerprint gate, never one of the two. See [Upgrading axe-core](Tools-Site-Checks#upgrading-axe-core) for the sequence.
 
 Exit codes: **0** the patched bundle gives the same colour values as stock axe, **1** at least one colour value differs, **2** the check could not run: a refused command line, or a crash.
+
+## check_engine_boundary.mjs
+{: #check-engine-boundary }
+
+    node scripts/check_engine_boundary.mjs
+
+Verifies that `WIP.EngineBoundary.md`, the table that puts each file of the repository in the build engine, a twinBASIC plug-in or tool, the IDE harness or the site, still covers every file git tracks. It fails on a tracked file that no row covers, on a row that matches no file, on two equally specific rows that give one file different classes, and on a class the table does not define. A new file gets its row in the commit that adds it. No browser, no built tree.
+
+A row names files, folders (ending in `/`) or patterns (with `*`), and when several rows match a file the most specific wins. The gate's probes plant tables of their own to show that it still reads them that way, and that each kind of finding is still reported.
+
+Exit codes: **0** the probes pass and the table covers every tracked file, **1** a probe failed or the table has a finding, **2** the gate could not run: a refused command line, git failed, or a crash.

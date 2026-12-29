@@ -6,7 +6,8 @@
 // builder/theme-pictures.mjs); and for a diagram's SVG as it is inlined, its
 // boxes linking or not (builder/inline-diagram.mjs), on what Graphviz itself
 // writes; and for a callout's label, `> [!WARNING] BETA 1005`
-// (lib/callout-labels.mjs); and for a page shortcut, `tb:Errors#error-5`
+// (plugins/twinbasic/callout-labels.mjs, read by the twinBASIC plug-in's render module);
+// and for a page shortcut, `tb:Errors#error-5`
 // (relativeLinksPlugin, buildLinkTables); and for the links in a page's markdown
 // copy, which go to the copies of the pages the HTML's links reach
 // (builder/markdown-copy.mjs, copyHref); and for the source and licence a page
@@ -24,7 +25,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, test } from "node:test";
+import { runInNewContext } from "node:vm";
 import { Graphviz } from "@hpcc-js/wasm-graphviz";
 import { stripXmlPrologue } from "../builder/dot.mjs";
 import { inlineDiagram } from "../builder/inline-diagram.mjs";
@@ -32,15 +35,21 @@ import { markdownCopy } from "../builder/markdown-copy.mjs";
 import { readPiece } from "../builder/discover-read.mjs";
 import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-rewrite.mjs";
 import { permalinkToDestPath } from "../builder/paths.mjs";
-import { attributionOf } from "../builder/template.mjs";
-import { assignPackageVersions, calloutLabelsOf, parseCalloutLabel } from "../lib/callout-labels.mjs";
+import { attributionOf, attributionsOf, earlyScript } from "../builder/template.mjs";
+import { calloutLabelsOf, packageVersionsOf, parseCalloutLabel } from "../plugins/twinbasic/callout-labels.mjs";
+import twinbasicRender from "../plugins/twinbasic/render.mjs";
 import {
   applyPreRenderRewrites,
   buildLinkTables,
   createMarkdownIt,
-  initHighlighter,
+  markdownSettings,
+  renderPhase,
   serializeLinkTables,
+  useMarkdownModules,
 } from "../builder/render.mjs";
+import { siteHighlighter } from "../builder/highlight.mjs";
+import { loadHighlightTheme } from "../builder/highlight-theme.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
 import {
   lightOnly,
   picturePairs,
@@ -156,7 +165,7 @@ describe("termAnchorPlugin", () => {
 // website holds becomes the website's absolute URL; one to neither is a miss.
 describe("stripHtmlCommentsPlugin", async () => {
   const withFences = createMarkdownIt({
-    highlighter: await initHighlighter(),
+    highlighter: await siteHighlighter(DOCS_DIR, REPO_ROOT),
     linkTables: { byPath: new Map() },
     baseurl: "",
     staticFiles: new Set(),
@@ -278,6 +287,112 @@ describe("rewriteHtml with a website behind the offline tree", () => {
   });
 });
 
+// The site's colours, as the reader _config.yml names gives them.
+describe("loadHighlightTheme", () => {
+  const readerIn = (t, source) => {
+    const root = mkdtempSync(path.join(tmpdir(), "tb-highlight-"));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    writeFileSync(path.join(root, "reader.mjs"), source);
+    return root;
+  };
+
+  test("a site that names no themes has no colours", async () => {
+    for (const highlight of [null, undefined, {}, { grammars: [] }]) {
+      const theme = await loadHighlightTheme(highlight);
+      assert.deepEqual([theme.css, theme.classForScope(["comment.line"]), theme.lightPalette], ["", null, {}]);
+    }
+  });
+
+  test("themes without a reader, a reader without themes, and a module that is no reader are refused", async (t) => {
+    const root = readerIn(t, "export default 1;");
+    await assert.rejects(loadHighlightTheme({ themes: "x" }, root), /given together/);
+    await assert.rejects(loadHighlightTheme({ theme_reader: "reader.mjs" }, root), /given together/);
+    await assert.rejects(
+      loadHighlightTheme({ themes: "x", theme_reader: "reader.mjs" }, root),
+      /default-exports no function/,
+    );
+  });
+
+  test("a reader's kinds become classes, one for each that look alike, a scope's own before its parent's", async (t) => {
+    const root = readerIn(
+      t,
+      `export default async (dir) => ({
+        name: "Demo", files: [dir.endsWith("colours") ? "one.txt" : "?"],
+        scopes: [["keyword.control", "Flow"], ["keyword", "Word"], ["comment", "Note"], ["string", "Text"]],
+        light: new Map([["Flow", { color: "#000000" }], ["Word", { color: "#111111", "font-weight": "bold" }], ["Note", { color: "#000000" }]]),
+        dark: new Map([["Flow", { color: "#ffffff" }], ["Word", { color: "#ffffff" }], ["Note", { color: "#ffffff" }]]),
+      });`,
+    );
+    const theme = await loadHighlightTheme({ themes: "colours", theme_reader: "reader.mjs" }, root);
+    const of = (...scopes) => theme.classForScope(scopes);
+    assert.equal(of("source.x", "keyword.control.if"), of("comment.line"));
+    assert.notEqual(of("keyword.control"), of("keyword.other"));
+    assert.equal(of("source.x", "keywords"), null);
+    assert.match(theme.css, /^\/\* Demo syntax-highlight palette\. Generated from\n {3}colours\/one\.txt by\n/);
+    assert.match(theme.css, /\/\* Flow, Note \*\//);
+    assert.deepEqual(theme.lightPalette, {
+      [of("comment")]: { color: "#000000" },
+      [of("keyword")]: { color: "#111111", "font-weight": "bold" },
+    });
+  });
+});
+
+// The script in each page's head, run against a page's globals: the theme and, with
+// embedded_view, the view another program shows a page in.
+describe("earlyScript (embedded_view)", () => {
+  // Opens a page as a tab would: `tab` keeps the storages and the frame's name.
+  const open = (embedded, search, tab = {}) => {
+    tab.session ??= new Map();
+    tab.local ??= new Map();
+    const storage = (map) => ({
+      getItem: (k) => {
+        if (tab.blocked) throw new Error("blocked");
+        return map.get(k) ?? null;
+      },
+      setItem: (k, v) => {
+        if (tab.blocked) throw new Error("blocked");
+        map.set(k, v);
+      },
+    });
+    const root = {};
+    const window = { name: tab.name ?? "" };
+    runInNewContext(earlyScript(embedded), {
+      window,
+      location: { search },
+      sessionStorage: storage(tab.session),
+      localStorage: storage(tab.local),
+      document: { documentElement: { setAttribute: (k, v) => (root[k] = v) } },
+    });
+    tab.name = window.name;
+    return root;
+  };
+  const stored = (theme) => ({ local: new Map([["theme", theme]]) });
+
+  test("the stored theme applies, with the view and without it", () => {
+    for (const embedded of [true, false]) {
+      assert.deepEqual(open(embedded, "", stored("dark")), { "data-theme": "dark" });
+      assert.deepEqual(open(embedded, "", stored("red")), {});
+      assert.deepEqual(open(embedded, "", { blocked: true }), {});
+    }
+  });
+
+  test("with it, the parameters apply, and are kept for the next page, where storage is blocked too", () => {
+    for (const blocked of [false, true]) {
+      const tab = { ...stored("light"), blocked };
+      const want = { "data-theme": "dark", "data-pane": "" };
+      assert.deepEqual(open(true, "?theme=dark&pane=1", tab), want);
+      assert.deepEqual(open(true, "", tab), want);
+      assert.equal(tab.local.get("theme"), "light");
+    }
+  });
+
+  test("without it, neither parameter is read or kept", () => {
+    const tab = {};
+    assert.deepEqual(open(false, "?theme=dark&pane=1", tab), {});
+    assert.deepEqual([tab.session.size, tab.name], [0, ""]);
+  });
+});
+
 // A page shortcut: `tb:Errors#error-5` links to the page whose front matter says
 // `shortcut: Errors`, its fragment kept; an unknown or doubled name fails the build.
 describe("page shortcuts (tb:<Name>)", () => {
@@ -292,14 +407,30 @@ describe("page shortcuts (tb:<Name>)", () => {
     page("Reference/Run-time-Errors.md", "/Reference/Run-time-Errors", { shortcut: "Errors" }),
     page("Reference/Other.md", "/Reference/Other"),
   ]);
-  const site = createMarkdownIt({ highlighter: null, linkTables: tables, baseurl: "/b", staticFiles: new Set() });
-  const render = (src) => site.render(src, { page: { srcRel: "Reference/Default/VBA/Strings/Mid.md" } }).trim();
+  const instance = (scheme) =>
+    createMarkdownIt({
+      highlighter: null,
+      linkTables: tables,
+      baseurl: "/b",
+      staticFiles: new Set(),
+      ...markdownSettings({ markdown: { shortcut_scheme: scheme } }),
+    });
+  const site = instance("tb");
+  const render = (src, on = site) =>
+    on.render(src, { page: { srcRel: "Reference/Default/VBA/Strings/Mid.md" } }).trim();
 
   test("a shortcut resolves to the page's permalink, with or without a fragment", () => {
     assert.equal(
       render("[5](tb:Errors#error-5) and [all](tb:Errors)"),
       '<p><a href="/b/Reference/Run-time-Errors#error-5">5</a> and <a href="/b/Reference/Run-time-Errors">all</a></p>',
     );
+  });
+
+  test("the scheme is the site's, in any case; without one the link stays as written", () => {
+    assert.match(render("[5](Doc:Errors)", instance("doc")), /href="\/b\/Reference\/Run-time-Errors"/);
+    assert.match(render("[5](tb:Errors)", instance("doc")), /href="tb:Errors"/);
+    assert.match(render("[5](tb:Nobody)", instance(undefined)), /href="tb:Nobody"/);
+    assert.throws(() => markdownSettings({ markdown: { shortcut_scheme: "a b" } }), /shortcut_scheme: "a b" is not/);
   });
 
   test("a shortcut in a code span is left as written, unknown or not", () => {
@@ -323,6 +454,128 @@ describe("page shortcuts (tb:<Name>)", () => {
     assert.deepEqual(serializeLinkTables(tables).byShortcut, [
       ["Errors", "/Reference/Run-time-Errors", "/Reference/Run-time-Errors.md"],
     ]);
+  });
+});
+
+// A fence marked with one of the site's hidden_fences words is in neither the page nor its
+// markdown copy; the word stands alone, after the language.
+describe("hidden fences (markdown.hidden_fences)", () => {
+  const instance = (words) =>
+    createMarkdownIt({
+      highlighter: { render: (code) => `<pre>${code}</pre>` },
+      linkTables: null,
+      baseurl: "",
+      staticFiles: new Set(),
+      ...markdownSettings({ markdown: { hidden_fences: words } }),
+    });
+  const site = instance(["hidden", "probe"]);
+  const shown = (info, md) => {
+    const rawContent = `# T\n\na\n\n\`\`\`${info}\nX\n\`\`\`\n\nb\n`;
+    const inPage = md.render(rawContent, { page: {} }).includes("X");
+    const inCopy = markdownCopy({ rawContent, frontmatter: {}, permalink: "/T", srcRel: "T.md" }, md).includes("X");
+    assert.equal(inCopy, inPage, "the page and its copy differ");
+    return inPage;
+  };
+
+  // biome-ignore format: a table, one entry per line
+  const CASES = [
+    ["tb hidden", false], ["tb probe check_run", false], ["tb slot=file hidden", false], [" tb hidden", false],
+    ["tb", true], ["", true], ["hidden", true], ["hidden-x a", true], ["tb id=hidden", true], ["tb Hidden", true],
+  ];
+  for (const [info, want] of CASES) {
+    test(`"${info}" is ${want ? "shown" : "left out"}`, () => assert.equal(shown(info, site), want));
+  }
+
+  test("a site without the key shows every fence, and one with its own words hides those", () => {
+    assert.equal(shown("tb hidden", instance(undefined)), true);
+    assert.equal(shown("tb hidden", instance(["draft"])), true);
+    assert.equal(shown("tb draft", instance(["draft"])), false);
+  });
+
+  test("a list that is not of single words is refused", () => {
+    for (const bad of ["hidden", ["a b"], [1]]) {
+      assert.throws(() => markdownSettings({ markdown: { hidden_fences: bad } }), /is not a list of single words/);
+    }
+  });
+});
+
+// markdown.dialect and markdown.heading_ids: what a site turns off whose pages were not
+// written for kramdown. Rendered as a page is, with the rewrites around the parse.
+describe("the markdown dialect", () => {
+  const instance = (markdown) =>
+    createMarkdownIt({
+      highlighter: { render: (code) => `<pre>${code}</pre>` },
+      linkTables: null,
+      baseurl: "",
+      staticFiles: new Set(),
+      ...markdownSettings({ markdown }),
+    });
+  const render = async (rawContent, md) => {
+    const page = { srcRel: "P.md", ext: ".md", permalink: "/P", frontmatter: {}, rawContent };
+    await renderPhase([page], { markdown: md, config: {} });
+    return page.renderedContent;
+  };
+  const plain = instance({ dialect: "commonmark", heading_ids: false });
+
+  // Each source, and what it is in CommonMark; in the kramdown dialect each is something else.
+  // biome-ignore format: a table, one entry per line
+  const CASES = [
+    ["quotes and dashes", "it's \"a\" -- b --- c....", "<p>it's &quot;a&quot; -- b --- c....</p>\n"],
+    ["inline code", "`a`", "<p><code>a</code></p>\n"],
+    ["three stars", "***a***", "<p><em><strong>a</strong></em></p>\n"],
+    ["a line break", "a  \nb", "<p>a<br>\nb</p>\n"],
+    ["a raw void tag", "a <br> b", "<p>a <br> b</p>\n"],
+    ["a rule after a list", "- a\n---\n", "<ul>\n<li>a</li>\n</ul>\n<hr>\n"],
+    ["a list's own first number", "3. a", '<ol start="3">\n<li>a</li>\n</ol>\n'],
+    ["a table", "|a|\n|-|\n|b|", "<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>b</td>\n</tr>\n</tbody>\n</table>\n"],
+    ["a heading", "## A b", "<h2>A b</h2>\n"],
+    ["a block of HTML", "<img src=\"/a.png\">\n", "<img src=\"/a.png\">\n"],
+  ];
+  for (const [name, src, want] of CASES) {
+    test(`${name} is CommonMark's`, async () => {
+      assert.equal(await render(src, plain), want);
+      assert.notEqual(await render(src, instance(undefined)), want, "the kramdown dialect gives the same");
+    });
+  }
+
+  test("the site's own markup is read in both", async () => {
+    assert.match(await render("> [!NOTE]\n> a", plain), /class="markdown-alert markdown-alert-note"/);
+    assert.equal(await render("## A\n{: #x }", plain), '<h2 id="x">A</h2>\n');
+    assert.equal(await render("a<!-- b -->", plain), "<p>a</p>\n");
+  });
+
+  test("heading_ids is a setting of its own", async () => {
+    assert.equal(await render("## A b", instance({ dialect: "commonmark" })), '<h2 id="a-b">A b</h2>\n');
+    assert.equal(await render("## A b", instance({ heading_ids: false })), "<h2>A b</h2>\n");
+  });
+
+  test("another dialect, and heading_ids that is not true or false, are refused", () => {
+    assert.throws(() => markdownSettings({ markdown: { dialect: "gfm" } }), /"gfm" is not kramdown or commonmark/);
+    assert.throws(() => markdownSettings({ markdown: { heading_ids: "no" } }), /"no" is not true or false/);
+  });
+
+  test("a plug-in's module puts its rules on the parser, and finds the page in env", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "tb-markdown-"));
+    try {
+      const module = (name, source) => {
+        writeFileSync(path.join(dir, name), source);
+        return { name: "p", url: pathToFileURL(path.join(dir, name)).href };
+      };
+      const own = module(
+        "own.mjs",
+        `export default (md, { config }) => {
+          md.renderer.rules.hr = (t, i, o, env) => config.mark + env.page.srcRel + "\\n";
+        };`,
+      );
+      const md = await useMarkdownModules(instance({ dialect: "commonmark" }), [own], { mark: "at " });
+      assert.equal(await render("a\n\n---\n", md), "<p>a</p>\nat P.md\n");
+      await assert.rejects(
+        useMarkdownModules(md, [module("bad.mjs", "export default 1;")], {}),
+        /plug-in p: its markdown/,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -351,6 +604,7 @@ describe("a page's markdown copy: its links", () => {
       linkTables,
       baseurl: "/b",
       staticFiles: new Set(["Reference/Core/Images/x.png"]),
+      shortcutScheme: "tb",
     });
   const onMain = instance(buildLinkTables(pages));
   const s = serializeLinkTables(buildLinkTables(pages));
@@ -701,7 +955,17 @@ describe("themePairPlugin with pictures drawn as SVG", () => {
 });
 
 describe("callout labels", () => {
-  const title = (src, options) => {
+  const plain = md;
+  const labelled = createMarkdownIt({
+    highlighter: null,
+    linkTables: { byPath: new Map() },
+    baseurl: "",
+    staticFiles: new Set(),
+    calloutLabel: twinbasicRender.calloutLabel,
+  });
+  // A page of a section that documents `packageVersion` ("" for one in no such section).
+  const pageOf = (packageVersion) => ({ page: { pluginData: { twinbasic: { packageVersion } } } });
+  const title = (src, options, md = labelled) => {
     const out = applyPreRenderRewrites(src, md, options);
     return /<p class="markdown-alert-title">.*?<\/svg> (.*?)<\/p>/.exec(out)?.[1];
   };
@@ -712,11 +976,19 @@ describe("callout labels", () => {
     assert.equal(title("> [!NOTE]   \n> body\n"), "Note");
   });
 
+  test("with no plug-in to read it, a label is one tag, as written", () => {
+    assert.equal(
+      title("> [!NOTE] any <text>, even two\n> body\n", {}, plain),
+      `Note ${tag("any &lt;text&gt;, even two")}`,
+    );
+    assert.equal(title("> [!NOTE]  \n> body\n", {}, plain), "Note");
+  });
+
   test("each item is a tag, the package version first", () => {
     assert.equal(title("> [!WARNING] BETA 1005\n> body\n"), `Warning ${tag("BETA 1005")}`);
     assert.equal(title("> [!NOTE] since BETA 984\n> body\n"), `Note ${tag("since BETA 984")}`);
     assert.equal(
-      title("> [!WARNING] BETA 1005, 1.6.151.1\n> body\n", { packageVersion: "1.6.151.1" }),
+      title("> [!WARNING] BETA 1005, 1.6.151.1\n> body\n", pageOf("1.6.151.1")),
       `Warning ${tag("1.6.151.1")} ${tag("BETA 1005")}`,
     );
   });
@@ -727,7 +999,7 @@ describe("callout labels", () => {
 
   test("a label in a code sample is left as written", () => {
     const src = "```md\n> [!NOTE] whatever\n> body\n```\n";
-    assert.equal(applyPreRenderRewrites(src, md), src);
+    assert.equal(applyPreRenderRewrites(src, labelled), src);
   });
 
   for (const [name, label, why] of [
@@ -746,20 +1018,21 @@ describe("callout labels", () => {
 
   test("a package version must be the section's", () => {
     const src = "> [!WARNING] 1.0.0.4\n> body\n";
-    assert.equal(title(src, { packageVersion: "1.0.0.4" }), `Warning ${tag("1.0.0.4")}`);
-    assert.throws(() => title(src, { packageVersion: "1.0.0.5" }), /section documents 1\.0\.0\.5/);
-    assert.throws(() => title(src, { packageVersion: "" }), /no section/);
+    assert.equal(title(src, pageOf("1.0.0.4")), `Warning ${tag("1.0.0.4")}`);
+    assert.throws(() => title(src, pageOf("1.0.0.5")), /section documents 1\.0\.0\.5/);
+    assert.throws(() => title(src, pageOf("")), /no section/);
     // In a package section a callout has a label, and a build alone is one.
-    assert.throws(() => title("> [!NOTE]\n> body\n", { packageVersion: "1.0.0.4" }), /has a label: 1\.0\.0\.4/);
-    assert.equal(title("> [!NOTE] BETA 1005\n> body\n", { packageVersion: "1.0.0.4" }), `Note ${tag("BETA 1005")}`);
-    assert.equal(title("> [!NOTE]\n> body\n", { packageVersion: "" }), "Note");
+    assert.throws(() => title("> [!NOTE]\n> body\n", pageOf("1.0.0.4")), /has a label: 1\.0\.0\.4/);
+    assert.equal(title("> [!NOTE] BETA 1005\n> body\n", pageOf("1.0.0.4")), `Note ${tag("BETA 1005")}`);
+    assert.equal(title("> [!NOTE]\n> body\n", pageOf("")), "Note");
+    assert.throws(() => title(src, { page: {} }), /no section/);
     // timeless is a label, drawn as nothing, in a package section or out of one.
-    for (const packageVersion of ["1.0.0.4", "", undefined])
+    for (const options of [pageOf("1.0.0.4"), pageOf(""), {}])
       assert.equal(
-        applyPreRenderRewrites("> [!WARNING] timeless\n> body\n", md, { packageVersion }),
-        applyPreRenderRewrites("> [!WARNING]\n> body\n", md),
+        applyPreRenderRewrites("> [!WARNING] timeless\n> body\n", labelled, options),
+        applyPreRenderRewrites("> [!WARNING]\n> body\n", labelled),
       );
-    // Left out, as the code-region gate's sweep leaves it, it is not checked.
+    // With no page, it is not checked.
     assert.equal(title(src), `Warning ${tag("1.0.0.4")}`);
   });
 
@@ -804,7 +1077,7 @@ describe("callout labels", () => {
     );
   });
 
-  test("assignPackageVersions takes the nearest section with a four-part indexed_from", () => {
+  test("packageVersionsOf takes the nearest section with a four-part indexed_from", () => {
     const pages = [
       { srcRel: "Reference/Contributed/Pkg/index.md", frontmatter: { indexed_from: "1.2.3.4" } },
       { srcRel: "Reference/Contributed/Pkg/Cls/index.md", frontmatter: {} },
@@ -813,16 +1086,30 @@ describe("callout labels", () => {
       { srcRel: "Reference/Default/VBA/Strings/Left.md", frontmatter: {} },
       { srcRel: "Reference/Contributed.md", frontmatter: {} },
     ];
-    assignPackageVersions(pages);
+    const versions = packageVersionsOf(pages);
     assert.deepEqual(
-      pages.map((p) => p.packageVersion),
+      pages.map((p) => versions.get(p)),
       ["1.2.3.4", "1.2.3.4", "1.2.3.4", undefined, undefined, undefined],
     );
   });
 });
 
 describe("[!ADDIN] boxes", () => {
-  const render = (src) => md.render(applyPreRenderRewrites(src, md), { page: { srcRel: "IDE/Page.md" } });
+  const plain = md;
+  const boxed = createMarkdownIt({
+    highlighter: null,
+    linkTables: { byPath: new Map() },
+    baseurl: "",
+    staticFiles: new Set(),
+    boxes: twinbasicRender.boxes,
+  });
+  const render = (src, md = boxed) => md.render(applyPreRenderRewrites(src, md), { page: { srcRel: "IDE/Page.md" } });
+
+  test("a box is a plug-in's: without one it is a quotation, and a callout beside it is still a callout", () => {
+    const src = "> [!ADDIN] Title\n> body\n\n> [!NOTE]\n> note\n";
+    assert.match(render(src, plain), /<blockquote>\n<p>\[!ADDIN\] Title/);
+    for (const parser of [plain, boxed]) assert.match(render(src, parser), /markdown-alert-note/);
+  });
 
   test("a box is an open <details> in a grey div, its title in a span of its own, its body markdown", () => {
     const html = render(
@@ -848,7 +1135,7 @@ describe("[!ADDIN] boxes", () => {
 
   test("a box in a code sample is left as written", () => {
     const src = "```md\n> [!ADDIN] With the Help Add-In\n> body\n```\n";
-    assert.equal(applyPreRenderRewrites(src, md), src);
+    assert.equal(applyPreRenderRewrites(src, boxed), src);
   });
 });
 
@@ -1055,5 +1342,38 @@ describe("a page's attribution", () => {
     assert.throws(() => attributionOf(page({ attribution: "skia" }), partial), /license_url/);
     const emptyNotice = { attributions: { cairo: { ...config.attributions.cairo, notice: "" } } };
     assert.throws(() => attributionOf(page({ attribution: "cairo" }), emptyNotice), /notice/);
+  });
+
+  // An entry of footer items, named by a frontmatter flag (attribution_flags:), as
+  // VBA-Docs' is by `vba_attribution: true`.
+  const flagged = {
+    ...config,
+    attribution_flags: { vba_attribution: "vba-docs" },
+    attributions: {
+      ...config.attributions,
+      "vba-docs": {
+        footer: [
+          { label: "License", text: "CC-BY-4.0", url: "https://example.org/LICENSE" },
+          { label: "Licence page", text: "here", url: "/tB/Licence" },
+        ],
+      },
+    },
+  };
+
+  test("a flag names its entry, before the page's own attribution", () => {
+    const all = attributionsOf(page({ vba_attribution: true, attribution: "skia" }), flagged);
+    assert.equal(all.length, 2);
+    assert.deepEqual(all[0].footer[0], { label: "License", text: "CC-BY-4.0", url: "https://example.org/LICENSE" });
+    assert.ok(!all[0].footer[1].url.startsWith("http"), `a page of the site: ${all[0].footer[1].url}`);
+    assert.match(all[0].footer[1].url, /tB\/Licence$/);
+    assert.equal(all[1].source, "Skia");
+    assert.deepEqual(attributionsOf(page({ vba_attribution: false }), flagged), []);
+  });
+
+  test("a footer that is no list of label, text and url stops the build", () => {
+    const bad = { ...flagged, attributions: { "vba-docs": { footer: [{ label: "License", text: "MIT" }] } } };
+    assert.throws(() => attributionsOf(page({ vba_attribution: true }), bad), /vba_attribution: true names "vba-docs"/);
+    const none = { ...flagged, attributions: {} };
+    assert.throws(() => attributionsOf(page({ vba_attribution: true }), none), /vba-docs/);
   });
 });

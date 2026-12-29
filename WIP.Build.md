@@ -54,6 +54,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/search.test.mjs` | the search entries, the page's tokenizer and query code, and the index all behave as the build's (a `node --test` line is a gate, named by its path) |
 | `test.bat` | `test/search-index.test.mjs` | the search index built on several threads is, byte for byte, the one `lunr()` builds on one |
 | `test.bat` | `test/render.test.mjs` | `builder/render.mjs`'s markdown-it plugins, and the links of a page's markdown copy, on inputs no page holds |
+| `test.bat` | `test/plugins.test.mjs` | `builder/plugins.mjs`'s loading and refusals of plug-ins, where their tasks go in the graph, and their lane handlers' ids: the build loads one plug-in, which is in order |
 | `test.bat` | `test/strftime.test.mjs` | `builder/strftime.mjs`'s `formatDate`, which no build calls |
 | `test.bat` | `test/compact-image.test.mjs` | what an embedded image keeps (`scripts/lib/compact-image.mjs`), and, with `IMAGESTRIP_EXE` set, that `scripts/imagestrip/` does the same |
 | `test.bat` | `test/svgshot.test.mjs` | the SVG screenshot converter, its bundles and font cuts, and the shared screenshot modules (`shot-change`, `shot-settle`, `shot-queue`, `shot-stage`, `shot-policy`, `shot-manifest`, `shot-revision`), and that those usable outside Node import nothing that needs it |
@@ -61,7 +62,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/example-batches.test.mjs` | `check_examples.mjs`'s probes: batching, crash isolation, the canaries, the fence classifier and `check_run`, with no IDE |
 | `test.bat` | `test/ide-folders.test.mjs` | `shutdownIde` and `shutdownIdeAsync` remove the IDE's temp folder and profile once it is gone, and no other folder |
 | `test.bat` | `test/broker.test.mjs` | `tbbroker` and its client (`scripts/lib/tb-broker.mjs`); skipped unless `TBBROKER_EXE` names a built broker |
-| `test.bat` | `test/addin-project.test.mjs` | `builder/addin-project.mjs` packs exactly the files git tracks in `add-in/`, the same bytes from a CRLF and an LF checkout. Needs git |
+| `test.bat` | `test/addin-project.test.mjs` | `plugins/twinbasic/addin-project.mjs` packs exactly the files git tracks in `add-in/`, the same bytes from a CRLF and an LF checkout. Needs git |
 | `test.bat` | `test/indexer.test.mjs` | the package indexer (`indexer/lib/`) changes a snapshot only when the API changes |
 | `test.bat` | `test/ide-js.test.mjs` | `scripts/ide_js.mjs` and `scripts/ide-js/lib.mjs` on a few lines of minified JavaScript, and that the tool writes only under `%TEMP%` |
 | `test.bat` | `test/discover.test.mjs` | the source tree's inventory (`builder/discover.mjs`, `discover-read.mjs`) is the same in any number of pieces, with a picture pair that has a `bundle_extra` file |
@@ -70,9 +71,11 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/listen.test.mjs` | `listen` (`scripts/lib/tb-cdp.mjs`) asks for each event once and gives it up with its last listener; no file compares a protocol event's name outside it, since on a connection that delivers only what was asked for, as the IDE automation protocol's is to, such a listener hears nothing |
 | `test.bat` | `test/webp.test.mjs` | `scripts/lib/webp.mjs` reads the lossless WebP files libwebp wrote (`test/fixtures/webp`) and reads back what it writes, a still picture and an animation's frames |
 | `test.bat` | `test/run-gates.test.mjs` | the gate runner reads the wrappers' gates and starts them in its order, refuses a name in its lists that no wrapper runs, runs no more at once than asked, hands each gate's output over whole when it ends, and reports a failure and the timeout |
+| `test.bat` | `test/tb-automation.test.mjs` | the protocol client's compile answer has the CDP code's row and count forms, which the sweep sorts by; its arguments' template is filled; the pipe client matches answers by id, keeps events for whoever waits, and ends a wait when the pipe closes |
 | `test.bat` | `test/typeset.test.mjs` | the book's typesetter (`book/typeset/`, which the build runs on its lanes): the font reader shapes text on the committed static fonts as it should, values are PDF syntax, the PDF writer's file is found whole by its own cross-reference table, is the same bytes from the same input, and holds what pdf-lib reads back, the reader of `book.html` gives each construct of the book and refuses, with its place, what it has no rule for, and the layout sets lines no wider than asked, places rows on pages by their spaces and their keeps, gives each block its rows, and sets a small book whole with its links and bookmarks |
 | `test.bat` | `check_impexp_parity` | the Node and Python editions of `impexp` (and, with `IMPEXP_EXE`, the twinBASIC one) behave alike |
 | `test.bat` | `check_publish_policy`, `check_gate_lists`, `check_page_baseline`, `check_book_coverage`, `check_axe_patch_equiv` | the gates on the gates |
+| `test.bat` | `check_engine_boundary` | `WIP.EngineBoundary.md` puts every tracked file in exactly one class ([WIP.Engine.md](WIP.Engine.md), phase 2) |
 
 What each gate checks in full is in its entry on its `Tools-<Group>.md` page. Which
 wrapper a new gate goes in, and how CI runs them: [What belongs in test.bat rather than
@@ -483,8 +486,9 @@ is one `upload-pages-artifact` away from being published.
 - **`bundle_extra` is exempt by *path*, not by extension**, with both ends spelled out in
   `_config.yml`; the same extension anywhere else still fails, or one entry would bless a
   whole type.
-- **`addin_project` is exempt by path too, and on the tree surface only**: `publishPolicyFor`
-  puts its `dest` in a set of its own, `generated`, which only `unpublishableTreePaths`
+- **The files a plug-in's tasks write (`onlineFiles`, `builder/plugins.mjs`), `addin_project`'s
+  among them, are exempt by path too, and on the tree surface only**: `publishPolicyFor` puts
+  them in a set of its own, `generated`, which only `unpublishableTreePaths`
   reads. A `.twinproj` found in `docs/`, even at that path, is refused at source, since the
   build writes the file and a copy in the source tree could only be a stale one.
 
@@ -561,11 +565,11 @@ the gate (one `html_block` token).
 `rewriteAdmonitions` deliberately runs **outside** the mask: it finds an admonition's lines by
 their `>` markers and strips them, and a masked fence inside an admonition takes its markers
 with it into the stash. It asks `blockRegions`, with the same parser, which lines are code. It
-also reads the label (`lib/callout-labels.mjs`) and throws on one it cannot parse, so a typo
-in a label cannot vanish. A package version in a label is checked against
-`page.packageVersion`, the section's `indexed_from`, which the main thread stamps on every page
-before the render chunks go out; the code-region gate passes none, which skips that check
-("" means a page in no section).
+also has the twinBASIC plug-in read the label (`calloutLabel` in `plugins/twinbasic/render.mjs`,
+over `plugins/twinbasic/callout-labels.mjs`) and throws on one that does not parse, so a typo in a label
+cannot vanish. A package version in a label is checked against the section's `indexed_from`,
+which the plug-in's `pageData` stamps on each page on the main thread before the render chunks go
+out. The code-region gate's parser has no plug-in, so a label there is drawn as written.
 
 ### Whitespace inside inline code is content
 
@@ -852,7 +856,7 @@ memory, so it reads nothing under `docs/`.
 ### The symbol index, and the drift guard on its URLs
 
 `tB/symbols.json` is written by the `symbolIndex` task
-([builder/symbols.mjs](builder/symbols.mjs)) for the IDE help add-in; why it exists and what it has
+([plugins/twinbasic/symbols.mjs](plugins/twinbasic/symbols.mjs)) for the IDE help add-in; why it exists and what it has
 to say is [WIP.HelpAddin.md, Stage 3](WIP.HelpAddin.md#stage-3-the-symbol-index-generated-by-the-docs-build).
 Decisions about the build side, each with the alternative it rules out:
 
@@ -860,7 +864,7 @@ Decisions about the build side, each with the alternative it rules out:
   `permalink:` as written or that plus the id the render gave a heading, read out of
   `renderedContent` --- never recomputed with `kramdownSlug`, which would disagree with the page on
   every pinned `{: #id }` and every `-1` duplicate. What the pages cannot say comes from
-  `builder/package-api.json`. Not an index built from the packages: it would list thousands of
+  `plugins/twinbasic/package-api.json`. Not an index built from the packages: it would list thousands of
   symbols with no page and put the docs' own layout (Array filed under Information, the Styles
   classes documented though declared `Private`) in the wrong place.
 - **The snapshot is committed, like `inter-metrics.json`, because making it needs a twinBASIC
@@ -871,7 +875,7 @@ Decisions about the build side, each with the alternative it rules out:
   in the regex gate's census, and the scan gives a byte-identical index.
 
 **The drift guard is the page-count guard's shape applied to URLs**
-([builder/symbol-baseline.mjs](builder/symbol-baseline.mjs)): `builder/symbol-baseline.json` lists
+([plugins/twinbasic/symbol-baseline.mjs](plugins/twinbasic/symbol-baseline.mjs)): `plugins/twinbasic/symbol-baseline.json` lists
 every URL the index has published, one to a line. A build that loses one fails and names it; a
 build that adds one rewrites the list; CI, `--serve`, `--dry-run` and a build into another
 `--dest` never write; a source root other than `docs` is skipped; `--update-symbol-baseline`
@@ -880,7 +884,7 @@ heading moves its id, an installed add-in keeps the old URL, and the link check 
 made inside the site. The failure message leads with the usual fix, pinning the old id on the
 reworded heading.
 
-**The help add-in's copy of the index** ([builder/addin-index.mjs](builder/addin-index.mjs)):
+**The help add-in's copy of the index** ([plugins/twinbasic/addin-index.mjs](plugins/twinbasic/addin-index.mjs)):
 `add-in/Resources/SYMBOLS/symbols.json` is committed so that the add-in builds from its tree as it
 is, and a build of `docs` rewrites it whenever it differs from the index the build wrote, under
 the guards' write rules. A difference is reported, never a failure: a stale copy is an older
@@ -917,7 +921,7 @@ another name the files. The footer's **Read Offline** link (`read_offline_link` 
 ### The help add-in's project file
 
 Every build of `docs`, CI's included, writes `tB/IDE/AddIns/downloads/tbDocsHelp.twinproj` into
-the online tree: the `addinProject` task ([builder/addin-project.mjs](builder/addin-project.mjs)),
+the online tree: the `addinProject` task ([plugins/twinbasic/addin-project.mjs](plugins/twinbasic/addin-project.mjs)),
 declared by `addin_project` in `_config.yml`, so the test fixtures' configs get none. The Help
 Add-In page offers it. The decisions, each with what it rules out:
 
@@ -927,13 +931,13 @@ Add-In page offers it. The decisions, each with what it rules out:
   add-in being edited. `Resources/HELP/` is also refused by name. A file git does not track is
   named in the build's output.
 - **The archive in the project is the one this build wrote, handed over in memory**:
-  `helpArchive` returns the zip as bytes and `addinProject` packs them as `Resources/HELP/site.zip`.
+  `offlineArchive` returns the zip as bytes and `addinProject` packs them as `Resources/HELP/site.zip`.
   Not read back from `add-in/Resources/HELP/`, which could be an earlier build's whenever this one
-  wrote none (`--no-help-archive`, `--serve`, another `--dest`, a fixture): that case packs no
+  wrote none (`--no-offline-archive`, `--serve`, another `--dest`, a fixture): that case packs no
   archive, and the summary line says `without the offline archive`. The archive is made **before**
   the Gantt injection and leaves out both files the injection writes, `BuildInfo.html` and
   `assets/images/gantt.svg` ([The help archive](#the-help-archive)), or the download would differ
-  from one build of a tree to the next. `recheckHelpArchive` checks at the end of `runBuild` that
+  from one build of a tree to the next. `recheckOfflineArchive` checks at the end of `runBuild` that
   the offline tree still lists the archive's files and that only those two differ.
 - **The archive waits for every writer of the offline tree, and takes each file once its writer
   is done** (owner, 2026-12-27: the archive's pages deflated right after the render). `archivePlan`
@@ -941,7 +945,7 @@ Add-In page offers it. The decisions, each with what it rules out:
   a walk of the tree, which could take a file a running task is writing; `archiveMid` waits for
   `writeOffline` and takes every other file but `LATE_FILES`; `archiveLate` waits for `searchIndex`
   (`search-index.js`, the one file in `LATE_FILES`). A writer added later and missed fails the build
-  in `recheckHelpArchive`, which compares every file's size and CRC-32. **A file a new task writes
+  in `recheckOfflineArchive`, which compares every file's size and CRC-32. **A file a new task writes
   into the offline tree after `writeOffline` goes in `LATE_FILES`**, with `archiveLate` waiting for
   that task; one written before `flushJoin` is a file `archivePlan`'s inputs must report.
 - **The pages are deflated before the search index is built.** `archivePlan` is declared before the
@@ -986,7 +990,7 @@ it**: that needs a twinBASIC install; the download is the project, and the reade
 
 ### The help archive
 
-- **The help archive is made by tasks of the build's graph, its deflating on the lanes.** `builder/help-archive-step.mjs` writes `add-in/Resources/HELP/site.zip` from `docs/_site-offline` through `lib/help-archive.mjs`, **before** the Gantt injection: `archivePlan` (once `flushJoin` and `scss` have finished) deals the deflating of the pages and the stylesheet into one group of units for each lane (`archiveDeflate:i`), `archiveMid` (once `writeOffline` has) the rest of the tree (`archiveMidDeflate:i`), `archiveLate` `search-index.js` (`archiveLateDeflate:i`), and `helpArchive` writes the zip. **A piece of a large file is deflated at level 6, a whole file at level 9** (owner, 2026-11-18): the pieces are `search-index.js`'s, the last file the build writes, so level 6 shortens the build's end for an archive 206 KB larger. Each unit inflates what it deflated and compares it with the bytes it read; a mismatch fails the build (exit 1). **The archive leaves out `HELP_ARCHIVE_SKIP`** (`builder/help-archive-step.mjs`): the Documentation Development section (`BuildInfo.html` and `assets/images/gantt.svg` with it, so the chart never reaches the zip), Videos and their poster frames, Challenges, and **every download, which stays online** (owner): a file readers download goes in a `downloads` folder beside its page, and the step fails the build when the Downloads page offers a file the archive would hold. The add-in's server redirects any file the archive lacks to the website; a new entry needs nothing else. After the Gantt injection `recheckHelpArchive` checks that the offline tree on disk lists the same files as the archive and differs from it, in size or CRC-32, only in `BuildInfo.html` and `gantt.svg`; a task that wrote into the offline tree late fails the build there. The help add-in embeds the zip as a resource and serves the pages from it with its own server; a build of the add-in without it uses the live site. The file is gitignored (about 86 MB, 14 MB of it `search-index.js`), so a build of the add-in from a clean clone is the online one until `build.bat` has run. The download carries the same zip ([The help add-in's project file](#the-help-add-ins-project-file)). **`--no-help-archive` turns the step off, and neither CI workflow may pass it** (`check_ci_workflows.mjs` refuses it, in `ALLOWED.forbiddenBuildFlags`), because CI's published download would then hold no archive. It runs only for the guarded source tree (`docs`) built into the default `docs/_site-offline` (not another `--dest`, so `compare_trees` and `check_links_diff` leave it alone), never under `--serve` or `--dry-run`, never without an offline tree, and not keyed on `$CI`. There is no command-line tool for the archive: the `help-offline` lane makes its own with `writeHelpArchive`. The zip's format is fixed by the add-in's reader, which does no inflating ([WIP.HelpAddin.md](WIP.HelpAddin.md), Stage 4, increment 5).
+- **The help archive is made by tasks of the build's graph, its deflating on the lanes.** `builder/offline-archive-step.mjs` writes `add-in/Resources/HELP/site.zip` from `docs/_site-offline` through `lib/offline-archive.mjs`, **before** the Gantt injection: `archivePlan` (once `flushJoin` and `scss` have finished) deals the deflating of the pages and the stylesheet into one group of units for each lane (`archiveDeflate:i`), `archiveMid` (once `writeOffline` has) the rest of the tree (`archiveMidDeflate:i`), `archiveLate` `search-index.js` (`archiveLateDeflate:i`), and `offlineArchive` writes the zip. **A piece of a large file is deflated at level 6, a whole file at level 9** (owner, 2026-11-18): the pieces are `search-index.js`'s, the last file the build writes, so level 6 shortens the build's end for an archive 206 KB larger. Each unit inflates what it deflated and compares it with the bytes it read; a mismatch fails the build (exit 1). **The archive leaves out what `_config.yml`'s `offline_archive.skip` lists**: the Documentation Development section (`BuildInfo.html` and `assets/images/gantt.svg` with it, so the chart never reaches the zip), Videos and their poster frames, Challenges, and **every download, which stays online** (owner): a file readers download goes in a `downloads` folder beside its page, and the step fails the build when the Downloads page offers a file the archive would hold. The add-in's server redirects any file the archive lacks to the website; a new entry needs nothing else. After the Gantt injection `recheckOfflineArchive` checks that the offline tree on disk lists the same files as the archive and differs from it, in size or CRC-32, only in `BuildInfo.html` and `gantt.svg`; a task that wrote into the offline tree late fails the build there. The help add-in embeds the zip as a resource and serves the pages from it with its own server; a build of the add-in without it uses the live site. The file is gitignored (about 86 MB, 14 MB of it `search-index.js`), so a build of the add-in from a clean clone is the online one until `build.bat` has run. The download carries the same zip ([The help add-in's project file](#the-help-add-ins-project-file)). **`--no-offline-archive` turns the step off, and neither CI workflow may pass it** (`check_ci_workflows.mjs` refuses it, in `ALLOWED.forbiddenBuildFlags`), because CI's published download would then hold no archive. It runs only for the guarded source tree (`docs`) built into the default `docs/_site-offline` (not another `--dest`, so `compare_trees` and `check_links_diff` leave it alone), never under `--serve` or `--dry-run`, never without an offline tree, and not keyed on `$CI`. There is no command-line tool for the archive: the `help-offline` lane makes its own with `writeOfflineArchive`. The zip's format is fixed by the add-in's reader, which does no inflating ([WIP.HelpAddin.md](WIP.HelpAddin.md), Stage 4, increment 5).
 
 ### Build-time counts as named values
 

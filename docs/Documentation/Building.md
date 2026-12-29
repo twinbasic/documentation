@@ -83,9 +83,9 @@ or directly, from the repository root:
 
 `--check-audit-index` implies `--check`. Without it the build produces the same three trees but runs no [link check](#checking-link-integrity).
 
-The `also_build_offline` and `also_build_pdf` keys in `_config.yml` toggle the sibling outputs; so do the `--no-offline` and `--no-pdf` flags, if you only want `_site/`. The `also_build_book` key and the `--no-book` flag leave out the PDF book's volumes; setting the book is most of a full build's time. `--book-html` also writes the book's source, `book.html`, and its pictures into `_site-pdf/`, and checks its links ([Checking the book's source](PDF-Generation#checking-the-books-source)).
+The `also_build_offline` and `also_build_pdf` keys in `_config.yml` toggle the sibling outputs; so do the `--no-offline` and `--no-pdf` flags, if you only want `_site/`. The `also_build_book` key and the `--no-book` flag leave out the PDF book's volumes; setting the book is most of a full build's time. A site with no `_book.yml` has no `_site-pdf/` unless it sets `also_build_pdf: true`. Three more keys turn off a part of `_site/`: `markdown_copies: false` the pages' markdown copies, and `llms.txt` with them; `llms_txt: false` that file alone; and `search_enabled: false` the search and its index. `--book-html` also writes the book's source, `book.html`, and its pictures into `_site-pdf/`, and checks its links ([Checking the book's source](PDF-Generation#checking-the-books-source)).
 
-Every build writes `add-in/Resources/HELP/site.zip`, an archive of the offline tree that the IDE help add-in embeds, and prints one line for it. The file is not committed. `--no-help-archive` turns the step off. [Build and Generation Tools](Tools-Build#the-help-archive) describes the archive.
+Every build writes `add-in/Resources/HELP/site.zip`, an archive of the offline tree that the IDE help add-in embeds, and prints one line for it. The file is not committed. `--no-offline-archive` turns the step off. [Build and Generation Tools](Tools-Build#the-help-archive) describes the archive.
 
 Every build also packs the help add-in's source folder, `add-in/`, into `tB/IDE/AddIns/downloads/tbDocsHelp.twinproj` in the online tree, which [Help Add-In](../../tB/IDE/AddIns/Help) offers as a download, and prints one line for it. Only files git tracks are packed. The offline tree holds no copy; its links to the file open the website's. [Build and Generation Tools](Tools-Build#the-help-add-ins-project-file) describes the file.
 
@@ -119,7 +119,7 @@ A healthy run prints no `book:` line under its `pdf:` summary. That line warns a
 Three more things are normal:
 
 - A page-count **rise** rewrites `builder/page-baseline.json` and says so in the log. Commit the file.
-- A new heading on a reference page does the same to `builder/symbol-baseline.json`, for the [symbol index](#the-symbol-index), and to the help add-in's copy of the index.
+- A new heading on a reference page does the same to `plugins/twinbasic/symbol-baseline.json`, for the [symbol index](#the-symbol-index), and to the help add-in's copy of the index.
 - `git status` can show a regenerated diagram `.svg` or `gantt.svg`. Both are committed artifacts.
 
 ### When a build stops instead of failing
@@ -190,7 +190,7 @@ The link check is part of the build. `build.bat` passes `--check-audit-index`, a
 It covers the trees of pages, and the book's source where the build writes it:
 
 - `_site/`, the online tree.
-- `_site-offline/`, the `file://`-browsable mirror. It also carries `--forbid 'https://docs.twinbasic.com'`, so a live-site link is flagged, except the links the rewrite writes to the few files only the website holds, such as the help add-in's download.
+- `_site-offline/`, the `file://`-browsable mirror. It also forbids links to the site's `url:` from `_config.yml`, `https://docs.twinbasic.com`, so a live-site link is flagged, except the links the rewrite writes to the few files only the website holds, such as the help add-in's download.
 - `_site-pdf/book.html`, with `--book-html` alone, informational, listing as `OUT OF BOOK` every link that leaves the book for the website.
 
 Every tree is also checked for HTML well-formedness, duplicate `id`s, anchor resolution, accessibility hints and remote `<img src>`. The online tree adds sitemap, search-index and canonical-URL integrity. The same check runs in CI on every pull request and every run of the deploy workflow.
@@ -255,9 +255,9 @@ A tight constant would fail on every legitimate removal, and a gate that fails o
 
 The build also writes `tB/symbols.json`: every name the reference documents --- statements, operators, attributes, and each package's modules, classes, members and enumeration values --- with the URL of the page or heading that documents it. The IDE help add-in looks up the name under the cursor in it. [Permanent Links](Permanent-Links#the-symbol-index) describes the file.
 
-The entries come from the pages: a page's `permalink:`, and the id the build gave a heading. What the pages cannot say --- the kind of a member, the values of an enumeration --- comes from `builder/package-api.json`, a committed snapshot of what the shipped packages declare. The build never regenerates it, because that needs the packages of a twinBASIC build; the package indexer's [`derive`](Tools-Build#package-api) does, when the reference is re-indexed against a newer build. The summary line gives the number of entries and of public symbols no page documents.
+The entries come from the pages: a page's `permalink:`, and the id the build gave a heading. What the pages cannot say --- the kind of a member, the values of an enumeration --- comes from `plugins/twinbasic/package-api.json`, a committed snapshot of what the shipped packages declare. The build never regenerates it, because that needs the packages of a twinBASIC build; the package indexer's [`derive`](Tools-Build#package-api) does, when the reference is re-indexed against a newer build. The summary line gives the number of entries and of public symbols no page documents.
 
-An installed add-in keeps its copy of the index, so a URL the index has given out must keep resolving. A page URL is protected by `redirect_from:`, but an anchor is not: rewording `### Add` to `### Add method` moves `#add` to `#add-method`, and the link check does not notice. So `builder/symbol-baseline.json` lists every URL the index has published, and a build that loses one fails:
+An installed add-in keeps its copy of the index, so a URL the index has given out must keep resolving. A page URL is protected by `redirect_from:`, but an anchor is not: rewording `### Add` to `### Add method` moves `#add` to `#add-method`, and the link check does not notice. So `plugins/twinbasic/symbol-baseline.json` lists every URL the index has published, and a build that loses one fails:
 
     ERROR: 1 URL(s) the symbol index has published are no longer in it:
              /tB/Packages/tbIDE/ToolWindows#add
@@ -408,7 +408,7 @@ Both workflows add `--no-fetch-assets` to the build. Locally, a build that meets
 
 Build locally once after adding a video or pasting a screenshot, and `git status` names what to add --- see [Authoring Pages](Authoring#committing-downloaded-assets).
 
-Neither workflow adds `--no-help-archive`, and `check_ci_workflows.mjs` fails when one does: without the archive, an add-in built from the published download shows pages from the website only.
+Neither workflow adds `--no-offline-archive`, and `check_ci_workflows.mjs` fails when one does: without the archive, an add-in built from the published download shows pages from the website only.
 
 ### The deployment tells the build where it is
 

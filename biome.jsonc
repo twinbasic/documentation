@@ -13,6 +13,7 @@
       "scripts/**/*.mjs",
       "lib/**/*.mjs",
       "book/**/*.mjs",
+      "plugins/**/*.mjs",
       "eval/**/*.mjs",
       "wisdom/**/*.mjs",
       "indexer/**/*.mjs",
@@ -85,11 +86,12 @@
       "linter": { "rules": { "correctness": { "noInnerDeclarations": "off" } } }
     },
     {
-      // builder/ must not depend on scripts/. check_tree_fresh.mjs watches
-      // docs/ and builder/ as the inputs that decide the built bytes, and would
+      // The build, builder/ and the plug-ins in plugins/, must not depend on
+      // scripts/. check_tree_fresh.mjs watches docs/, builder/ and plugins/ as
+      // the inputs that decide the built bytes, and would
       // not see a change to a module the build imported from scripts/. Biome
       // files the rule under style; here it guards a dependency. The one
-      // exception is scripts/impexp.mjs, which builder/addin-project.mjs packs
+      // exception is scripts/impexp.mjs, which plugins/twinbasic/addin-project.mjs packs
       // the help add-in's project file with: it imports nothing, the build
       // already publishes it, and check_tree_fresh.mjs watches it by name.
       //
@@ -97,13 +99,13 @@
       // (WIP.Build.md, "No task starts a thread"). The lanes are the build's
       // threads, and work that should run in parallel is split into lane
       // tasks (builder/fan-out.mjs), so that the scheduler places it and the
-      // Gantt chart shows it. So nothing in builder/ may import
+      // Gantt chart shows it. So nothing in either may import
       // worker_threads or cluster, start a process, or put CPU work on
       // Node's thread pool, which is what zlib's functions do unless their
       // name ends in Sync. The overrides after this one name the files that
       // may: each repeats `patterns`, since an override replaces the rule's
       // options whole.
-      "includes": ["builder/**/*.mjs"],
+      "includes": ["builder/**/*.mjs", "plugins/**/*.mjs"],
       "linter": {
         "rules": {
           "style": {
@@ -113,7 +115,7 @@
                 "patterns": [
                   {
                     "group": ["**/scripts/**", "!**/scripts/impexp.mjs"],
-                    "message": "builder/ must not depend on scripts/."
+                    "message": "The build must not depend on scripts/."
                   }
                 ],
                 "paths": {
@@ -209,7 +211,7 @@
                 "patterns": [
                   {
                     "group": ["**/scripts/**", "!**/scripts/impexp.mjs"],
-                    "message": "builder/ must not depend on scripts/."
+                    "message": "The build must not depend on scripts/."
                   }
                 ],
                 "paths": {
@@ -226,7 +228,7 @@
     {
       // The two modules that run a program: git, for the build's commit and
       // for the files the add-in's project file packs.
-      "includes": ["builder/build-info.mjs", "builder/addin-project.mjs"],
+      "includes": ["builder/build-info.mjs", "plugins/twinbasic/addin-project.mjs"],
       "linter": {
         "rules": {
           "style": {
@@ -236,7 +238,7 @@
                 "patterns": [
                   {
                     "group": ["**/scripts/**", "!**/scripts/impexp.mjs"],
-                    "message": "builder/ must not depend on scripts/."
+                    "message": "The build must not depend on scripts/."
                   }
                 ],
                 "paths": {

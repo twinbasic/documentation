@@ -13,9 +13,7 @@ and what still binds later work.
 Made on 2026-09-25, before the review started.
 
 1. **`perf/` is a lab notebook, and nothing moves out of it.** It is not reviewed, linted
-   or formatted. The book build loads one file from it at run time, `perf/detach-pages.js`;
-   moving that file would break five lab scripts that load it from beside themselves, so it
-   stays, and its header and `perf/README.md` say that the book build depends on it. Four
+   or formatted, and the build loads nothing from it. Four
    superseded pdf-lib shims were deleted from `book/lib/` rather than moved: pdf-lib is pinned
    at its final release, so the comparisons they served are settled, and their measurements are
    in `perf/notes/08-pdf-lib.md`.
@@ -70,8 +68,10 @@ Taken on the review's recommendations; the letters are the review's:
   page, which differ only when the two sides are different commits.
 - **`compare_trees.mjs` cannot see a dependency change**, because both its worktrees resolve
   packages from this checkout's one `node_modules`. For a dependency change, run it with
-  `--keep` before, copy `.compare-trees/before/.compare-out` aside, run it again after, and
-  compare the two `before` builds with the same three normalisers; they must agree.
+  `--keep` before, copy `.compare-trees/before/.compare-out` outside `.compare-trees/`, and
+  after the change run it with `--before-tree <copy>/site`, which builds only the working tree
+  and compares it with the copy, with the same three normalisers. They must agree, or differ
+  only as the change means to.
 - **`npm ls` can report a version that is not installed**: `node_modules/.package-lock.json`
   can be rewritten (by e.g. `npm audit fix --dry-run`) while the packages on disk stay old, and
   npm trusts that file when it is newer than every package folder. Read each package's own

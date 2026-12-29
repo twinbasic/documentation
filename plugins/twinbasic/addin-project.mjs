@@ -20,10 +20,10 @@
 //     published with. In CI the add-in's committed copy is never rewritten
 //     (addin-index.mjs), and the download is still current;
 //   * Resources/HELP/site.zip is the archive of the offline tree that this
-//     build wrote (help-archive-step.mjs), handed over by the build and never
+//     build wrote (offline-archive-step.mjs), handed over by the build and never
 //     read from the disk, so the add-in built from the download serves the
 //     pages itself, without the internet. A build that wrote no archive
-//     (--no-help-archive, --serve, another --dest, a fixture) packs none.
+//     (--no-offline-archive, --serve, another --dest, a fixture) packs none.
 //
 // Line endings are packed as git stores them. A Windows checkout under
 // core.autocrlf holds Settings, the .twin files and the .tbform with CRLF and a
@@ -45,8 +45,8 @@ import { execFile } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
-import { packFiles } from "../scripts/impexp.mjs";
-import { posix } from "./paths.mjs";
+import { packFiles } from "../../scripts/impexp.mjs";
+import { posix } from "../../builder/paths.mjs";
 
 const exec = promisify(execFile);
 

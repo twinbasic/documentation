@@ -46,7 +46,7 @@ its failures and one summary line and leaves out what passed
 [zip.mjs](zip.mjs) writes and reads a deflated zip with `node:zlib` alone
 (`zipFiles`, `readZip`, `fileEntry`): `scripts/bug_repro.mjs` zips a
 reproducer with it, and the build a contributed package's published tool
-(`builder/package-tests.mjs`).
+(`plugins/twinbasic/package-tests.mjs`).
 
 [sse.mjs](sse.mjs) is a channel of server-sent events (`createSseChannel`):
 it answers a page's `EventSource` request, keeps the stream open, and writes

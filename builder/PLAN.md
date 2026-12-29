@@ -95,7 +95,7 @@ and `inline-diagram.mjs` (Graphviz diagrams), `check.mjs`, `check-tree.mjs` and
 `link-check.mjs` ([PLAN-checks.md](PLAN-checks.md)), `page-baseline.mjs`,
 `symbol-baseline.mjs` and `baseline.mjs` (the drift guards), `vendor-assets.mjs`
 (remote images downloaded into `docs/assets/`), `theme-pictures.mjs`,
-`addin-index.mjs`, `addin-project.mjs`, `help-archive-step.mjs` and
+`addin-index.mjs`, `addin-project.mjs`, `offline-archive-step.mjs` and
 `package-tests.mjs` (the help add-in and the downloads), `publish-policy.mjs`,
 `code-guard.mjs`, `escape.mjs`, `url.mjs`, `fnmatch.mjs`, `strftime.mjs`.
 

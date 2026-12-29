@@ -585,7 +585,7 @@ Bumping the just-the-docs version is a deliberate operation. Procedure:
   fresh on every build by [`builder/scss.mjs`](../../scss.mjs), never
   committed.
 - The twinBASIC IDE syntax theme --- that's vendored separately under
-  [`builder/themes/`](../../themes/) and consumed by
+  [`plugins/twinbasic/themes/`](../../../plugins/twinbasic/themes/) and consumed by
   [`builder/highlight-theme.mjs`](../../highlight-theme.mjs).
 - Anything from the gem outside `_sass/` and `assets/` --- no `_includes/`,
   `_layouts/` or `_config.yml`. The one exception is `LICENSE.txt`, which is

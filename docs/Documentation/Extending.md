@@ -9,22 +9,24 @@ permalink: /Documentation/Development/Extending
 # Extending the Builder
 {: .no_toc }
 
-How to extend `tbdocs` --- a new pipeline task, a markdown-it plugin, a render-worker sub-stage, a verification gate or a build-time count --- and how to change one that already exists. Read [tbdocs Builder](Builder) first for the architecture and [Pipeline Stages](Pipeline-Stages) for the data contracts each task uses.
+How to extend `tbdocs` --- a new pipeline task, a markdown-it plugin, a render-worker sub-stage, a plug-in, a verification gate or a build-time count --- and how to change one that already exists. Read [tbdocs Builder](Builder) first for the architecture and [Pipeline Stages](Pipeline-Stages) for the data contracts each task uses.
 
 * TOC goes here
 {:toc}
 
 ## The extension points
 
-**Pipeline task** --- a new entry in the static `TASKS` graph in [`tbdocs.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/tbdocs.mjs). The task declares its predecessors and either runs on the main thread or dispatches to a worker handler. There is no plugin registry or hook system.
+**Pipeline task** --- a new entry in the static `TASKS` graph in [`tbdocs.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/tbdocs.mjs). The task declares its predecessors and either runs on the main thread or dispatches to a worker handler. A task that only one site needs belongs in a plug-in instead.
 
 **Markdown-it plugin** --- a function that configures the shared markdown-it instance, registered in `createMarkdownIt` in [`render.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/render.mjs). Each render worker builds its own markdown-it from that factory, so the plugin runs on every page.
 
 **Render-worker sub-stage** --- a transformation slotted into the per-chunk render handler in [`cpu-worker.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/cpu-worker.mjs), between two existing sub-stages (`renderPhase` → `computeChunkSeo` → `templatePhase` → offline → `deriveSearchEntries`). Use it for per-page CPU work that should run in parallel with the page render.
 
+**Plug-in** --- a module that `_config.yml` names, which adds a site's own tasks, options, counts, checks and page markup to the build without a change to `builder/`. What this documentation adds for twinBASIC is one, in `plugins/twinbasic/`. See [Writing a plug-in](#writing-a-plug-in). A markdown-it plugin, above, is a different thing: it is part of the builder.
+
 **Verification gate** --- a script under `scripts/`, run after the build by `check.bat` or `test.bat`, that decides whether what the build produced is acceptable. It changes nothing in `TASKS` or the plugin chain; see [Adding a verification gate](#adding-a-verification-gate), which also says which wrapper it belongs in.
 
-**Build-time count** --- a named number the build derives and substitutes into prose, written `{{tbdocs:<name>}}` on a page. A new one is an entry in `deriveCounts` in [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/counts.mjs) plus a row in the table on [Authoring Pages](Authoring#counts); see [Adding a build-time count](#adding-a-build-time-count).
+**Build-time count** --- a named number the build derives and substitutes into prose, written `{{tbdocs:<name>}}` on a page. A new one is an entry in the plug-in's [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/plugins/twinbasic/counts.mjs), or, for a count any site could use, in `deriveCounts` in [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/counts.mjs) plus a row in the table on [Authoring Pages](Authoring#counts); see [Adding a build-time count](#adding-a-build-time-count).
 
 **Styling is not an extension point.** Style rules live under `docs/_sass/` and need no change to the task graph or the plugin chain. See [Project styling](Builder#project-styling) for where each rule belongs, the two-compilation model, and the dark-mode specificity trap: a rule that loses it applies in light mode and silently does not in dark.
 
@@ -38,7 +40,7 @@ How to extend `tbdocs` --- a new pipeline task, a markdown-it plugin, a render-w
 
 Two things produce the same symptom, and neither reports anything.
 
-**The watcher never sees the edit.** `serve.bat` watches `docs/`. `builder/` is at the repository root, so editing a builder module fires no rebuild.
+**The watcher never sees the edit.** `serve.bat` watches `docs/`. `builder/` and `plugins/` are at the repository root, so editing a module there fires no rebuild.
 
 **A forced rebuild still runs the old code.** If you touch a page to provoke a rebuild, the workers still have the previous module imported. A new task does not appear; a *changed* task goes on running its old body, which looks like the change having no effect.
 
@@ -647,6 +649,103 @@ Then extend `dispatch.submit`'s `render:i` callback to merge the new field, exac
 
 ---
 
+## Writing a plug-in
+
+A plug-in holds what the build does for one site alone. The builder never names one: `plugins:` in `_config.yml` lists the modules, each a path relative to the project root.
+
+    plugins:
+      - plugins/twinbasic/plugin.mjs
+
+Put a change in a plug-in when only this documentation needs it, such as anything about twinBASIC's packages. Put it in `builder/` when any site could use it, with a setting in `_config.yml` where sites would differ. No module in `builder/` may import one from `plugins/`.
+
+### 1. Export the object
+
+The module default-exports one object. Only `name` is required, and it must differ from every other plug-in's. This one writes a file into the online tree and prints a line about it:
+
+```js
+import path from "node:path";
+import { writeFileMkdirp } from "../../builder/write.mjs";
+
+const REL = "titles.json";
+
+export default {
+  name: "titles",
+
+  onlineFiles: () => [{ rel: REL, unsized: "it is written after the pages render" }],
+
+  tasks: {
+    writeTitles: {
+      expected: ["renderJoin", "prepDest"],
+      runOnMain: true,
+      ganttSection: "Write",
+      beforeCheck: true,
+      async execute(_inputs, ctx, state) {
+        const titles = state.pages.map((p) => p.frontmatter.title).filter(Boolean);
+        if (!ctx.opts.dryRun) await writeFileMkdirp(path.join(ctx.destRoot, REL), JSON.stringify(titles));
+        return { count: titles.length };
+      },
+      submit() {},
+    },
+  },
+
+  report({ results }) {
+    console.log(`  titles: ${results.get("writeTitles").count}`);
+  },
+};
+```
+
+### 2. Add tasks
+
+A task is defined as in [Define the task in `TASKS`](#4-define-the-task-in-tasks), and must name its `ganttSection`. Three more keys place it among the builder's tasks:
+
+| Key | Effect |
+|---|---|
+| `beforeCheck: true` | `checkReport` waits for the task. Set it on a task that writes a file, or `--check-audit-index` may look for the file too early. |
+| `searchSymbols: true` | `searchEntries` waits for the task and joins the `symbols` of its output onto the search entries. Each symbol is `{ name, container, url, primary }`. The search ranks a name first where `primary` is true. |
+| `declaredBefore: "<task>"` | The task is declared just before that task of the builder, not after all of them. The main thread takes the first ready task in declaration order, so a task that the lanes wait for needs this. |
+
+Work that takes more than a few milliseconds belongs on a lane. `lane` is the URL of a module that default-exports the handlers, and a task names one in `handler` in place of `runOnMain`:
+
+```js
+lane: new URL("./lane.mjs", import.meta.url).href,
+```
+
+A handler is `async (taskIdx, lane) => output`, where `lane` holds `ctx`, the lane's number and the functions `taskData` and `fanOutPayload`. A lane imports the module when it first runs one of the handlers. Import what a handler needs inside the handler, so that the other handlers do not wait for it.
+
+### 3. Use the other hooks
+
+| Hook | Form | When the build uses it |
+|---|---|---|
+| `options` | `{ "<name>": { type, value, help } }` | On the command line, beside the builder's own options. `--help` lists them. `type` is `"boolean"` or `"string"`, and `value` names a string's value in the help text. A given option is in `ctx.opts` under its name in camel case. |
+| `broadcast` | `(config) => { key: value }` | Before any lane task starts. A handler reads each value with `lane.taskData(key)` and `unpackShared`. |
+| `counts` | `({ pages, staticFiles }) => { name: number }` | Before the pages render. Each name becomes a [build-time count](#adding-a-build-time-count). |
+| `pageUrls` | `({ pages, config }) => Map<page, string\|null>` | Once every page's frontmatter is read, before anything uses a URL. It gives a page its URL in place of the frontmatter's `permalink:`; `null` leaves the page out of the site, as a draft. A page the map does not hold keeps its own. |
+| `markdown` | the URL of a module | When the main thread and each lane make their markdown-it instance. The module default-exports `(md, { config }) => void`, which adds the site's own rules after the builder's. A rule finds its page in `env.page`. |
+| `pageData` | `({ pages }) => Map<page, object>` | Before the pages go to the lanes: what a page's render needs from other pages. It is the page's `pluginData.<plug-in>`. |
+| `render` | the URL of a module | On every lane, for each page. See below. |
+| `onlineFiles` | `({ config, srcRoot }) => [{ rel, unsized }]` | Before the pages render. It names the files the plug-in's tasks write into the online tree, so that the link check knows them and the publish allowlist lets them through. `unsized` says why a page cannot state the file's size. A plug-in that names `sitemap.xml`, `robots.txt` or `llms.txt` writes it in place of the builder's own; the link check does not read such a sitemap. |
+| `packs` | `{ task, rels, texts }` | For files that a task makes in memory and whose sizes a page states. `task` is the task, `rels({ config, srcRoot })` names the files before it runs, and each function of `texts` makes the text of one `{{tbdocs:<name>}}` placeholder. Only one plug-in may have it. |
+| `refuseArchive` | `async ({ root, skip }) => string\|null` | Before the offline tree is archived. A returned reason fails the build. |
+| `llmsNote` | `({ config, url }) => string` | When `llms.txt` is written: sentences for its opening paragraph. |
+| `report` | `({ results, config, srcRoot, opts }) => boolean` | After the build: prints the plug-in's lines of the summary. `true` fails the build. |
+| `guard` | `async ({ results, config, srcRoot, opts, baseline }) => boolean` | At the end, after the page-count guard, for a check against a committed file. `baseline.write` says whether this build may rewrite that file. `true` fails the build. |
+
+The module that `render` names default-exports up to three things:
+
+- `page(p)` runs on the lane that rendered the page, after its HTML is made. What it returns is added to the page's `pluginData.<plug-in>`, which main-thread tasks can read once `renderJoin` is done. Use it for any work that reads each page's HTML.
+- `calloutLabel(text, page)` reads the label in a callout's `> [!NOTE] label` line. It returns `{ tags }`, the texts to draw beside the callout's title, or `{ error }`, which stops the build. Only one plug-in may have it. Without one, a label is drawn as it is written.
+- `boxes`, `{ name: "css-class" }`, defines boxes with a title, written `> [!NAME] title`. The site's stylesheet draws the class.
+
+The opening comment of [`plugins.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/plugins.mjs) is the full contract, with the exact moment of each call.
+
+### 4. Verify
+
+The build refuses a plug-in whose name, task, handler, option or count already exists, and the message names the plug-in. [`test/plugins.test.mjs`](Tools-Toolchain-Tests#plugins-test) tests those refusals and how the tasks join the graph.
+
+Then run `build.bat`, look for the new tasks in the chart on the [Build Info](BuildInfo) page, and work through [What a change obliges in the documentation](#what-a-change-obliges-in-the-documentation): a plug-in's tasks are documented as the builder's own are.
+
+---
+
 ## Adding a verification gate
 
 A gate runs after the build and decides whether what the build produced is acceptable. They are listed in `scripts/lib/gates.mjs`, in two sets, and two batch wrappers run them, each its set: [`check.bat`](Tools#checkbat) and [`test.bat`](Tools#testbat), through [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates). The entries on [Tools and Scripts](Tools) document which gate each set holds, in order, and `check_gate_lists.mjs` holds them to the list. Give a new gate its own entry on that page in the same change.
@@ -732,12 +831,15 @@ A count name is a number the build works out and substitutes into prose, so a se
 
 **A name must be a derivation over build state, never a stored constant.** A registry holding `pages: 908` only moves the stale figure from a page a contributor reads into a module nobody opens. A number that cannot be derived gets no name and stays a digit.
 
-Two shapes qualify. Most names count things `discover` already found: pages under a prefix, static files, packages. `attributeAnchors`, `enumerations` and `samples` each scan one page's `rawContent` for the pattern that makes an entry. That is legitimate because the page *is* the list, but changing that page's list formatting moves the number. Each scans only the lines outside code, which `proseLines` in `counts.mjs` gives them, so an example of the pattern in a fence is not counted; a new scan should do the same.
+Two shapes qualify. Most names count things `discover` already found: pages under a prefix, static files, packages. `attributeAnchors`, `enumerations` and `samples` each scan one page's `rawContent` for the pattern that makes an entry. That is legitimate because the page *is* the list, but changing that page's list formatting moves the number. Each scans only the lines outside code, which `proseLines` gives them, so an example of the pattern in a fence is not counted; a new scan should do the same.
 
-1. **Add the entry.** A function beside the others in
-   [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/counts.mjs),
-   returning a number from the `state` passed to `deriveCounts`, and a line in the object
-   it returns. That object's keys are the names a page may use, so nothing else registers it.
+1. **Add the entry.** A count of what this reference holds goes in the twinBASIC plug-in's
+   [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/plugins/twinbasic/counts.mjs):
+   a function beside the others, returning a number from the pages and static files it is
+   given, and a line in the object `referenceCounts` returns. That object's keys are the
+   names a page may use, so nothing else registers it. The builder's own
+   [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/counts.mjs)
+   has only the counts any site has: `pages`, `staticFiles` and `redirectStubs`.
 2. **Add the row** to the name table on [Authoring Pages](Authoring#counts). An
    undocumented name is one nobody will use.
 3. **Use it**, or do not. A name with no call sites is fine, and cheaper to add now than
@@ -750,7 +852,7 @@ Two shapes qualify. Most names count things `discover` already found: pages unde
 
 Then read the built page and check the number against the thing it counts. Nothing compares a derivation against reality: a name that returns the wrong number is as green as one that returns the right one.
 
-A value that is text, or that has to appear in a raw HTML block or on a table line, is not a count: `countPlugin` cannot reach it. `{{tbdocs:size:<site path>}}` and `{{tbdocs:packageTestRows}}` are the model for one. `expandDownloadPlaceholders` expands them in the page source, between the code mask and its restore in `applyPreRenderRewrites`; `checkPlaceholders` refuses what cannot be expanded, naming the file and the line; and the values reach the render workers in the shared payload, as `counts` does. A value that depends on a file written after the pages render cannot be known in time, and is refused. A value that a lane task computes while the pages render is the middle case, and the packed files' sizes are the model for it: `checkPlaceholders` names the pages that need the value, `dispatch` makes the render chunks that hold one wait for the task that has it ([`downloadSizes`](Pipeline-Stages#downloadsizes-main)), and that task broadcasts the value to the lanes. Every other page renders without waiting.
+A value that is text, or that has to appear in a raw HTML block or on a table line, is not a count: `countPlugin` cannot reach it. `{{tbdocs:size:<site path>}}` and `{{tbdocs:packageTestRows}}`, a text of the twinBASIC plug-in's `packs`, are the model for one. `expandDownloadPlaceholders` expands them in the page source, between the code mask and its restore in `applyPreRenderRewrites`; `checkPlaceholders` refuses what cannot be expanded, naming the file and the line; and the values reach the render workers in the shared payload, as `counts` does. A value that depends on a file written after the pages render cannot be known in time, and is refused. A value that a lane task computes while the pages render is the middle case, and the packed files' sizes are the model for it: `checkPlaceholders` names the pages that need the value, `dispatch` makes the render chunks that hold one wait for the task that has it ([`downloadSizes`](Pipeline-Stages#downloadsizes-main)), and that task broadcasts the value to the lanes. Every other page renders without waiting.
 
 ---
 
@@ -799,7 +901,7 @@ Read the README entry for a `builder/` file before editing it.
 
 No gate fails when a task's documentation goes stale, so run a grep before committing:
 
-    grep -rn "myTask" docs/ builder/
+    grep -rn "myTask" docs/ builder/ plugins/
 
 Triage every hit by the file it is in. Under `docs/` the legitimate homes are the four above; a hit anywhere else is a page that has grown a dependency on the task graph, or an ordinary English word (`dispatch` and `render` collide that way). For `bookAssemble`, expect one more diagram: `pdf-typeset-pipeline.dot` names it in a cluster label without modelling the graph.
 

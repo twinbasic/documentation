@@ -9,8 +9,15 @@
 // check flags before it and not the ones after. -h and --help end the parse
 // where they stand: nothing after them is read, and the options returned say
 // only `help`.
+//
+// A plug-in adds options of its own (builder/plugins.mjs, options). Which
+// plug-ins there are is in the _config.yml of the source tree that --src names,
+// so main() asks needsPlugins() first, and only a command line that asks for
+// help or has an option the engine does not know waits for them to load
+// (sourceRootOf).
 
-import { numberOption, parseCli, urlOption } from "../lib/cli.mjs";
+import { parseArgs } from "node:util";
+import { camelCase, numberOption, parseCli, urlOption } from "../lib/cli.mjs";
 
 export const OPTIONS = {
   src: { type: "string" },
@@ -22,7 +29,7 @@ export const OPTIONS = {
   "no-pdf": { type: "boolean" },
   "no-book": { type: "boolean" },
   "book-html": { type: "boolean" },
-  "no-help-archive": { type: "boolean" },
+  "no-offline-archive": { type: "boolean" },
   "tolerate-missing-images": { type: "boolean" },
   "fetch-assets": { type: "boolean" },
   "no-fetch-assets": { type: "boolean" },
@@ -32,8 +39,6 @@ export const OPTIONS = {
   "check-audit-index": { type: "boolean" },
   "check-findings": { type: "string" },
   "update-page-baseline": { type: "boolean" },
-  "update-symbol-baseline": { type: "boolean" },
-  "symbol-gaps": { type: "string" },
   serve: { type: "boolean" },
   "serve-book": { type: "boolean" },
   port: { type: "string" },
@@ -41,8 +46,9 @@ export const OPTIONS = {
   help: { type: "boolean", short: "h" },
 };
 
-// What -h and --help print. The flags are listed in the order of OPTIONS.
-export const USAGE = `usage: node builder/tbdocs.mjs [options]
+// What -h and --help print of the engine; usageOf adds the plug-ins' options.
+// The flags are listed in the order of OPTIONS.
+const USAGE = `usage: node builder/tbdocs.mjs [options]
 
 Builds the documentation site into three trees: the online copy, a file://
 browsable copy and the PDF tree, which holds the PDF book's volumes and the
@@ -64,9 +70,8 @@ that takes a value takes it as the next argument or as --flag=value.
                                _config.yml's also_build_book: false)
   --book-html                  also write book.html and its pictures into the PDF
                                tree, and check its links with --check
-  --no-help-archive            do not write the IDE help add-in's archive of the
-                               offline tree, add-in/Resources/HELP/site.zip, which
-                               a build of the documentation writes as its last step
+  --no-offline-archive         do not write the archive of the offline tree that
+                               _config.yml's offline_archive names
   --tolerate-missing-images    downgrade a missing book image from an error to a warning
   --fetch-assets               download missing remote assets, even when $CI is set
   --no-fetch-assets            never download; a missing remote asset is an error
@@ -78,8 +83,6 @@ that takes a value takes it as the next argument or as --flag=value.
   --check-findings <path>      implies --check; write the findings to a JSON file
   --update-page-baseline       record this build's page and static-file counts as
                                the new baseline
-  --update-symbol-baseline     record this build's symbol-index URLs as the new baseline
-  --symbol-gaps <path>         write the public symbols no page documents to a JSON file
   --serve                      start the dev server: watch, rebuild, live-reload
   --serve-book                 with --serve, also write the PDF tree (<dest>-pdf) and
                                set the book's volumes on each rebuild; without it
@@ -92,7 +95,7 @@ that takes a value takes it as the next argument or as --flag=value.
 Exit codes:
   0  nothing to report; with --serve, the server was stopped with Ctrl+C
   1  the build or its check found a problem: a link or integrity failure, a failed
-     build step, a fall in the page count, a symbol-index URL lost, or a book its
+     build step, a fall in the page count, a plug-in's check, or a book its
      typesetter refused or reported a problem in
   2  a refused command line (a --dest the build refuses included), a build stopped by
      the stall watchdog, with --serve a failed first build or a port in use, or a crash`;
@@ -108,14 +111,12 @@ export const DEFAULTS = Object.freeze({
   skipPdf: null,
   skipBook: null,
   bookHtml: false,
-  skipHelpArchive: false,
+  skipOfflineArchive: false,
   tolerateMissingImages: false,
   profileOffline: false,
   check: false,
   auditIndex: false,
   updatePageBaseline: false,
-  updateSymbolBaseline: false,
-  symbolGaps: null,
   checkFindings: null,
   serve: false,
   serveBook: false,
@@ -128,15 +129,86 @@ export const DEFAULTS = Object.freeze({
   stallTimeoutMs: 120000,
 });
 
-export function parseCommandLine(argv) {
+/**
+ * Throws when a plug-in's `options` are not of the form builder/plugins.mjs
+ * describes, or one has a name, or a key in the options returned, that the
+ * engine or a plug-in before it has. loadPlugins calls it, so a clash fails
+ * every build and not only the one whose command line has the option.
+ */
+export function checkPluginOptions(plugins) {
+  const names = new Set(Object.keys(OPTIONS));
+  const keys = new Set([...Object.keys(DEFAULTS), ...[...names].map(camelCase)]);
+  for (const plugin of plugins) {
+    for (const [name, { type, value, help } = {}] of Object.entries(plugin.options ?? {})) {
+      const refuse = (why) => {
+        throw new Error(`plug-in ${plugin.name}: option --${name} ${why}`);
+      };
+      if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name)) refuse("is not lower-case words with dashes between them");
+      if (names.has(name) || keys.has(camelCase(name))) refuse("already has a meaning");
+      if (type !== "boolean" && type !== "string") refuse("is neither a boolean nor a string");
+      if (typeof help !== "string" || !help) refuse("has no help");
+      if ((type === "string") !== (typeof value === "string")) refuse("names its value if and only if it takes one");
+      names.add(name);
+      keys.add(camelCase(name));
+    }
+  }
+}
+
+// The plug-ins' options in OPTIONS' form.
+const pluginOptions = (plugins) =>
+  Object.fromEntries(plugins.flatMap((p) => Object.entries(p.options ?? {}).map(([n, { type }]) => [n, { type }])));
+
+// The column the options' descriptions start in.
+const HELP_COLUMN = 31;
+
+/** What -h and --help print: the engine's options, then each plug-in's, then the exit codes. */
+export function usageOf(plugins = []) {
+  let own = "";
+  for (const plugin of plugins) {
+    const options = Object.entries(plugin.options ?? {});
+    if (!options.length) continue;
+    own += `\nOptions of the site's ${plugin.name} plug-in:\n\n`;
+    for (const [name, { value, help }] of options) {
+      const flag = `  --${name}${value ? ` <${value}>` : ""}`;
+      own += `${flag.padEnd(HELP_COLUMN - 1)} ${help.replaceAll("\n", `\n${" ".repeat(HELP_COLUMN)}`)}\n`;
+    }
+  }
+  return USAGE.replace("\nExit codes:\n", () => `${own}\nExit codes:\n`);
+}
+
+/** Whether `argv` cannot be answered without the plug-ins: it asks for help, or has an option the engine lacks. */
+export function needsPlugins(argv) {
+  try {
+    return parseCommandLine(argv).help === true;
+  } catch (err) {
+    return err?.code === "unknown-option";
+  }
+}
+
+/** The --src `argv` gives, whatever else is in it, or the default. */
+export function sourceRootOf(argv) {
+  const { values } = parseArgs({ args: argv, options: { src: OPTIONS.src }, strict: false, allowPositionals: true });
+  return typeof values.src === "string" && values.src ? values.src : DEFAULTS.src;
+}
+
+/**
+ * The options `argv` gives, over DEFAULTS. An option of one of `plugins` is
+ * there under its own key, only when it was given: `true`, or its value.
+ */
+export function parseCommandLine(argv, plugins = []) {
   const args = { ...DEFAULTS };
-  const cli = parseCli(argv, { options: OPTIONS, stopAt: ["help"] });
+  const own = pluginOptions(plugins);
+  const cli = parseCli(argv, { options: { ...OPTIONS, ...own }, stopAt: ["help"] });
   // -h and --help are answered before any value is read, so a bad --port
   // before one does not stop it. `help` is present only then, which keeps the
   // options of every other command line equal to DEFAULTS.
   if (cli.stopped === "help") return { ...args, help: true };
   for (const t of cli.tokens) {
     if (t.kind !== "option") continue;
+    if (Object.hasOwn(own, t.name)) {
+      args[t.key] = cli.values[t.key];
+      continue;
+    }
     switch (t.key) {
       case "src":
         args.src = t.value;
@@ -163,8 +235,8 @@ export function parseCommandLine(argv) {
       case "noBook":
         args.skipBook = true;
         break;
-      case "noHelpArchive":
-        args.skipHelpArchive = true;
+      case "noOfflineArchive":
+        args.skipOfflineArchive = true;
         break;
       case "bookHtml":
         args.bookHtml = true;
@@ -204,15 +276,6 @@ export function parseCommandLine(argv) {
         // whichever direction it moved. The build only ever raises it on its
         // own; lowering it is a deliberate act, so it takes a deliberate flag.
         args.updatePageBaseline = true;
-        break;
-      case "updateSymbolBaseline":
-        // The same for the URLs tB/symbols.json has published: record the
-        // current list whatever left it. See symbol-baseline.mjs.
-        args.updateSymbolBaseline = true;
-        break;
-      case "symbolGaps":
-        // Write the public symbols no page documents, as JSON, to a file.
-        args.symbolGaps = t.value;
         break;
       case "serve":
         args.serve = true;

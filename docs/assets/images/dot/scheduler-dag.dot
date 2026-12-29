@@ -79,7 +79,7 @@ digraph scheduler {
     ADi  [label=<archiveDeflate:i<BR/><FONT POINT-SIZE="10">[W]</FONT>>,  fillcolor="#e8f0fe", color="#4285f4"]
     AL   [label=<archiveLate<BR/><FONT POINT-SIZE="10">[M]</FONT>>,       fillcolor="#fef7e0", color="#f9ab00"]
     ALi  [label=<archiveLateDeflate:i<BR/><FONT POINT-SIZE="10">[W]</FONT>>, fillcolor="#e8f0fe", color="#4285f4"]
-    HA   [label=<helpArchive<BR/><FONT POINT-SIZE="10">[M]</FONT>>,       fillcolor="#fef7e0", color="#f9ab00"]
+    HA   [label=<offlineArchive<BR/><FONT POINT-SIZE="10">[M]</FONT>>,       fillcolor="#fef7e0", color="#f9ab00"]
     BP   [label=<bookPayload<BR/><FONT POINT-SIZE="10">[M]</FONT>>,       fillcolor="#fef7e0", color="#f9ab00"]
     WP   [label=<writePdf<BR/><FONT POINT-SIZE="10">[W]</FONT>>,          fillcolor="#e8f0fe", color="#4285f4"]
 

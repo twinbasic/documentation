@@ -32,7 +32,7 @@
 // kind rather than starting a twinBASIC IDE, a browser or VB6, and a default
 // path relative to the working folder, such as tbdocs's `docs`, finds nothing.
 // A case that names a file it needs lists it in `files`, name and content, and
-// the folder holds just that. No tree, no browser, no install; about a second.
+// the folder holds just that, before and after. No tree, no browser, no install; about a second.
 
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
@@ -40,7 +40,13 @@ import { availableParallelism, tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { DEFAULTS, parseCommandLine } from "../builder/command-line.mjs";
+import {
+  checkPluginOptions,
+  DEFAULTS,
+  needsPlugins,
+  parseCommandLine,
+  sourceRootOf,
+} from "../builder/command-line.mjs";
 import { destinationTrees } from "../builder/write.mjs";
 import {
   CliError,
@@ -708,11 +714,56 @@ function capture(fn) {
   check("tbdocs reads --stall-timeout in seconds", parsed(["--stall-timeout", "1.5"]).stallTimeoutMs === 1500);
   check(
     "tbdocs takes --name=value for every value flag",
-    pick(
-      ["--check-findings=f", "--symbol-gaps=g", "--port=81", "--dest=d"],
-      ["check", "checkFindings", "symbolGaps", "port", "dest"],
-    ) === show({ check: true, checkFindings: "f", symbolGaps: "g", port: 81, dest: "d" }),
+    pick(["--check-findings=f", "--port=81", "--dest=d"], ["check", "checkFindings", "port", "dest"]) ===
+      show({ check: true, checkFindings: "f", port: 81, dest: "d" }),
   );
+
+  // A plug-in's options (builder/plugins.mjs): there when given, and absent otherwise.
+  const text = { type: "string", value: "path", help: "x" };
+  const flag = { type: "boolean", help: "x" };
+  const plugins = [
+    { name: "a", options: { "some-gaps": text } },
+    { name: "b", options: { redo: flag } },
+    { name: "c" },
+  ];
+  const withPlugins = (args) => parseCommandLine(args, plugins);
+  check(
+    "tbdocs returns a plug-in's options under their own keys, and only those given",
+    show(withPlugins(["--some-gaps=g", "--redo", "--check"])) ===
+      show({ ...DEFAULTS, someGaps: "g", redo: true, check: true }) && show(withPlugins([])) === show(DEFAULTS),
+    show(withPlugins(["--some-gaps=g", "--redo", "--check"])),
+  );
+  check(
+    "tbdocs loads the plug-ins for --help and for an option the engine lacks, and for nothing else",
+    needsPlugins(["-h"]) && needsPlugins(["--redo"]) && !needsPlugins(["--check"]) && !needsPlugins(["--port", "x"]),
+  );
+  check(
+    "tbdocs finds --src among options it does not know, and defaults it",
+    sourceRootOf(["--some-gaps", "g", "--src", "s"]) === "s" &&
+      sourceRootOf(["--src=t", "--redo"]) === "t" &&
+      [[], ["--redo"], ["--src"], ["--src="]].every((args) => sourceRootOf(args) === "docs"),
+  );
+  const refusal = (options, before = []) => {
+    try {
+      checkPluginOptions([...before, { name: "p", options }]);
+      return "";
+    } catch (err) {
+      return err.message;
+    }
+  };
+  check("tbdocs takes options of the documented form", refusal({ "some-gaps": text, redo: flag }) === "");
+  for (const [what, options, why, before] of [
+    ["the engine's name", { check: flag }, "already has a meaning"],
+    ["a name whose key the engine uses", { "skip-pdf": flag }, "already has a meaning"],
+    ["another plug-in's name", { redo: flag }, "already has a meaning", plugins],
+    ["a name in capitals", { Redo: flag }, "is not lower-case words with dashes between them"],
+    ["another type", { redo: { type: "number", help: "x" } }, "is neither a boolean nor a string"],
+    ["no help", { redo: { type: "boolean" } }, "has no help"],
+    ["a string with no name for its value", { gaps: { type: "string", help: "x" } }, "names its value if and only if"],
+  ]) {
+    const got = refusal(options, before);
+    check(`tbdocs refuses a plug-in's option with ${what}`, got.includes(why), got);
+  }
   check(
     "tbdocs keeps the flags the negations set",
     pick(["--no-offline", "--no-pdf"], ["skipOffline", "skipPdf"]) === show({ skipOffline: true, skipPdf: true }),
@@ -798,7 +849,10 @@ try {
       for (const [name, content] of Object.entries(CASES[i].files ?? {}))
         await writeFile(path.join(cwd, name), content);
       results[i] = await runCase(CASES[i], cwd, env);
-      if (asksForHelp(CASES[i]) || LEAVES_EMPTY.has(CASES[i])) results[i].left = await readdir(cwd);
+      if (asksForHelp(CASES[i]) || LEAVES_EMPTY.has(CASES[i])) {
+        const given = Object.keys(CASES[i].files ?? {});
+        results[i].left = (await readdir(cwd)).filter((name) => !given.includes(name));
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), CASES.length) }, lane));

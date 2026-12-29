@@ -27,7 +27,7 @@ indexer/.packages/
 /.font-cache/
 
 # The help add-in's documentation archive is written by a local build of the
-# documentation (builder/help-archive-step.mjs) from docs/_site-offline, and is
+# documentation (builder/offline-archive-step.mjs) from docs/_site-offline, and is
 # too large to commit.
 /add-in/Resources/HELP/
 

@@ -29,7 +29,7 @@ built the way it is**, and keeps the decisions and open items that still decide 
 - **Bump a section's `indexed_from` when its package is re-indexed**: `sync --upgrade`,
   `analyze`, the pages, the bump, then a plain `sync`, which writes the new snapshots, and
   `derive`; commit the pages, the new `indexed_from`, the new snapshots and `derive`'s
-  `builder/package-api.json` together. `analyze` compares with the snapshot at `HEAD` and only
+  `plugins/twinbasic/package-api.json` together. `analyze` compares with the snapshot at `HEAD` and only
   when its `version` is the `indexed_from` tag; committing the snapshots on their own, or the
   bump without them, drops the next `analyze` into audit mode. The bump fails the build until
   each callout labelled with the old version is checked against the new one and its label
@@ -47,11 +47,11 @@ built the way it is**, and keeps the decisions and open items that still decide 
   `api.json`, regenerates the committed snapshots in the same commit**, with a plain `sync`
   (never `--upgrade`), which indexes each documented package again at its pin. Otherwise
   `analyze` reports the scanner's changes as changes to the API. Run `derive --check` too,
-  which reads the pinned build: a scanner change can change `builder/package-api.json`.
+  which reads the pinned build: a scanner change can change `plugins/twinbasic/package-api.json`.
 - **There is one scanner, `parseTwin`.** A misread declaration is fixed in
   `scripts/lib/twin-api.mjs` and pinned in `scripts/check_symbol_index.mjs`, never worked
   around in `indexer/`.
-- **`derive` regenerates `builder/package-api.json`**, the packages' declared API that the
+- **`derive` regenerates `plugins/twinbasic/package-api.json`**, the packages' declared API that the
   build's symbol index (`tB/symbols.json`, for the IDE help add-in) is annotated from
   ([WIP.HelpAddin.md, Stage 3](WIP.HelpAddin.md#stage-3-the-symbol-index-generated-by-the-docs-build));
   it needs a twinBASIC install (or `--release`). It is a step of every re-index (the bump above).
@@ -122,7 +122,7 @@ field or value the merge leaves alone included; otherwise a Declare under one br
 (tbKMode's `KfLowerIrql`) or a Sub and a Declare of one name in the two branches would read as
 unconditional. And **a Declare records what it binds** (`lib`, `libConst`, `entry`, `cdecl`,
 `fastcall`, `wide`, `params`, read by `declareParts`), so a tool checking a package's Declares
-against Windows reads the snapshot rather than parsing twinBASIC again; `builder/package-api.json`
+against Windows reads the snapshot rather than parsing twinBASIC again; `plugins/twinbasic/package-api.json`
 keeps no signatures.
 
 ## Pinning
@@ -192,7 +192,7 @@ once, silently, in a commit about the scanner.
   `AppGlobalClassProject`, and the three CEF builds are `cefPackage`.
 - **A contributed package's version is written as the IDE shows it, Major.Minor.Build.Revision**
   (owner, 2026-12-19), although TWINSERV's fields name Revision before Build. `versionString`
-  (`indexer/lib/sync.mjs`), `packageVersion` (`lib/package-tests.mjs`) and `settingsVersion`
+  (`indexer/lib/sync.mjs`), `packageVersion` (`plugins/twinbasic/package-test-projects.mjs`) and `settingsVersion`
   (`scripts/lib/local-package.mjs`) write it. The one exception is the name of a package's
   folder in the shared TWINSERV cache (`embeddedPackages`'s `key`), which keeps Revision before
   Build: other checkouts and the tblaunch repository name the folders so, and in the other order
@@ -203,7 +203,7 @@ once, silently, in a commit about the scanner.
 
 ## `derive`: the symbol index's packages
 
-`twin-index derive` (`lib/package-api.mjs`) writes `builder/package-api.json`, the input of the
+`twin-index derive` (`lib/package-api.mjs`) writes `plugins/twinbasic/package-api.json`, the input of the
 help add-in's symbol index.
 
 - **It reads the packages, not the snapshots or the store.** An `api.json` sorts types and

@@ -278,33 +278,42 @@ function pinIndexFieldLengths(builder) {
   };
 }
 
+// Whether the index drops lunr's English stop words: `search.stop_words` of
+// _config.yml, true unless the site says false. lunr's index pipeline drops
+// them, and its search pipeline never did, so on a site whose words of
+// substance are English stop words a query for one could never match: the
+// twinBASIC documentation's keywords `Do`, `For` and `With` among them, so it
+// says `stop_words: false` and the filter comes out.
+export function stopWordsOf(config) {
+  return config?.search?.stop_words !== false;
+}
+
 // The index's configuration, called on a new builder as lunr(config) calls
-// config. lunr's index pipeline drops English stop words, and its search
-// pipeline never did, so a query for `Do`, `For` or `With` (twinBASIC
-// keywords) could never match: the filter comes out.
-function configure(lunr, builder) {
+// config.
+function configure(lunr, builder, { stopWords = true } = {}) {
   builder.ref("id");
   for (const [name, attributes] of FIELDS) builder.field(name, attributes);
   builder.metadataWhitelist = ["position"];
   pinIndexFieldLengths(builder);
-  builder.pipeline.remove(lunr.stopWordFilter);
+  if (!stopWords) builder.pipeline.remove(lunr.stopWordFilter);
 }
 
-// A builder as lunr(config) makes one, before it adds anything.
-export function newBuilder(lunr) {
+// A builder as lunr(config) makes one, before it adds anything. `options` is
+// `{ stopWords }` (stopWordsOf), as every function here that builds takes it.
+export function newBuilder(lunr, options = {}) {
   const builder = new lunr.Builder();
   builder.pipeline.add(lunr.trimmer, lunr.stopWordFilter, lunr.stemmer);
   builder.searchPipeline.add(lunr.stemmer);
-  configure(lunr, builder);
+  configure(lunr, builder, options);
   return builder;
 }
 
 // The index of `docs` (search-data.json, parsed), on this thread, by lunr
 // itself: the one the split build must equal.
-export function buildIndex(lunr, docs) {
+export function buildIndex(lunr, docs, options = {}) {
   const twins = stemTwins(lunr, docs);
   return lunr(function () {
-    configure(lunr, this);
+    configure(lunr, this, options);
     for (const id in docs) this.add(entryFor(lunr, docs, id, twins));
   });
 }
@@ -434,8 +443,8 @@ export function sliceDocs({ first, segments, dropped, late }, read) {
 // and what mergeSlices takes: each term (in the order this builder met it)
 // with its document count and its postings field by field, and each field's
 // total length.
-export function addSlice(lunr, docs, twins) {
-  const builder = newBuilder(lunr);
+export function addSlice(lunr, docs, twins, options = {}) {
+  const builder = newBuilder(lunr, options);
   const twinSet = twins instanceof Set ? twins : new Set(twins);
   for (const id in docs) builder.add(entryFor(lunr, docs, id, twinSet));
 
@@ -567,12 +576,12 @@ export function assembleIndexJson(lunr, vectors, invertedIndex) {
 
 // The index of `docs` as lunr's JSON, every step on this thread, in `slices`
 // slices. Every slice count gives the same bytes, and they are lunr()'s.
-export function buildIndexJson(docs, { slices = 1, lunrPath = LUNR_PATH } = {}) {
+export function buildIndexJson(docs, { slices = 1, lunrPath = LUNR_PATH, stopWords = true } = {}) {
   const lunr = loadSearchLunr(lunrPath);
   const plan = planIndexSlices(lunr, docs, slices);
   const states = [];
   const added = plan.map((p) => {
-    const { state, added: a } = addSlice(lunr, p.docs, p.twins);
+    const { state, added: a } = addSlice(lunr, p.docs, p.twins, { stopWords });
     states.push(state);
     return a;
   });

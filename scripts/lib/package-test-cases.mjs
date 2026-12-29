@@ -3,9 +3,9 @@
 // project's [TestCase] Subs, what expect.json says a case does, and how a result is judged
 // against it. The markers that tie each callout of a section's pages to the cases behind it are
 // read by scripts/lib/test-markers.mjs.
-// lib/package-tests.mjs puts a project together; test/package-tests/README.md describes it all.
+// plugins/twinbasic/package-test-projects.mjs puts a project together; test/package-tests/README.md describes it all.
 
-import { EXPECT_FILE, RUNALL_FILE } from "../../lib/package-tests.mjs";
+import { EXPECT_FILE, RUNALL_FILE } from "../../plugins/twinbasic/package-test-projects.mjs";
 import { findCases } from "./tb-tests.mjs";
 
 export const ARCHES = ["win32", "win64"];

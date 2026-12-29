@@ -268,7 +268,7 @@ narrowed to a UserControl of our own.
   atoms stay flat; private memory grows by about 30 KB a load and the time of a load grows
   linearly, so each load leaves something on a list that a later load goes through. Not
   narrowed: a UserControl of our own, win64, a built exe, where the process waits.
-  `package_tests` avoids it with `CASES_PER_IDE` (`lib/package-tests.mjs`).
+  `package_tests` avoids it with `CASES_PER_IDE` (`plugins/twinbasic/package-test-projects.mjs`).
 - **Some VBCCR18 controls leave handles behind at each load and unload** of their form (win32,
   `GetGuiResources`, 300 loads): Animation, ImageList and SysInfo 4 GDI and 1 USER a load;
   FrameW and WindowedLabel 2 GDI; LinkLabel 1 GDI. They do not cause the stop above. Not
@@ -434,6 +434,25 @@ BETA 1052, met running `test/addin/integration.test.mjs`.
   (`shoot_docs.mjs`'s `gsSearch` now empties the box first). Keys sent with no delay lost more.
   Its `HandleSearchSelectAll` is the likely place. Not yet tried by hand. **Page affected**:
   GlobalSearch.md says nothing of Ctrl+A.
+
+### Add-in lanes that fail on BETA 1064
+
+Seen on 2026-12-29: each of the three passes on BETA 1063 and failed twice on BETA 1064, the same
+way. Not narrowed. Start them with
+`node scripts/addin_test.mjs --drover --only "^(designers|integration|ico-cur)$"`, and
+`--ide <install>\twinBASIC.exe` for another build.
+
+- **`integration` only has the build in it**: `test/addin/integration.test.mjs` expects
+  `loaded 0.15.1063`. Move the pin, as each earlier BETA did.
+- **`designers`: the Project Explorer's menu of a file with a custom designer has *File storage*
+  where *Add* was**, third, after *Open* and *Open with*. The five tests that fail may all follow
+  from that: later ones find no *Probe Other* in the submenu, or a menu left open over the page
+  (`#appOverlay`). Probably a new entry of the IDE's, which the pages under `docs/IDE/` would then
+  have to name; check them.
+- **`ico-cur`: `Pic.cur` opens in the ICO Designer with no status line** within the test's time,
+  where BETA 1063's said the icon is unsupported or corrupt. The add-in may have changed: the
+  test's opening comment says what to update (`ico-designer-cur-unreadable`, the NOTE on
+  `docs/IDE/AddIns/IcoEditor.md`).
 
 ### The IDE's tooltips
 

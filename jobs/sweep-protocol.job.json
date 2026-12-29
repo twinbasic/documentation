@@ -1,0 +1,112 @@
+{
+  "project": "twinBASIC-documentation",
+  "job": "sweep-protocol",
+  "version": "0.29",
+  "params": {
+    "tblaunch": null,
+    "out": null,
+    "ide": "",
+    "names": "Description,Hidden,ComExport"
+  },
+  "env": { "TB_IDE": "{ide}" },
+  "processes": [
+    {
+      "name": "cdp-win32",
+      "cwd": "..",
+      "plain": true,
+      "width": [1, 4],
+      "run": [
+        "node",
+        "scripts/sweep_attributes.mjs",
+        "--names",
+        "{names}",
+        "--arch",
+        "win32",
+        "--jobs",
+        "{n}",
+        "--out",
+        "{out}\\cdp-win32.md",
+        "--dump-results",
+        "{out}\\cdp-win32.json"
+      ]
+    },
+    {
+      "name": "protocol-win32",
+      "cwd": "..",
+      "plain": true,
+      "width": [1, 4],
+      "run": [
+        "node",
+        "scripts/sweep_attributes.mjs",
+        "--names",
+        "{names}",
+        "--arch",
+        "win32",
+        "--protocol",
+        "{tblaunch}\\tblaunch.exe",
+        "--jobs",
+        "{n}",
+        "--out",
+        "{out}\\protocol-win32.md",
+        "--dump-results",
+        "{out}\\protocol-win32.json"
+      ]
+    },
+    {
+      "name": "cdp-win64",
+      "cwd": "..",
+      "plain": true,
+      "width": [1, 4],
+      "run": [
+        "node",
+        "scripts/sweep_attributes.mjs",
+        "--names",
+        "{names}",
+        "--arch",
+        "win64",
+        "--jobs",
+        "{n}",
+        "--out",
+        "{out}\\cdp-win64.md",
+        "--dump-results",
+        "{out}\\cdp-win64.json"
+      ]
+    },
+    {
+      "name": "protocol-win64",
+      "cwd": "..",
+      "plain": true,
+      "width": [1, 4],
+      "run": [
+        "node",
+        "scripts/sweep_attributes.mjs",
+        "--names",
+        "{names}",
+        "--arch",
+        "win64",
+        "--protocol",
+        "{tblaunch}\\tblaunch64.exe",
+        "--jobs",
+        "{n}",
+        "--out",
+        "{out}\\protocol-win64.md",
+        "--dump-results",
+        "{out}\\protocol-win64.json"
+      ]
+    },
+    {
+      "name": "compare-win32",
+      "cwd": "..",
+      "plain": true,
+      "after": ["cdp-win32", "protocol-win32"],
+      "run": ["node", "scripts/compare_sweeps.mjs", "{out}\\cdp-win32.json", "{out}\\protocol-win32.json"]
+    },
+    {
+      "name": "compare-win64",
+      "cwd": "..",
+      "plain": true,
+      "after": ["cdp-win64", "protocol-win64"],
+      "run": ["node", "scripts/compare_sweeps.mjs", "{out}\\cdp-win64.json", "{out}\\protocol-win64.json"]
+    }
+  ]
+}

@@ -86,7 +86,7 @@ const results = await pipeline(
 const followUps = [
   'Read every drafted page against its source before committing it; the drafts are drafts.',
   'Run build.bat and check.bat; a new page may need a nav parent or a link fixed.',
-  "Commit each section's pages with its new indexed_from, the new snapshots (indexer/snapshots/) and, for a built-in or default package, builder/package-api.json from twin-index derive (WIP.Indexer.md, Rules).",
+  "Commit each section's pages with its new indexed_from, the new snapshots (indexer/snapshots/) and, for a built-in or default package, plugins/twinbasic/package-api.json from twin-index derive (WIP.Indexer.md, Rules).",
 ]
 if (packages.some((p) => p.mode === 'audit')) {
   followUps.push(

@@ -55,9 +55,11 @@ export class WorkerPool {
     return w;
   }
 
-  sendInit(sab, ctx) {
+  // `pluginHandlers` is the plug-ins' lane modules and their handlers' ids
+  // (builder/plugins.mjs, laneHandlers), which a lane takes with the build.
+  sendInit(sab, ctx, pluginHandlers = []) {
     for (const w of this._workers) {
-      w.postMessage({ init: true, sab, ctx });
+      w.postMessage({ init: true, sab, ctx, pluginHandlers });
     }
     this._buildCount++;
   }

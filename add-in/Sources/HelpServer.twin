@@ -156,7 +156,7 @@ Private Class HelpServer
     ' ---- the archive ----
 
     ' Reads the central directory: no zip64, no data descriptors, the entries
-    ' as lib/help-archive.mjs writes them.
+    ' as lib/offline-archive.mjs writes them.
     Private Function ReadDirectory() As Boolean
         Dim eocd As Long = UBound(Zip) + 1 - 22
         Do While eocd >= 0
@@ -357,7 +357,7 @@ Private Class HelpServer
         End If
         If i >= 0 Then Return Reply("200 OK", i, headOnly)
         ' A page or a download the archive leaves out (the build's
-        ' HELP_ARCHIVE_SKIP), or a file newer than it, is on the site.
+        ' offline_archive skip list), or a file newer than it, is on the site.
         If Len(Fallback) > 0 Then Return Reply("302 Found", -1, headOnly, Fallback & target & query)
         Return Reply("404 Not Found", Lookup("404.html"), headOnly)
     BadRequest:

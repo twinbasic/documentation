@@ -35,6 +35,7 @@ import {
   sliceDocs,
   sliceVectors,
   stemTwins,
+  stopWordsOf,
   unpackTotals,
 } from "../builder/search-index.mjs";
 import { packSearchEntries, readSearchEntries } from "../builder/search.mjs";
@@ -91,6 +92,26 @@ function fixture(count) {
   }
   return docs;
 }
+
+describe("lunr's stop words", () => {
+  const lunr = loadSearchLunr();
+  const docs = fixture(120);
+
+  test("the index drops them unless the site's search: says stop_words: false", () => {
+    assert.equal(stopWordsOf({}), true);
+    assert.equal(stopWordsOf({ search: { stop_words: true } }), true);
+    assert.equal(stopWordsOf({ search: { stop_words: false } }), false);
+  });
+
+  test("without the filter `with` is a term, and the split build is lunr()'s either way", () => {
+    const kept = buildIndex(lunr, docs, { stopWords: false });
+    assert.ok("with" in kept.invertedIndex);
+    assert.ok(!("with" in buildIndex(lunr, docs).invertedIndex));
+    for (const slices of [1, 3]) {
+      assert.equal(buildIndexJson(docs, { slices, stopWords: false }), JSON.stringify(kept));
+    }
+  });
+});
 
 describe("the split build is lunr()'s", () => {
   const lunr = loadSearchLunr();

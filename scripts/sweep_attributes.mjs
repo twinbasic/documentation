@@ -99,9 +99,10 @@ import {
   verifyMismatches,
 } from "./lib/attribute-sweep.mjs";
 import { SITE_LIST, renderSite } from "./lib/attribute-sites.mjs";
+import { TBLAUNCH_ARGS, compileProject as compileOverProtocol } from "./lib/tb-automation.mjs";
 import { compileProject } from "./lib/tb-build.mjs";
-import { leaseSlot, sleep, wantShow } from "./lib/tb-ide.mjs";
-import { checkHarness } from "./lib/harness-settings.mjs";
+import { TARGETS, leaseSlot, sleep, wantShow } from "./lib/tb-ide.mjs";
+import { checkHarness, timeoutMs } from "./lib/harness-settings.mjs";
 import { buildNumber, findIde, unsupportedIde } from "./lib/tb-install.mjs";
 import { packTree } from "./lib/tb-project.mjs";
 import { finishTidy, keepRunFolder, startTidy, sweepRunFolders } from "./lib/tb-registry.mjs";
@@ -163,6 +164,17 @@ accepts, laid against Reference/Attributes.md.
   --show, --hide      show the IDEs on the desktop, or keep them private
   --timeout <secs>    the compile's limit for one build (default: test/harness.json's
                       compile, test/harness.md)
+  --arch <target>     win32 or win64 (default win32): the target the probes are
+                      compiled for
+  --protocol <exe>    compile over the IDE automation protocol (lib/tb-automation.mjs)
+                      in this IDE, such as tblaunch.exe or tblaunch64.exe of a
+                      tblaunch install, instead of over CDP in twinBASIC.exe;
+                      --ide still names the install whose token table and build
+                      number are read
+  --protocol-args <JSON>
+                      with --protocol: the IDE's arguments' template, holding
+                      {pipe}, {profile} and {project} (default: tblaunch's,
+                      ["ide","{project}","--automation","{pipe}","--profile","{profile}"])
   -h, --help          print this text and exit
 
 A report is written even when the run is cut short, and says so at the top.
@@ -199,6 +211,9 @@ const { values } = withUsageError(
         show: { type: "boolean", default: false },
         hide: { type: "boolean", default: false },
         timeout: { type: "string" },
+        arch: { type: "string" },
+        protocol: { type: "string" },
+        "protocol-args": { type: "string" },
         help: { type: "boolean", short: "h", default: false },
       },
       stopAt: ["help"],
@@ -213,6 +228,32 @@ if (values.listSites) {
 
 const opt = withUsageError(() => {
   refuseTogether(values, ["show", "hide"]);
+  // Over the protocol the IDE always goes on the lane's private desktop.
+  refuseTogether(values, ["protocol", "show"]);
+  if (values.protocolArgs !== undefined && values.protocol === undefined) {
+    throw new CliError("bad-value", "--protocol-args needs --protocol", {
+      option: "--protocol-args",
+      value: values.protocolArgs,
+    });
+  }
+  let protocol = null;
+  if (values.protocol !== undefined) {
+    let args = TBLAUNCH_ARGS;
+    if (values.protocolArgs !== undefined) {
+      try {
+        args = JSON.parse(values.protocolArgs);
+      } catch {
+        args = null;
+      }
+      if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) {
+        throw new CliError("bad-value", "--protocol-args must be a JSON array of strings", {
+          option: "--protocol-args",
+          value: values.protocolArgs,
+        });
+      }
+    }
+    protocol = { exe: path.resolve(values.protocol), args };
+  }
   const forms = choiceOption(values.forms ?? "smart", { option: "--forms", choices: ["bare", "smart", "all"] });
   const csv = (v) =>
     v === undefined
@@ -244,6 +285,8 @@ const opt = withUsageError(() => {
     });
   }
   return {
+    arch: choiceOption(values.arch ?? TARGETS[0], { option: "--arch", choices: TARGETS }),
+    protocol,
     forms,
     names,
     sites,
@@ -281,6 +324,8 @@ if (!values.dryRun && (!IDE || !existsSync(IDE))) {
       "pass --ide <twinBASIC.exe>, set TB_IDE, or unpack a twinBASIC_IDE_BETA_<n> folder on your Desktop",
   );
 }
+if (!values.dryRun && opt.protocol && !existsSync(opt.protocol.exe))
+  die(EXIT_ERROR, `no IDE at ${opt.protocol.exe} (--protocol)`);
 const SHOW = wantShow({ show: values.show, hide: values.hide });
 
 // ------------------------------------------------------------ the universe
@@ -395,6 +440,8 @@ function stageBatch(probes, lane) {
     put(`${p.tag}.twin`, renderSite(p.site, p.tag, p.attr));
     files.set(`${p.tag}.twin`.toLowerCase(), p);
   }
+  // Over the protocol the IDE is given the folder, which tblaunch packs itself.
+  if (opt.protocol) return { proj: null, dir, files };
   const proj = path.join(lane.work, `b${index}.twinproj`);
   packTree(proj, dir);
   return { proj, dir, files };
@@ -414,21 +461,35 @@ async function buildOnce(probes, lane) {
   for (let attempt = 0; ; attempt++) {
     try {
       staged = stageBatch(all, lane);
-      r = await compileProject({
-        project: staged.proj,
-        ide: IDE,
-        slot: lane.slot,
-        show: SHOW,
-        ...(opt.timeout ? { timeout: opt.timeout * 1000 } : {}),
-      });
+      // Both answer with tbbuild's codes, rows and crash files; over the protocol the IDE opens
+      // the folder, which is removed only once the compile has returned.
+      r = opt.protocol
+        ? await compileOverProtocol({
+            project: staged.dir,
+            ide: opt.protocol,
+            slot: lane.slot,
+            arch: opt.arch,
+            timeout: opt.timeout ? opt.timeout * 1000 : timeoutMs("compile"),
+          })
+        : await compileProject({
+            project: staged.proj,
+            ide: IDE,
+            slot: lane.slot,
+            arch: opt.arch,
+            show: SHOW,
+            ...(opt.timeout ? { timeout: opt.timeout * 1000 } : {}),
+          });
     } catch (e) {
       r = { code: 2, message: e.message, rows: [], crashFiles: [] };
     }
     if (staged && !values.keep) rmSync(staged.dir, { recursive: true, force: true });
-    if (staged && !values.keep) rmSync(staged.proj, { force: true });
+    if (staged?.proj && !values.keep) rmSync(staged.proj, { force: true });
     if (r.code === 0 || r.code === 1 || r.code === 3 || r.code === 4) break;
     if (attempt === 1 || !staged)
-      return { kind: "harness", why: `tbbuild exited ${r.code}: ${r.message.split("\n")[0]}` };
+      return {
+        kind: "harness",
+        why: `${opt.protocol ? "the compile over the protocol" : "tbbuild"} exited ${r.code}: ${r.message.split("\n")[0]}`,
+      };
     await sleep(3000);
   }
   if (r.code === 4) {
@@ -590,7 +651,7 @@ function report(agg, dep, meta) {
   a(
     `${meta.attrProbes} attribute probes over ${agg.size} names and ${SITES.length - voidSites.size} of ${SITES.length} sites ` +
       `(${voidSites.size} voided), ${stats.builds} builds, ${stats.splits} splits. ` +
-      `Forms: \`${opt.forms}\`. Compared against \`Reference/Attributes.md\` (${docEntries.length} entries).`,
+      `Forms: \`${opt.forms}\`, compiled for \`${opt.arch}\`. Compared against \`Reference/Attributes.md\` (${docEntries.length} entries).`,
   );
   a();
   a(
@@ -838,6 +899,7 @@ function emit(build, verify, incomplete) {
         {
           build,
           forms: opt.forms,
+          arch: opt.arch,
           incomplete: incomplete ?? null,
           canaries: EXPECTED_CANARIES,
           voidSites: Object.fromEntries(voidSites),
@@ -883,7 +945,8 @@ async function main() {
   run.build = build;
   say(
     `sweep: ${universe.size} names (${[...universe.values()].filter((u) => u.doc).length} documented), ` +
-      `${SITES.length} sites, BETA ${build}`,
+      `${SITES.length} sites, BETA ${build}, ${opt.arch}, ` +
+      (opt.protocol ? `over the protocol in ${opt.protocol.exe}` : "over CDP"),
   );
   if (values.dryRun) {
     let n = 0;

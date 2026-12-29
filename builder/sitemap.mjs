@@ -5,7 +5,8 @@
 // Entries are sorted alphabetically by absolute URL so a re-run produces
 // byte-identical output (§7.D3).
 //
-// Writes two files into destRoot/.
+// Writes two files into destRoot/, less one that a plug-in writes instead
+// (`given`: onlineFiles, plugins.mjs).
 
 import path from "node:path";
 
@@ -13,7 +14,7 @@ import { absoluteUrl } from "./url.mjs";
 import { escapeMarkupAndQuotes } from "./escape.mjs";
 import { writeFileMkdirp } from "./write.mjs";
 
-export async function writeSitemap(pages, site, destRoot, precomputedUrls) {
+export async function writeSitemap(pages, site, destRoot, precomputedUrls, given = new Set()) {
   const config = site.config;
 
   const sitemapUrls = [...(precomputedUrls ?? deriveSitemapUrls(pages, site))].sort();
@@ -25,8 +26,11 @@ export async function writeSitemap(pages, site, destRoot, precomputedUrls) {
   // defensive.
   const sourceHasRobots = pages.some((p) => p.permalink === "/robots.txt");
 
-  const writes = [writeFileMkdirp(path.join(destRoot, "sitemap.xml"), xml)];
-  if (!sourceHasRobots) {
+  const writes = [];
+  const ownSitemap = !given.has("sitemap.xml");
+  if (ownSitemap) writes.push(writeFileMkdirp(path.join(destRoot, "sitemap.xml"), xml));
+  const ownRobots = !sourceHasRobots && !given.has("robots.txt");
+  if (ownRobots) {
     writes.push(writeFileMkdirp(path.join(destRoot, "robots.txt"), renderRobotsTxt(config)));
   }
 
@@ -35,7 +39,8 @@ export async function writeSitemap(pages, site, destRoot, precomputedUrls) {
   // `xml` rides back so the fused link check (builder/check.mjs) can run
   // --check-sitemap against the string that was written rather than
   // reading the file back -- same bytes, one fewer round trip.
-  return { entries: sitemapUrls.length, robots: !sourceHasRobots, xml };
+  // A plug-in's sitemap is not checked: null says that none was written here.
+  return { entries: ownSitemap ? sitemapUrls.length : 0, robots: ownRobots, xml: ownSitemap ? xml : null };
 }
 
 // Derive the set of sitemap URLs from the in-memory page set, applying

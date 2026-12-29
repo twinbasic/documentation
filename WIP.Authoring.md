@@ -68,7 +68,7 @@ Formatting conventions:
 
 - Heading levels: the page title is `#` (a *chapter* -- a page may legitimately have more than one). Top-level sections (Example, See Also, ...) are `##`; subsections `###`. Do **not** skip `##` with the `# Title` -> `### Example` pattern many older pages use: it is a heading-order defect on the built site. `headingLevelNormalizePlugin` in [builder/render.mjs](builder/render.mjs) repairs those pages at build time (it raises `h3`->`h2` on any page that uses h1 and h3 but no h2), so existing pages need no mass edit -- but new content must use correct levels, and pages that already mix `##` and `###` are left untouched. A mixed page that skips a level is a real defect the normalizer does not repair; axe's `heading-order` rule guards the sample against it.
 - `**...**` for keywords/literal tokens; `*...*` for placeholders/arguments.
-- Code blocks use ` ```tb ` (highlighted via Shiki using the vendored `builder/twinbasic.tmLanguage.json` grammar).
+- Code blocks use ` ```tb ` (highlighted via Shiki using the vendored `plugins/twinbasic/twinbasic.tmLanguage.json` grammar).
 - Parameter lists use the deflist `term` + `: definition` indentation pattern (NOT the MS-style markdown table).
 - **The page of a control that has a Toolbox tile starts its opening sentence with the tile's icon** (owner, 2026-11-18): `![](../../../Images/Toolbox/<Control>.png){:width="24" height="24"} A **<Control>** is ...`, the path from the page's folder to `docs/Reference/Images/Toolbox/`. Controls.md has the same image before the control's link. The alt text is empty, since the name stands beside the icon. The pictures come from `shoot_docs.mjs` (setup `toolbox-icons`, [WIP.Screenshots.md](WIP.Screenshots.md#project-setup-pictures-owner)), never from a file made by hand.
 - An image names the dark `X.png` only, never `X.light.png`, `X.svg` or `X.light.svg`: the build pairs the two themes and shows each theme's SVG where `shoot_docs --svg` wrote one. `png` in the attribute block (`{:width="190" height="337" png}`) keeps that picture's PNG in every output, and `secondary` shows it at 3/4 of its size in the column (`SECONDARY_SCALE` in `builder/render.mjs`): **an IDE page that shows a picture of the Help Add-In marks it `secondary`** (owner). **Everything an IDE page says about an add-in goes in a `> [!ADDIN] <title>` box** (owner: it does not document the product directly), after the IDE's own behaviour, linking to the section of the add-in's page that has the details ([Authoring, What an add-in adds to the IDE](docs/Documentation/Authoring.md#what-an-add-in-adds-to-the-ide)). It is grey, and a `<details open>` outside the book; the book unwraps it. The rules are in [Authoring, A picture in both themes](docs/Documentation/Authoring.md#a-picture-in-both-themes) and the section after it.
@@ -110,7 +110,7 @@ them reaches the HTML --- `grep -r indexed_from docs/_site` returns nothing, bec
 in `template.mjs` iterates frontmatter generically; every consumer reads a named field. The
 build reads one of them, `exclude_from_docs`, for one purpose: the symbol index's count of
 public symbols that no page documents leaves those names out (`reportableGaps` in
-[builder/symbols.mjs](builder/symbols.mjs); `--symbol-gaps` writes the list). Leave them
+[plugins/twinbasic/symbols.mjs](plugins/twinbasic/symbols.mjs); `--symbol-gaps` writes the list). Leave them
 all in place.
 
 | Key | Means |
@@ -130,7 +130,7 @@ how the indexer ties a section to its snapshots: [indexer/README.md](indexer/REA
 
 **Bump `indexed_from` whenever a package is re-indexed against a newer build**, in the same
 commit as the content it adds, and write the new snapshots into `indexer/snapshots/` in it
-(`node indexer/twin-index.mjs sync`), with `builder/package-api.json` for a built-in or
+(`node indexer/twin-index.mjs sync`), with `plugins/twinbasic/package-api.json` for a built-in or
 default package (`node indexer/twin-index.mjs derive`). A stale value is worse than none: it asserts a
 completeness check was run against a build that no longer matches the package.
 
@@ -151,7 +151,7 @@ bare as a boolean and as null, and `symbolPages` fails the build on any entry th
 string, rather than index it as `true`.
 
 Summary pages outside `/tB/` are read as well (`SUMMARY_PAGES` in
-[builder/symbols.mjs](builder/symbols.mjs)): each name of their `symbols:` is at the `##`
+[plugins/twinbasic/symbols.mjs](plugins/twinbasic/symbols.mjs)): each name of their `symbols:` is at the `##`
 heading of that name, a `type` on `Reference/Data-Types.md` and a `keyword` on
 `Reference/Literal-Keywords.md` (owner, 2026-10-29: one page for **Nothing**, **Null**,
 **Empty**, **True** and **False**, a section each). `keyword` rather than `constant`, because
@@ -381,7 +381,7 @@ Sentence shape and voice; the tables further down cover word choice.
 
    **A known twinBASIC defect that silently gives a wrong result is a `> [!WARNING]` until a fixed build is released** (owner's rule): a wrong value with no error raised is data corruption the reader cannot see. A crash is a WARNING too (unsaved data is lost), and so is an error that hides a silent part (a procedure run twice before the error). A defect the reader cannot miss and that loses nothing --- an error raised, a statement refused --- is a `> [!NOTE]`. Name the build in either, in its label (next paragraph). **Once a fixed build is released, the callout goes** (owner's rule): the documentation is not a record of past defects, so the page then states the correct behaviour with no mention of the defect. The defect's BUGS-TO-REPORT entry says in its HTML comment which page carries the callout, so the callout is removed when the entry is retired.
 
-   **A callout says what it applies to in its label, the rest of its `[!TYPE]` line, and never in its text** (owner's rule): `> [!WARNING] BETA 1010` for a fact of that twinBASIC build, `> [!NOTE] since BETA 984` for one true from that build on, `> [!WARNING] 1.0.0.4` for one of that version of the page's own package, and `> [!NOTE] 1.6.1.151, BETA 1010` for both. `BETA` is upper case and a package version is bare, all four parts. The text then starts with the fact: never "In twinBASIC BETA 1010, ...", "BETA 1010 has a defect: ..." or "In version 1.0.0.4, ...". The build draws each item as a tag after the title and fails on anything else after `[!TYPE]`, and on a package version other than the section's `indexed_from` (`lib/callout-labels.mjs`). A label belongs on what is true of one build or one version, a defect above all; a callout that holds as well as that something true of every build is split in two. **In a contributed package's section every callout has a label** (owner's rule), the section's version for what the package does, so that moving the section to a new version sends each one back to be checked; the build refuses one without. **`> [!WARNING] timeless`** (owner's rule) marks a callout no new build or version can change: a fact of Windows or COM, behaviour the package exists to reproduce (the Scripting Runtime's, for an FSO replacement), or a design decision the sources state. It stands alone, draws no tag, and is never listed to check again; the package's test cases still cover what the package itself does.
+   **A callout says what it applies to in its label, the rest of its `[!TYPE]` line, and never in its text** (owner's rule): `> [!WARNING] BETA 1010` for a fact of that twinBASIC build, `> [!NOTE] since BETA 984` for one true from that build on, `> [!WARNING] 1.0.0.4` for one of that version of the page's own package, and `> [!NOTE] 1.6.1.151, BETA 1010` for both. `BETA` is upper case and a package version is bare, all four parts. The text then starts with the fact: never "In twinBASIC BETA 1010, ...", "BETA 1010 has a defect: ..." or "In version 1.0.0.4, ...". The build draws each item as a tag after the title and fails on anything else after `[!TYPE]`, and on a package version other than the section's `indexed_from` (`plugins/twinbasic/callout-labels.mjs`). A label belongs on what is true of one build or one version, a defect above all; a callout that holds as well as that something true of every build is split in two. **In a contributed package's section every callout has a label** (owner's rule), the section's version for what the package does, so that moving the section to a new version sends each one back to be checked; the build refuses one without. **`> [!WARNING] timeless`** (owner's rule) marks a callout no new build or version can change: a fact of Windows or COM, behaviour the package exists to reproduce (the Scripting Runtime's, for an FSO replacement), or a design decision the sources state. It stands alone, draws no tag, and is never listed to check again; the package's test cases still cover what the package itself does.
 
    **Every callout labelled `BETA <n>` names what checks it** (owner, 2026-11-03), in `<!-- test: ... -->` on the line directly above it or a region around it, the grammar of a contributed section's markers (`scripts/lib/test-markers.mjs`): `bug <slug>`, `lane <suite>:<lane>`, `sample <id>` (a fence with that `id=`), `errors <name>`, `llvm <mode>`, `static <mode>`, or `none -- <reason>` when no program can check it. A fixed bug's correct behaviour goes into an inline test, a `check_run` sample or the error data, not into prose alone. A statement that needs a run whose code would tell the reader nothing is checked by a **`probe`** fence: a sample the reader never sees, with an `id=` a marker names, and `arch=win32,win64` when the 64-bit half matters (`Tools-Samples.md#probes`; the FAQ's msvbvm60 list is one). The callouts of a generated Common Errors section need no marker. `check_callout_evidence.mjs` in `test.bat` refuses a labelled callout without one, an item naming what does not exist, and a probe no marker names; `recheck_callouts.mjs` runs the evidence on a new build ([WIP.Indexer.md, Rules](WIP.Indexer.md#rules)).
 
@@ -503,7 +503,7 @@ name a type declares, so a property's Get, Let and Set and the overloads of a na
 Anything deliberately undocumented belongs in the landing page's `exclude_from_docs` or
 `exclude_kinds` (see [Authoring-only frontmatter](#authoring-only-frontmatter)), not left in
 the list. When the batch is done, bump `indexed_from` and commit the new snapshots and
-`derive`'s `builder/package-api.json` with it; the
+`derive`'s `plugins/twinbasic/package-api.json` with it; the
 rules and the reasons are in [WIP.Indexer.md](WIP.Indexer.md#rules).
 
 ## twinBASIC deviations from VBA to flag

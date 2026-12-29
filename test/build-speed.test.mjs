@@ -44,7 +44,8 @@ const BUILD = {
   "render:0": lane(0, 500, 4000, "Render"),
   "render:1": lane(1, 600, 5000, "Render"),
   searchIndex: main(6000, 6500),
-  addinProject: main(7000, 7100),
+  // A plug-in's task: its timing names its section, as the scheduler gives it.
+  addinProject: { ...main(7000, 7100), ganttSection: "Write" },
 };
 
 describe("readChart", () => {

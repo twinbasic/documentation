@@ -2,16 +2,16 @@
 //
 // Usage: node builder/tbdocs.mjs [--src <path>] [--dest <path>]
 //        [--baseurl <prefix>] [--url <origin>] [--dry-run]
-//        [--no-offline] [--no-pdf] [--no-book] [--no-help-archive] [--tolerate-missing-images]
+//        [--no-offline] [--no-pdf] [--no-book] [--no-offline-archive] [--tolerate-missing-images]
 //        [--fetch-assets | --no-fetch-assets] [--profile-offline]
 //        [--check | --no-check] [--check-audit-index]
 //        [--check-findings <path>] [--serve] [--serve-book] [--port <N>]
-//        [--update-page-baseline] [--update-symbol-baseline]
-//        [--symbol-gaps <path>] [--stall-timeout <seconds>] [-h | --help]
+//        [--update-page-baseline] [--stall-timeout <seconds>] [-h | --help]
+//        and the options of the site's plug-ins
 //
 // builder/command-line.mjs reads these, in the order given; a flag that
-// takes a value also takes it as --flag=value. -h and --help print the
-// USAGE text there and exit 0 before anything is built.
+// takes a value also takes it as --flag=value. -h and --help print
+// usageOf's text there and exit 0 before anything is built.
 //
 // --check runs the link + integrity check over the HTML the build
 // already holds in worker memory, instead of writing ~270 MB out and
@@ -22,15 +22,17 @@
 // --check-audit-index additionally diffs the derived tree index against
 // what actually landed on disk; see builder/check.mjs.
 //
-// A build of the documentation tree writes the IDE help add-in's archive of the
-// offline tree, add-in/Resources/HELP/site.zip, once the offline tree is
-// complete and before the Gantt chart is injected (the helpArchive task,
-// builder/help-archive-step.mjs). --no-help-archive skips it.
+// A build of a site whose _config.yml has offline_archive: writes an archive of
+// the offline tree (the documentation's is the IDE help add-in's,
+// add-in/Resources/HELP/site.zip), once the offline tree is complete and before
+// the Gantt chart is injected (the offlineArchive task,
+// builder/offline-archive-step.mjs). --no-offline-archive skips it.
 //
-// Every build of a tree whose _config.yml declares addin_project also packs the
-// IDE help add-in's project file into the online tree, as a download, with that
-// archive in it when this build wrote one (builder/addin-project.mjs, the
-// addinProject task, which waits for helpArchive).
+// The site's plug-ins, which _config.yml's plugins: names, add tasks to the
+// graph, lines to the summary and guards to its end (builder/plugins.mjs). The
+// twinBASIC plug-in writes the symbol index, tB/symbols.json, and its
+// addinProject task packs the IDE help add-in's project file into the online
+// tree, with that archive in it when this build wrote one.
 //
 // A build that writes the PDF tree also sets the PDF book's volumes from it, on
 // the lanes, each a PDF in the same tree (the typesetPlan task, its pieces, and
@@ -53,22 +55,31 @@
 // stall watchdog, with --serve a failed first build or a port in use, or a
 // crash).
 
-import { promises as fs } from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import yaml from "js-yaml";
 import pc from "picocolors";
 
 import { inCi } from "../lib/ci.mjs";
 import { exitOnCrash, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { PROJECT_ROOT } from "./project-root.mjs";
 
-import { parseCommandLine, USAGE } from "./command-line.mjs";
+import { needsPlugins, parseCommandLine, sourceRootOf, usageOf } from "./command-line.mjs";
 import { WorkerPool } from "./worker-pool.mjs";
 import { Scheduler } from "./scheduler.mjs";
-import { GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
+import { chartProcess, GANTT_SECTION, groupGanttTimings, renderGantt } from "./gantt.mjs";
+import {
+  composeTasks,
+  givePageUrls,
+  laneHandlers,
+  loadPlugins,
+  markdownModulesOf,
+  onlineFilesOf,
+  packerOf,
+  readSiteConfig,
+} from "./plugins.mjs";
 import { machineLines } from "./machine.mjs";
 
 import { assemble, cutPieces, listSources } from "./discover.mjs";
@@ -79,8 +90,14 @@ import { computeSiteSeo } from "./seo.mjs";
 import { prerenderPartText, resolveBookChapters } from "./book.mjs";
 import { packBookPayload } from "./book-payload.mjs";
 import { loadData } from "./data.mjs";
-import { createMarkdownIt, buildLinkTables, diagramIsTall, serializeLinkTables } from "./render.mjs";
-import { assignPackageVersions } from "../lib/callout-labels.mjs";
+import {
+  createMarkdownIt,
+  buildLinkTables,
+  diagramIsTall,
+  markdownSettings,
+  serializeLinkTables,
+  useMarkdownModules,
+} from "./render.mjs";
 import { isPictureSvg, pictureSvgOutputs, unpairedLightPictures } from "./theme-pictures.mjs";
 import { loadHighlightTheme } from "./highlight-theme.mjs";
 import {
@@ -101,8 +118,9 @@ import {
 } from "./write.mjs";
 import { writeRedirects, deriveRedirectStubs } from "./redirects.mjs";
 import { writeSitemap, deriveSitemapUrls } from "./sitemap.mjs";
-import { writeLlmsTxt } from "./llms-txt.mjs";
+import { LLMS_TXT_REL, writeLlmsTxt } from "./llms-txt.mjs";
 import { markdownCopyRel } from "./markdown-copy.mjs";
+import { outputsOf } from "./outputs.mjs";
 import { consolidateSearchEntries, writeSearchData } from "./search.mjs";
 import { writeOffline, enumerateVendoredThemeAssets } from "./offline.mjs";
 import { buildSitePathsSync, deriveOfflineCss, isWebsiteOnlyLink, websiteOf } from "./offline-rewrite.mjs";
@@ -113,18 +131,16 @@ import { normalizeBaseurl } from "./url.mjs";
 // htmlparser2 -- is imported dynamically by the tasks that need it, so a
 // build without --check pays nothing.
 import { deriveTreeRels } from "./check-tree.mjs";
-import { syncAddinIndex } from "./addin-index.mjs";
-import { addinProjectOf, formatAddinProject, listAddinFiles, writeAddinProject } from "./addin-project.mjs";
 import { captureBuildInfo } from "./build-info.mjs";
-import { formatPackageTests, packageTestRels, packageTestsOf, writePackageTests } from "./package-tests.mjs";
 import {
-  finishHelpArchive,
-  helpArchiveOut,
-  planHelpArchive,
+  finishOfflineArchive,
+  offlineArchiveOut,
+  offlineArchiveOf,
+  planOfflineArchive,
   planLateFiles,
   planMidFiles,
-  recheckHelpArchive,
-} from "./help-archive-step.mjs";
+  recheckOfflineArchive,
+} from "./offline-archive-step.mjs";
 import { GANTT_SVG_REL, joinPacks, newBakeShare, withPaperChart } from "./book-typeset.mjs";
 import { fanOut } from "./fan-out.mjs";
 import {
@@ -136,12 +152,11 @@ import {
   packTotals,
   planIndexSegments,
   stemTwins,
+  stopWordsOf,
   writeSearchIndex,
 } from "./search-index.mjs";
 import { baselineWrites } from "./baseline.mjs";
 import { checkPageBaseline } from "./page-baseline.mjs";
-import { checkSymbolBaseline } from "./symbol-baseline.mjs";
-import { deriveSymbolIndex, reportableGaps, serializeSymbolIndex, symbolPages, SYMBOL_INDEX_REL } from "./symbols.mjs";
 import {
   publishPolicyFor,
   unpublishableSourceFiles,
@@ -163,10 +178,10 @@ import {
   setDepCount,
   activateDynamicTasks,
   packPayloads,
+  setPluginHandlers,
 } from "./sab-scheduler.mjs";
 
 const CPU_WORKER_URL = new URL("./cpu-worker.mjs", import.meta.url);
-const PACKAGE_API_PATH = new URL("./package-api.json", import.meta.url);
 
 // The exit codes in the header. EXIT_FOUND is every problem the build reports
 // and still writes a site for; EXIT_ERROR is a refused command line or a crash,
@@ -235,8 +250,8 @@ function registerBarrier(scheduler, views, join, joinIdx, prefix, n) {
   setDepCount(views, joinIdx, n);
 }
 
-// The help archive's groups of units (help-archive-step.mjs) as lane tasks
-// `${prefix}:i`, which helpArchive joins.
+// The offline archive's groups of units (offline-archive-step.mjs) as lane tasks
+// `${prefix}:i`, which offlineArchive joins.
 // The site's stylesheet, which scss writes into both trees.
 const COMBINED_CSS_REL = "assets/css/just-the-docs-combined.css";
 
@@ -246,7 +261,7 @@ function fanOutArchive(scheduler, from, prefix, root, groups, priority = 1) {
     prefix,
     handler: "archiveDeflate",
     payloads: groups.map((units) => ({ root, units })),
-    joins: ["helpArchive"],
+    joins: ["offlineArchive"],
     ganttSection: "Write",
     priority,
     describe: (p) => p.units.map((u) => (u.piece ? `${u.name}, piece ${u.piece[0] + 1} of ${u.piece[1]}` : u.name)),
@@ -265,41 +280,43 @@ const skipsPdf = (ctx, state) => ctx.opts.skipPdf ?? state.site.config.also_buil
 const skipsBook = (ctx, state) =>
   !!ctx.opts.dryRun || skipsPdf(ctx, state) || (ctx.opts.skipBook ?? state.site.config.also_build_book === false);
 
-// A process the main thread started and does not wait for (the buildInfo and
-// addinFiles tasks), as a bar of its own in the chart and an entry in the timing
-// line: the task that started it is over at once, and says nothing of how long
-// git took. The bar ends when the main thread hears the answer, which is later
-// than the answer by whatever task it was in the middle of.
-function chartProcess(scheduler, id, pending, start) {
-  const done = () => scheduler.timings.set(id, { start, end: Date.now(), ganttSection: "Seeds" });
-  pending.then(done, done);
-}
-
 const TASKS = {
   // ── Seeds ─────────────────────────────────────────────────────────────────
 
-  // Reads and merges _config.yml + CLI overrides. Seed on main because the
-  // output object flows directly into discover (identity matters, no worker
-  // boundary crossing needed, and it's a trivial I/O read).
+  // Merges _config.yml + CLI overrides. Seed on main because the output
+  // object flows directly into discover (identity matters, no worker
+  // boundary crossing needed). runBuild read the file, for the plug-ins it
+  // names (builder/plugins.mjs), and left it in state.siteConfig.
   config: {
     expected: [],
     runOnMain: true,
-    async execute(_, ctx) {
-      const text = await fs.readFile(path.join(ctx.srcRoot, "_config.yml"), "utf8");
-      const config = yaml.load(text);
+    execute(_, ctx, state) {
+      const config = state.siteConfig;
       if (ctx.opts.baseurl != null) config.baseurl = ctx.opts.baseurl;
       if (ctx.opts.url != null) config.url = ctx.opts.url;
       // Every consumer joins these with a path that starts with "/", so a
       // trailing slash or a missing leading one would double or lose a separator.
       config.baseurl = normalizeBaseurl(config.baseurl);
       config.url = String(config.url ?? "").replace(/\/+$/, "");
+      // Read here so that a value that is none of theirs fails before any work.
+      outputsOf(config);
+      // A site with no _book.yml has no book, so no PDF tree unless it asks for one.
+      config.also_build_pdf ??= existsSync(path.join(ctx.srcRoot, "_book.yml"));
       return { config };
     },
-    // What packTests packs, for the lane that runs it: broadcast before this
-    // task is marked done, so it is queued on every lane before one can claim
-    // packTests.
-    submit({ config }, _state, scheduler) {
-      scheduler.pool.broadcastTaskData("packageTests", packShared(config.package_tests ?? null));
+    // What each plug-in sends its lane handlers (builder/plugins.mjs,
+    // broadcast): sent before this task is marked done, so it is queued on
+    // every lane before one can claim a task that reads it. The twinBASIC
+    // plug-in's is what its packTests packs.
+    // And the highlighting settings, which every lane's warmInit and the book's
+    // pieces read (highlight.mjs, book/typeset/volumes.mjs).
+    submit({ config }, state, scheduler) {
+      for (const plugin of state.plugins) {
+        for (const [key, value] of Object.entries(plugin.broadcast?.(config) ?? {})) {
+          scheduler.pool.broadcastTaskData(key, packShared(value));
+        }
+      }
+      scheduler.pool.broadcastTaskData("highlight", packShared(config.highlight ?? null));
     },
   },
 
@@ -321,29 +338,6 @@ const TASKS = {
     // The chart's "git log" bar.
     submit(out, state, scheduler) {
       if (out) chartProcess(scheduler, "git:log", state.buildInfoPending, out.started);
-    },
-  },
-
-  // Starts the git process that lists the help add-in's files, and does not
-  // wait for it: addinProject does, at the end of the build, where the listing
-  // used to take a few tenths of a second on Windows with nothing else left to
-  // run. A rejection is addinProject's to report, so it is marked as handled
-  // here.
-  addinFiles: {
-    expected: ["dispatch"],
-    runOnMain: true,
-    execute(_, ctx, state) {
-      const addin = addinProjectOf(state.site.config);
-      state.addinListing = null;
-      if (!addin || ctx.opts.dryRun) return null;
-      const started = Date.now();
-      state.addinListing = listAddinFiles(path.resolve(ctx.srcRoot, addin.src));
-      state.addinListing.catch(() => {});
-      return { started };
-    },
-    // The chart's "git ls-files" bar.
-    submit(out, state, scheduler) {
-      if (out) chartProcess(scheduler, "git:ls-files", state.addinListing, out.started);
     },
   },
 
@@ -387,7 +381,7 @@ const TASKS = {
 
       const skipOffline = skipsOffline(ctx, state);
       let offlineMisses = 0;
-      // The offline stylesheet, as the help archive takes it (archivePlan).
+      // The offline stylesheet, as the offline archive takes it (archivePlan).
       let offlineFile = null;
       if (!skipOffline) {
         const offlineState = {
@@ -457,7 +451,7 @@ const TASKS = {
     submit() {},
   },
 
-  // Theme CSS load. Reads the vendored .theme files and generates the
+  // Theme CSS load. Reads the site's highlighting themes and generates the
   // tb-highlight.css palette; does NOT init Shiki WASM (unneeded on main
   // since no code blocks are rendered here). Workers init their own full
   // highlighter instances independently. Runs after config so it sits in
@@ -465,8 +459,8 @@ const TASKS = {
   highlighterInit: {
     expected: ["config"],
     runOnMain: true,
-    async execute() {
-      const theme = await loadHighlightTheme();
+    async execute({ config: { config } }) {
+      const theme = await loadHighlightTheme(config.highlight);
       return { highlightCss: theme.css };
     },
     submit(out, state) {
@@ -608,7 +602,7 @@ const TASKS = {
   discover: {
     expected: ["config", "discoverList"],
     runOnMain: true,
-    execute(inputs, ctx) {
+    execute(inputs, ctx, state) {
       const { config } = inputs.config;
       const plan = inputs.discoverList;
       const results = plan.pieces.map((_, i) => {
@@ -618,7 +612,8 @@ const TASKS = {
         for (const w of result.warnings) console.warn(w);
         return result;
       });
-      const { pages, staticFiles, pictureSizes } = assemble(ctx.srcRoot, plan, results);
+      const { pages: found, staticFiles, pictureSizes } = assemble(ctx.srcRoot, plan, results);
+      const pages = givePageUrls(state.plugins, found, config);
       // Everything discover() could not parse frontmatter from is about to
       // be copied verbatim into a public tree. `exclude:` is a denylist and
       // only refuses what someone named in advance, so the allowlist runs
@@ -721,11 +716,12 @@ const TASKS = {
   markdownInit: {
     // deriveRedirects is here for the counts registry alone: {{tbdocs:redirectStubs}}
     // is derived from the stub set, and nothing else on this task needs it.
-    // packTests is not here: the files it packs are named now and sized later, by
-    // downloadSizes, for the few pages that state one.
+    // A plug-in's packing task (packs, builder/plugins.mjs) is not here: the files it
+    // packs are named now and sized later, by downloadSizes, for the few pages that
+    // state one.
     expected: ["discover", "vendorAssets", "deriveRedirects"],
     runOnMain: true,
-    execute({ deriveRedirects: { stubs } }, ctx, state) {
+    async execute({ deriveRedirects: { stubs } }, ctx, state) {
       const linkTables = buildLinkTables(state.pages);
       const baseurl = String(state.site.config.baseurl || "");
       const staticFileSet = new Set(state.staticFiles.map((s) => s.srcRel));
@@ -736,7 +732,7 @@ const TASKS = {
       // unrecognised inline verbatim, so the rule would publish the typo to
       // readers rather than fail. See counts.mjs. The validation masks code
       // with the site's parser, so it follows the parser's creation.
-      state.site.counts = deriveCounts(state, { redirectStubs: stubs.length });
+      state.site.counts = deriveCounts(state, { redirectStubs: stubs.length, plugins: state.plugins });
       state.site.markdown = createMarkdownIt({
         highlighter: null,
         linkTables,
@@ -746,34 +742,44 @@ const TASKS = {
         vendoredVideos: state.site.vendoredVideos,
         vendoredImages: state.site.vendoredImages,
         counts: state.site.counts,
+        ...markdownSettings(state.site.config),
         termPrefixes: state.site.config.search?.term_entries ?? [],
       });
+      await useMarkdownModules(state.site.markdown, markdownModulesOf(state.plugins), state.site.config);
       // The downloads' sizes, for the placeholders the pre-render rewrites expand
-      // ({{tbdocs:size:...}}, {{tbdocs:packageTestRows}}). The help add-in's project is named
-      // only to refuse it: it embeds the offline tree, which holds the pages that state sizes.
-      // The files packTests packs are named, by a listing of their folders, and not yet sized:
-      // a lane may still be packing them. The pages that state one of their sizes are the
-      // late pages, whose render chunks wait for downloadSizes (dispatch). The listing is
-      // kept for dispatch, which puts the same files in the online tree: it is a few dozen
+      // ({{tbdocs:size:...}}, and the packing plug-in's texts). The files a plug-in's tasks write
+      // into the online tree (onlineFiles) are named only to refuse them, each with the
+      // plug-in's reason; dispatch puts them in the tree's index.
+      // The files a plug-in packs (packs: the twinBASIC plug-in's package test projects) are
+      // named, by the plug-in, and not yet sized: a lane may still be packing them. The pages
+      // that state one of their sizes are the late pages, whose render chunks wait for
+      // downloadSizes (dispatch). The names are kept for dispatch, which puts the same files
+      // in the online tree. The twinBASIC plug-in lists its folders for them: a few dozen
       // synchronous file calls, on the way to the first render.
-      state.site.packageTestRels = packageTestRels(packageTestsOf(state.site.config, ctx.srcRoot));
+      const packer = packerOf(state.plugins);
+      state.site.packedRels = packer?.packs.rels({ config: state.site.config, srcRoot: ctx.srcRoot }) ?? [];
+      state.site.onlineFiles = onlineFilesOf(state.plugins, { config: state.site.config, srcRoot: ctx.srcRoot });
+      const textNames = Object.keys(packer?.packs.texts ?? {});
       const downloads = deriveDownloads(state, {
-        packed: state.site.packageTestRels,
-        addinDest: addinProjectOf(state.site.config)?.dest ?? null,
+        packed: state.site.packedRels,
+        texts: textNames,
+        online: state.site.onlineFiles,
       });
       const {
         problems: badNames,
         sizes,
         packedArgs,
+        textRefs,
         late,
       } = checkPlaceholders(state.pages, state.site.counts, downloads, state.site.markdown);
       if (badNames.length) {
         throw new Error(`bad {{tbdocs:...}} placeholder in ${badNames.length} place(s):\n\n` + badNames.join("\n\n"));
       }
       // Only what the pages ask for goes to the workers.
-      state.site.downloads = { sizes, tests: null };
+      state.site.downloads = { sizes, textNames, texts: null };
       state.site.markdown.downloads = state.site.downloads;
       state.site.packedArgs = packedArgs;
+      state.site.textRefs = textRefs;
       state.site.latePages = late;
 
       state.site.linkTablesSerialized = serializeLinkTables(linkTables);
@@ -785,21 +791,33 @@ const TASKS = {
     submit() {},
   },
 
-  // The sizes of the files packTests packed, for the late pages: those that state one
-  // ({{tbdocs:size:...}}) or list the test projects ({{tbdocs:packageTestRows}}), which
-  // markdownInit named. The render chunks that hold one wait for this task (dispatch), and
-  // read what it broadcasts; every other chunk renders without it. So the pack is on no
-  // page's path but theirs, and a lane does it at any time before they render.
+  // The sizes of the files a plug-in packed (packs, builder/plugins.mjs), for the late
+  // pages: those that state one ({{tbdocs:size:...}}) or hold a text the plug-in makes of
+  // them (packs.texts), which markdownInit named. The render chunks that hold one
+  // wait for this task (dispatch), and read what it broadcasts; every other chunk renders
+  // without it. So the pack is on no page's path but theirs, and a lane does it at any time
+  // before they render. composeTasks adds the packing task to `expected`; with no plug-in
+  // that packs, nothing is packed.
   downloadSizes: {
-    expected: ["markdownInit", "packTests"],
+    expected: ["markdownInit"],
     runOnMain: true,
-    execute({ packTests }, ctx, state) {
-      if (packTests?.failed) throw new Error(`package tests: not packed: ${packTests.error}`);
+    execute(inputs, ctx, state) {
+      const packer = packerOf(state.plugins);
+      const pack = packer ? inputs[packer.packs.task] : null;
+      if (pack?.failed) throw new Error(`plug-in ${packer.name}: its files were not packed: ${pack.error}`);
       state.site.downloads = packedDownloads({
         sizes: state.site.downloads.sizes,
         packedArgs: state.site.packedArgs,
-        dest: packageTestsOf(state.site.config, ctx.srcRoot)?.dest ?? "",
-        packed: packTests?.packed ?? [],
+        textRefs: state.site.textRefs,
+        textNames: state.site.downloads.textNames,
+        makeText: (name, page) =>
+          packer.packs.texts[name]({
+            packed: pack?.packed ?? [],
+            config: state.site.config,
+            srcRoot: ctx.srcRoot,
+            ...page,
+          }),
+        packed: pack?.packed ?? [],
       });
       state.site.markdown.downloads = state.site.downloads;
       return packShared(state.site.downloads);
@@ -891,9 +909,13 @@ const TASKS = {
     ) {
       void _dotSignal; // dependency signal only -- static files already appended in dot.submit
       void _markdownInitSignal; // dependency signal only -- markdown + linkTablesSerialized + seoSiteTitle/seoLogoUrl already on state.site
-      // A callout label's package version is checked against its section's
-      // indexed_from, which a worker's chunk may not hold: stamp it here.
-      assignPackageVersions(state.pages);
+      // What a plug-in's part of a page's render needs of the other pages, which a
+      // worker's chunk may not hold: stamp it here (pageData, builder/plugins.mjs).
+      for (const plugin of state.plugins) {
+        for (const [page, data] of plugin.pageData?.({ pages: state.pages }) ?? []) {
+          page.pluginData = { ...page.pluginData, [plugin.name]: data };
+        }
+      }
       const chunks = chunkPages(state.pages, ctx.workerCount);
       // An offline tree that shows the pictures' PNGs (picture_svg.offline false) holds no
       // picture SVG either: each is added to offline_exclude, on the config every consumer of
@@ -910,18 +932,18 @@ const TASKS = {
       const excludePatterns = Array.isArray(state.site.config?.offline_exclude)
         ? state.site.config.offline_exclude.map(String)
         : [];
-      // The help add-in's project file, which the addinProject task writes
-      // late, is in the online tree from here on, and only there: its index
-      // and the publish allowlist's sweep need the path now. The offline
-      // tree holds no copy -- the project carries the offline tree's archive --
-      // so a link to the file there goes to the website (computeWebsiteUrl).
-      const addin = addinProjectOf(state.site.config);
-      // The package test projects, which the packageTests task writes, likewise.
-      // markdownInit listed them.
-      const packageTestFiles = state.site.packageTestRels;
+      // The files the plug-ins' tasks write late (onlineFiles) or pack (packs)
+      // are in the online tree from here on, and only there: its index and the
+      // publish allowlist's sweep need the paths now. The offline tree holds no
+      // copy, so a link to one there goes to the website (computeWebsiteUrl).
+      // markdownInit named them.
+      const pluginFiles = [...state.site.onlineFiles.map((f) => f.rel), ...state.site.packedRels];
       // And each page's markdown copy, which the render lanes write beside the page
       // (markdown-copy.mjs). The publish allowlist refuses a .md file anywhere else.
-      const markdownCopies = state.pages.map(markdownCopyRel).filter((rel) => rel !== null);
+      const outputs = outputsOf(state.site.config);
+      const markdownCopies = outputs.markdownCopies
+        ? state.pages.map(markdownCopyRel).filter((rel) => rel !== null)
+        : [];
       const themeAssetRels = [
         ...enumerateVendoredThemeAssets(),
         "assets/css/tb-highlight.css",
@@ -945,7 +967,8 @@ const TASKS = {
         stubs,
         themeAssetRels,
         excludePatterns,
-        onlineOnlyRels: [...(addin ? [addin.dest] : []), ...packageTestFiles, ...markdownCopies],
+        onlineOnlyRels: [...pluginFiles, ...markdownCopies],
+        outputs,
       };
       const treeNames = skipOffline ? ["online"] : ["online", "offline"];
       const treeRels = new Map(treeNames.map((w) => [w, deriveTreeRels(w, common)]));
@@ -961,7 +984,7 @@ const TASKS = {
       // search-data.json) are all minted by the build, not found in docs/.
       // Runs unconditionally, not under --check: a build with checks off
       // is exactly when nothing else is watching.
-      const policy = publishPolicyFor(state.site.config, { generated: [...packageTestFiles, ...markdownCopies] });
+      const policy = publishPolicyFor(state.site.config, { generated: [...pluginFiles, ...markdownCopies] });
       for (const [which, rels] of treeRels) {
         const strays = unpublishableTreePaths(rels, policy);
         if (strays.length) {
@@ -1029,6 +1052,10 @@ const TASKS = {
         // As they are now: the static files' sizes, or everything if downloadSizes has run.
         downloads: state.site.downloads,
         latePages: state.site.latePages,
+        // The plug-ins' render modules (builder/plugins.mjs, render), which renderEnvInit imports.
+        renderModules: state.plugins.filter((p) => p.render).map((p) => ({ name: p.name, url: p.render })),
+        // And their markdown-it rules (markdown), which it puts on its parser, as markdownInit did.
+        markdownModules: markdownModulesOf(state.plugins),
       };
       const sharedSAB = packShared(shared);
       // The chunks that hold a late page (markdownInit), which wait for downloadSizes.
@@ -1142,8 +1169,8 @@ const TASKS = {
               }
               p.renderedContent = r.renderedContent;
               if (r.offlineMisses !== undefined) p.offlineMisses = r.offlineMisses;
-              // A page of the symbol index, with the headings its lane read.
-              if (r.headings !== undefined) p.headings = r.headings;
+              // What the plug-ins' render modules read of the page, with what pageData stamped.
+              if (r.pluginData !== undefined) p.pluginData = r.pluginData;
             }
             state.searchChunks[i] = renderOut.searchEntries;
             state.searchKeys[i] = renderOut.searchKeys;
@@ -1229,7 +1256,7 @@ const TASKS = {
   // build's longest work. The index has time to spare.
 
   // The IDE help add-in's archive of the offline tree -- see
-  // builder/help-archive-step.mjs, whose header lays out the tasks. The
+  // builder/offline-archive-step.mjs, whose header lays out the tasks. The
   // archive deflates each file once the task that writes it is done, in three
   // parts: archivePlan the pages, which the render lanes' flushes wrote
   // (flushJoin), and the offline stylesheet (scss), as soon as the last chunk
@@ -1237,9 +1264,9 @@ const TASKS = {
   // assets, redirect stubs, nav.js); and archiveLate search-index.js, once
   // searchIndex has written it (LATE_FILES).
   // Nothing else writes there before the Gantt injection, which runBuild does
-  // after the graph; recheckHelpArchive checks that at the end. The Gantt chart
-  // is injected after these tasks; the archive leaves out both files it writes
-  // (HELP_ARCHIVE_SKIP), and would otherwise hold BuildInfo.html without it.
+  // after the graph; recheckOfflineArchive checks that at the end. The Gantt chart
+  // is injected after these tasks; the docs' archive leaves out both files it writes
+  // (offline_archive's skip), and would otherwise hold BuildInfo.html without it.
   //
   // Declared before the index's tasks, so that the main thread plans it as
   // soon as the pages are written, and its deflating is above the index's
@@ -1250,18 +1277,21 @@ const TASKS = {
     runOnMain: true,
     async execute({ flushJoin, scss }, ctx, state) {
       const offlineRoot = skipsOffline(ctx, state) ? null : `${ctx.destRoot}-offline`;
-      const out = helpArchiveOut({
-        src: path.relative(REPO_ROOT, ctx.srcRoot).replaceAll(path.sep, "/"),
+      const archive = offlineArchiveOut({
+        archive: offlineArchiveOf(state.site.config, ctx.srcRoot),
+        srcRoot: ctx.srcRoot,
         offlineRoot,
         serve: !!ctx.opts.serve,
         dryRun: !!ctx.opts.dryRun,
-        disabled: !!ctx.opts.skipHelpArchive,
+        disabled: !!ctx.opts.skipOfflineArchive,
       });
       // The files its inputs wrote, as they report them: each page's, which the flushes
       // wrote, and the stylesheet. The tree is not walked, so that a file another task is
       // still writing is not taken.
       const written = [...(flushJoin.offlineFiles ?? []), ...(scss.offlineFile ? [scss.offlineFile] : [])];
-      return planHelpArchive({ out, offlineRoot, groups: ctx.workerCount, written });
+      // A plug-in may refuse the archive (builder/plugins.mjs, refuseArchive).
+      const refusals = (state.plugins ?? []).filter((p) => p.refuseArchive).map((p) => p.refuseArchive);
+      return planOfflineArchive({ archive, offlineRoot, groups: ctx.workerCount, refusals, written });
     },
     submit(plan, _state, scheduler) {
       fanOutArchive(scheduler, "archivePlan", "archiveDeflate", plan.root, plan.groups, 3);
@@ -1340,11 +1370,16 @@ const TASKS = {
       if (!source?.plan || skipsBook(ctx, state)) return null;
       return { ...source.plan, dir: await fs.mkdtemp(path.join(os.tmpdir(), "tbdocs-book-")) };
     },
-    submit(plan, _state, scheduler) {
+    submit(plan, state, scheduler) {
       if (!plan) return;
-      // Where the pieces read book.html, and what the joins need of the plan.
+      // Where the pieces read book.html, and what the joins need of the plan: each
+      // volume's first part, and the PDF's creator (_book.yml's creator:).
       const where = { headEnd: plan.headEnd, tailStart: plan.tailStart };
-      const joinPlan = { ...where, volumes: plan.volumes.map((v) => ({ startPart: v.startPart })) };
+      const joinPlan = {
+        ...where,
+        creator: state.site.bookData?.creator ?? null,
+        volumes: plan.volumes.map((v) => ({ startPart: v.startPart })),
+      };
       const pieces = plan.volumes.flatMap((volume, v) =>
         volume.chunks.map((chunk, c) => ({
           v,
@@ -1404,68 +1439,35 @@ const TASKS = {
 
   // ── From the last render chunk to the search index's slices ────────────────
   //
-  // Once the last chunk is rendered and the help archive's pages are dealt
-  // out (above), the lanes wait for the main thread to run symbolPlace,
-  // searchEntries and indexSlices, which then gives them the search index to
-  // build. So those three do only what needs every page: what one page or one
-  // entry decides was done by the lane that rendered it (cpu-worker.mjs,
-  // render: the headings, the settle keys, the entries packed for the index's
-  // lanes), what is known from the start is read during render (packageApi),
-  // and what only writes a file comes after them (symbolIndex, searchData).
-  // They are declared here, before every task but the book's and the
-  // archive's first that can be ready at that moment, because the main thread
-  // takes the first READY task in declaration order.
-
-  // builder/package-api.json, the package half of the symbol index: a
-  // committed snapshot the build never regenerates, because regenerating it
-  // needs a twinBASIC install. Read while the lanes render.
-  packageApi: {
-    expected: ["dispatch"],
-    runOnMain: true,
-    async execute() {
-      try {
-        return JSON.parse(await fs.readFile(PACKAGE_API_PATH, "utf8"));
-      } catch (err) {
-        if (err.code !== "ENOENT") throw err;
-        throw new Error(
-          "builder/package-api.json is missing, and the symbol index needs it. " +
-            "Restore it from git, or regenerate it with node indexer/twin-index.mjs derive",
-        );
-      }
-    },
-    submit() {},
-  },
-
-  // The symbol index, in memory: every name the reference documents, placed on
-  // the page or heading that documents it -- see builder/symbols.mjs.
-  // renderJoin because an entry's anchor is the id the render gave its
-  // heading; each page's headings came back with its render chunk.
-  // symbolIndex writes the file; searchEntries joins the symbols onto the
-  // search entries.
-  symbolPlace: {
-    expected: ["renderJoin", "packageApi"],
-    runOnMain: true,
-    execute({ packageApi: api }, _ctx, state) {
-      const pages = symbolPages(state.pages);
-      return { pages, api, result: deriveSymbolIndex({ pages, api }) };
-    },
-    submit() {},
-  },
+  // Once the last chunk is rendered and the offline archive's pages are dealt
+  // out (above), the lanes wait for the main thread to run searchEntries and
+  // indexSlices, which then gives them the search index to build, and before
+  // them any plug-in task that gives searchEntries symbols (the twinBASIC
+  // plug-in's symbolPlace). So those do only what needs every page: what one
+  // page or one entry decides was done by the lane that rendered it
+  // (cpu-worker.mjs, render: the headings, the settle keys, the entries packed
+  // for the index's lanes), and what only writes a file comes after them
+  // (searchData). They are declared here, before every task but the book's and
+  // the archive's first that can be ready at that moment, because the main
+  // thread takes the first READY task in declaration order; a plug-in's task on
+  // the way names searchEntries in its declaredBefore (builder/plugins.mjs).
 
   // The search entries, final (search.mjs, consolidateSearchEntries). Depends
   // on renderJoin (every render:i.submit has stored its entries in
-  // state.searchChunks[i]) and on symbolPlace, whose symbols (each `{ name,
-  // container, url, ... }`) are joined onto the matching entries by URL,
-  // adding the `names` / `qualified` fields (WIP.Search.md's "Design" §2).
-  // Heavy lifting (extractSections, stripHtml, sanitiseContent, the settle
+  // state.searchChunks[i]). Every other input is a plug-in's task marked
+  // searchSymbols (builder/plugins.mjs), whose output's `symbols` (each
+  // `{ name, container, url, ... }`) are joined onto the matching entries by
+  // URL, adding the `names` / `qualified` fields (WIP.Search.md's "Design"
+  // §2). Heavy lifting (extractSections, stripHtml, sanitiseContent, the settle
   // keys) ran on the workers; this task only settles, renumbers and joins.
   // searchData writes them to search-data.json; indexSlices plans their index.
   searchEntries: {
-    expected: ["renderJoin", "symbolPlace"],
+    expected: ["renderJoin"],
     runOnMain: true,
-    execute({ symbolPlace }, ctx, state) {
-      if (ctx.opts.dryRun) return { entries: [], places: [] };
-      return consolidateSearchEntries(state.searchChunks, symbolPlace.result.symbols, state.searchKeys);
+    execute({ renderJoin: _, ...sources }, ctx, state) {
+      if (ctx.opts.dryRun || !outputsOf(state.site.config).search) return { entries: [], places: [] };
+      const symbols = Object.values(sources).flatMap((out) => out.symbols ?? []);
+      return consolidateSearchEntries(state.searchChunks, symbols, state.searchKeys);
     },
     submit() {},
   },
@@ -1491,16 +1493,17 @@ const TASKS = {
   //
   // The offline file is written here rather than by writeOffline so that the
   // rest of the offline tree need not wait for the index; archiveLate
-  // deflates it for the help archive.
+  // deflates it for the offline archive.
   //
   // After archivePlan, which is not an input: so that the lanes deflate the
-  // pages for the help archive first, when the last chunk is flushed, rather
+  // pages for the offline archive first, when the last chunk is flushed, rather
   // than when the book's bakes want the lanes. The index has time to spare.
   indexSlices: {
     expected: ["searchEntries", "archivePlan"],
     runOnMain: true,
-    execute({ searchEntries: { entries, places } }, ctx) {
-      if (ctx.opts.dryRun) return { entries: 0, slices: 0, payloads: [], twins: [] };
+    execute({ searchEntries: { entries, places } }, ctx, state) {
+      if (ctx.opts.dryRun || !outputsOf(state.site.config).search)
+        return { entries: 0, slices: 0, payloads: [], twins: [] };
       const payloads = planIndexSegments(entries, places, indexSliceCount(entries.length, ctx.workerCount));
       const twins = [...stemTwins(loadSearchLunr(), entries)];
       return { entries: entries.length, slices: payloads.length, payloads, twins };
@@ -1512,7 +1515,13 @@ const TASKS = {
       delete out.twins;
       // Before the task is marked done, so that it is queued on every lane
       // before one can claim an indexAdd:i.
-      if (payloads.length) scheduler.pool.broadcastTaskData("indexEntries", { chunks: state.searchPacked, twins });
+      if (payloads.length) {
+        scheduler.pool.broadcastTaskData("indexEntries", {
+          chunks: state.searchPacked,
+          twins,
+          stopWords: stopWordsOf(state.site.config),
+        });
+      }
       fanOut(scheduler, {
         from: "indexSlices",
         prefix: "indexAdd",
@@ -1583,7 +1592,7 @@ const TASKS = {
     runOnMain: true,
     async execute(inputs, ctx, state) {
       const { indexSlices: plan, indexTerms, searchData } = inputs;
-      if (ctx.opts.dryRun) return { entries: 0, slices: 0, bytes: 0 };
+      if (ctx.opts.dryRun || !outputsOf(state.site.config).search) return { entries: 0, slices: 0, bytes: 0 };
       const vectors = [];
       for (let s = 0; s < plan.slices; s++) {
         const v = inputs[`indexVectors:${s}`];
@@ -1610,33 +1619,8 @@ const TASKS = {
     expected: ["searchEntries", "prepDest"],
     runOnMain: true,
     async execute({ searchEntries }, ctx, state) {
-      if (ctx.opts.dryRun) return { entries: 0, json: "", docs: {} };
+      if (ctx.opts.dryRun || !outputsOf(state.site.config).search) return { entries: 0, json: null, docs: {} };
       return writeSearchData(searchEntries, state.searchPacked, ctx.destRoot);
-    },
-    submit() {},
-  },
-
-  // Write tB/symbols.json, the symbol index the IDE help add-in reads, from
-  // what symbolPlace placed -- see builder/symbols.mjs; prepDest for the tree.
-  symbolIndex: {
-    expected: ["symbolPlace", "prepDest"],
-    runOnMain: true,
-    async execute({ symbolPlace: { pages, api, result } }, ctx) {
-      const gaps = reportableGaps(result, pages, api);
-      const json = ctx.opts.dryRun ? "" : serializeSymbolIndex(result, api);
-      if (json) await writeFileMkdirp(path.join(ctx.destRoot, SYMBOL_INDEX_REL), json);
-      if (ctx.opts.symbolGaps) {
-        await fs.writeFile(ctx.opts.symbolGaps, `${JSON.stringify(gaps, null, 1)}\n`, "utf8");
-      }
-      return {
-        entries: result.symbols.length,
-        urls: [...new Set(result.symbols.map((s) => s.url))],
-        gaps: gaps.length,
-        unplaced: result.unplaced,
-        // The file's text, for the add-in's copy (addin-index.mjs) and its
-        // project file (addinProject).
-        json,
-      };
     },
     submit() {},
   },
@@ -1665,7 +1649,7 @@ const TASKS = {
       return planLateFiles({ plan, groups: ctx.workerCount });
     },
     // Above archiveMid's groups: the index's file is the last the archive waits for. Above
-    // the book's pieces (3) and joins (4) too: helpArchive, checkReport and so bookChart wait
+    // the book's pieces (3) and joins (4) too: offlineArchive, checkReport and so bookChart wait
     // for these groups, and behind the pieces they waited seconds on four lanes.
     submit(late, _state, scheduler) {
       const { root } = scheduler.results.get("archivePlan");
@@ -1676,84 +1660,20 @@ const TASKS = {
   // Writes the archive from what every group deflated, and reads it back.
   // archiveDeflate:i, archiveMidDeflate:i and archiveLateDeflate:i are added
   // to `expected` by the three plans' submits.
-  helpArchive: {
+  offlineArchive: {
     expected: ["archivePlan", "archiveMid", "archiveLate"],
     runOnMain: true,
     execute(inputs) {
       const groups = Object.entries(inputs)
         .filter(([name]) => /^archive(?:Mid|Late)?Deflate:/.test(name))
         .map(([, g]) => g);
-      return finishHelpArchive({
+      return finishOfflineArchive({
         plan: inputs.archivePlan,
         mid: inputs.archiveMid,
         late: inputs.archiveLate,
         groups,
       });
     },
-    submit() {},
-  },
-
-  // Write the help add-in's project file, packed from add-in/, into the online
-  // tree at the path _config.yml's addin_project names -- see
-  // builder/addin-project.mjs. After symbolIndex because the project carries the
-  // index this build wrote, and after helpArchive because it carries the archive
-  // that task wrote (none when it wrote none). dispatch put the path in the
-  // online tree's index, so checkReport waits for this task. --dry-run writes
-  // nothing, and a build of a tree whose config declares no download (the test
-  // fixtures) packs nothing. A failure is reported and fails the build; the
-  // trees are still written.
-  addinProject: {
-    expected: ["symbolIndex", "prepDest", "helpArchive", "addinFiles"],
-    runOnMain: true,
-    async execute({ symbolIndex, helpArchive }, ctx, state) {
-      const addin = addinProjectOf(state.site.config);
-      if (!addin || ctx.opts.dryRun) return null;
-      try {
-        return await writeAddinProject({
-          dir: path.resolve(ctx.srcRoot, addin.src),
-          symbols: symbolIndex.json,
-          archive: helpArchive?.zip ?? null,
-          roots: [ctx.destRoot],
-          rel: addin.dest,
-          listing: state.addinListing,
-        });
-      } catch (err) {
-        return { failed: true, rel: addin.dest, error: err.message };
-      }
-    },
-    submit() {},
-  },
-
-  // Write the contributed packages' test projects, packed from test/package-tests/, into the
-  // online tree beside each package's section -- see builder/package-tests.mjs. dispatch put
-  // their paths in the online tree's index, so checkReport waits for this task. --dry-run
-  // writes nothing, and a tree whose config declares no package_tests (the test fixtures)
-  // packs nothing. A failure is reported and fails the build.
-  packageTests: {
-    expected: ["prepDest", "packTests"],
-    runOnMain: true,
-    async execute({ packTests }, ctx) {
-      if (packTests?.failed) return packTests;
-      if (!packTests?.packed || ctx.opts.dryRun) return null;
-      try {
-        return await writePackageTests(packTests, ctx.destRoot);
-      } catch (err) {
-        return { failed: true, error: err.message };
-      }
-    },
-    submit() {},
-  },
-
-  // Pack the contributed packages' test projects and published tools in memory: a page can
-  // state a download's size ({{tbdocs:size:...}}), and the packageTests task writes these bytes.
-  // A tree whose config declares no package_tests (the test fixtures) packs nothing; a failure
-  // is reported by packageTests, which fails the build.
-  //
-  // On a lane (cpu-worker.mjs), and on no page's path but the late pages': downloadSizes takes
-  // the sizes from here, and only the render chunks that hold a late page wait for it.
-  packTests: {
-    expected: ["config", "discoverList"],
-    handler: "packTests",
     submit() {},
   },
 
@@ -1770,10 +1690,14 @@ const TASKS = {
         return { redirectStats: null, sitemapStats: null, llmsStats: null, navTree: null, searchStats };
       }
       const navTree = renderNavTreePage(state.site, renderFullNav(state.site));
+      // A plug-in that names one of these files in its onlineFiles writes it in the engine's place.
+      const given = new Set(state.site.onlineFiles.map((f) => f.rel));
       const [redirectStats, sitemapStats, llmsStats] = await Promise.all([
         writeRedirects(state.pages, state.site, ctx.destRoot, stubs),
-        writeSitemap(state.pages, state.site, ctx.destRoot, urls),
-        writeLlmsTxt(state.pages, state.site, ctx.destRoot),
+        writeSitemap(state.pages, state.site, ctx.destRoot, urls, given),
+        outputsOf(state.site.config).llmsTxt && !given.has(LLMS_TXT_REL)
+          ? writeLlmsTxt(state.pages, state.site, ctx.destRoot, state.plugins)
+          : null,
         writeFileMkdirp(path.join(ctx.destRoot, NAV_TREE_REL), navTree),
       ]);
       return { redirectStats, sitemapStats, llmsStats, navTree, searchStats };
@@ -1870,7 +1794,14 @@ const TASKS = {
     runOnMain: true,
     async execute({ writeAux, writeOffline: offlineResult }, ctx, state) {
       if (!state.checkTrees) return null;
-      const { checkChunk, joinChunks, treeIndexFor, normalizeBasePath: normBase, TREES } = await import("./check.mjs");
+      const {
+        checkChunk,
+        checkTreeFor,
+        joinChunks,
+        treeIndexFor,
+        normalizeBasePath: normBase,
+        TREES,
+      } = await import("./check.mjs");
       const { sitemapIncludes } = await import("./sitemap.mjs");
       const { searchIncludes } = await import("./search.mjs");
 
@@ -1913,6 +1844,7 @@ const TASKS = {
       const results = {};
       for (const [which, { rels, baseurl }] of Object.entries(state.checkTrees)) {
         const root = ctx.destRoot + TREES[which].suffix;
+        const tree = checkTreeFor(which, state.site.config.url);
         const basePath = normBase(baseurl);
         const chunks = state.checkChunks.map((c, i) => {
           // No optional chaining here on purpose: every lane builds the
@@ -1928,7 +1860,7 @@ const TASKS = {
         if (short) chunks.push({ error: short });
 
         if (stubHtml[which]?.length) {
-          const env = { root, tree: TREES[which], basePath, index: treeIndexFor(root, rels) };
+          const env = { root, tree, basePath, index: treeIndexFor(root, rels) };
           try {
             chunks.push(checkChunk(stubHtml[which], env));
           } catch (err) {
@@ -1938,7 +1870,7 @@ const TASKS = {
 
         results[which] = joinChunks(chunks, {
           root,
-          tree: TREES[which],
+          tree,
           basePath,
           relFiles,
           stubRels,
@@ -1947,6 +1879,7 @@ const TASKS = {
               ? {
                   sitemapXml: writeAux?.sitemapStats?.xml ?? null,
                   searchJson: writeAux?.searchStats?.json ?? null,
+                  searchOff: !outputsOf(state.site.config).search,
                   sitemapOptOut,
                   searchOptOut,
                 }
@@ -2060,12 +1993,14 @@ const TASKS = {
     // another few milliseconds. On the real site scss happens to finish
     // long before the check; on a three-page fixture it does not, and
     // the audit failed the build over nothing.
-    // symbolIndex for the same reason: tB/symbols.json is in the online tree's
-    // index, and the audit must not look for it before it is written. And
-    // addinProject: the add-in's project file is in both trees' indexes. And
-    // packageTests: the package test projects are in the online tree's. And
-    // searchIndex: search-index.json is in the online tree's.
-    expected: ["linkJoin", "checkBook", "scss", "symbolIndex", "searchIndex", "addinProject", "packageTests"],
+    // searchIndex for the same reason: search-index.json is in the online
+    // tree's index, and the audit must not look for it before it is written.
+    // A plug-in's task marked beforeCheck is added here by composeTasks
+    // (builder/plugins.mjs): the twinBASIC plug-in's symbolIndex, since
+    // tB/symbols.json is in the online tree's index, its packageTests, since
+    // the package test projects are, and its addinProject, whose file is in
+    // both trees' indexes.
+    expected: ["linkJoin", "checkBook", "scss", "searchIndex"],
     runOnMain: true,
     async execute({ linkJoin: trees, checkBook: book }, ctx, state) {
       if (!state.checkTrees) return null;
@@ -2119,17 +2054,21 @@ const TASKS = {
   },
 };
 
-// bookChart waits for every task nothing else waits for, except the book's own, so that the
-// chart it draws holds the whole build but the book. Worked out from TASKS, so that a task
-// added later is waited for without a list to keep. The pieces of fan-outs are waited for
-// through their joins, which are tasks of TASKS. An on-demand task is left out: it runs on
-// each lane that asks for it, and is never done as a task of the graph.
-{
+// The build's graph: TASKS with the plug-ins' tasks (builder/plugins.mjs), and bookChart
+// waiting for every task nothing else waits for, except the book's own, so that the chart it
+// draws holds the whole build but the book. Worked out from the graph, so that a task added
+// later, a plug-in's among them, is waited for without a list to keep. The pieces of fan-outs
+// are waited for through their joins, which are tasks of the graph. An on-demand task is left
+// out: it runs on each lane that asks for it, and is never done as a task of the graph.
+function buildGraph(plugins) {
+  const tasks = composeTasks(TASKS, plugins);
   const book = new Set(["typesetPlan", "bookBake", "bookChart", "bookJoin"]);
-  const awaited = new Set(Object.values(TASKS).flatMap((t) => t.expected));
-  for (const [name, def] of Object.entries(TASKS)) {
-    if (!awaited.has(name) && !book.has(name) && !def.on_demand) TASKS.bookChart.expected.push(name);
-  }
+  const awaited = new Set(Object.values(tasks).flatMap((t) => t.expected));
+  const chartWaits = Object.entries(tasks)
+    .filter(([name, def]) => !awaited.has(name) && !book.has(name) && !def.on_demand)
+    .map(([name]) => name);
+  tasks.bookChart = { ...tasks.bookChart, expected: [...tasks.bookChart.expected, ...chartWaits] };
+  return tasks;
 }
 
 function chunkPages(pages, workers) {
@@ -2241,7 +2180,7 @@ async function injectBookGantt(bookPath, svgContent) {
 // findings a second time would read as a regression.
 async function recheckInjected(injected, linkResults, state, destRoot) {
   if (!injected.length || !linkResults) return { text: "", failed: false };
-  const { checkChunk, treeIndexFor, normalizeBasePath: normBase, TREES } = await import("./check.mjs");
+  const { checkChunk, checkTreeFor, treeIndexFor, normalizeBasePath: normBase, TREES } = await import("./check.mjs");
 
   const out = [];
   let failed = false;
@@ -2252,7 +2191,7 @@ async function recheckInjected(injected, linkResults, state, destRoot) {
     const root = destRoot + TREES[which].suffix;
     const env = {
       root,
-      tree: TREES[which],
+      tree: checkTreeFor(which, state.site.config.url),
       basePath: normBase(treeCfg.baseurl),
       index: treeIndexFor(root, treeCfg.rels),
       // As the render lanes check the offline tree (cpu-worker.mjs, renderEnvInit): a link
@@ -2352,13 +2291,31 @@ export async function runBuild(opts) {
 
   const ctx = { srcRoot, destRoot, opts: ctxOpts, workerCount };
 
-  const { sab, views, idMapping } = allocSchedulerSAB(TASKS, workerCount, { rebuild });
-  verifySchedulerSAB(TASKS, views, idMapping);
-
+  // The lanes boot while the main thread reads the config and the plug-ins.
   const pool = externalPool ?? new WorkerPool(workerCount, CPU_WORKER_URL);
+
+  // The graph holds the plug-ins' tasks, so the config that names them is read
+  // before it is built; the config task takes the same object.
+  let siteConfig, plugins, lanes;
+  try {
+    siteConfig = await readSiteConfig(srcRoot);
+    plugins = await loadPlugins(siteConfig);
+    lanes = await laneHandlers(plugins);
+  } catch (err) {
+    if (!externalPool) await pool.destroy();
+    throw err;
+  }
+  // The plug-ins' lane handlers get their ids before the graph is written into
+  // the SAB, which looks each task's handler up (sab-scheduler.mjs).
+  setPluginHandlers(lanes.ids);
+  const tasks = buildGraph(plugins);
+
+  const { sab, views, idMapping } = allocSchedulerSAB(tasks, workerCount, { rebuild });
+  verifySchedulerSAB(tasks, views, idMapping);
+
   const scheduler = new Scheduler({
     pool,
-    tasks: TASKS,
+    tasks,
     views,
     idMapping,
     ganttSections: GANTT_SECTION,
@@ -2367,13 +2324,17 @@ export async function runBuild(opts) {
 
   // For chartTimings, which bookChart calls during the build and this function after it.
   scheduler.rebuild = rebuild;
+  scheduler.state.siteConfig = siteConfig;
+  // For the engine's tasks that read a plug-in's hooks: config's broadcast,
+  // markdownInit, dispatch and downloadSizes the packed files (packs).
+  scheduler.state.plugins = plugins;
 
   pool.onWorkerDone = (msg) => scheduler._onWorkerDone(msg);
   pool.onWorkerError = (msg) => scheduler._onWorkerError(msg);
   pool.onPerWorkerTiming = (msg) => scheduler._onPerWorkerTiming(msg);
   pool.onMainTaskReady = () => scheduler._onMainTaskReady();
 
-  pool.sendInit(sab, ctx);
+  pool.sendInit(sab, ctx, lanes.modules);
 
   let results;
   try {
@@ -2417,8 +2378,8 @@ export async function runBuild(opts) {
     console.log(
       `  ${pc.bold("aux:")}   ${auxResult.redirectStats.written} redirect stubs, ` +
         `${auxResult.sitemapStats.entries} sitemap entries, ` +
-        `${auxResult.searchStats.entries} search-index entries, ` +
-        `llms.txt with ${auxResult.llmsStats.links} links`,
+        `${auxResult.searchStats.entries} search-index entries` +
+        (auxResult.llmsStats ? `, llms.txt with ${auxResult.llmsStats.links} links` : ""),
     );
   }
   const searchIndexStats = results.get("searchIndex");
@@ -2428,37 +2389,11 @@ export async function runBuild(opts) {
         `${searchIndexStats.slices} slice(s), ${(searchIndexStats.bytes / 1048576).toFixed(1)} MB`,
     );
   }
-  const symbolStats = results.get("symbolIndex");
-  if (symbolStats) {
-    console.log(
-      `  ${pc.bold("symbols:")} ${symbolStats.entries} entries at ${symbolStats.urls.length} URLs in ` +
-        `${SYMBOL_INDEX_REL}, ${symbolStats.gaps} public symbol(s) no page documents` +
-        (opts.symbolGaps ? ` (listed in ${opts.symbolGaps})` : ""),
-    );
-    // A page in a package folder the index could not place documents something
-    // it cannot find: a title that names nothing the package declares, most
-    // often. `symbols:` in its frontmatter says what it is.
-    for (const u of symbolStats.unplaced) {
-      console.log(
-        `  ${pc.yellow("symbols: no entry for")} ${u.url} (${u.title}) -- ` +
-          "its title names nothing the package declares; see symbols: in Authoring",
-      );
-    }
-  }
-  const archive = results.get("helpArchive");
+  const archive = results.get("offlineArchive");
   if (archive?.text) process.stdout.write(archive.text);
   if (archive?.failed) failBuild();
-  const addinResult = results.get("addinProject");
-  if (addinResult) {
-    const addinDir = path.resolve(srcRoot, addinProjectOf(site.config).src);
-    const label = `${path.relative(REPO_ROOT, addinDir).replaceAll(path.sep, "/")}/`;
-    process.stdout.write(formatAddinProject(addinResult, label, "  "));
-    if (addinResult.failed) failBuild();
-  }
-  const packageTestsResult = results.get("packageTests");
-  if (packageTestsResult) {
-    process.stdout.write(formatPackageTests(packageTestsResult, "  "));
-    if (packageTestsResult.failed) failBuild();
+  for (const plugin of plugins) {
+    if (plugin.report?.({ results, config: site.config, srcRoot, opts })) failBuild();
   }
   if (offlineResult) {
     console.log(`  ${pc.bold("offline:")} -> ${pc.cyan(`${destRoot}-offline`)}`);
@@ -2544,10 +2479,11 @@ export async function runBuild(opts) {
   // regressed or content was deleted. It compares against a committed
   // baseline rather than a literal floor -- see page-baseline.mjs for why a
   // floor could not do the job.
-  // Repo-relative and forward-slashed, so it matches GUARDED_SRC however the
-  // build was invoked. tbdocs also runs over test/fixtures/check-src, which
-  // has no baseline and must not be measured against the site's.
-  const guardedSrc = path.relative(REPO_ROOT, path.resolve(opts.src ?? "docs")).replaceAll(path.sep, "/");
+  // Relative to the project root and forward-slashed, so it matches
+  // GUARDED_SRC however --src was spelled. tbdocs also runs over
+  // test/fixtures/check-src, which has no baseline and must not be measured
+  // against the site's.
+  const guardedSrc = path.relative(PROJECT_ROOT, path.resolve(opts.src ?? "docs")).replaceAll(path.sep, "/");
   // A build into another --dest compares and writes nothing -- see baseline.mjs.
   const { write: mayWrite, heldBack } = baselineWrites({
     destRoot,
@@ -2566,29 +2502,19 @@ export async function runBuild(opts) {
   if (drift.text) process.stdout.write(drift.text);
   if (drift.failed) failBuild();
 
-  // The same guard over the URLs tB/symbols.json has published, which an
-  // installed IDE help add-in holds a copy of -- see symbol-baseline.mjs.
-  if (symbolStats) {
-    const lost = await checkSymbolBaseline({
-      src: guardedSrc,
-      urls: symbolStats.urls,
-      write: mayWrite,
-      heldBack,
-      force: !!opts.updateSymbolBaseline,
-    });
-    if (lost.text) process.stdout.write(lost.text);
-    if (lost.failed) failBuild();
-
-    // The help add-in embeds a committed copy of the index -- see addin-index.mjs.
-    process.stdout.write(await syncAddinIndex({ src: guardedSrc, json: symbolStats.json, write: mayWrite, heldBack }));
+  // The plug-ins' guards, with the same settings: the twinBASIC plug-in's over
+  // the URLs tB/symbols.json has published (builder/plugins.mjs, guard).
+  const baseline = { src: guardedSrc, write: mayWrite, heldBack };
+  for (const plugin of plugins) {
+    if (await plugin.guard?.({ results, config: site.config, srcRoot, opts, baseline })) failBuild();
   }
 
   // The help add-in's archive was written before the Gantt injection above, so
   // the offline tree on disk has to differ from it in the two files the
-  // injection writes and in nothing else -- see help-archive-step.mjs. The
+  // injection writes and in nothing else -- see offline-archive-step.mjs. The
   // archive leaves both out today, so mayDiffer names files it does not hold.
   const injectedOffline = injected.filter((i) => i.which === "offline").map((i) => i.destPath);
-  const stale = await recheckHelpArchive({
+  const stale = await recheckOfflineArchive({
     archive,
     offlineRoot: `${destRoot}-offline`,
     mayDiffer: injectedOffline.length ? [...injectedOffline, GANTT_SVG_REL] : [],
@@ -2599,12 +2525,28 @@ export async function runBuild(opts) {
   return { pages, staticFiles, site, destRoot };
 }
 
+// The plug-ins whose options a command line may have: those of the site --src
+// names, or none where there is no site.
+async function commandLinePlugins(argv) {
+  const srcRoot = path.resolve(process.cwd(), sourceRootOf(argv));
+  let config;
+  try {
+    config = await readSiteConfig(srcRoot);
+  } catch (err) {
+    if (err.code === "ENOENT") return [];
+    throw err;
+  }
+  return loadPlugins(config);
+}
+
 // A command-line error is reported by its message alone and exits
 // EXIT_ERROR. write.mjs marks its --dest refusal, which runBuild makes
 // before any task runs, with `commandLine` for the same exit.
 async function main() {
-  const opts = withUsageError(() => parseCommandLine(process.argv.slice(2)), { exitCode: EXIT_ERROR });
-  if (opts.help) printHelpAndExit(USAGE);
+  const argv = process.argv.slice(2);
+  const plugins = needsPlugins(argv) ? await commandLinePlugins(argv) : [];
+  const opts = withUsageError(() => parseCommandLine(argv, plugins), { exitCode: EXIT_ERROR });
+  if (opts.help) printHelpAndExit(usageOf(plugins));
   if (opts.serve) {
     const { runServe } = await import("./serve.mjs");
     await runServe(opts);

@@ -114,7 +114,7 @@ jobs:
         #
         # The build also zips the offline tree for the IDE help add-in and
         # packs the zip into the add-in's project file, the download the site
-        # offers. Never pass --no-help-archive here: the download would lose
+        # offers. Never pass --no-offline-archive here: the download would lose
         # the archive (check_ci_workflows.mjs refuses the flag).
         #
         # The build also sets the PDF book on its lanes, from the book.html
