@@ -691,7 +691,7 @@ async function selfTest() {
   return 0;
 }
 
-const USAGE = `usage: node scripts/check_regex_safety.mjs [--census] [--self-test] [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_regex_safety.mjs")} [--census] [--self-test] [-h, --help]
 
 Refuses a regex literal in the tree that can backtrack exponentially.
 

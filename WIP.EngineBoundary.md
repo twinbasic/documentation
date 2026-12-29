@@ -130,7 +130,7 @@ A path in the tables above that starts with `builder/`, `lib/` or `book/` is fro
 
 | Path | Class | Notes |
 |---|---|---|
-| `scripts/lib/png.mjs`, `webp.mjs` | C | codecs of the screenshot tools and the bug reproducers; tbLauncher imports `png.mjs` from here, and `perf/pdf-specimen.mjs` does |
+| `scripts/lib/png.mjs`, `webp.mjs` | C | codecs of the screenshot tools and the bug reproducers; tbLauncher imports `png.mjs` from here |
 | `scripts/lib/site-cli-cases.mjs` | Site | the cases of the site's own tools, of every class |
 | `scripts/lib/attribute-probe-kit.mjs`, `attribute-sites.mjs`, `attribute-sweep.mjs`, `attributes-doc.mjs`, `census-scan.mjs` | B tool | |
 | `scripts/lib/twin-api.mjs`, `twin-declarations.mjs`, `twinserv-cache.mjs`, `local-package.mjs`, `tb-fences.mjs` | B tool | |

@@ -21,11 +21,12 @@
 
 import { resolveBookChapters, bookCoverage, formatBookCoverage } from "../builder/book.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import { engineRel } from "../lib/repo-paths.mjs";
 import { createProbes } from "./lib/gate-probes.mjs";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/check_book_coverage.mjs [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_book_coverage.mjs")} [-h, --help]
 
 Checks that each of the book-coverage warnings of builder/book.mjs still fires,
 against pages and a manifest built in memory.

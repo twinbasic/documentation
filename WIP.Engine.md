@@ -562,14 +562,18 @@ early, not after it has set.
      `docs/_page-baseline.json` here, and a site without the key has no guard. `GUARDED_SRC` is
      gone: a baseline's own `src` says which tree it is of, and a build of another is skipped.
      Output differed on the Documentation pages that name the file.
+   - **Step 9, commands and tests** (2026-12-29): a tool's usage text gives the command as it is typed at
+     the repository root (`engineRel`), and `check_cli.mjs` marks one that does not. The tests of
+     `plugins.mjs`, `theme.mjs` and the renderer read no config of this site's: where they need a site
+     it is `test/fixtures/check-src`, the link checker's, which is the engine's fixture site. That
+     the plug-ins of `docs/_config.yml` load is `test/twinbasic-plugin.test.mjs`'s.
+     `check_code_regions.mjs` still reads this site's config and pages, since that is what it is a gate
+     on, but its probes have settings of their own. `perf/pdf-specimen.mjs` draws its own picture.
 
    **What is left:**
    - A `package.json` of the engine's own, and how the site installs what it names; its own
      `biome.jsonc`; a small fixture site for its tests: `plugins.test.mjs`, `theme.test.mjs`,
      `render.test.mjs` and `check_code_regions.mjs` read this site's config and pages.
-   - A tool's usage text names it from the engine's folder (`node scripts/check_lint.mjs`), which is
-     not the command typed at the root.
-   - `perf/pdf-specimen.mjs` imports `png.mjs` from the site.
 
    **Where it started** (read 2026-12-29):
    - The ties to remove are the table's row 6 above, and each file's reason is its **A, mixed** row in

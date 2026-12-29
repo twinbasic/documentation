@@ -3,10 +3,9 @@
 // with and without kerning and ligatures, a web link, a link to the second page, and an
 // outline. It is for looking at in a viewer, and for the checks a viewer's tools make.
 //   node perf/pdf-specimen.mjs <out.pdf>
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { Faces } from "../book/typeset/faces.mjs";
 import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
-import { decodePng } from "../../../scripts/lib/png.mjs";
 
 const out = process.argv[2];
 if (!out) {
@@ -100,13 +99,28 @@ const body = faces.get("Source Serif 4", 400, true);
 page2.text(doc.font(body), 11, MARGIN, 244, body.shape("The link on the first page comes here, with this heading near the top."), INK);
 const spaced = faces.get("Inter", 600);
 page2.text(doc.font(spaced), 14, MARGIN, 290, spaced.shape("PART ONE"), [0.333, 0.333, 0.333], 2.8);
-// A screenshot, at the size its page shows it: 219 by 362 CSS pixels, which are 0.75pt
-// each. It is drawn twice, to show that the file holds it once.
-const shot = "docs/IDE/AddIns/Images/DiffCompare_Menu.light.png";
-const picture = doc.image(shot, () => decodePng(readFileSync(shot)));
+// A picture of a web page's proportions, 219 by 362 CSS pixels, which are 0.75pt each. It is
+// drawn twice, to show that the file holds it once. It is made here: bands of colour, each
+// fading to white, with a dark edge that shows a row or column lost or smoothed.
+const shot = "specimen picture";
+const pixels = () => {
+  const [width, height] = [438, 724];
+  const rgba = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const edge = x < 2 || y < 2 || x >= width - 2 || y >= height - 2;
+      const band = Math.floor((y * 6) / height) + 1;
+      const fade = (x * 255) / width;
+      const at = (y * width + x) * 4;
+      for (let c = 0; c < 3; c++) rgba[at + c] = edge ? 32 : band & (1 << c) ? 255 : fade;
+      rgba[at + 3] = 255;
+    }
+  return { width, height, rgba };
+};
+const picture = doc.image(shot, pixels);
 page2.fillRect(MARGIN - 6, 314, 2 * 219 * 0.75 + 32, 362 * 0.75 + 12, [0.9, 0.93, 0.97]);
 page2.image(picture, MARGIN, 320, 219 * 0.75, 362 * 0.75);
-page2.image(doc.image(shot, () => decodePng(readFileSync(shot))), MARGIN + 219 * 0.75 + 20, 320, 219 * 0.75, 362 * 0.75);
+page2.image(doc.image(shot, pixels), MARGIN + 219 * 0.75 + 20, 320, 219 * 0.75, 362 * 0.75);
 doc.addPage(page2, A4[0]);
 
 doc.setOutline([

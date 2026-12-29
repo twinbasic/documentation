@@ -9,7 +9,7 @@
 
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ENGINE_ROOT, REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { ENGINE_ROOT, REPO_ROOT, engineRel } from "../../lib/repo-paths.mjs";
 import {
   badValueTable,
   buildCases,
@@ -91,7 +91,7 @@ const cases = [
   // check_code_regions, check_gate_lists and convert_em_dash_separators take
   // only flags of their own, and none has a case beyond --help, -h and the
   // generated ones below.
-  { tool: "scripts/check_links.mjs", args: ["--help"], exit: 0, stdout: /^Usage: node check_links\.mjs \[options\] <inputs\.\.\.>\n/ },
+  { tool: "scripts/check_links.mjs", args: ["--help"], exit: 0, stdout: /^Usage: node scripts\/check_links\.mjs \[options\] <inputs\.\.\.>\n/ },
   { tool: "scripts/check_links.mjs", args: ["no-such-tree"], exit: 2, stderr: "error: --offline is required. Online (network) checking is not implemented by this tool.\n" },
   { tool: "scripts/check_links.mjs", args: ["--offline"], exit: 2, stderr: "error: at least one input file or directory is required\n" },
   { tool: "scripts/check_links.mjs", args: ["--offline", "--bogus", "no-such-tree"], exit: 2, stderr: "error: unknown option: --bogus\n" },
@@ -193,7 +193,7 @@ const helpTools = {
   "scripts/check_code_regions.mjs": null,
   "scripts/check_dot_fit.mjs": null,
   "scripts/check_gate_lists.mjs": null,
-  "scripts/check_links.mjs": "Usage: node check_links.mjs [options] <inputs...>\n",
+  "scripts/check_links.mjs": "Usage: node scripts/check_links.mjs [options] <inputs...>\n",
   "scripts/check_links_diff.mjs": "Usage: node scripts/check_links_diff.mjs [options]\n",
   "scripts/check_lint.mjs": null,
   "scripts/check_page_baseline.mjs": null,
@@ -335,7 +335,8 @@ bad("scripts/check_links_diff.mjs", ["--max-lines=1.5"], NOT_WHOLE("--max-lines"
 
 const site = SITE.cliCases ? (await import(pathToFileURL(path.join(REPO_ROOT, SITE.cliCases)).href)).default : null;
 
-export const { CASES, LEAVES_EMPTY, rootOf } = buildCases([
-  { root: ENGINE_ROOT, cases, helpTools, refusals, badValues },
+const folder = engineRel("");
+export const { CASES, LEAVES_EMPTY, rootOf, prefixOf } = buildCases([
+  { root: ENGINE_ROOT, prefix: folder && `${folder}/`, cases, helpTools, refusals, badValues },
   ...(site ? [{ root: REPO_ROOT, ...site }] : []),
 ]);

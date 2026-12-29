@@ -36,7 +36,7 @@
 //
 // Requires build.bat to have produced an up-to-date docs/_site-offline/.
 
-import { ENGINE_ROOT } from "../lib/repo-paths.mjs";
+import { ENGINE_ROOT, engineRel } from "../lib/repo-paths.mjs";
 import { readFileSync, appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { resolve, join, dirname } from "node:path";
 import {
@@ -87,7 +87,7 @@ const cli = withUsageError(() =>
 );
 if (cli.stopped === "help") {
   printHelpAndExit(
-    "usage: node scripts/sweep_a11y.mjs [--theme T] [--viewport V] [--filter SUBSTR]\n" +
+    `usage: node ${engineRel("scripts/sweep_a11y.mjs")} [--theme T] [--viewport V] [--filter SUBSTR]\n` +
       "                                   [--limit N] [--out FILE] [--resume] [--report]\n" +
       "                                   [--stock-axe] [--root-dir DIR] [--recycle-every N]\n" +
       "                                   [-h, --help]\n\n" +

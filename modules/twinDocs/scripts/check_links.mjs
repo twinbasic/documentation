@@ -84,6 +84,7 @@ import {
 } from "../builder/link-check.mjs";
 import { isWebsiteOnlyLink } from "../builder/offline-rewrite.mjs";
 import { CliError, choiceOption, exitOnCrash, parseCli } from "../lib/cli.mjs";
+import { engineRel } from "../lib/repo-paths.mjs";
 
 // Tree-relative POSIX path, the space check.mjs works and reports in, so
 // the same tree checked with a relative --root-dir, an absolute one, or
@@ -112,7 +113,7 @@ function readIfPresent(p) {
 }
 
 function printHelp(stream = process.stdout) {
-  stream.write(`Usage: node check_links.mjs [options] <inputs...>
+  stream.write(`Usage: node ${engineRel("scripts/check_links.mjs")} [options] <inputs...>
        node check_links.mjs <args1...> /sep/ <args2...> [/sep/ ...]
 
 Offline link checker for static sites. Only offline checking is

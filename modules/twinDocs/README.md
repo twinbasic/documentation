@@ -28,4 +28,4 @@ Every command is run from the repository root, by its path from there:
     node modules/twinDocs/builder/tbdocs.mjs --src docs
     node modules/twinDocs/scripts/check_lint.mjs
 
-The usage text of a tool, the comments and the notes here name files from this folder.
+A tool's usage text names it so too. The comments and the notes here name files from this folder.

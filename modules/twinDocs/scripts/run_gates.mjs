@@ -40,7 +40,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { inCi } from "../lib/ci.mjs";
 import { choiceOption, exitOnCrash, numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 import { A11Y_WORKERS } from "./lib/a11y-workers.mjs";
 import { SETS, filterGates, setGates } from "./lib/gate-roster.mjs";
 import { planGates, runGates } from "./lib/gate-runner.mjs";
@@ -58,7 +58,7 @@ const JOB_FILE = "gates.job.json";
 const ARGS_VARIABLE = "RUN_GATES_ARGS";
 const SUMMARY_UNIT = "summary";
 
-const USAGE = `usage: node scripts/run_gates.mjs [--set test|check|all] [--only <gate>] [--except <gate>] [--jobs <n>] [--timeout <seconds>] [--no-drover] [--list] [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/run_gates.mjs")} [--set test|check|all] [--only <gate>] [--except <gate>] [--jobs <n>] [--timeout <seconds>] [--no-drover] [--list] [-h, --help]
 
 Runs the gates of twindocs.site.mjs, several at a time, and prints the
 output of each gate whole when it ends: test.bat runs the test set, check.bat

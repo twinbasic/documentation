@@ -1,8 +1,8 @@
 // Unit tests for builder/plugins.mjs, the plug-in interface (Extending.md, "Writing a
 // plug-in"): how the plug-ins _config.yml names are loaded and refused, where their
 // tasks go in the build's graph, the ids of their lane handlers, and the files they
-// say they write. The plug-ins are the tests' own, in a temporary folder; the site's
-// own twinBASIC plug-in is only checked to load. No build, no browser.
+// say they write. The plug-ins are the tests' own, in a temporary folder. No build, no
+// browser.
 //
 //     node --test test/plugins.test.mjs
 
@@ -12,18 +12,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import {
-  composeTasks,
-  givePageUrls,
-  laneHandlers,
-  loadPlugins,
-  onlineFilesOf,
-  packerOf,
-  readSiteConfig,
-} from "../builder/plugins.mjs";
+import { composeTasks, givePageUrls, laneHandlers, loadPlugins, onlineFilesOf, packerOf } from "../builder/plugins.mjs";
 import { computeNav } from "../builder/nav.mjs";
 import { HANDLERS, PLUGIN_HANDLER_BASE } from "../builder/sab-scheduler.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
 
 const root = mkdtempSync(path.join(tmpdir(), "tb-plugins-"));
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -65,13 +56,6 @@ describe("loadPlugins", () => {
       load(moduleOf('export default { name: "o", options: { check: { type: "boolean", help: "x" } } };')),
       /option --check already has a meaning/,
     );
-  });
-
-  test("the site's own plug-ins load", async () => {
-    const config = await readSiteConfig(DOCS_DIR);
-    const plugins = await loadPlugins(config, REPO_ROOT);
-    assert.equal(plugins.length, config.plugins.length);
-    await laneHandlers(plugins);
   });
 });
 

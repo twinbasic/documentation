@@ -28,12 +28,12 @@ import path from "node:path";
 import { baselineWrites } from "../builder/baseline.mjs";
 import { checkPageBaseline, pageBaselineOf } from "../builder/page-baseline.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 import { baselineFixture, createProbes } from "./lib/gate-probes.mjs";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/check_page_baseline.mjs [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_page_baseline.mjs")} [-h, --help]
 
 Checks that the page-count drift guard of builder/page-baseline.mjs still
 refuses what it exists to refuse, against a scratch baseline file.

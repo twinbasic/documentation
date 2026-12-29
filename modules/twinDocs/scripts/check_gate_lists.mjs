@@ -70,7 +70,7 @@ import path from "node:path";
 import { createMarkdownIt } from "../builder/render.mjs";
 import { parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { splitOnMarker } from "../lib/markdown.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 import { gateName, gatesFromBat, runnerSets, setGates } from "./lib/gate-roster.mjs";
 import { SITE } from "./lib/site.mjs";
 
@@ -615,7 +615,7 @@ function selfTest() {
 
 // ------------------------------------------------------------------ main
 
-const USAGE = `usage: node scripts/check_gate_lists.mjs [--verbose] [--self-test] [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_gate_lists.mjs")} [--verbose] [--self-test] [-h, --help]
 
 Checks that check.bat and test.bat still match the two gate lists in Tools.md,
 and that no developer page states a gate count that disagrees with them.

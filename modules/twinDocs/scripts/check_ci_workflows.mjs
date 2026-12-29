@@ -40,11 +40,11 @@ import yaml from "js-yaml";
 import { SETS, buildArgs, filterGates, gateSteps, setGates, workflowSteps } from "./lib/gate-roster.mjs";
 import { SITE } from "./lib/site.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/check_ci_workflows.mjs [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_ci_workflows.mjs")} [-h, --help]
 
 Checks that both CI workflows run every gate the wrappers run, with the same
 arguments and in the same order.

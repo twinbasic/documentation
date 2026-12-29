@@ -665,7 +665,7 @@ function parseArgs(argv) {
 }
 
 function printHelp() {
-  console.log(`Usage: node scripts/check_links_diff.mjs [options]
+  console.log(`Usage: node ${engineRel("scripts/check_links_diff.mjs")} [options]
 
   --a SIDE            first implementation  (default: script)
   --b SIDE            second implementation (default: script)

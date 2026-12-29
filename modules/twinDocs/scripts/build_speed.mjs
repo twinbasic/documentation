@@ -48,7 +48,7 @@ import { CliError, exitOnCrash, numberOption, parseCli, printHelpAndExit, withUs
 import { chartLine, range, readChart } from "./build-speed/chart.mjs";
 import { PARTS, runPart } from "./build-speed/parts.mjs";
 import { formatTrees, profileTrees } from "./build-speed/profile.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 import { engineIn } from "./lib/engine-in.mjs";
 
 exitOnCrash();
@@ -62,7 +62,7 @@ const buildArgs = (tree) => [
 ];
 const CHART_REL = "assets/images/gantt.svg";
 
-const USAGE = `usage: node scripts/build_speed.mjs <command> [options]
+const USAGE = `usage: node ${engineRel("scripts/build_speed.mjs")} <command> [options]
 
   bench    build each tree --runs times, on every CPU and on four; keep each log and chart
              [--tree <dir>]... [--runs <n>] [--cpus all,4] [--task a,b] [--out <dir>]

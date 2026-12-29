@@ -63,8 +63,9 @@ import {
 import { withBrowser } from "./lib/browser.mjs";
 import { inCi } from "../lib/ci.mjs";
 import { numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import { engineRel } from "../lib/repo-paths.mjs";
 
-const USAGE = `usage: node scripts/check_a11y.mjs [--root-dir DIR] [--theme light|dark|both] [--viewport desktop|mobile|both] [--workers N] [--stock-axe] [--minified] [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_a11y.mjs")} [--root-dir DIR] [--theme light|dark|both] [--viewport desktop|mobile|both] [--workers N] [--stock-axe] [--minified] [-h, --help]
 
 Scans the sample pages of the built offline site with axe-core against WCAG
 2.0, 2.1 and 2.2 at Level A and AA. Needs build.bat to have produced the site.

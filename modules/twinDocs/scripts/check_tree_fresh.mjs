@@ -83,7 +83,7 @@ const cli = withUsageError(() =>
 );
 if (cli.stopped === "help") {
   printHelpAndExit(
-    "usage: node scripts/check_tree_fresh.mjs [--tree DIR] [--marker FILE] [--source DIR ...] [-h, --help]\n" +
+    `usage: node ${engineRel("scripts/check_tree_fresh.mjs")} [--tree DIR] [--marker FILE] [--source DIR ...] [-h, --help]\n` +
       "\n" +
       "Exit codes:\n" +
       "  0  the tree is at least as new as its inputs\n" +

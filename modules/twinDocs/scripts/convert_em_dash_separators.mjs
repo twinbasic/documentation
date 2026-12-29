@@ -49,7 +49,7 @@ import { createMarkdownIt } from "../builder/render.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { blockRegions, mapLines, splitCodeSpans } from "../lib/markdown.mjs";
 import { markdownFiles } from "../lib/markdown-files.mjs";
-import { DOCS_DIR } from "../lib/repo-paths.mjs";
+import { DOCS_DIR, engineRel } from "../lib/repo-paths.mjs";
 
 const EM_DASH = "—";
 const EN_DASH = "–";
@@ -124,7 +124,7 @@ function byPathParts(a, b) {
   return x.length - y.length;
 }
 
-const USAGE = `usage: node scripts/convert_em_dash_separators.mjs [--check] [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/convert_em_dash_separators.mjs")} [--check] [-h, --help]
 
 Rewrites literal en- and em-dashes in docs/ markdown source to the ASCII forms
 the typographer converts at build time, leaving code as it is.

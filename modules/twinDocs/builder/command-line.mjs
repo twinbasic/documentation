@@ -18,6 +18,7 @@
 
 import { parseArgs } from "node:util";
 import { camelCase, numberOption, parseCli, urlOption } from "../lib/cli.mjs";
+import { engineRel } from "../lib/repo-paths.mjs";
 
 export const OPTIONS = {
   src: { type: "string" },
@@ -48,7 +49,7 @@ export const OPTIONS = {
 
 // What -h and --help print of the engine; usageOf adds the plug-ins' options.
 // The flags are listed in the order of OPTIONS.
-const USAGE = `usage: node builder/tbdocs.mjs [options]
+const USAGE = `usage: node ${engineRel("builder/tbdocs.mjs")} [options]
 
 Builds the documentation site into three trees: the online copy, a file://
 browsable copy and the PDF tree, which holds the PDF book's volumes and the

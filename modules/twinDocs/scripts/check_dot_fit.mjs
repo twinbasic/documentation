@@ -28,11 +28,11 @@ import { listDotSources } from "../builder/dot.mjs";
 import { withBrowser } from "./lib/browser.mjs";
 import { openInterPage } from "./lib/inter-page.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
+import { DOCS_DIR, REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/check_dot_fit.mjs [--verbose] [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_dot_fit.mjs")} [--verbose] [-h, --help]
 
 Checks that the text of every committed DOT diagram still fits the boxes
 Graphviz drew for it, by measuring the text in a browser.

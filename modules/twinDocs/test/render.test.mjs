@@ -46,7 +46,7 @@ import {
 } from "../builder/render.mjs";
 import { siteHighlighter } from "../builder/highlight.mjs";
 import { loadHighlightTheme } from "../builder/highlight-theme.mjs";
-import { DOCS_DIR, ENGINE_ROOT, REPO_ROOT } from "../lib/repo-paths.mjs";
+import { ENGINE_ROOT } from "../lib/repo-paths.mjs";
 import {
   lightOnly,
   picturePairs,
@@ -163,7 +163,7 @@ describe("termAnchorPlugin", () => {
 // website holds becomes the website's absolute URL; one to neither is a miss.
 describe("stripHtmlCommentsPlugin", async () => {
   const withFences = createMarkdownIt({
-    highlighter: await siteHighlighter(DOCS_DIR, REPO_ROOT),
+    highlighter: await siteHighlighter(path.join(ENGINE_ROOT, "test", "fixtures", "check-src"), ENGINE_ROOT),
     linkTables: { byPath: new Map() },
     baseurl: "",
     staticFiles: new Set(),

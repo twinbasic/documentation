@@ -3,8 +3,8 @@
 // place of a theme's asset, where a partial of the stylesheet is looked for, and what the
 // offline tree and the dev server take from a theme; and for the bare theme
 // (builder/themes/bare/), which draws the pages of a site that names none, and the buttons
-// the renderer leaves out for a theme that cannot run them (render.mjs, controls). The
-// site uses the docs theme, so its build reaches none of the refusals and no bare page.
+// the renderer leaves out for a theme that cannot run them (render.mjs, controls). A
+// site with the docs theme reaches none of the refusals and no bare page in its build.
 // The other themes are the tests' own, in a temporary folder. No build, no browser.
 //
 //     node --test test/theme.test.mjs
@@ -26,7 +26,10 @@ import {
   themeFolders,
   themeStyles,
 } from "../builder/theme.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
+import { ENGINE_ROOT } from "../lib/repo-paths.mjs";
+
+// The small site of the link checker's check, which has the docs theme.
+const FIXTURE_SITE = path.join(ENGINE_ROOT, "test", "fixtures", "check-src");
 
 const root = mkdtempSync(path.join(tmpdir(), "tb-theme-"));
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -74,8 +77,8 @@ describe("loadTheme", () => {
     await assert.rejects(loadThemePage(url), /default-exports no html function/);
   });
 
-  test("the site's own theme loads, with its page module", async () => {
-    const theme = await loadTheme(await readSiteConfig(DOCS_DIR), REPO_ROOT);
+  test("the docs theme loads from a site's config, with its page module", async () => {
+    const theme = await loadTheme(await readSiteConfig(FIXTURE_SITE), ENGINE_ROOT);
     assert.equal(theme.name, "docs");
     const page = await loadThemePage(theme.page);
     assert.deepEqual(Object.keys(page).sort(), ["html", "offline", "online"]);

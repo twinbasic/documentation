@@ -20,8 +20,9 @@ import { Parser } from "htmlparser2";
 import { forEachLink } from "../builder/link-check.mjs";
 import { splitFragment } from "../builder/url.mjs";
 import { numberOption, parseCli, printHelpAndExit, urlOption, withUsageError } from "../lib/cli.mjs";
+import { engineRel } from "../lib/repo-paths.mjs";
 
-const USAGE = `usage: node scripts/crawl_check.mjs <start-url> [--concurrency N] [--timeout MS] [--skip-external] [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/crawl_check.mjs")} <start-url> [--concurrency N] [--timeout MS] [--skip-external] [-h, --help]
 
 Crawls a deployed site from <start-url> and checks that every link responds 2xx
 and every anchor exists.

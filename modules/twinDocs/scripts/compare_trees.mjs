@@ -53,7 +53,7 @@ import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { CliError, numberOption, parseCli, refuseTogether } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 import { engineIn } from "./lib/engine-in.mjs";
 
 const WORK = path.join(REPO_ROOT, ".compare-trees");
@@ -113,7 +113,7 @@ const NORMALISERS = [
 
 const TEXT_EXT = /\.(?:html?|css|js|mjs|json|xml|svg|txt|md|map|py|yml)$/i;
 
-const USAGE = `usage: node scripts/compare_trees.mjs [--before <ref> | --before-tree <dir>] [--keep] [--max <n>] [-h, --help] [-- <tbdocs args>]
+const USAGE = `usage: node ${engineRel("scripts/compare_trees.mjs")} [--before <ref> | --before-tree <dir>] [--keep] [--max <n>] [-h, --help] [-- <tbdocs args>]
 
 Builds <ref> (default HEAD) and the working tree, each from a git worktree
 under .compare-trees/ with tbdocs --no-fetch-assets and CI=1, and compares the

@@ -39,7 +39,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
@@ -49,7 +49,7 @@ function cannotLint(message) {
 }
 
 // A command-line error prints the message, then the first line of the usage.
-const SYNOPSIS = "usage: node scripts/check_lint.mjs [--staged]";
+const SYNOPSIS = `usage: node ${engineRel("scripts/check_lint.mjs")} [--staged]`;
 const USAGE = `${SYNOPSIS}
 
 Runs the pinned Biome's linter and formatter check over the tooling and the

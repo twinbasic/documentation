@@ -55,7 +55,7 @@ import {
   splitStubs,
 } from "./lib/axe-scan.mjs";
 import { SITE } from "./lib/site.mjs";
-import { ENGINE_ROOT } from "../lib/repo-paths.mjs";
+import { ENGINE_ROOT, engineRel } from "../lib/repo-paths.mjs";
 import { exitOnCrash, numberOption, parseCli, printHelpAndExit, refuseTogether, withUsageError } from "../lib/cli.mjs";
 
 // A crash exits 2, where 1 is a coverage gap.
@@ -159,7 +159,7 @@ const cli = withUsageError(() =>
 );
 if (cli.stopped === "help") {
   printHelpAndExit(
-    "usage: node scripts/pick_a11y_sample.mjs [--check|--propose|--census] [--fresh]\n" +
+    `usage: node ${engineRel("scripts/pick_a11y_sample.mjs")} [--check|--propose|--census] [--fresh]\n` +
       "                                        [--root-dir DIR] [--sweep FILE] [--budget MS] [-h, --help]\n\n" +
       "Exit codes:\n" +
       "  0  the mode ran; with --check, every construct family in use is covered\n" +

@@ -98,24 +98,26 @@ import { parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { parseFrontmatter, unquotedHashValues } from "../lib/frontmatter.mjs";
 import { blockRegions, mapLines, maskCode, splitCodeSpans, splitOnMarker } from "../lib/markdown.mjs";
 import { markdownFiles } from "../lib/markdown-files.mjs";
-import { DOCS_DIR } from "../lib/repo-paths.mjs";
+import { DOCS_DIR, engineRel } from "../lib/repo-paths.mjs";
 import { convertText } from "./convert_em_dash_separators.mjs";
 
 // A bare CommonMark parser: this gate asks what the *source* says is code, so
 // it must not inherit the site's plugin stack (which rewrites content itself).
 const md = new MarkdownIt({ html: true });
 
-// The site's own markup: the words that leave a fence out of a page.
+// The site's own markup: the words that leave a fence out of a page. The probes
+// have words of their own, so that they are the same for every site.
 const settings = markdownSettings(await readSiteConfig(DOCS_DIR));
+const PROBE_SETTINGS = markdownSettings({ markdown: { hidden_fences: ["hidden", "probe"] } });
 
 // The literal regions of a source, in document order, as type-tagged strings.
 // With `shown`, a fence marked with one of the site's hidden_fences words is left out, as the
 // page and its markdown copy leave it out (isHiddenFence).
-function codeRegions(src, { shown = false } = {}) {
+function codeRegions(src, { shown = false, hiddenFences = settings.hiddenFences } = {}) {
   const out = [];
   const walk = (tokens) => {
     for (const t of tokens) {
-      if (shown && t.type === "fence" && isHiddenFence(t.info, settings.hiddenFences)) continue;
+      if (shown && t.type === "fence" && isHiddenFence(t.info, hiddenFences)) continue;
       if (t.type === "fence" || t.type === "code_block" || t.type === "code_inline") {
         out.push(`${t.type}:${t.content}`);
       }
@@ -266,16 +268,18 @@ const POST_RENDER_PROBES = [
 // probes hold both directions on shapes no page has: the copy, with that resolver, of a source
 // whose code is left alone and whose prose beside it is rewritten.
 const copyResolver = (value) => `/resolved/${value}`;
-const copyMd = createMarkdownIt({
-  highlighter: null,
-  linkTables: null,
-  baseurl: "",
-  staticFiles: new Set(),
-  counts: { pages: 7 },
-  ...settings,
-});
-const copyOf = (src, frontmatter = { title: "T" }) =>
-  markdownCopy({ rawContent: src, frontmatter }, copyMd, { href: copyResolver });
+const copyMdOf = (markup) =>
+  createMarkdownIt({
+    highlighter: null,
+    linkTables: null,
+    baseurl: "",
+    staticFiles: new Set(),
+    counts: { pages: 7 },
+    ...markup,
+  });
+const copyMd = copyMdOf(settings);
+const probeCopyMd = copyMdOf(PROBE_SETTINGS);
+const copyOf = (src, frontmatter, md) => markdownCopy({ rawContent: src, frontmatter }, md, { href: copyResolver });
 // biome-ignore format: a table, one entry per line
 const COPY_PROBES = [
   ["a comment and a link inside a fence, and beside it",
@@ -717,7 +721,7 @@ const DISCOVER_PROBES = [
   ["discover's warning about an unquoted value that ends in #", hashProbe],
 ];
 
-const USAGE = `usage: node scripts/check_code_regions.mjs [--verbose] [--self-test] [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_code_regions.mjs")} [--verbose] [--self-test] [-h, --help]
 
 Checks that no rewrite of page source or rendered HTML alters a code region, and
 runs the probes of the modules that decide what is code.
@@ -801,11 +805,12 @@ async function main(argv) {
   for (const [name, src, want] of COPY_PROBES) {
     let got;
     try {
-      got = copyOf(src);
+      got = copyOf(src, { title: "T" }, probeCopyMd);
     } catch (err) {
       got = `threw ${err.message}`;
     }
-    if (got === want && compareRegions(codeRegions(src, { shown: true }), codeRegions(got)).length === 0) continue;
+    const shown = codeRegions(src, { shown: true, hiddenFences: PROBE_SETTINGS.hiddenFences });
+    if (got === want && compareRegions(shown, codeRegions(got)).length === 0) continue;
     failed++;
     console.log(`FAIL  probe: ${name}`);
     console.log(`        want ${JSON.stringify(want)}`);
@@ -878,7 +883,7 @@ async function main(argv) {
     // The page's markdown copy, whose links all go through a resolver that rewrites them.
     const page = parseFrontmatter(src);
     const copyFindings = page
-      ? compareRegions(codeRegions(page.content, { shown: true }), codeRegions(copyOf(page.content, page.data)))
+      ? compareRegions(codeRegions(page.content, { shown: true }), codeRegions(copyOf(page.content, page.data, copyMd)))
       : [];
     if (!findings.length && !copyFindings.length) continue;
     touched++;

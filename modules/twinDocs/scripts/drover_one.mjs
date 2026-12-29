@@ -26,6 +26,7 @@
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { die, exitOnCrash } from "../lib/cli.mjs";
+import { engineRel } from "../lib/repo-paths.mjs";
 import {
   ARGS_VARIABLE,
   BOOK_JOB,
@@ -38,8 +39,8 @@ import {
 } from "./lib/drover-one.mjs";
 import { lanesRefusal } from "./lib/lanes.mjs";
 
-const USAGE = `usage: node scripts/drover_one.mjs [--wide [--jobs-option <opt>] [--jobs-default <n>] | --book | --timing] -- <program> [<arg> ...]
-       node scripts/drover_one.mjs --available
+const USAGE = `usage: node ${engineRel("scripts/drover_one.mjs")} [--wide [--jobs-option <opt>] [--jobs-default <n>] | --book | --timing] -- <program> [<arg> ...]
+       node ${engineRel("scripts/drover_one.mjs")} --available
 
 Runs one command under Drover, as the one unit of jobs/one.job.json, prints what
 it prints and exits with its exit code (2 when Drover could not run it).

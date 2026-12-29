@@ -1,7 +1,8 @@
 // Unit tests for what the twinBASIC plug-in gives the renderer and the search
 // (plugins/twinbasic/): the callout labels, `> [!WARNING] BETA 1005`
 // (callout-labels.mjs, read by its render module), the `> [!ADDIN]` box, and which
-// names the search ranks first (search.mjs). How the build draws a label or a box
+// names the search ranks first (search.mjs). And that the plug-ins docs/_config.yml
+// names load, with their lane handlers. How the build draws a label or a box
 // for any plug-in is modules/twinDocs/test/render.test.mjs's.
 //
 // The build compares whole pages, so a rule that goes wrong only on a label no page
@@ -11,8 +12,10 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { laneHandlers, loadPlugins, readSiteConfig } from "../modules/twinDocs/builder/plugins.mjs";
 import { applyPreRenderRewrites, createMarkdownIt } from "../modules/twinDocs/builder/render.mjs";
 import { joinSymbolsToEntries } from "../modules/twinDocs/builder/search.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { calloutLabelsOf, packageVersionsOf, parseCalloutLabel } from "../plugins/twinbasic/callout-labels.mjs";
 import twinbasicRender from "../plugins/twinbasic/render.mjs";
 import { searchNames } from "../plugins/twinbasic/search.mjs";
@@ -25,6 +28,13 @@ const parserWith = (options) =>
     staticFiles: new Set(),
     ...options,
   });
+
+test("the plug-ins docs/_config.yml names load", async () => {
+  const config = await readSiteConfig(DOCS_DIR);
+  const plugins = await loadPlugins(config, REPO_ROOT);
+  assert.equal(plugins.length, config.plugins.length);
+  await laneHandlers(plugins);
+});
 
 describe("callout labels", () => {
   const labelled = createMarkdownIt({

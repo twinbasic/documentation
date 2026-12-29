@@ -30,6 +30,7 @@
 import { DEFAULT_ROOT_DIR, VIEWPORTS, gotoPage, newAuditPage, SOURCE_PATCHES, readAxeSource } from "./lib/axe-scan.mjs";
 import { withBrowser } from "./lib/browser.mjs";
 import { choiceOption, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import { engineRel } from "../lib/repo-paths.mjs";
 
 // A crash exits 2, where 1 is a value that differs.
 exitOnCrash();
@@ -45,7 +46,7 @@ const cli = withUsageError(() =>
 );
 if (cli.stopped === "help") {
   printHelpAndExit(
-    "usage: node scripts/check_axe_patch_equiv.mjs [--patch NAME] [-h, --help]\n" +
+    `usage: node ${engineRel("scripts/check_axe_patch_equiv.mjs")} [--patch NAME] [-h, --help]\n` +
       "\n" +
       "Exit codes:\n" +
       "  0  the patched bundle gives the same colour values as stock axe\n" +

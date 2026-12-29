@@ -66,7 +66,7 @@ const LAB = `${engineRel("perf")}/`;
 const MAX_OCCURRENCES = 40;
 const ARG_HELPERS = new Set(["flag", "opt", "die"]);
 
-const USAGE = `usage: node scripts/survey_tooling.mjs [--root DIR] [--summary] [--window N] [--top N] [--include-perf]
+const USAGE = `usage: node ${engineRel("scripts/survey_tooling.mjs")} [--root DIR] [--summary] [--window N] [--top N] [--include-perf]
 
 Measures the repository's own tooling for repeated code and structure, over the
 files git tracks. It is a measurement taken by hand and is not a gate.

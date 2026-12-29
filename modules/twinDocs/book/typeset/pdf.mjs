@@ -730,7 +730,7 @@ export class PdfDocument {
 
   /**
    * A picture in the document, from its pixels: `{ width, height, rgba }`, four bytes a
-   * pixel, rows from the top, as scripts/lib/png.mjs decodes a PNG. The same `key` (the
+   * pixel, rows from the top, as bitmap.mjs reads a PNG. The same `key` (the
    * picture's path) gives the same picture, stored once however many pages draw it;
    * `pixels` is called only the first time.
    *

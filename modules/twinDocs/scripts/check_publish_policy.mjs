@@ -27,10 +27,11 @@ import {
   BUILD_EXTENSIONS,
 } from "../builder/publish-policy.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import { engineRel } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/check_publish_policy.mjs [--src DIR] [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_publish_policy.mjs")} [--src DIR] [-h, --help]
 
 Checks that the publish allowlist of builder/publish-policy.mjs still refuses
 the file types it should, and that the source tree holds nothing it refuses.

@@ -75,6 +75,7 @@ import {
 } from "./lib/axe-scan.mjs";
 import { withBrowser } from "./lib/browser.mjs";
 import { CliError, choiceOption, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import { engineRel } from "../lib/repo-paths.mjs";
 
 // A crash exits 2, where 1 is a fingerprint that differs.
 exitOnCrash();
@@ -117,7 +118,7 @@ if (cli.stopped === "list") {
 }
 if (cli.stopped === "help") {
   printHelpAndExit(
-    "usage: node scripts/check_a11y_fingerprint.mjs [--baseline SCHEME] " +
+    `usage: node ${engineRel("scripts/check_a11y_fingerprint.mjs")} [--baseline SCHEME] ` +
       "[--candidate SCHEME] [--root-dir DIR] [--theme T] [--viewport V] " +
       "[--pages P,P] [--out FILE] [--unminified] [--patches NAME,NAME] [--list] [-h, --help]\n" +
       "\n" +

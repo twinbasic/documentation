@@ -1,9 +1,7 @@
 // The bitmaps a picture embeds, as pixels: a PNG of any kind, and a GIF.
 //
-// scripts/lib/png.mjs reads the PNGs the screenshot tools write, 8 bits to the channel,
-// and refuses the rest on purpose. An icon the IDE or a web page shows may be any PNG
-// there is: one bit to a pixel, a palette of four colours, 16 bits to the channel. So the
-// pictures have a reader of their own. It does not check a chunk's checksum, since the
+// An icon a web page or a program shows may be any PNG there is: one bit to a pixel, a
+// palette of four colours, 16 bits to the channel. So every kind is read. It does not check a chunk's checksum, since the
 // picture was checked when it was taken; the pixel data's own checksum is checked as it
 // inflates.
 //
