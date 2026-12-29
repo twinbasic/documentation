@@ -5,7 +5,7 @@ import { buildSitemap, buildPackageSummary, buildPageIndex } from "./sitemap.mjs
 import { loadState, saveState, isThreadChanged, recordEmission } from "./state.mjs";
 import { graftAdditions, renderSideband } from "./merger.mjs";
 import { readFrontmatter } from "../files.mjs";
-import { REPO_ROOT, DOCS_DIR } from "../../lib/repo-paths.mjs";
+import { REPO_ROOT, DOCS_DIR } from "../../modules/twinDocs/lib/repo-paths.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const BATCH_SIZE = 200;

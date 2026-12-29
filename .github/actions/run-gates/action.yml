@@ -20,7 +20,7 @@ runs:
     # Each gate's output is printed whole when it ends, a folded group for one
     # that passed and an error annotation for one that failed; every gate runs
     # to its end, so the step lists every failure. Why each gate exists is in
-    # twindocs.site.mjs and scripts/lib/gates.mjs. check_ci_workflows.mjs reads this step as the gates of both
+    # twindocs.site.mjs and modules/twinDocs/scripts/lib/gates.mjs. check_ci_workflows.mjs reads this step as the gates of both
     # sets.
     #
     # On CI a gate prints its failures and one summary line (lib/ci.mjs).
@@ -35,15 +35,15 @@ runs:
     # both. The runner runs check_tree_fresh.mjs first in either step.
     - name: Run the gates (run_gates.mjs)
       shell: bash
-      run: node scripts/run_gates.mjs --except check_a11y.mjs
+      run: node modules/twinDocs/scripts/run_gates.mjs --except check_a11y.mjs
     - name: Run the axe scan (run_gates.mjs)
       if: ${{ !cancelled() }}
       shell: bash
-      run: node scripts/run_gates.mjs --only check_a11y.mjs
+      run: node modules/twinDocs/scripts/run_gates.mjs --only check_a11y.mjs
     # The build is the only pass over the site's HTML. This step is NOT a
     # second one: it runs the differential harness against a nine-file
     # synthetic tree that carries one fault of every kind, so
-    # scripts/check_links.mjs -- still the tool for a tree the build did not
+    # modules/twinDocs/scripts/check_links.mjs -- still the tool for a tree the build did not
     # produce, and the oracle the fused path is defined against -- cannot rot
     # unnoticed. ~0.3 s, no site files touched. It is in neither set of
     # twindocs.site.mjs, so the runner does not run it.
@@ -54,4 +54,4 @@ runs:
     # into the build removed.
     - name: Verify the standalone link checker (check_links_diff.mjs)
       shell: bash
-      run: node scripts/check_links_diff.mjs --case fixture --a script --b index
+      run: node modules/twinDocs/scripts/check_links_diff.mjs --case fixture --a script --b index

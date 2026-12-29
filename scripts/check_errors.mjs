@@ -28,9 +28,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import os from "node:os";
 import path from "node:path";
 import yaml from "js-yaml";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { markdownFiles } from "../lib/markdown-files.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { markdownFiles } from "../modules/twinDocs/lib/markdown-files.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import {
   CENTRAL_PAGE,
   CENTRAL_SHORTCUT,
@@ -59,7 +59,7 @@ import {
   spliceIndex,
   spliceSection,
 } from "./lib/errors-data.mjs";
-import { createProbes } from "./lib/gate-probes.mjs";
+import { createProbes } from "../modules/twinDocs/scripts/lib/gate-probes.mjs";
 
 exitOnCrash();
 

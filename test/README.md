@@ -3,7 +3,7 @@
 There is no `npm test` --- `package.json` declares no `scripts` at all. What is under `test/`
 is input for three tools:
 
-- `fixtures/` for [`scripts/check_links_diff.mjs`](../scripts/check_links_diff.mjs), the
+- `fixtures/` for [`modules/twinDocs/scripts/check_links_diff.mjs`](../modules/twinDocs/scripts/check_links_diff.mjs), the
   harness that proves the repository's two link-checker implementations agree. The rest of
   this file is about it.
 - `example-projects/` for [`scripts/check_examples.mjs`](../scripts/check_examples.mjs):
@@ -28,12 +28,12 @@ the fixture or the checker.
 ## Why this exists
 
 The link and integrity check has two front ends over one implementation
-([`builder/check.mjs`](../builder/check.mjs), over the core in
-[`builder/link-check.mjs`](../builder/link-check.mjs)):
+([`builder/check.mjs`](../modules/twinDocs/builder/check.mjs), over the core in
+[`builder/link-check.mjs`](../modules/twinDocs/builder/link-check.mjs)):
 
 - the **build's own** fused check, reached with `tbdocs --check`, which walks each tree's
   HTML on the worker lane that produced it; and
-- the **standalone** [`scripts/check_links.mjs`](../scripts/check_links.mjs), for a tree
+- the **standalone** [`modules/twinDocs/scripts/check_links.mjs`](../modules/twinDocs/scripts/check_links.mjs), for a tree
   the build did not produce --- a release zip, a bisect, someone else's artifact.
 
 The two read the tree differently --- the build from memory, through an index of what it
@@ -79,15 +79,15 @@ The build output lands in `test/fixtures/_out`, `_out-offline`, `_out-pdf` and `
 all gitignored. The two invocations are the ones CI runs:
 
 ```sh
-node scripts/check_links_diff.mjs --case fixture --a script --b index
-node scripts/check_links_diff.mjs --case fixture-built --case fixture-built-offline --a script --b fused
+node modules/twinDocs/scripts/check_links_diff.mjs --case fixture --a script --b index
+node modules/twinDocs/scripts/check_links_diff.mjs --case fixture-built --case fixture-built-offline --a script --b fused
 ```
 
 Both are steps in `.github/workflows/checks.yml` (the pull-request workflow). Neither runs
 in `tbdocs-gh-pages.yml`, which keeps only the cheaper `fixture` case, and neither is in
 `check.bat` --- the standalone side costs a few seconds, which is the entire saving of
 having folded the check into the build. Run them locally after touching
-`builder/link-check.mjs`, `builder/check.mjs` or `scripts/check_links.mjs`.
+`builder/link-check.mjs`, `builder/check.mjs` or `modules/twinDocs/scripts/check_links.mjs`.
 
 `--self-test` is a third mode: it diffs the `script` side against a deliberately
 corrupted copy of itself and fails unless the difference is reported.
@@ -99,7 +99,7 @@ harness comparing nothing says.
 > [!IMPORTANT]
 > **The expected finding count per category is hard-coded, and the fixture must keep
 > provoking exactly those counts.** `FIXTURE_EXPECTED`, `FIXTURE_BUILT_ONLINE` and
-> `FIXTURE_BUILT_OFFLINE` in `scripts/check_links_diff.mjs` are asserted after every run,
+> `FIXTURE_BUILT_OFFLINE` in `modules/twinDocs/scripts/check_links_diff.mjs` are asserted after every run,
 > so a fixture that stops provoking a category fails loudly instead of quietly going back
 > to comparing empty against empty.
 >

@@ -451,7 +451,7 @@ headers has its API and rules:
 | Writing a verdict (`applyPicture`, `applySvg`, `restorePictures`, `dropPicture`) | `scripts/lib/shot-apply.mjs` |
 | A bundle into the cache | `copyBundle`, `BUNDLE_CACHE` in `scripts/svgshot/bundle.mjs` |
 | The git listing, commit | `scripts/lib/shot-revision.mjs` (`changedPictures`, `workingChanges`, `commitPaths`) |
-| A child's report | `scripts/lib/record-lines.mjs` |
+| A child's report | `modules/twinDocs/scripts/lib/record-lines.mjs` |
 | The pages' HTML, server-sent events, installs, a PNG's size | `shot-views.mjs`, `lib/sse.mjs`, `tb-install.mjs`, `png.mjs` |
 
 Rules the headers cannot state:

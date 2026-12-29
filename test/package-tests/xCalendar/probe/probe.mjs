@@ -12,7 +12,13 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import path from "node:path";
-import { choiceOption, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../../../lib/cli.mjs";
+import {
+  choiceOption,
+  exitOnCrash,
+  parseCli,
+  printHelpAndExit,
+  withUsageError,
+} from "../../../../modules/twinDocs/lib/cli.mjs";
 import { stageTree } from "./stage.mjs";
 
 const USAGE = `usage: node test/package-tests/xCalendar/probe/probe.mjs [--arch win32|win64] [--shots DIR] [--form FILE] [--set K=JSON] <ids> [<ids> ...] [-h, --help]

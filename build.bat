@@ -10,7 +10,7 @@
 @rem for a path that 404s in production, and every link to it passes.
 @rem Cost is one readdir per tree.
 @pushd "%~dp0"
-node builder\tbdocs.mjs --src docs --check-audit-index %*
+node modules\twinDocs\builder\tbdocs.mjs --src docs --check-audit-index %*
 @rem popd resets ERRORLEVEL, so capture it first -- otherwise a failing
 @rem check (or a dot / scss / asset failure) would report success.
 @set "TBDOCS_ERR=%ERRORLEVEL%"

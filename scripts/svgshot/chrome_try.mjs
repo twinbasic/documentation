@@ -14,7 +14,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer";
-import { exitOnCrash, numberOption, parseCli, printHelpAndExit, withUsageError } from "../../lib/cli.mjs";
+import {
+  exitOnCrash,
+  numberOption,
+  parseCli,
+  printHelpAndExit,
+  withUsageError,
+} from "../../modules/twinDocs/lib/cli.mjs";
 import { connect } from "../lib/tb-cdp.mjs";
 import { captureWindow, desktopWindows, launchOnDesktop, leaseSlot, postWindowMessage } from "../lib/tb-ide.mjs";
 

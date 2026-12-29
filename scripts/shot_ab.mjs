@@ -20,8 +20,15 @@ import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { die, exitOnCrash, numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import {
+  die,
+  exitOnCrash,
+  numberOption,
+  parseCli,
+  printHelpAndExit,
+  withUsageError,
+} from "../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 
 exitOnCrash();
 

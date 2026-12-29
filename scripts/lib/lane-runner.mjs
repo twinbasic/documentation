@@ -94,11 +94,11 @@ import {
   refuseTogether,
   regexOption,
   withUsageError,
-} from "../../lib/cli.mjs";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
-import { EXIT_VARIABLE, runUnderDrover, CWD_VARIABLE } from "./drover-one.mjs";
+} from "../../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
+import { EXIT_VARIABLE, runUnderDrover, CWD_VARIABLE } from "../../modules/twinDocs/scripts/lib/drover-one.mjs";
 import { checkHarness } from "./harness-settings.mjs";
-import { droverNodeModule } from "./lanes.mjs";
+import { droverNodeModule } from "../../modules/twinDocs/scripts/lib/lanes.mjs";
 import { openJournal, recoverDead } from "./shot-journal.mjs";
 import { removeTree } from "./tb-ide-copy.mjs";
 import { leaseSlot, wantShow } from "./tb-ide.mjs";

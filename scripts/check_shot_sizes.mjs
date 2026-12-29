@@ -12,8 +12,8 @@
 // build; it is in check.bat because it means nothing without the documentation.
 
 import path from "node:path";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { MANIFEST, openManifest } from "./lib/shot-manifest.mjs";
 import { isDark, sizeMismatches } from "./lib/shot-sizes.mjs";
 

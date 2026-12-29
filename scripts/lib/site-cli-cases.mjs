@@ -1,12 +1,12 @@
 // The recorded command-line cases of this site's own tools, which
-// scripts/check_cli.mjs runs with the engine's (cli-cases.mjs): twindocs.site.mjs
+// modules/twinDocs/scripts/check_cli.mjs runs with the engine's (cli-cases.mjs): twindocs.site.mjs
 // names this module as `cliCases`. check_cli.mjs's opening comment says what a case
 // asserts and which invocations belong here, and cli-case-kit.mjs what each table
 // holds. A new tool goes into helpTools and refusals; building the list throws if
 // the two disagree.
 
 import path from "node:path";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 import {
   badValueTable,
   literal,
@@ -16,7 +16,7 @@ import {
   NOT_WHOLE,
   NOT_ABOVE_ZERO,
   REGEX_REASON,
-} from "./cli-case-kit.mjs";
+} from "../../modules/twinDocs/scripts/lib/cli-case-kit.mjs";
 
 // biome-ignore format: a table, one entry per line
 const cases = [

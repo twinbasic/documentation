@@ -1,5 +1,5 @@
 import { join, relative, sep } from "node:path";
-import { markdownFiles } from "../../lib/markdown-files.mjs";
+import { markdownFiles } from "../../modules/twinDocs/lib/markdown-files.mjs";
 import { readFrontmatter } from "../files.mjs";
 
 export async function buildSitemap(docsDir, rootDir) {

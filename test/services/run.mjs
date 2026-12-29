@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../lib/cli.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../modules/twinDocs/lib/cli.mjs";
 import { DEFAULT_DIR, EVENTLOG_KEY, Report, runExe, SERVICES, SOURCES, sleep, tool } from "./lib.mjs";
 
 const USAGE = `usage: node test/services/run.mjs [--dir <folder>] [-h, --help]

@@ -14,7 +14,7 @@
  * alternatives. `Dim` and `Const` are not among them: each opens a declaration
  * of its own, and a scanner that reads one as a modifier adds it itself.
  *
- * One literal rather than a concatenation: scripts/check_regex_safety.mjs
+ * One literal rather than a concatenation: modules/twinDocs/scripts/check_regex_safety.mjs
  * reads an imported `const` only when its initialiser is a literal, and three
  * files build their patterns from this one.
  *

@@ -37,7 +37,7 @@
 //     canary; a stray error row; a build that could not run; and each cap.
 //   - the preflight's verdicts, and the comparison `--verify` makes.
 
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
 import { NOT_FAITHFULLY_PROBEABLE, UNSYNTHESISABLE, pad } from "./lib/attribute-probe-kit.mjs";
 import { FAMILIES, OPTIONAL_SITES, SITE_IDS, SITE_LIST, attributeLine, renderSite } from "./lib/attribute-sites.mjs";
 import {
@@ -68,7 +68,7 @@ import {
   targetsOf,
   verifyMismatches,
 } from "./lib/attribute-sweep.mjs";
-import { createProbes } from "./lib/gate-probes.mjs";
+import { createProbes } from "../modules/twinDocs/scripts/lib/gate-probes.mjs";
 
 exitOnCrash();
 

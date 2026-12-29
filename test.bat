@@ -17,13 +17,13 @@
 @rem someone skipping it.
 @rem
 @rem The gates are the test set of twindocs.site.mjs, each with the
-@rem reason for it, and scripts/run_gates.mjs runs them several at a time:
+@rem reason for it, and modules/twinDocs/scripts/run_gates.mjs runs them several at a time:
 @rem under Drover where the Lanes clone is usable (WIP.md, Lanes), and on
 @rem as many lanes as this machine has logical CPUs otherwise. Every gate
 @rem runs to its end, and the run reports each that failed. Arguments pass
 @rem through to run_gates.mjs (--no-drover, --jobs, --timeout, --list).
 @pushd "%~dp0"
-node scripts/run_gates.mjs --set test %*
+node modules/twinDocs/scripts/run_gates.mjs --set test %*
 @rem Capture before popd, which would otherwise reset ERRORLEVEL to 0
 @rem and report a clean run.
 @set "TEST_ERR=%ERRORLEVEL%"

@@ -29,8 +29,8 @@ import {
   printHelpAndExit,
   regexOption,
   withUsageError,
-} from "../lib/cli.mjs";
-import { DOCS_DIR } from "../lib/repo-paths.mjs";
+} from "../modules/twinDocs/lib/cli.mjs";
+import { DOCS_DIR } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { expectedOutput, isRunFence, judgeOutput, runFenceProblem, runRefusal } from "./lib/example-run.mjs";
 import { joinConcatGroups } from "./lib/example-batches.mjs";
 import { HIDDEN_MARKER, classify, collectFences, partOf } from "./lib/tb-fences.mjs";

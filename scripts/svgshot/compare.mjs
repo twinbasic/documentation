@@ -12,8 +12,8 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../lib/cli.mjs";
-import { withBrowser } from "../lib/browser.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../modules/twinDocs/lib/cli.mjs";
+import { withBrowser } from "../../modules/twinDocs/scripts/lib/browser.mjs";
 import { diffSvg, svgClip, zoomPicture } from "./diff.mjs";
 
 exitOnCrash();

@@ -1,6 +1,6 @@
 # twinBASIC Documentation — Working Notes
 
-Static site (`just-the-docs` theme look-and-feel) deploying to `docs.twinbasic.com`. Source under `docs/`, build pipeline (`tbdocs`) under [builder/](builder/).
+Static site (`just-the-docs` theme look-and-feel) deploying to `docs.twinbasic.com`. Source under `docs/`, build pipeline (`tbdocs`) under [builder/](modules/twinDocs/builder/).
 
 ## Which file to open
 
@@ -23,7 +23,7 @@ you are about to change.
 | change `builder/`, `scripts/`, or any gate | [WIP.Build.md](WIP.Build.md) --- the pipeline and why each gate exists |
 | make the build faster, or measure it | [WIP.BuildSpeed.md](WIP.BuildSpeed.md) --- the rules, how to measure, where the time is, and the work that is open |
 | touch fonts, diagrams, or the PDF's type | [WIP.Typography.md](WIP.Typography.md), then [WIP.Fonts.md](WIP.Fonts.md) for the generator |
-| change the PDF book's look, or the typesetter that makes it (`book/typeset/`, `book/fonts/`, `scripts/build_book_fonts.py`, the build's book tasks) | [WIP.BookTypeset.md](WIP.BookTypeset.md) --- the owner's decisions, the rules, why each part is built as it is, and the measurements; [PDF Generation](docs/Documentation/PDF-Generation.md) is the public page |
+| change the PDF book's look, or the typesetter that makes it (`book/typeset/`, `book/fonts/`, `modules/twinDocs/scripts/build_book_fonts.py`, the build's book tasks) | [WIP.BookTypeset.md](WIP.BookTypeset.md) --- the owner's decisions, the rules, why each part is built as it is, and the measurements; [PDF Generation](docs/Documentation/PDF-Generation.md) is the public page |
 | change the accessibility scan | [WIP.A11y.md](WIP.A11y.md) --- the axe scan, the sample, the fingerprint gate |
 | run axe outside Chromium (jsdom, a layout engine), or pick up making the Chromium scan faster | [WIP.AxeCompat.md](WIP.AxeCompat.md) --- what axe asks of its host, how close jsdom comes and the patches it needs, why layout is the open question, and where the speed work starts |
 | work on the sample-compiling harness | [WIP.ExamplesBuild.md](WIP.ExamplesBuild.md) |
@@ -56,6 +56,13 @@ Reference documentation is **complete** for every default and built-in package: 
 The **contributed** packages from TWINSERV have sections under `docs/Reference/Contributed/`; the Experimental ones are listed in `docs/Community/Experimental.md`. What each package's section decided is in [WIP.Contributed.md](WIP.Contributed.md#per-package).
 
 ## Where things live
+
+> **The build engine, twinDocs, is in `modules/twinDocs/`** (owner, 2026-12-29): its `builder/`,
+> `lib/`, `book/` and `perf/`, and its own `scripts/` and `test/`, the gates and the tools that build,
+> check and measure any site. The notes name `builder/`, `lib/`, `book/` and `perf/` from that
+> folder; a file of its `scripts/` or `test/` is always named in full, since the site has a `scripts/`
+> and a `test/` too. What the engine's tools need to know of this site is in `twindocs.site.mjs`.
+> [WIP.EngineBoundary.md](WIP.EngineBoundary.md) says which side a file is on.
 
 > **Packages are nested one level deeper than a bare `docs/Reference/<Package>/`.**
 > They sit in `docs/Reference/Default/` --- the three packages every
@@ -268,19 +275,19 @@ WIP.md itself (and other files outside `docs/`) is not rendered through tbdocs a
 
 ## Typography
 
-Three self-hosted faces, one system, everywhere the docs render: **Inter** (web text, PDF headings, diagram labels), **Cascadia Mono** (all code) and **Source Serif 4** (PDF body text only), all SIL OFL 1.1, committed as subset `.woff2` under [builder/themes/docs/assets/fonts/](builder/themes/docs/assets/fonts/). Every diagram is Graphviz DOT, and its `.svg` is a build artifact (see the Don'ts). **Before touching fonts, diagrams or the PDF's type, read [WIP.Typography.md](WIP.Typography.md#rules)**: the faces, the rules for diagrams and fonts, and why.
+Three self-hosted faces, one system, everywhere the docs render: **Inter** (web text, PDF headings, diagram labels), **Cascadia Mono** (all code) and **Source Serif 4** (PDF body text only), all SIL OFL 1.1, committed as subset `.woff2` under [builder/themes/docs/assets/fonts/](modules/twinDocs/builder/themes/docs/assets/fonts/). Every diagram is Graphviz DOT, and its `.svg` is a build artifact (see the Don'ts). **Before touching fonts, diagrams or the PDF's type, read [WIP.Typography.md](WIP.Typography.md#rules)**: the faces, the rules for diagrams and fonts, and why.
 
 ## Scripts and tooling
 
-**Anything that participates in rendering the online site, the offline site, or the PDF book is handled by [tbdocs](builder/), the in-tree Node.js static site generator.** Module-level documentation lives next to the code under `builder/`; the user-facing summary is on the [tbdocs Internals](docs/Documentation/Builder.md) page.
+**Anything that participates in rendering the online site, the offline site, or the PDF book is handled by [tbdocs](modules/twinDocs/builder/), the in-tree Node.js static site generator.** Module-level documentation lives next to the code under `builder/`; the user-facing summary is on the [tbdocs Internals](docs/Documentation/Builder.md) page.
 
-**What the pages look like is the theme's**, `builder/themes/docs/`, which `docs/_config.yml`'s `theme:` names: its template, stylesheets, scripts and webfonts ([builder/theme.mjs](builder/theme.mjs)'s opening comment says what a theme is). A style rule only this site's pages need goes in `docs/_sass/custom/custom.scss`.
+**What the pages look like is the theme's**, `builder/themes/docs/`, which `docs/_config.yml`'s `theme:` names: its template, stylesheets, scripts and webfonts ([builder/theme.mjs](modules/twinDocs/builder/theme.mjs)'s opening comment says what a theme is). A style rule only this site's pages need goes in `docs/_sass/custom/custom.scss`.
 
-**What the build does for twinBASIC alone goes in `plugins/twinbasic/`**, the plug-in that `docs/_config.yml`'s `plugins:` names, never in `builder/`, which imports nothing from `plugins/`; what any site could use goes in `builder/`, with a setting in `_config.yml` where sites differ. The interface is in [builder/plugins.mjs](builder/plugins.mjs)'s opening comment and [Writing a plug-in](docs/Documentation/Extending.md#writing-a-plug-in).
+**What the build does for twinBASIC alone goes in `plugins/twinbasic/`**, the plug-in that `docs/_config.yml`'s `plugins:` names, never in `builder/`, which imports nothing from `plugins/`; what any site could use goes in `builder/`, with a setting in `_config.yml` where sites differ. The interface is in [builder/plugins.mjs](modules/twinDocs/builder/plugins.mjs)'s opening comment and [Writing a plug-in](docs/Documentation/Extending.md#writing-a-plug-in).
 
 ### Tooling is JavaScript
 
-Everything under `scripts/`, `builder/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/` and `indexer/` is
+Everything under `modules/twinDocs/`, `scripts/`, `plugins/`, `eval/`, `wisdom/` and `indexer/` is
 Node.js, and a new tool joins them there. A few files and folders are not, each for a stated reason: [WIP.Build.md](WIP.Build.md#what-is-not-javascript-and-how-each-is-rebuilt) lists them and says how each twinBASIC one is rebuilt, since no gate can build it.
 **tblaunch (the launcher repository) compiles the sources of `scripts/impexp/` and `scripts/broker/` from this checkout**: renaming or adding a module there, giving one a public name tblaunch also has, or changing the members of `ImpexpSource` or `BrokerHost`, is done with the tblaunch session.
 **No tool makes a desktop of its own**: each leases one
@@ -316,9 +323,9 @@ about running the tool: [WIP.Wisdom.md](WIP.Wisdom.md).
 
 ## Build pipeline
 
-The site builds via [builder/](builder/), a custom Node.js static site generator (`tbdocs`). See [builder/PLAN.md](builder/PLAN.md) for the architecture overview, [builder/README.md](builder/README.md) for the quickstart, and the [tbdocs Internals](docs/Documentation/Builder.md) site page for the high-level tour.
+The site builds via [builder/](modules/twinDocs/builder/), a custom Node.js static site generator (`tbdocs`). See [builder/PLAN.md](modules/twinDocs/builder/PLAN.md) for the architecture overview, [builder/README.md](modules/twinDocs/builder/README.md) for the quickstart, and the [tbdocs Internals](docs/Documentation/Builder.md) site page for the high-level tour.
 
-The task-graph scheduler and parallelisation are described in [builder/PLAN-sab-pull-scheduler.md](builder/PLAN-sab-pull-scheduler.md). A task that never finishes fails the build after `--stall-timeout` seconds ([WIP.Build.md](WIP.Build.md#a-hung-build-times-out-and-says-where-it-hung)).
+The task-graph scheduler and parallelisation are described in [builder/PLAN-sab-pull-scheduler.md](modules/twinDocs/builder/PLAN-sab-pull-scheduler.md). A task that never finishes fails the build after `--stall-timeout` seconds ([WIP.Build.md](WIP.Build.md#a-hung-build-times-out-and-says-where-it-hung)).
 
 **No task of the build starts a thread** (owner): the lanes are its only threads. Work that should run in parallel is split into lane tasks with `fanOut` (`builder/fan-out.mjs`), so that the scheduler places it and the Gantt chart shows it. A task starts no worker thread and no process for its work, and puts no CPU work on Node's thread pool, which zlib's functions without `Sync` in their name do. `check_lint.mjs` refuses the imports; the reasons and the exceptions are in [WIP.Build.md](WIP.Build.md#no-task-starts-a-thread).
 
@@ -347,10 +354,10 @@ and what actually collides inside one project.
 
 ## Build / preview
 
-- `build.bat` — runs `node builder\tbdocs.mjs --src docs --check-audit-index` (which implies `--check`) and produces three trees in one pass: the online copy at `_site/`, a `file://`-browsable copy at `_site-offline/`, and the PDF book at `_site-pdf/`: it assembles the book's source, `book.html`, in memory, and sets the volumes from it on its lanes, in pieces joined per volume (`twinBASIC-Book-<n>.pdf`, the volumes and their files named in `_book.yml`; [WIP.BookTypeset.md](WIP.BookTypeset.md#rules)). Toggle `also_build_offline` / `also_build_pdf` / `also_build_book` in `_config.yml` (or pass `--no-offline` / `--no-pdf` / `--no-book`) to skip one. A book the typesetter's reader refuses, or whose layout reports a problem, makes the build exit 1, in CI too. Setting the book is most of a full build's time; `--no-book` is the quick build. `--book-html` also writes `book.html` and its pictures into `_site-pdf/` and link-checks it, for debugging the book. `--check` runs the link + integrity check over the HTML while it is still in worker memory; `build.bat --no-check` gets a plain build. A build also writes the help add-in's archive, `add-in/Resources/HELP/site.zip` (see [The help archive](WIP.Build.md#the-help-archive) in WIP.Build.md); `--no-offline-archive` skips it, and CI never passes it.
+- `build.bat` — runs `node modules\twinDocs\builder\tbdocs.mjs --src docs --check-audit-index` (which implies `--check`) and produces three trees in one pass: the online copy at `_site/`, a `file://`-browsable copy at `_site-offline/`, and the PDF book at `_site-pdf/`: it assembles the book's source, `book.html`, in memory, and sets the volumes from it on its lanes, in pieces joined per volume (`twinBASIC-Book-<n>.pdf`, the volumes and their files named in `_book.yml`; [WIP.BookTypeset.md](WIP.BookTypeset.md#rules)). Toggle `also_build_offline` / `also_build_pdf` / `also_build_book` in `_config.yml` (or pass `--no-offline` / `--no-pdf` / `--no-book`) to skip one. A book the typesetter's reader refuses, or whose layout reports a problem, makes the build exit 1, in CI too. Setting the book is most of a full build's time; `--no-book` is the quick build. `--book-html` also writes `book.html` and its pictures into `_site-pdf/` and link-checks it, for debugging the book. `--check` runs the link + integrity check over the HTML while it is still in worker memory; `build.bat --no-check` gets a plain build. A build also writes the help add-in's archive, `add-in/Resources/HELP/site.zip` (see [The help archive](WIP.Build.md#the-help-archive) in WIP.Build.md); `--no-offline-archive` skips it, and CI never passes it.
 - `serve.bat` — runs `tbdocs --serve`: initial build, then a long-lived process with watcher, debounced rebuilds, and SSE-driven browser auto-reload. It watches the source folders and the theme's, never an output tree (`builder/source-watch.mjs`). Writes to `docs/_serve/` (disjoint from `build.bat`'s `_site*/`) and skips the offline + PDF passes — so a one-off `build.bat` for the PDF or offline mirror doesn't disturb the live preview. Ctrl+C to stop.
-- `check.bat` — the gates that read the built site, the check set of `twindocs.site.mjs`, run by `scripts/run_gates.mjs --set check` (under Drover where the clone is usable, [Lanes](#lanes)): a freshness check that refuses a stale tree (`scripts/check_tree_fresh.mjs`), run first and alone, then the DOT diagram fit check (`scripts/check_dot_fit.mjs`), the a11y sample-coverage check (`scripts/pick_a11y_sample.mjs --check`), the screenshot-size check (`scripts/check_shot_sizes.mjs`), which reads the pages, not the built site, and the accessibility check (`scripts/check_a11y.mjs`), which audits 4 pages at once and holds 4 lanes ([WIP.A11y.md](WIP.A11y.md)). The link + integrity check runs in `build.bat`. 33 s on 2026-12-25, the accessibility check 22 s of it.
-- `test.bat` — the tests the *toolchain* has to pass, the test set of `twindocs.site.mjs`, run by `scripts/run_gates.mjs --set test`, several at a time; its list is [Tools.md](docs/Documentation/Tools.md#testbat)'s, and the [gate roster](WIP.Build.md#the-gate-roster) says what each asks. The longest gate is `check_cli` or `check_regex_safety`, at some 30 s on a loaded machine. See [What belongs in test.bat rather than check.bat](WIP.Build.md#what-belongs-in-testbat-rather-than-checkbat).
+- `check.bat` — the gates that read the built site, the check set of `twindocs.site.mjs`, run by `modules/twinDocs/scripts/run_gates.mjs --set check` (under Drover where the clone is usable, [Lanes](#lanes)): a freshness check that refuses a stale tree (`modules/twinDocs/scripts/check_tree_fresh.mjs`), run first and alone, then the DOT diagram fit check (`modules/twinDocs/scripts/check_dot_fit.mjs`), the a11y sample-coverage check (`modules/twinDocs/scripts/pick_a11y_sample.mjs --check`), the screenshot-size check (`scripts/check_shot_sizes.mjs`), which reads the pages, not the built site, and the accessibility check (`modules/twinDocs/scripts/check_a11y.mjs`), which audits 4 pages at once and holds 4 lanes ([WIP.A11y.md](WIP.A11y.md)). The link + integrity check runs in `build.bat`. 33 s on 2026-12-25, the accessibility check 22 s of it.
+- `test.bat` — the tests the *toolchain* has to pass, the test set of `twindocs.site.mjs`, run by `modules/twinDocs/scripts/run_gates.mjs --set test`, several at a time; its list is [Tools.md](docs/Documentation/Tools.md#testbat)'s, and the [gate roster](WIP.Build.md#the-gate-roster) says what each asks. The longest gate is `check_cli` or `check_regex_safety`, at some 30 s on a loaded machine. See [What belongs in test.bat rather than check.bat](WIP.Build.md#what-belongs-in-testbat-rather-than-checkbat).
 - `examples.bat` — compiles the documentation's own twinBASIC code samples, every `tb` fence marked `check_build`, and reports the ones the compiler refuses against the line in the page they came from; a statement sample also marked `check_run` is built and run, and what it prints is checked against the page. Needs a twinBASIC install and Windows, so it is outside every gate and outside CI. Its options and modes are in [WIP.ExamplesBuild.md](WIP.ExamplesBuild.md); see [Compiling the reference's own code samples](#compiling-the-references-own-code-samples).
 - `package-tests.bat` --- runs the test projects of the contributed packages (`scripts/package_tests.mjs`), outside every gate and CI, as `examples.bat` is: [WIP.Contributed.md](WIP.Contributed.md#rules).
 - `addin-test.bat` — tests IDE add-ins by operating an IDE; outside every gate and outside CI; run `build.bat` first: [WIP.Harness.md](WIP.Harness.md#rules).
@@ -363,12 +370,12 @@ and what actually collides inside one project.
 - `node scripts/vb6run.mjs` --- builds and runs VB6 code, so that what a sample prints in twinBASIC can be compared with VB6 ([WIP.ExamplesBuild.md](WIP.ExamplesBuild.md#vb6runmjs)). **Never start `VB6.EXE` from a shell**: in Git Bash `/make` is rewritten as a path and VB6 answers with a modal box on the desktop.
 - `node scripts/errors.mjs run|generate|write` --- the run-time errors of the documented procedures, as data under `errors/` ([WIP.Errors.md](WIP.Errors.md), [Tools-Defects](docs/Documentation/Tools-Defects.md#errorsmjs)): `run` builds and runs a probe of the cases in twinBASIC 32-bit and 64-bit (`tbrun --exe`), VB6 and 64-bit VBA (in 64-bit Access, `scripts/lib/vba.mjs`) and compares each with the data, `write` writes each page's Errors section. Its gate is `check_errors.mjs`; `run` is by hand, never CI.
 - `node scripts/recheck_callouts.mjs` --- after a new BETA, checks again every callout labelled with an older one by running what its marker names, relabels what holds and lists the rest; by hand, never CI ([WIP.Indexer.md, Rules](WIP.Indexer.md#rules); [Tools-Defects](docs/Documentation/Tools-Defects.md#recheck-callouts)).
-- `node scripts/build_speed.mjs <command>` --- measures the build for work on its speed: one-off builds and serve rebuilds of one checkout or two, the times read from each Gantt chart, a CPU profile by function, and one part of the build alone ([WIP.BuildSpeed.md](WIP.BuildSpeed.md), [Tools-Build](docs/Documentation/Tools-Build.md#build-speed)). By hand, never CI.
+- `node modules/twinDocs/scripts/build_speed.mjs <command>` --- measures the build for work on its speed: one-off builds and serve rebuilds of one checkout or two, the times read from each Gantt chart, a CPU profile by function, and one part of the build alone ([WIP.BuildSpeed.md](WIP.BuildSpeed.md), [Tools-Build](docs/Documentation/Tools-Build.md#build-speed)). By hand, never CI.
 - `node scripts/ide_js.mjs <command>` --- reads, names and patches the IDE's minified `ide/main.js` (*Fixing the IDE itself*, under [Driving the twinBASIC compiler](#driving-the-twinbasic-compiler), and [WIP.Harness.md](WIP.Harness.md#rules)).
 
 **After a new twinBASIC BETA**, work through [WIP.NewBeta.md](WIP.NewBeta.md).
 
-These generators sit outside that loop and produce committed artifacts rather than build output: `python scripts/build_fonts.py` and `node scripts/build_dot_metrics.mjs` ([WIP.Typography.md](WIP.Typography.md#rules)), `python scripts/build_book_fonts.py`, which makes the book's fonts from the webfonts ([WIP.BookTypeset.md](WIP.BookTypeset.md#rules)), and `node indexer/twin-index.mjs derive` ([WIP.Indexer.md](WIP.Indexer.md#rules)).
+These generators sit outside that loop and produce committed artifacts rather than build output: `python modules/twinDocs/scripts/build_fonts.py` and `node modules/twinDocs/scripts/build_dot_metrics.mjs` ([WIP.Typography.md](WIP.Typography.md#rules)), `python modules/twinDocs/scripts/build_book_fonts.py`, which makes the book's fonts from the webfonts ([WIP.BookTypeset.md](WIP.BookTypeset.md#rules)), and `node indexer/twin-index.mjs derive` ([WIP.Indexer.md](WIP.Indexer.md#rules)).
 
 ## Lanes
 
@@ -390,7 +397,7 @@ checkout is `D:\wc\test-resources`.
 - **Every tool works without Lanes.** Its Drover mode is a flag; without the flag nothing changes.
 - **Anything that runs longer than a second or two runs as a Drover job** (owner, 2026-12-25:
   "It helps with keeping the system responsive"): a tool's own `--drover`, a job file under
-  `jobs/`, or `node scripts/drover_one.mjs -- <command>` for anything else (`--wide` for a
+  `jobs/`, or `node modules/twinDocs/scripts/drover_one.mjs -- <command>` for anything else (`--wide` for a
   command that runs several processes at once). **A run whose result is a time is a job of
   priority `timing`** (owner, the same day), as in the bullet on `timing` below. CI is the
   exception: it has no Drover, so what CI runs keeps a path without it (owner, the same day).
@@ -398,7 +405,7 @@ checkout is `D:\wc\test-resources`.
   ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)). It is not started by hand:
   `node scripts/shoot_docs.mjs --drover ...`, or a retake of the review tool with its Drover box
   ticked (`shot_review.mjs --drover`), starts Drover on it and stands in for the run
-  (`scripts/lib/lanes.mjs`, `scripts/lib/shot-drover.mjs`), its command line passed in
+  (`modules/twinDocs/scripts/lib/lanes.mjs`, `scripts/lib/shot-drover.mjs`), its command line passed in
   `SHOOT_DOCS_ARGS`. With Drover's package on `PYTHONPATH` (`modules\PicoLanes\python`, the main
   checkout's in a worktree): `python -m drover check <job>` checks a job file and starts nothing;
   `python -m drover try -- <command>` drives one program over Droverish; `python -m drover
@@ -428,13 +435,13 @@ checkout is `D:\wc\test-resources`.
   `tbbuild`, `tbrun`, `bug_repro` and `check_examples` take `--drover` too, which runs the same
   command line as the one unit of `jobs/one.job.json` (`bug_repro verify` and `check_examples`, which
   run several IDEs at once, `jobs/one-wide.job.json`, whose width caps their `--jobs`); any other
-  probe goes through `node scripts/drover_one.mjs -- <command>`
+  probe goes through `node modules/twinDocs/scripts/drover_one.mjs -- <command>`
   ([Tools-Compiler](docs/Documentation/Tools-Compiler.md#drover-one)). A tool used for the GdiPlus
   work that starts an IDE or the compiler and has neither gets `--drover` before it is used.
 - **Every run of the book's work goes under Drover, with no Drover in CI** (owner, 2026-12-24:
   "run all book work using Drover jobs, with a fallback for CI where there's no Drover"):
   `perf/pictures-pdf.mjs --drover` by hand, as `jobs/book.job.json`; and any other book tool,
-  the Python ones of `perf/` among them, as `node scripts/drover_one.mjs --book -- <command>`.
+  the Python ones of `perf/` among them, as `node modules/twinDocs/scripts/drover_one.mjs --book -- <command>`.
   The book itself is set by the build, on its own lanes, since 2026-12-27 (owner: the book
   integrated into the build), so `book.bat` and the typesetter's `--drover` are gone
   ([WIP.BookTypeset.md](WIP.BookTypeset.md#rules)).
@@ -444,12 +451,12 @@ checkout is `D:\wc\test-resources`.
   `addin_test.mjs` without `--drover` does not, so start the wrapper**
   ([WIP.Harness.md](WIP.Harness.md#the-add-in-test-runner)).
 - **`test.bat` and `check.bat` run their gates under Drover by themselves** when the clone is usable
-  and the run is not on CI (owner, 2026-12-25), as `jobs/gates.job.json`: `scripts/run_gates.mjs`
+  and the run is not on CI (owner, 2026-12-25), as `jobs/gates.job.json`: `modules/twinDocs/scripts/run_gates.mjs`
   stands in for the run, and the process Drover starts serves each gate as a unit, with
   `check_tree_fresh.mjs` in the `after` of the others and a last unit for the summary. On CI, and
   with `--no-drover`, it runs them on lanes of its own ([WIP.Build.md](WIP.Build.md#the-gate-runner)).
 - **The clone must be at `spec-0.20.1` or later** (owner, 2026-12-14). `MIN_RELEASE` in
-  `scripts/lib/lanes.mjs` says it, read against the clone's `python/lanebase/__init__.py`:
+  `modules/twinDocs/scripts/lib/lanes.mjs` says it, read against the clone's `python/lanebase/__init__.py`:
   `shoot_docs --drover` and `shot_review --drover` refuse an older clone and name its release,
   and the review tool offers no Drover box for one. **`MIN_RELEASE` moves only on the owner's
   word, not with the clone** (owner, 2026-12-14). Why 0.20.1: before 0.19.1 Drover's output to a
@@ -476,7 +483,7 @@ After a batch of changes, verify the site builds clean and all links resolve:
 build.bat && check.bat
 ```
 
-On the dev box that is ~4 s of build against 33 s of check, of which the axe scan is 22 s (2026-12-25, under Drover). Since the build sets the book, a full build is some 30 to 40 s, nearly all of it the first volume's task (2026-12-27, under Drover beside other jobs); `build.bat --no-book` is the 4 s build. [builder/PLAN-checks.md](builder/PLAN-checks.md) records how the link checker sits in the build's task graph and its cost; the axe follow-ons are designed there but not implemented.
+On the dev box that is ~4 s of build against 33 s of check, of which the axe scan is 22 s (2026-12-25, under Drover). Since the build sets the book, a full build is some 30 to 40 s, nearly all of it the first volume's task (2026-12-27, under Drover beside other jobs); `build.bat --no-book` is the 4 s build. [builder/PLAN-checks.md](modules/twinDocs/builder/PLAN-checks.md) records how the link checker sits in the build's task graph and its cost; the axe follow-ons are designed there but not implemented.
 
 **If the change touched `builder/`, `scripts/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/`, `indexer/`, `test/`, `add-in/`, a wrapper or a workflow, run `test.bat` as well** --- another ~23 s. Most of its gates cannot be affected by an edit under `docs/` at all. **A few can.** `check_errors.mjs` compares the reference pages' Common Errors sections with the data under `errors/`, so edit the data and run `node scripts/errors.mjs write`, never the section. `check_package_tests.mjs` reads the callouts of the contributed packages' sections. `check_callout_evidence.mjs` reads every labelled callout and every marker, so a new callout labelled `BETA <n>` without its `<!-- test: ... -->` fails it. `check_gate_lists.mjs` reads `README.md` and every page under `docs/Documentation/`, so an edit to any developer page that states a gate count can fail it. `check_code_regions.mjs` reads every page too: after adding an unusual code construct (a fence whose contents include a fence marker, a 4-space indented block, an admonition wrapping a fence), run `test.bat` and read the built page ([WIP.Build.md](WIP.Build.md#the-code-region-gate)):
 
@@ -485,14 +492,14 @@ build.bat && check.bat && test.bat
 ```
 
 **If the change touched `builder/` or `plugins/`, compare the output as well.** `node
-scripts/compare_trees.mjs` builds `HEAD` and the working tree from two git
+modules/twinDocs/scripts/compare_trees.mjs` builds `HEAD` and the working tree from two git
 worktrees and compares the three trees byte for byte, in about ten seconds. A
 refactor must come out identical; any other change should differ exactly where
 it meant to and nowhere else. See [WIP.Build.md](WIP.Build.md#the-pipeline).
 
 ### The gates, and where their internals are
 
-[Tools and Scripts](docs/Documentation/Tools.md) owns the authoritative lists, and `scripts/check_gate_lists.mjs` fails the run if `README.md` or any page under `docs/Documentation/` disagrees with them --- **so do not state a gate count in prose on those pages** unless you mean to maintain it. **A new gate goes into its set in `twindocs.site.mjs` (the engine's own in `scripts/lib/gates.mjs`) and a line in Tools.md's list for that set**: `test.bat`, `check.bat` and CI all run the sets through `scripts/run_gates.mjs` ([WIP.Build.md](WIP.Build.md#the-gate-runner)), so nothing else runs it, and a gate runs beside the others, so it writes only under a `mkdtemp` folder of its own; a new tool gets an entry on the `Tools-<Group>.md` page it fits and a node in `docs/Documentation/Images/Tools-Groups.dot`. The roster, by wrapper, is in [WIP.Build.md](WIP.Build.md#the-gate-roster).
+[Tools and Scripts](docs/Documentation/Tools.md) owns the authoritative lists, and `modules/twinDocs/scripts/check_gate_lists.mjs` fails the run if `README.md` or any page under `docs/Documentation/` disagrees with them --- **so do not state a gate count in prose on those pages** unless you mean to maintain it. **A new gate goes into its set in `twindocs.site.mjs` (the engine's own in `modules/twinDocs/scripts/lib/gates.mjs`) and a line in Tools.md's list for that set**: `test.bat`, `check.bat` and CI all run the sets through `modules/twinDocs/scripts/run_gates.mjs` ([WIP.Build.md](WIP.Build.md#the-gate-runner)), so nothing else runs it, and a gate runs beside the others, so it writes only under a `mkdtemp` folder of its own; a new tool gets an entry on the `Tools-<Group>.md` page it fits and a node in `docs/Documentation/Images/Tools-Groups.dot`. The roster, by wrapper, is in [WIP.Build.md](WIP.Build.md#the-gate-roster).
 
 [WIP.Build.md](WIP.Build.md) says why each gate exists and what it must catch.
 Two of its rules bind every session and are repeated under [Don'ts](#donts):
@@ -516,7 +523,7 @@ in the main checkout's `.shot-review/`, so removing the worktree keeps it; **`st
 to move to commits whose screenshots the review tool did not commit**
 (`.githooks/reference-transaction`; [WIP.ShotReview.md, The ledger](WIP.ShotReview.md#the-ledger)).
 
-**Lint before every commit:** `node scripts/check_lint.mjs`, a fraction of a second. It
+**Lint before every commit:** `node modules/twinDocs/scripts/check_lint.mjs`, a fraction of a second. It
 runs Biome's linter and formatter check over the tooling and the site's scripts, and
 fails on a warning as well as an error, because Biome reports an unused import as a warning,
 and on any file the formatter would change: run `npx biome format --write` before committing.
@@ -545,9 +552,9 @@ they are.
   install's path; keep a path out of a snapshot, a note and a commit message too.
 - Don't commit `.claude/`, `CLAUDE.md` or `LOCAL.md` — all gitignored. (`WIP.md` is committed; `CLAUDE.md` is just a local shim importing `@WIP.md` and `@LOCAL.md`, and `LOCAL.md` says where related repositories are checked out on the owner's machine.)
 - Don't touch `_site/` or `_site-offline/` (build outputs, gitignored).
-- **Don't walk `docs/` for its markdown with a private `readdir`.** Call `markdownFiles` from [lib/markdown-files.mjs](lib/markdown-files.mjs), which never enters the build's output trees. A walk that does enter them crashes whenever a running `serve.bat` rewrites `_serve`; see [The code-region gate](WIP.Build.md#the-code-region-gate). Any other walk of `docs/` decides what is an output tree with the same module's `isOutputTree`, as `check_tree_fresh.mjs` does, rather than a list of its own.
+- **Don't walk `docs/` for its markdown with a private `readdir`.** Call `markdownFiles` from [lib/markdown-files.mjs](modules/twinDocs/lib/markdown-files.mjs), which never enters the build's output trees. A walk that does enter them crashes whenever a running `serve.bat` rewrites `_serve`; see [The code-region gate](WIP.Build.md#the-code-region-gate). Any other walk of `docs/` decides what is an output tree with the same module's `isOutputTree`, as `check_tree_fresh.mjs` does, rather than a list of its own.
 - **Don't judge rendered styling by opening a built page as a `file://` URL in the in-app browser pane.** It does not apply the page's stylesheets, so everything renders unstyled and any conclusion about colour, spacing, layout or contrast drawn from it is worthless. Use `serve.bat`, which serves over HTTP at localhost and renders for real. `file://` does work through puppeteer ([WIP.A11y.md](WIP.A11y.md#loading-the-offline-tree-over-file)). So: puppeteer for measuring, `serve.bat` for looking. Never the preview pane on a `file://` path.
-- Don't write literal en-dash `–` or em-dash `—` in `docs/` markdown source. Use `--` (renders as en-dash) or `---` (renders as em-dash) — markdown-it's typographer does the conversion at build time. `scripts/convert_em_dash_separators.mjs` normalises any strays.
+- Don't write literal en-dash `–` or em-dash `—` in `docs/` markdown source. Use `--` (renders as en-dash) or `---` (renders as em-dash) — markdown-it's typographer does the conversion at build time. `modules/twinDocs/scripts/convert_em_dash_separators.mjs` normalises any strays.
 - **Never write or edit a file with a shell heredoc.** No `cat > file <<'EOF'`, no
   `printf` into a file, no `sed -i` for a content edit. Use the file-writing and
   file-editing tools. A heredoc mangles exactly the characters this repository is made
@@ -604,11 +611,11 @@ they are.
   and `gh api` with any other method. A session prepares the text --- an entry's issue body, a
   pull request's description --- and leaves posting it to the owner. Once the owner has filed an
   entry, `bug_repro.mjs file <slug> <issue>` records it, which writes only to this repository.
-- Don't leave a remote image URL in a finished page. A pasted `https://github.com/user-attachments/assets/...` link is fine to write --- [builder/vendor-assets.mjs](builder/vendor-assets.mjs) downloads it to `docs/assets/attachments/gh-<uuid>.<ext>` on the next local build and rewrites the render to point there; commit the downloaded file with the edit. Any other remote host has no such handling: download it yourself and commit it under the section's `Images/` folder. The build refuses a remote `<img>` ([WIP.Build.md](WIP.Build.md#remote-asset-vendoring) says why). A video is authored as a marked link -- `[Title](https://www.youtube.com/watch?v=<id>){: .video }` -- which `videoLinkPlugin` ([builder/render.mjs](builder/render.mjs)) renders as a locally vendored poster frame linking out to the video page, styled by `.video-link` in `builder/themes/docs/sass/docs/docs.scss`. That makes the site free of third-party requests entirely; don't reintroduce an embed or a hotlinked `img.youtube.com` thumbnail.
-- **Don't hand-edit a diagram's `.svg`, and don't change its `font-family` anywhere but the `.dot`.** The `.svg` is a build artifact; the next build overwrites it. Graphviz also sizes every box to the text *it* measured, so a face the layout never saw leaves labels hanging outside their boxes. Edit the `.dot`, rebuild, and let `node scripts/check_dot_fit.mjs` confirm it; see [Diagrams](WIP.Typography.md#diagrams).
+- Don't leave a remote image URL in a finished page. A pasted `https://github.com/user-attachments/assets/...` link is fine to write --- [builder/vendor-assets.mjs](modules/twinDocs/builder/vendor-assets.mjs) downloads it to `docs/assets/attachments/gh-<uuid>.<ext>` on the next local build and rewrites the render to point there; commit the downloaded file with the edit. Any other remote host has no such handling: download it yourself and commit it under the section's `Images/` folder. The build refuses a remote `<img>` ([WIP.Build.md](WIP.Build.md#remote-asset-vendoring) says why). A video is authored as a marked link -- `[Title](https://www.youtube.com/watch?v=<id>){: .video }` -- which `videoLinkPlugin` ([builder/render.mjs](modules/twinDocs/builder/render.mjs)) renders as a locally vendored poster frame linking out to the video page, styled by `.video-link` in `builder/themes/docs/sass/docs/docs.scss`. That makes the site free of third-party requests entirely; don't reintroduce an embed or a hotlinked `img.youtube.com` thumbnail.
+- **Don't hand-edit a diagram's `.svg`, and don't change its `font-family` anywhere but the `.dot`.** The `.svg` is a build artifact; the next build overwrites it. Graphviz also sizes every box to the text *it* measured, so a face the layout never saw leaves labels hanging outside their boxes. Edit the `.dot`, rebuild, and let `node modules/twinDocs/scripts/check_dot_fit.mjs` confirm it; see [Diagrams](WIP.Typography.md#diagrams).
 - **Don't add a `@font-face` to `builder/themes/docs/sass/docs/_fonts.scss` without also adding the stack to `modules-dark.scss`,** and don't move the `@font-face` block out of the `emit-font-faces` mixin. The dark compilation re-emits its whole payload under two selectors at raised specificity: a face declared there would be invalid, and a stack left out there applies in light mode and silently does not in dark.
-- **Don't widen `SOURCE_EXTENSIONS` in [builder/publish-policy.mjs](builder/publish-policy.mjs) to make a build pass.** The build refusing a file is the gate working. Remove the file from `docs/`, or add a pattern to `exclude:` in `_config.yml`; widen the allowlist only when the type genuinely belongs on the published site, and never by folding `BUILD_EXTENSIONS` into it. See [The publish allowlist](WIP.Build.md#the-publish-allowlist).
-- **Don't add a rewrite over markdown source or rendered HTML without a code guard.** A pre-render source rewrite goes inside `applyPreRenderRewrites`, between `maskCode` and its `restore`; a rendered-HTML rewrite uses `replaceOutsideCode`, or a pattern led by `CODE_OR_PRE`, both from `builder/code-guard.mjs`. An unguarded rewrite corrupts real code samples: control-flow indentation in a language reference, code spans in the PDF. `node scripts/check_code_regions.mjs` is the gate. See [Never rewrite markdown source without knowing what is code](WIP.Build.md#never-rewrite-markdown-source-without-knowing-what-is-code).
+- **Don't widen `SOURCE_EXTENSIONS` in [builder/publish-policy.mjs](modules/twinDocs/builder/publish-policy.mjs) to make a build pass.** The build refusing a file is the gate working. Remove the file from `docs/`, or add a pattern to `exclude:` in `_config.yml`; widen the allowlist only when the type genuinely belongs on the published site, and never by folding `BUILD_EXTENSIONS` into it. See [The publish allowlist](WIP.Build.md#the-publish-allowlist).
+- **Don't add a rewrite over markdown source or rendered HTML without a code guard.** A pre-render source rewrite goes inside `applyPreRenderRewrites`, between `maskCode` and its `restore`; a rendered-HTML rewrite uses `replaceOutsideCode`, or a pattern led by `CODE_OR_PRE`, both from `builder/code-guard.mjs`. An unguarded rewrite corrupts real code samples: control-flow indentation in a language reference, code spans in the PDF. `node modules/twinDocs/scripts/check_code_regions.mjs` is the gate. See [Never rewrite markdown source without knowing what is code](WIP.Build.md#never-rewrite-markdown-source-without-knowing-what-is-code).
 - **Don't state how many items a set has when the set can change** (owner, 2026-11-14): lanes, gates, probes, pictures, setups, samples, pages, packages, a package's members. Name the items, or let the list or table say what is there. A count a published page needs and the build can derive is a `{{tbdocs:<name>}}` placeholder ([Counts the build fills in](docs/Documentation/Authoring.md#counts), `builder/counts.mjs`); a measurement keeps its build or date (*"against BETA 1010: 34,648 probes"*). Nothing checks this ([WIP.Build.md](WIP.Build.md#build-time-counts-as-named-values) says why).
 - Don't invent semantics — read the relevant primary source before paraphrasing (VBA-Docs for VBA-derived pages; the package's `.twin` sources for twinBASIC-specific ones).
 - Don't add boilerplate sections (Remarks, See Also) if the source has nothing meaningful for them.

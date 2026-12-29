@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 import { EXCLUSION_MODES, EXCLUSION_STAGES, exclusionProblems } from "./harness-settings.mjs";
 import { LLVM_REFUSAL } from "./tb-ide.mjs";
 import { keepRunFolder, sweepRunFolders } from "./tb-registry.mjs";
@@ -2399,10 +2399,12 @@ export async function runProbes(say) {
   // pipeline -- createMarkdownIt plus the highlighter -- because a bare
   // markdown-it is a different renderer, which is the mistake WIP.md's
   // "Source dashes" section records paying for.
-  const { createMarkdownIt, applyPreRenderRewrites, markdownSettings } = await import("../../builder/render.mjs");
-  const { readSiteConfig } = await import("../../builder/plugins.mjs");
-  const { siteHighlighter } = await import("../../builder/highlight.mjs");
-  const { maskCode } = await import("../../lib/markdown.mjs");
+  const { createMarkdownIt, applyPreRenderRewrites, markdownSettings } = await import(
+    "../../modules/twinDocs/builder/render.mjs"
+  );
+  const { readSiteConfig } = await import("../../modules/twinDocs/builder/plugins.mjs");
+  const { siteHighlighter } = await import("../../modules/twinDocs/builder/highlight.mjs");
+  const { maskCode } = await import("../../modules/twinDocs/lib/markdown.mjs");
   const highlighter = await siteHighlighter(path.join(REPO_ROOT, "docs"), REPO_ROOT);
   const md = createMarkdownIt({
     highlighter,

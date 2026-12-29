@@ -11,7 +11,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { DOCS_DIR } from "../lib/repo-paths.mjs";
+import { DOCS_DIR } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { openManifest } from "./lib/shot-manifest.mjs";
 import { lastCaptures, pruneDecisions, staleDecisions } from "./lib/shot-prune.mjs";
 import { listArchived, reviewRoots, sessionPaths } from "./lib/shot-session.mjs";

@@ -11,13 +11,15 @@ permalink: /Documentation/Development/Tools-Toolchain-Tests
 
 Tests the toolchain itself rather than the documentation: the gates `test.bat` runs, which would still mean something with no page in the tree, and [`run_gates.mjs`](#run-gates), which runs them and those of `check.bat`. The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
 
+Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+
 * TOC goes here
 {:toc}
 
 ## check_publish_policy.mjs
 {: #check-publish-policy }
 
-    node scripts/check_publish_policy.mjs [--src <path>]
+    node modules/twinDocs/scripts/check_publish_policy.mjs [--src <path>]
 
 The gate on the publish allowlist. Everything under `docs/` that is not a page is copied into the published site verbatim, so the source tree's shape is the site's shape. [`builder/publish-policy.mjs`](Builder#module-map) lists the types that may be published, and the build enforces it at the source inventory and at each output tree's inventory. A finding there aborts the build instead of setting an exit code: a tree with a private key in it must not be left lying around.
 
@@ -39,13 +41,13 @@ Exit codes: **0** every assertion held, and the source tree holds no file the al
 ## check_regex_safety.mjs
 {: #check-regex-safety }
 
-    node scripts/check_regex_safety.mjs [--census] [--self-test]
+    node modules/twinDocs/scripts/check_regex_safety.mjs [--census] [--self-test]
 
 Refuses a regex that can backtrack exponentially. Parses every `.mjs` under `builder/`, `scripts/`, `lib/`, `book/`, `eval/`, `wisdom/` and `indexer/` with acorn and classifies each pattern with [recheck](https://makenowjust-labs.github.io/recheck/). No browser, no built tree, a few seconds.
 
 **It reads regex literals and every `new RegExp(...)` whose arguments can be resolved from the source.** Patterns built from shared fragments --- `const NUM = "..."; new RegExp(`${WRAP}${NUM}`)` --- are checked too. `--census` lists a construction it cannot resolve, with the reason --- *a function parameter, check the call sites*, *a `let`, so its value is not fixed* --- so the blind spot is a short list.
 
-**Most patterns are settled by their structure alone.** Exponential backtracking needs an unbounded loop (`*`, `+`, `{n,}`) that can match one text in two ways. A pattern whose every unbounded loop repeats a fixed sequence of characters and classes cannot have it, and `scripts/lib/regex-structure.mjs` proves that without recheck. Recheck analyses the rest. `--census` sends it every pattern, so that each is classified as safe or polynomial, and takes much longer.
+**Most patterns are settled by their structure alone.** Exponential backtracking needs an unbounded loop (`*`, `+`, `{n,}`) that can match one text in two ways. A pattern whose every unbounded loop repeats a fixed sequence of characters and classes cannot have it, and `modules/twinDocs/scripts/lib/regex-structure.mjs` proves that without recheck. Recheck analyses the rest. `--census` sends it every pattern, so that each is classified as safe or polynomial, and takes much longer.
 
 **An exponential regex does not fail a build, it stops one.** The corpus passes until a page contains the trigger; then a worker sits inside `String.replace` and never returns, and the build prints its last line. `VOID_TAGS_RE` in `builder/render.mjs` shipped that way, triggered by two ordinary alt strings (`Line/Column`, `/Packages/WinDevLib`). The [stall watchdog](Building#when-a-build-stops) ends such a run after two minutes and names the wedged task and its pages, but does not make the regex safe. This gate checks the regex instead of waiting for content to trigger it.
 
@@ -66,7 +68,7 @@ Exit codes: **0** no regex can backtrack exponentially (with `--self-test`, ever
 ## check_code_regions.mjs
 {: #check-code-regions }
 
-    node scripts/check_code_regions.mjs [--verbose] [--self-test]
+    node modules/twinDocs/scripts/check_code_regions.mjs [--verbose] [--self-test]
 
 Verifies that no pre-render rewrite in `builder/render.mjs` alters the contents of a code fence, an indented code block or an inline code span. Tokenises every markdown file under `docs/`, applies the real rewrite chain, re-tokenises, and compares the code regions in order. No browser, no built tree, a couple of seconds.
 
@@ -99,9 +101,9 @@ Exit codes: **0** no code region was altered, and every probe passed (with `--se
 ## check_gate_lists.mjs
 {: #check-gate-lists }
 
-    node scripts/check_gate_lists.mjs
-    node scripts/check_gate_lists.mjs --verbose
-    node scripts/check_gate_lists.mjs --self-test
+    node modules/twinDocs/scripts/check_gate_lists.mjs
+    node modules/twinDocs/scripts/check_gate_lists.mjs --verbose
+    node modules/twinDocs/scripts/check_gate_lists.mjs --self-test
 
 Two checks in one. First, it verifies that the two numbered gate lists --- [`check.bat`](Tools#checkbat) and [`test.bat`](Tools#testbat) --- name the same scripts, in the same order, as the two sets of `twindocs.site.mjs` that the wrappers run, that each section's stated step count matches its own list, and that each wrapper runs its own set through [`run_gates.mjs`](#run-gates) and no gate beside it. Second, it sweeps `README.md` and every page under `docs/Documentation/` for a gate count stated in prose, and fails on any that disagrees with the set. Pure text: no browser, no built tree, well under a second.
 
@@ -118,7 +120,7 @@ Exit codes: **0** the sets match the gate lists, each wrapper runs its set, ever
 ## check_ci_workflows.mjs
 {: #check-ci-workflows }
 
-    node scripts/check_ci_workflows.mjs
+    node modules/twinDocs/scripts/check_ci_workflows.mjs
 
 The same question as [`check_gate_lists.mjs`](#check-gate-lists), asked of the two CI workflows, which nothing else reads. It requires that:
 
@@ -145,9 +147,9 @@ Exit codes: **0** both workflows run every gate the wrappers run, and its own pr
 ## run_gates.mjs
 {: #run-gates }
 
-    node scripts/run_gates.mjs [--set test|check|all] [--only <gate>] [--except <gate>] [--jobs <n>] [--timeout <seconds>] [--no-drover] [--list]
+    node modules/twinDocs/scripts/run_gates.mjs [--set test|check|all] [--only <gate>] [--except <gate>] [--jobs <n>] [--timeout <seconds>] [--no-drover] [--list]
 
-Runs the gates, several at a time, and prints each gate's output whole when it ends. The gates are listed in `twindocs.site.mjs` at the repository root, in two sets, each gate with the reason for it; the build engine's own gates come from `scripts/lib/gates.mjs`, which that file takes in: [`test.bat`](Tools#testbat) runs the test set with `--set test`, [`check.bat`](Tools#checkbat) the check set with `--set check`, and both CI workflows run both sets, the default.
+Runs the gates, several at a time, and prints each gate's output whole when it ends. The gates are listed in `twindocs.site.mjs` at the repository root, in two sets, each gate with the reason for it; the build engine's own gates come from `modules/twinDocs/scripts/lib/gates.mjs`, which that file takes in: [`test.bat`](Tools#testbat) runs the test set with `--set test`, [`check.bat`](Tools#checkbat) the check set with `--set check`, and both CI workflows run both sets, the default.
 
 - **`check_tree_fresh.mjs` runs first, alone.** If it fails, no other gate starts, since every gate of the check set would read a stale tree and pass.
 - **The longest gates start next,** in an order the script names, then those `twindocs.site.mjs` names in `gates.longest`, since a long gate started last makes the whole run as long as it. The closing line names the longest gates of the run, so that the order can be kept in step. A name in either that is no gate is refused.
@@ -163,8 +165,8 @@ Exit codes: **0** every gate passed; **1** a gate failed, was ended at the timeo
 ## check_lint.mjs
 {: #check-lint }
 
-    node scripts/check_lint.mjs
-    node scripts/check_lint.mjs --staged
+    node modules/twinDocs/scripts/check_lint.mjs
+    node modules/twinDocs/scripts/check_lint.mjs --staged
 
 Runs Biome, pinned to an exact version, over the tooling: `builder/`, `scripts/`, `lib/`, `book/`, `plugins/`, `eval/`, `wisdom/`, `indexer/`, `test/` and the site's scripts in `builder/themes/docs/assets/js/`, less the exceptions that `biome.jsonc` at the repository root lists and explains. It runs `biome check`, which lints and checks formatting in one pass. No browser, no built tree, a fraction of a second.
 
@@ -189,14 +191,14 @@ Exit codes: **0** Biome found nothing (with `--staged`, also when no script is s
 ## search.test.mjs
 {: #search-test }
 
-    node --test test/search.test.mjs
+    node --test modules/twinDocs/test/search.test.mjs
 
 Unit tests for the site search, run by Node's own test runner. The first group builds search entries from small synthetic pages through `builder/search.mjs` and checks what each entry holds: the split at headings, the folding of generic sections such as See Also into the member they belong to, index marks, the join with the symbol index, and identical output from one build to the next. The build's own check sees only which URLs the index covers. A render worker packs its entries' text once, for `search-data.json` and for the workers that build the search index, so the group also checks that the file assembled from the packed text is each entry as `renderEntryString` writes it, that a worker reads back the fields it packed, and that the labels settle the same with the keys a worker worked out.
 
 The rest guard that the search page agrees with the build. The build writes the index (`builder/search-index.mjs`), and the page under `builder/themes/docs/vendor/just-the-docs/` and its offline copy, which `builder/themes/docs/offline-js.mjs` makes, only load and query it. So the tests check:
 
 - the page splits text into words as the build does, and writes a name or an index term as the build does;
-- the page's query code and the replica in `scripts/lib/search-query.mjs` still agree;
+- the page's query code and the replica in `modules/twinDocs/scripts/lib/search-query.mjs` still agree;
 - the page and its offline copy take the entries and the index from the one file the build writes, and an index the page loads answers as the build's does.
 
 No browser, no built tree, about a second.
@@ -206,7 +208,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 ## search-index.test.mjs
 {: #search-index-test }
 
-    node --test test/search-index.test.mjs
+    node --test modules/twinDocs/test/search-index.test.mjs
 
 Verifies the search index the build writes. The build makes the index in slices on its lanes, merges what they make and writes it as lunr's own JSON (`builder/search-index.mjs`). lunr has no way to merge two indexes, so this test builds a fixture with lunr itself and in one, two, three, seven and more slices than entries, and requires the same bytes each time. It also runs the steps as the build runs them: each slice's entries read from the chunks the render workers packed, some of whose entries were dropped since, and the totals read from the `SharedArrayBuffer` the lanes are sent. The fixture holds what the merge has to get right: words that look like numbers, words only a later slice meets, empty fields, HTML entities and hand-marked index terms. It also checks that the slices hold every entry once and in order, that an index loaded from the file answers as lunr's does, that `search-index.json` holds the search entries and their index and nothing else, and that the offline tree's `search-index.js` holds the same.
 
@@ -217,7 +219,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 ## render.test.mjs
 {: #render-test }
 
-    node --test test/render.test.mjs
+    node --test modules/twinDocs/test/render.test.mjs
 
 Unit tests for the markdown-it plugins in `builder/render.mjs`, run by Node's own test runner through the site's own `createMarkdownIt`. The build compares whole pages, so a plugin that is wrong only on input no page holds passes it. These tests give each plugin such input.
 
@@ -253,7 +255,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 ## plugins.test.mjs
 {: #plugins-test }
 
-    node --test test/plugins.test.mjs
+    node --test modules/twinDocs/test/plugins.test.mjs
 
 Unit tests for `builder/plugins.mjs`, the interface through which a site adds its own work to the build (see [Writing a plug-in](Extending#writing-a-plug-in)). The build loads one plug-in, which is in order, so it never reaches a refusal.
 
@@ -274,7 +276,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 ## theme.test.mjs
 {: #theme-test }
 
-    node --test test/theme.test.mjs
+    node --test modules/twinDocs/test/theme.test.mjs
 
 Unit tests for `builder/theme.mjs`, the interface to the site's theme (see [Writing a theme](Extending#writing-a-theme)), and for the bare theme, which draws the pages of a site that names none. This site uses the docs theme, so its build reaches neither the refusals nor the bare page.
 
@@ -294,7 +296,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 ## source-watch.test.mjs
 {: #source-watch-test }
 
-    node --test test/source-watch.test.mjs
+    node --test modules/twinDocs/test/source-watch.test.mjs
 
 Unit tests for `builder/source-watch.mjs`, through which `serve.bat` hears that a source file changed. A rebuild writes thousands of files under `docs/_serve/`, inside the folder being watched, and on Windows so many changes overflow the watcher and hide the author's own. The module therefore never watches an output tree.
 
@@ -311,7 +313,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 ## strftime.test.mjs
 {: #strftime-test }
 
-    node --test test/strftime.test.mjs
+    node --test modules/twinDocs/test/strftime.test.mjs
 
 Unit tests for `builder/strftime.mjs`, which formats the "Page last modified" line in a page's footer. No page sets `last_modified_date`, so no build calls the formatter and the build's output cannot catch a fault in it. These tests call it directly: the site's own format, the day of the year, an unknown token and a value that is not a date. No browser, no built tree, well under a second.
 
@@ -383,7 +385,7 @@ Unit tests for the SVG screenshot converter. They cover:
 - The strength map, a byte per pixel saying how far one picture is from another, which `scripts/lib/shot-change.mjs` makes of two captures and `scripts/svgshot/diff.mjs` of an SVG against its PNG: the share of its pixels at a level, with rectangles left out, and its regions of change. The tests draw small maps by hand: a line up to 4 pixels thick leaves no core after the erosion and a block keeps its middle, the strokes of a word are joined into one block, every changed pixel is kept along the picture's edge, and regions that touch at a corner are one. `scripts/lib/shot-queue.mjs` then says which pictures the review tool shows first: a capture taken with nothing surviving or only a word or two, a capture kept as within noise with something 2 grey levels off or more surviving, an SVG accepted with a part surviving or refused with nothing; and the regions of a capture measured against the picture it was compared with, when that is of its size.
 - `settleCapture` in `scripts/lib/shot-settle.mjs`, which settles on one capture of a page, over captures made in the test and a clock that does not wait.
 - The screenshot modules usable outside Node, which a web page can load as they are: that they, and every module they import, import nothing but modules beside them and use nothing only Node has.
-- `scripts/lib/shot-stage.mjs`, the folder `--stage` writes into instead of `docs`: each picture's files named, both parts of its verdict kept, a strength map written and read back, and a folder refused under `docs`, where git would take it, or when it holds anything. And the line `stop` that ends a run with `--events`, read across chunks and acted on once (`scripts/lib/record-lines.mjs`).
+- `scripts/lib/shot-stage.mjs`, the folder `--stage` writes into instead of `docs`: each picture's files named, both parts of its verdict kept, a strength map written and read back, and a folder refused under `docs`, where git would take it, or when it holds anything. And the line `stop` that ends a run with `--events`, read across chunks and acted on once (`modules/twinDocs/scripts/lib/record-lines.mjs`).
 - What a picture held before a verdict was applied, kept and put back with its SVG, its bundle and its build (`holdPicture` and `unholdPicture` in `scripts/lib/shot-apply.mjs`), and a bundle copied from one folder to another naming another PNG (`copyBundle`).
 - `git status` read (`parseStatus`), and, in a scratch git repository, a commit of the paths named and nothing else (`commitPaths` in `scripts/lib/shot-revision.mjs`): a file git does not track added first, one removed committed as a deletion, another change and a staged file left as they were, and the process not held up while git runs.
 
@@ -491,7 +493,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 ## discover.test.mjs
 {: #discover-test }
 
-    node --test test/discover.test.mjs
+    node --test modules/twinDocs/test/discover.test.mjs
 
 Unit tests for `builder/discover.mjs` and `builder/discover-read.mjs`, which make the source tree's inventory: the pages, the static files and the sizes of the pictures that come in two themes. The build reads the tree in pieces on its lanes and compares its output with the last commit's, on the site's own tree and its own piece count. A fault that those do not reach passes it. These tests read a small tree of their own, under the temp folder:
 
@@ -508,7 +510,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 ## build-speed.test.mjs
 {: #build-speed-test }
 
-    node --test test/build-speed.test.mjs
+    node --test modules/twinDocs/test/build-speed.test.mjs
 
 Unit tests for the modules of [`build_speed.mjs`](Tools-Build#build-speed) that read what another part of the tooling writes. The tool takes a build's times from its Gantt chart, since the build writes no timings file. A change to how `builder/gantt.mjs` draws the chart would not fail the tool: it would report other numbers. The tests draw a chart from timings of their own with the build's writer and read the same times back:
 
@@ -573,7 +575,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 ## typeset.test.mjs
 {: #typeset-test }
 
-    node --test test/typeset.test.mjs
+    node --test modules/twinDocs/test/typeset.test.mjs
 
 Unit tests for the book's typesetter, the modules under `book/typeset/`. The build runs it on its lanes to write [the PDF book](Tools-Build#the-pdf-book). Setting the whole book exercises only the constructs the book holds that day, so each test sets a small book or a single block written in the test.
 
@@ -594,7 +596,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 ## run-gates.test.mjs
 {: #run-gates-test }
 
-    node --test test/run-gates.test.mjs
+    node --test modules/twinDocs/test/run-gates.test.mjs
 
 Unit tests for the parts of [`run_gates.mjs`](#run-gates):
 
@@ -624,7 +626,7 @@ Exit codes: **0** every test passed, **1** a test failed.
 ## check_page_baseline.mjs
 {: #check-page-baseline }
 
-    node scripts/check_page_baseline.mjs
+    node modules/twinDocs/scripts/check_page_baseline.mjs
 
 Verifies the [page-count drift guard](Building#the-page-count-drift-guard) still refuses what it exists to refuse, and still writes only where it may. Its probes run against a scratch baseline file in the system temp directory, so `builder/page-baseline.json` is never touched. No browser, no built tree, well under a second.
 
@@ -640,7 +642,7 @@ Exit codes: **0** every probe passed, **1** a probe failed, **2** the gate could
 ## check_book_coverage.mjs
 {: #check-book-coverage }
 
-    node scripts/check_book_coverage.mjs
+    node modules/twinDocs/scripts/check_book_coverage.mjs
 
 Verifies the build still warns about a page [`docs/_book.yml`](Book-Configuration#pages-left-out-of-the-book) does not mention. Its probes run over a manifest and pages built in memory, so nothing here reads `docs/`. No browser, no built tree, well under a second.
 
@@ -754,7 +756,7 @@ Exit codes: **0** every probe passed, **1** a probe failed, **2** the gate could
 ## check_cli.mjs
 {: #check-cli }
 
-    node scripts/check_cli.mjs
+    node modules/twinDocs/scripts/check_cli.mjs
 
 Verifies `lib/cli.mjs`, the module the tools read their command lines through, and each tool's recorded command-line errors. Nothing else tests how a tool reads its command line, and a hand-written parse reads a value flag given no value as `NaN` or as the next flag. No built tree, no browser, no twinBASIC install; a few seconds.
 
@@ -789,7 +791,7 @@ Exit codes: **0** the editions agree, or the check was skipped because no Python
 ## check_axe_patch_equiv.mjs
 {: #check-axe-patch-equiv }
 
-    node scripts/check_axe_patch_equiv.mjs [--patch NAME]
+    node modules/twinDocs/scripts/check_axe_patch_equiv.mjs [--patch NAME]
 
 Value-equivalence check for the vendored axe source patches. Builds the same colours under the stock and patched bundles and compares every derived value `color-contrast` consumes.
 

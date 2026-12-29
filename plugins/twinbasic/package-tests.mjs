@@ -38,9 +38,9 @@ import {
   testSettings,
   testSources,
 } from "./package-test-projects.mjs";
-import { zipFiles } from "../../lib/zip.mjs";
+import { zipFiles } from "../../modules/twinDocs/lib/zip.mjs";
 import { packFiles } from "../../scripts/impexp.mjs";
-import { posix } from "../../builder/paths.mjs";
+import { posix } from "../../modules/twinDocs/builder/paths.mjs";
 
 // Every entry's time: a fixed one, so the zip's bytes follow its files alone.
 const ZIP_TIME = new Date(2000, 0, 1, 0, 0, 0);

@@ -19,7 +19,7 @@
 // other. The command line goes to the inner process in SHOOT_DOCS_ARGS, not as the job's
 // parameters: those would key Warden's history of every unit by the run's selection.
 
-import { parseRecord, recordLine, STOP_LINE } from "./record-lines.mjs";
+import { parseRecord, recordLine, STOP_LINE } from "../../modules/twinDocs/scripts/lib/record-lines.mjs";
 
 /** The variable the inner process finds its command line in, a JSON array. */
 export const ARGS_VARIABLE = "SHOOT_DOCS_ARGS";

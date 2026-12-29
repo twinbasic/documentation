@@ -1,19 +1,19 @@
 // What the engine's gates and tools need to know of this site: the module
-// scripts/lib/site.mjs loads from the project root and hands to them, and whose
+// modules/twinDocs/scripts/lib/site.mjs loads from the project root and hands to them, and whose
 // opening comment says what each part is. What the build needs to know is in
 // docs/_config.yml.
 
-import { ENGINE_GATES } from "./scripts/lib/gates.mjs";
+import { ENGINE_GATES } from "./modules/twinDocs/scripts/lib/gates.mjs";
 
 // ---------------------------------------------------------------- the gates
 //
-// The gates test.bat and check.bat run, the one list of them: scripts/run_gates.mjs
+// The gates test.bat and check.bat run, the one list of them: modules/twinDocs/scripts/run_gates.mjs
 // runs them (test.bat runs its set with `--set test`, check.bat with `--set check`,
 // CI both); check_gate_lists.mjs compares the sets with Tools.md's two numbered
 // lists, and check_ci_workflows.mjs reads a workflow step that runs the runner as
 // the gates of the sets it names.
 //
-// The engine's own come first, from scripts/lib/gates.mjs, whose opening comment
+// The engine's own come first, from modules/twinDocs/scripts/lib/gates.mjs, whose opening comment
 // says what a gate may assume of the others. A new gate of this site goes into the
 // set it belongs to here, with the reason for it above it, a line in Tools.md's
 // list for that set and a row in WIP.Build.md's gate roster.
@@ -183,12 +183,12 @@ const gates = {
 
 // ---------------------------------------------------------------- the accessibility scan
 //
-// What scripts/lib/axe-scan.mjs audits, and what scripts/pick_a11y_sample.mjs
+// What modules/twinDocs/scripts/lib/axe-scan.mjs audits, and what modules/twinDocs/scripts/pick_a11y_sample.mjs
 // holds the sample to.
 
 const a11y = {
   // The pages the gate audits.  Not a hand-picked list any more: it is derived,
-  // and scripts/pick_a11y_sample.mjs --check fails the build when the site grows
+  // and modules/twinDocs/scripts/pick_a11y_sample.mjs --check fails the build when the site grows
   // a construct no page here covers.
   //
   // The first six are the original sample.  They were chosen once, by hand, and
@@ -196,7 +196,7 @@ const a11y = {
   // between 2,175 and 2,694 elements against a site maximum of 5,231, and not one
   // had a table, an image, a disclosure widget or a video card.  Rules for those
   // constructs ran against nothing and reported a pass.  A full-site sweep
-  // (scripts/sweep_a11y.mjs, 3,476 audits) found six violation classes on 54
+  // (modules/twinDocs/scripts/sweep_a11y.mjs, 3,476 audits) found six violation classes on 54
   // pages, every one of them in a construct the sample could not see.
   //
   // The rest close that gap, each earning its place:
@@ -319,7 +319,7 @@ const a11y = {
   fullNavPage: "/tB/IDE/Reference/Menu/Window.html",
 
   // Construct families of this site's own markup, beside the engine's
-  // (FAMILIES in scripts/pick_a11y_sample.mjs, which says what each field is).
+  // (FAMILIES in modules/twinDocs/scripts/pick_a11y_sample.mjs, which says what each field is).
   families: {
     downloadCard: {
       re: /class="[^"]*download-card/g,
@@ -341,7 +341,7 @@ const a11y = {
 
 // ---------------------------------------------------------------- the freshness check
 //
-// What scripts/check_tree_fresh.mjs compares a built tree with, beside docs/ and
+// What modules/twinDocs/scripts/check_tree_fresh.mjs compares a built tree with, beside docs/ and
 // the engine.
 
 const freshness = {
@@ -374,7 +374,7 @@ const freshness = {
 
 // ---------------------------------------------------------------- the CI workflows
 //
-// What scripts/check_ci_workflows.mjs reads, and the differences from the wrappers
+// What modules/twinDocs/scripts/check_ci_workflows.mjs reads, and the differences from the wrappers
 // that are meant, each with its reason.
 
 const workflows = {
@@ -433,7 +433,7 @@ const workflows = {
 
 // ---------------------------------------------------------------- the gate lists
 //
-// What scripts/check_gate_lists.mjs compares with the sets above: the page that
+// What modules/twinDocs/scripts/check_gate_lists.mjs compares with the sets above: the page that
 // owns the two numbered lists, and where a gate count stated in prose is checked.
 
 const gateLists = {
@@ -445,8 +445,15 @@ const gateLists = {
 // ---------------------------------------------------------------- the command-line cases
 //
 // The module, from the project root, with the recorded command-line cases of this
-// site's own tools, which scripts/check_cli.mjs runs with the engine's.
+// site's own tools, which modules/twinDocs/scripts/check_cli.mjs runs with the engine's.
 
 const cliCases = "scripts/lib/site-cli-cases.mjs";
 
-export default { gates, a11y, freshness, workflows, gateLists, cliCases };
+// ---------------------------------------------------------------- the tooling
+//
+// This site's own scripts, whose regexes check_regex_safety.mjs reads beside the
+// engine's.
+
+const tooling = ["*.mjs", "scripts/**/*.mjs", "plugins/**/*.mjs", "eval/*.mjs", "wisdom/**/*.mjs", "indexer/**/*.mjs"];
+
+export default { gates, a11y, freshness, workflows, gateLists, cliCases, tooling };

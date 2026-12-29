@@ -17,8 +17,8 @@
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
-import { GUARDED_SRC } from "../../builder/baseline.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
+import { GUARDED_SRC } from "../../modules/twinDocs/builder/baseline.mjs";
 
 export const ADDIN_INDEX_REL = "add-in/Resources/SYMBOLS/symbols.json";
 

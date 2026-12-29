@@ -22,15 +22,15 @@ import {
   refuseTogether,
   regexOption,
   withUsageError,
-} from "../lib/cli.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
+} from "../modules/twinDocs/lib/cli.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { listIdes } from "./lib/tb-install.mjs";
 import { openManifest } from "./lib/shot-manifest.mjs";
 import { changedBetween, openRevision, revisionOf } from "./lib/shot-revision.mjs";
 import { baselineAt as baselineInRepo, startGitReader } from "./lib/shot-git-worker.mjs";
 import { defaultBundleCache } from "./svgshot/bundle.mjs";
 import { announceServer } from "./lib/shot-front.mjs";
-import { lanesRefusal } from "./lib/lanes.mjs";
+import { lanesRefusal } from "../modules/twinDocs/scripts/lib/lanes.mjs";
 import { browserTable, listShots, runOf } from "./lib/shot-runs.mjs";
 import { createReviewServer } from "./lib/shot-server.mjs";
 import { acquireLock, archiveRoot, listArchived, openSession, REVIEW_ROOT, sessionPaths } from "./lib/shot-session.mjs";

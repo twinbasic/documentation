@@ -27,11 +27,11 @@
 //   - the drift guard's refusals, which on a healthy tree it never shows.
 
 import { readFile } from "node:fs/promises";
-import { GUARDED_SRC } from "../builder/baseline.mjs";
+import { GUARDED_SRC } from "../modules/twinDocs/builder/baseline.mjs";
 import { checkSymbolBaseline } from "../plugins/twinbasic/symbol-baseline.mjs";
 import { deriveSymbolIndex, headingsOf, serializeSymbolIndex, symbolPages } from "../plugins/twinbasic/symbols.mjs";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { baselineFixture, createProbes } from "./lib/gate-probes.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { baselineFixture, createProbes } from "../modules/twinDocs/scripts/lib/gate-probes.mjs";
 import { apiSnapshot, isPublicType, logicalLinesRaw, parseSources, parseTwin, projectNameOf } from "./lib/twin-api.mjs";
 import { MODIFIERS } from "./lib/twin-declarations.mjs";
 
@@ -2167,7 +2167,12 @@ await withBaseline(BASE_FILE, async (file) => {
   check("--update-symbol-baseline records a removal on request", (await urlsIn(file)).length === 1);
 });
 await withBaseline(BASE_FILE, async (file) => {
-  const out = await checkSymbolBaseline({ src: "test/fixtures/check-src", urls: [], write: true, file });
+  const out = await checkSymbolBaseline({
+    src: "modules/twinDocs/test/fixtures/check-src",
+    urls: [],
+    write: true,
+    file,
+  });
   check(
     "a foreign source root is ignored, not measured",
     !out.failed && out.text === "" && (await urlsIn(file)).length === 2,

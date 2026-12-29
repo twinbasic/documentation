@@ -31,7 +31,7 @@
 // half-typed heading; never from a build into another --dest, someone's
 // private copy; and only for the source tree the list describes.
 
-import { checkBaseline } from "../../builder/baseline.mjs";
+import { checkBaseline } from "../../modules/twinDocs/builder/baseline.mjs";
 
 export const SYMBOL_BASELINE_PATH = new URL("./symbol-baseline.json", import.meta.url);
 

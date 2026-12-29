@@ -4,7 +4,7 @@
 // This is a faithful replica, not an approximation: it loads the real
 // search-index.json the build emitted (the search entries and their index,
 // as the page loads them) and the real vendored lunr, and it queries with
-// scripts/lib/search-query.mjs, which reproduces just-the-docs.js's query
+// modules/twinDocs/scripts/lib/search-query.mjs, which reproduces just-the-docs.js's query
 // construction exactly (trailing wildcard, the edit-distance fallback). The index is the build's own: built by
 // builder/search-index.mjs, the one definition of its fields, boosts and
 // patches, which this file imports; a site with no search-index.json (a
@@ -19,7 +19,7 @@
 //     node eval/site_search.mjs "how do I add a build task"
 //     node eval/site_search.mjs --composition
 //
-// Requires build.bat (or `node builder/tbdocs.mjs --src docs`) to have run.
+// Requires build.bat (or `node modules/twinDocs/builder/tbdocs.mjs --src docs`) to have run.
 //
 // `resolvePaths`, `loadLunr`, `buildIndex`, `load` and `search` are exported
 // so eval/search_quality.mjs can measure ranking quality against this exact
@@ -29,11 +29,22 @@
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
-import { CliError, exitOnCrash, numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
+import {
+  CliError,
+  exitOnCrash,
+  numberOption,
+  parseCli,
+  printHelpAndExit,
+  withUsageError,
+} from "../modules/twinDocs/lib/cli.mjs";
 import yaml from "js-yaml";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
-import { buildIndex as buildSiteIndex, loadSearchLunr, stopWordsOf } from "../builder/search-index.mjs";
-import { KIND_WORDS, search } from "../scripts/lib/search-query.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
+import {
+  buildIndex as buildSiteIndex,
+  loadSearchLunr,
+  stopWordsOf,
+} from "../modules/twinDocs/builder/search-index.mjs";
+import { KIND_WORDS, search } from "../modules/twinDocs/scripts/lib/search-query.mjs";
 
 export { KIND_WORDS, search };
 
@@ -95,7 +106,8 @@ export function load(site) {
   for (const p of [dataPath, lunrPath]) {
     if (!fs.existsSync(p)) {
       console.error(
-        `missing ${path.relative(REPO_ROOT, p)}\n` + "Run build.bat (or `node builder/tbdocs.mjs --src docs`) first.",
+        `missing ${path.relative(REPO_ROOT, p)}\n` +
+          "Run build.bat (or `node modules/twinDocs/builder/tbdocs.mjs --src docs`) first.",
       );
       process.exit(2);
     }

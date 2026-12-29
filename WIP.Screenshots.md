@@ -366,7 +366,7 @@ Exit codes: 0 every picture written or unchanged, 1 a picture failed, 2 the tool
   would key Warden's history of each unit by the selection). **`--drover` has two sides.** Started
   outside Drover, the process takes no picture: once the session has had its say, it runs
   `python -m drover run jobs/shots.job.json --echo json` and stands in for it
-  (`scripts/lib/lanes.mjs`, `scripts/lib/shot-drover.mjs`; the stand-in's `stop` handling and exit
+  (`modules/twinDocs/scripts/lib/lanes.mjs`, `scripts/lib/shot-drover.mjs`; the stand-in's `stop` handling and exit
   codes are in that module). Started by Drover (`DROVER_SPEC`), the process is the run: its jobs,
   cut into parts as with `--jobs` above 1, are its Droverish units, served with `slots` = `--jobs`
   by `modules/PicoLanes/node/drover.mjs`. A unit expects its `JOB_SECONDS`, takes one lane, has a

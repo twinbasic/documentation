@@ -13,7 +13,7 @@
 // sources, small api.json objects, and indexer/sample.twinpack, which the
 // repository carries. The scanner underneath, scripts/lib/twin-api.mjs, has its
 // own probes in scripts/check_symbol_index.mjs; the indexer's command line is
-// covered by scripts/check_cli.mjs.
+// covered by modules/twinDocs/scripts/check_cli.mjs.
 //
 // Runs with a bare `node --test test/indexer.test.mjs`.
 

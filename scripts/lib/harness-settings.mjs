@@ -17,8 +17,8 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { numberOption } from "../../lib/cli.mjs";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { numberOption } from "../../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 
 /** The file, from the repository root. */
 export const HARNESS_FILE = path.join(REPO_ROOT, "test", "harness.json");

@@ -11,7 +11,7 @@
 import { parseTargets } from "./attributes-doc.mjs";
 import { FIXED_ARGS, GUID_ATTRS, NOT_FAITHFULLY_PROBEABLE, UNSYNTHESISABLE, pad } from "./attribute-probe-kit.mjs";
 import { FAMILIES, OPTIONAL_SITES, attributeLine } from "./attribute-sites.mjs";
-import { escapeRegExp } from "../../builder/escape.mjs";
+import { escapeRegExp } from "../../modules/twinDocs/builder/escape.mjs";
 
 // ----------------------------------------------------------------- canaries
 export const CONTROL_NAME = "ZzNoSuchAttributeProbe";

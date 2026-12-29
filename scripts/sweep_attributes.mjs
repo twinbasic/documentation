@@ -115,8 +115,8 @@ import {
   printHelpAndExit,
   refuseTogether,
   withUsageError,
-} from "../lib/cli.mjs";
-import { DOCS_DIR } from "../lib/repo-paths.mjs";
+} from "../modules/twinDocs/lib/cli.mjs";
+import { DOCS_DIR } from "../modules/twinDocs/lib/repo-paths.mjs";
 
 // What a crash has to be able to write: the run's build number and its verify
 // result, which main() fills in. A run of many builds is in one process, so an

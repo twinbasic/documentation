@@ -120,10 +120,10 @@ import {
   parseCli,
   printHelpAndExit,
   withUsageError,
-} from "../lib/cli.mjs";
+} from "../modules/twinDocs/lib/cli.mjs";
 import { APPLIES, droverJobs, filedItem, SAMPLES_BELOW } from "./lib/bug-repro-cli.mjs";
-import { droverOption } from "./lib/drover-one.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { droverOption } from "../modules/twinDocs/scripts/lib/drover-one.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { laneBlocks, testMark } from "./lib/lane-report.mjs";
 import { keptIdeLines, killTree, launchOnDesktop, summaryLine, TARGETS } from "./lib/tb-ide.mjs";
 import {
@@ -161,7 +161,7 @@ import {
   runRepro,
 } from "./lib/vb6.mjs";
 import { SUITES } from "./lib/test-markers.mjs";
-import { fileEntry, zipFiles } from "../lib/zip.mjs";
+import { fileEntry, zipFiles } from "../modules/twinDocs/lib/zip.mjs";
 
 let tidy = null;
 exitOnCrash(() => finishTidy(tidy));

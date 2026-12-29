@@ -5,7 +5,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../lib/cli.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../modules/twinDocs/lib/cli.mjs";
 import { buildNumber, findIde } from "../../scripts/lib/tb-install.mjs";
 import { packTree, unpackProject } from "../../scripts/lib/tb-project.mjs";
 import { DEFAULT_DIR, EXES, Report, runExe } from "./lib.mjs";

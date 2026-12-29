@@ -8,7 +8,8 @@ are at every step. The plan was settled with the owner on 2026-12-28.
 **Where things stand** (2026-12-29): phases 1 to 3 are done, and so are phase 4's first nineteen
 steps, [the spike on the page's content](#the-spike-on-the-pages-content) and the steps it added to
 phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too. Phase 6 is under
-way**: steps 1 to 6 are done, and the move to `modules/twinDocs` is what is left of it ([Phases](#phases)). Three add-in lanes fail on BETA 1064
+way**: the engine is in `modules/twinDocs`, and what is left is its own `package.json`, lint config
+and fixture site ([Phases](#phases)). Three add-in lanes fail on BETA 1064
 ([WIP.BugHunt.md](WIP.BugHunt.md#add-in-lanes-that-fail-on-beta-1064)); the engine did not cause it,
 and nobody has looked into it yet.
 
@@ -72,7 +73,7 @@ public.
 ## Same bytes at every step
 
 Every commit of this arc leaves the twinBASIC documentation's online, offline and PDF trees
-byte-identical, and `scripts/compare_trees.mjs` proves it.
+byte-identical, and `modules/twinDocs/scripts/compare_trees.mjs` proves it.
 
 - **A refactor commit** must compare identical, with the normalisers `compare_trees.mjs` already
   has (the build's timings, the PDF title page's commit and date).
@@ -394,7 +395,7 @@ early, not after it has set.
      a page names a path, in the stylesheet's heading and in `tbKMode-verifier.zip`'s own comment.
    - **Step 19, the interface documented:** Extending.md, "Writing a plug-in", whose example was
      built on a fixture as printed; Builder.md's and Pipeline-Stages.md's tables, brought up to
-     steps 2 to 18; and `test/plugins.test.mjs`, a gate.
+     steps 2 to 18; and `modules/twinDocs/test/plugins.test.mjs`, a gate.
    - **Left:** `nav-tree.js`'s comment and `theme-toggle.js`'s still name the help add-in; they go
      with phase 5, which moves those files.
    - **The spike is done** ([its findings](#the-spike-on-the-pages-content)). Steps 20 to 24
@@ -418,14 +419,14 @@ early, not after it has set.
    - **How a step is checked**, in this phase and the next ones. For a run of steps that each compare identical, build the before side
      once: `compare_trees.mjs --keep`, its `.compare-trees/before/.compare-out` copied out, then
      `--before-tree <copy>/site` for each step. Before the commit, three runs at the same time:
-     `node scripts/drover_one.mjs -- node scripts/compare_trees.mjs` (it compares with `HEAD`; not
+     `node modules/twinDocs/scripts/drover_one.mjs -- node modules/twinDocs/scripts/compare_trees.mjs` (it compares with `HEAD`; not
      `--wide`, whose `--jobs` it does not take); a build,
-     `node scripts/drover_one.mjs -- node builder/tbdocs.mjs --src docs --check-audit-index`; and
-     `node scripts/run_gates.mjs --set test --except check_axe_patch_equiv.mjs`, the one test gate
+     `node modules/twinDocs/scripts/drover_one.mjs -- node modules/twinDocs/builder/tbdocs.mjs --src docs --check-audit-index`; and
+     `node modules/twinDocs/scripts/run_gates.mjs --set test --except check_axe_patch_equiv.mjs`, the one test gate
      that reads the built tree. After the build, `check.bat` and that gate (`--only`). Change no
      file of the worktree while they run. From Git Bash the wrappers are `cmd //c '.\check.bat'`.
      - And the link checker's own check, which CI runs on a pull request and no gate does:
-       `node scripts/drover_one.mjs -- node scripts/check_links_diff.mjs --case fixture-built
+       `node modules/twinDocs/scripts/drover_one.mjs -- node modules/twinDocs/scripts/check_links_diff.mjs --case fixture-built
        --case fixture-built-offline --a script --b fused`, a few seconds. Phases 3 and 4 went to
        CI without it, and failed there: the build forbids a site its own `url:`, which the fixture
        did not link to, and it claimed a highlight stylesheet the fixture does not have.
@@ -486,13 +487,13 @@ early, not after it has set.
 
    - **Step 7, the documentation and the gate** (2026-12-29): Extending.md, "Writing a theme", whose
      example was built on a throwaway site as printed; Builder.md, Pipeline-Stages.md and the
-     scheduler diagram, brought up to steps 1 to 6; and `test/theme.test.mjs`, a gate. Output
+     scheduler diagram, brought up to steps 1 to 6; and `modules/twinDocs/test/theme.test.mjs`, a gate. Output
      differed on the edited pages, their diagram and the search data alone. A change to a `.scss` file
      of the theme's, or to the site's `custom.scss`, was seen to rebuild the page under `--serve`.
    - **Step 8, `serve`'s watch** (2026-12-29): an edit saved while a rebuild wrote was lost, since the
      rebuild's own writes under `docs/_serve` overflowed the one recursive watch on `docs/` and Windows
      then gives events with no name. `builder/source-watch.mjs` watches each source folder and no
-     output tree; its opening comment says why, and `test/source-watch.test.mjs` is its gate.
+     output tree; its opening comment says why, and `modules/twinDocs/test/source-watch.test.mjs` is its gate.
 
    **Left for later:** `search-index.mjs` loads lunr from the docs theme's folder, and a site with
    the docs theme and no search still gets `lunr.min.js`; `check_links.mjs` knows the docs theme's
@@ -518,8 +519,8 @@ early, not after it has set.
      The exception for `scripts/impexp.mjs` is `plugins/`'s alone. An import of each kind was
      planted in each folder and refused.
    - **Step 2, the gate list**: `twindocs.site.mjs` holds the site's gates and takes in the engine's
-     (`ENGINE_GATES` in `scripts/lib/gates.mjs`), so a site chooses which of them it runs;
-     `scripts/lib/site.mjs` loads it. `ENGINE_GATES.scan` is the axe scan alone, since the
+     (`ENGINE_GATES` in `modules/twinDocs/scripts/lib/gates.mjs`), so a site chooses which of them it runs;
+     `modules/twinDocs/scripts/lib/site.mjs` loads it. `ENGINE_GATES.scan` is the axe scan alone, since the
      workflow check needs it last. The engine's gates now come before the site's, so Tools.md's
      list of the test set is in another order. Output differs on the pages that name the list.
    - **Step 3, the accessibility sample**: `a11y` in `twindocs.site.mjs` holds the sample, the state
@@ -536,30 +537,36 @@ early, not after it has set.
    - **Step 5, the command-line cases**: `cli-cases.mjs` holds the engine's tools' cases,
      `site-cli-cases.mjs`, which `cliCases` names, the site's, and `cli-case-kit.mjs` what both are
      made with. The cases are the same set as before, each compared.
-   - **Step 6, the engine's tests**: `test/render.test.mjs` and `test/search.test.mjs` import no
+   - **Step 6, the engine's tests**: `modules/twinDocs/test/render.test.mjs` and `modules/twinDocs/test/search.test.mjs` import no
      plug-in and nothing of `eval/`. The twinBASIC plug-in's labels, box and search names have a file
      of their own, `test/twinbasic-plugin.test.mjs`, a new gate, and the engine tests a label and a
      box with a plug-in made up in the test. The replica of the page's query left
-     `eval/site_search.mjs` for `scripts/lib/search-query.mjs`: it mirrors the docs theme's script,
+     `eval/site_search.mjs` for `modules/twinDocs/scripts/lib/search-query.mjs`: it mirrors the docs theme's script,
      and most of the search test runs on it.
 
    **Checked after step 6** (2026-12-29): every gate of both sets, the link checker's own check and the
    index audit passed, and `compare_trees.mjs --before` the start of phase 6 listed only the edited
    Documentation pages, their markdown copies, the search data and `book.html`, which holds one of them.
 
-   **What is left: the move to `modules/twinDocs`**, one step of its own, since it touches most of the
-   tooling's imports. **It waits until the branch `regex-safety-parts` has landed** (owner, 2026-12-29):
-   that branch changes `check_regex_safety.mjs`, which moves.
-   - `builder/`, `lib/`, `book/`, `perf/`, and the class A files of `scripts/`, `scripts/lib/` and `test/`
-     move. The site's tools stay in `scripts/` and import `lib/` from there. The engine's
-     public pages stay in `docs/Documentation/` until phase 8.
-   - `lib/repo-paths.mjs` finds the repository from its own file, which then finds the engine's folder.
-     The project root becomes the nearest folder above that holds `twindocs.site.mjs`.
-   - The gate roster reads a gate as `scripts/<name>.mjs` or `test/<name>.mjs`
-     (`gate-roster.mjs`, `check_gate_lists.mjs`), and `check_cli.mjs` runs a tool by such a path.
-   - The engine then gets its `package.json`, its own `biome.jsonc` and a small fixture site for its tests.
-   - A branch open in another worktree has to be rebased over it, so finish or land those first.
-     tbLauncher imports from this checkout only `scripts/lib/` modules that stay (`tb-*`, `twin-*`).
+   - **Step 7, the move to `modules/twinDocs`** (2026-12-29), meant to change output: `builder/`, `lib/`,
+     `book/`, `perf/` and the engine's `scripts/` and `test/`. `lib/repo-paths.mjs` tells the two roots
+     apart: `REPO_ROOT` is the nearest folder above that holds `twindocs.site.mjs`, `ENGINE_ROOT` the
+     engine's own. The engine's gates and command-line cases are written from its folder and run from
+     the root. `compare_trees.mjs` and `build_speed.mjs` find the engine in an older checkout too
+     (`scripts/lib/engine-in.mjs`). `png.mjs` and `webp.mjs` stayed in the site's `scripts/lib/`: the
+     screenshots and tbLauncher use them, and the one engine test that did reads committed pictures.
+     Notes and pages name `builder/`, `lib/`, `book/` and `perf/` from the engine's folder, and
+     everything else, and every command and link, in full.
+
+   **What is left:**
+   - A `package.json` of the engine's own, and how the site installs what it names; its own
+     `biome.jsonc`; a small fixture site for its tests: `plugins.test.mjs`, `theme.test.mjs`,
+     `render.test.mjs` and `check_code_regions.mjs` read this site's config and pages.
+   - `builder/page-baseline.json` is this site's page count inside the engine: it belongs beside
+     `docs/_config.yml`, named by it.
+   - A tool's usage text names it from the engine's folder (`node scripts/check_lint.mjs`), which is
+     not the command typed at the root.
+   - `perf/pdf-specimen.mjs` imports `png.mjs` from the site.
 
    **Where it started** (read 2026-12-29):
    - The ties to remove are the table's row 6 above, and each file's reason is its **A, mixed** row in

@@ -31,10 +31,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseCli, printHelpAndExit, regexOption, withUsageError } from "../lib/cli.mjs";
-import { parseFrontmatter } from "../lib/frontmatter.mjs";
-import { blockRegions } from "../lib/markdown.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { parseCli, printHelpAndExit, regexOption, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { parseFrontmatter } from "../modules/twinDocs/lib/frontmatter.mjs";
+import { blockRegions } from "../modules/twinDocs/lib/markdown.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 
 const SITE_HOST = /^https?:\/\/docs\.twinbasic\.com/i;
 
@@ -86,7 +86,9 @@ async function loadPages(repo) {
   // The walker comes from this repository, never from --repo: a corpus built by
   // eval/build_corpus.mjs holds every script only as an unreadable stub, so
   // importing it from there failed with "markdownFiles is not a function".
-  const { markdownFiles } = await import(pathToFileURL(path.join(REPO_ROOT, "lib/markdown-files.mjs")).href);
+  const { markdownFiles } = await import(
+    pathToFileURL(path.join(REPO_ROOT, "modules/twinDocs/lib/markdown-files.mjs")).href
+  );
   const docs = path.join(repo, "docs");
   const urlOf = new Map();
   const byKey = new Map();

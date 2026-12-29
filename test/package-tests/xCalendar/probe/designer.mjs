@@ -17,7 +17,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../../../lib/cli.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../../../modules/twinDocs/lib/cli.mjs";
 import { sleep } from "../../../../scripts/lib/tb-ide.mjs";
 import { findIde } from "../../../../scripts/lib/tb-install.mjs";
 import { Lane } from "../../../../scripts/lib/tb-lane.mjs";

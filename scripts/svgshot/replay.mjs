@@ -23,8 +23,8 @@ import {
   refuseTogether,
   regexOption,
   withUsageError,
-} from "../../lib/cli.mjs";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+} from "../../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 import { BUNDLE_CACHE, defaultBundleCache, listBundles } from "./bundle.mjs";
 import { useSubsetCache } from "./fonts.mjs";
 import { applySvg, restoreSvg, svgOf } from "../lib/shot-apply.mjs";
@@ -33,7 +33,7 @@ import { openRevision } from "../lib/shot-revision.mjs";
 import { SVG_FAITHFUL } from "../lib/shot-policy.mjs";
 import { reviewSvg } from "../lib/shot-queue.mjs";
 import { stageFolders, stageRefusal, stageSvg, svgVerdict, writeVerdict } from "../lib/shot-stage.mjs";
-import { onStop, writeRecord } from "../lib/record-lines.mjs";
+import { onStop, writeRecord } from "../../modules/twinDocs/scripts/lib/record-lines.mjs";
 import { sessionRun } from "../lib/shot-front.mjs";
 import { judgeSvg, sameSvgAs, sameWhy } from "./keep.mjs";
 import { privateWords } from "./private-list.mjs";

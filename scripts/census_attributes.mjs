@@ -46,8 +46,8 @@ import { parseAttributes } from "./lib/attributes-doc.mjs";
 import { scanText } from "./lib/census-scan.mjs";
 import { findIde } from "./lib/tb-install.mjs";
 import { defaultCache, exportPackages, packageName } from "./lib/tb-packages.mjs";
-import { die, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { DOCS_DIR } from "../lib/repo-paths.mjs";
+import { die, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { DOCS_DIR } from "../modules/twinDocs/lib/repo-paths.mjs";
 
 exitOnCrash();
 

@@ -86,8 +86,8 @@ jobs:
         # --check runs the link and site-integrity check over the HTML the
         # build already holds in worker memory, instead of writing three
         # trees out and reading ~270 MB of them back through
-        # scripts/check_links.mjs. Same findings -- that equivalence is
-        # gated by scripts/check_links_diff.mjs, run by hand when either
+        # modules/twinDocs/scripts/check_links.mjs. Same findings -- that equivalence is
+        # gated by modules/twinDocs/scripts/check_links_diff.mjs, run by hand when either
         # front end changes. Do NOT also add a check_links.mjs pass
         # over _site/: it would check the same bytes a second time.
         #
@@ -125,17 +125,17 @@ jobs:
         # reports what it cannot place or draw, so a page that would stop the
         # deploy's book fails this step instead. Never pass --no-pdf or
         # --no-book here (check_ci_workflows.mjs refuses them).
-        run: node builder/tbdocs.mjs --src docs --no-fetch-assets --check-audit-index
+        run: node modules/twinDocs/builder/tbdocs.mjs --src docs --no-fetch-assets --check-audit-index
       # The gates both workflows run: see .github/actions/run-gates/action.yml,
       # which runs every gate of test.bat and check.bat through
-      # scripts/run_gates.mjs. Each gate is a group of its own in this step's
+      # modules/twinDocs/scripts/run_gates.mjs. Each gate is a group of its own in this step's
       # log, printed whole when it ends.
       - name: Run the gates
         uses: ./.github/actions/run-gates
       # The action's last step compares the standalone link checker's two
       # front ends over a hand-written tree. This one compares the script
       # against the BUILD's own checker, over a three-page tree the build
-      # produces from test/fixtures/check-src. That is the pass the harness
+      # produces from modules/twinDocs/test/fixtures/check-src. That is the pass the harness
       # exists for and the one nothing exercised: `--b fused` skipped the
       # synthetic `fixture` case every time, because the build cannot check a
       # tree it did not write. A regression in builder/check.mjs that stopped
@@ -145,4 +145,4 @@ jobs:
       # workflow because this is the PR gate: catching it before a merge is
       # the point, and the deploy workflow has a site to ship.
       - name: Verify the build's own link checker (check_links_diff.mjs)
-        run: node scripts/check_links_diff.mjs --case fixture-built --case fixture-built-offline --a script --b fused
+        run: node modules/twinDocs/scripts/check_links_diff.mjs --case fixture-built --case fixture-built-offline --a script --b fused

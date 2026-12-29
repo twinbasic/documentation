@@ -9,7 +9,13 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { choiceOption, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../lib/cli.mjs";
+import {
+  choiceOption,
+  exitOnCrash,
+  parseCli,
+  printHelpAndExit,
+  withUsageError,
+} from "../../modules/twinDocs/lib/cli.mjs";
 import { buildNumber, findIde } from "../../scripts/lib/tb-install.mjs";
 
 const MODES = {

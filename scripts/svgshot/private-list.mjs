@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import path from "node:path";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 import { runGit } from "../lib/shot-revision.mjs";
 import { wordList } from "./private-words.mjs";
 

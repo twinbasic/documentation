@@ -88,8 +88,8 @@ import {
   printHelpAndExit,
   refuseTogether,
   withUsageError,
-} from "../lib/cli.mjs";
-import { droverOption } from "./lib/drover-one.mjs";
+} from "../modules/twinDocs/lib/cli.mjs";
+import { droverOption } from "../modules/twinDocs/scripts/lib/drover-one.mjs";
 import { findIde, unsupportedIde } from "./lib/tb-install.mjs";
 import { compileProject } from "./lib/tb-build.mjs";
 import { HarnessError, optionSeconds, timeoutMs } from "./lib/harness-settings.mjs";

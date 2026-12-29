@@ -12,7 +12,7 @@ import {
   printHelpAndExit,
   refuseTogether,
   withUsageError,
-} from "../lib/cli.mjs";
+} from "../modules/twinDocs/lib/cli.mjs";
 import { loadConfig } from "./config.mjs";
 import { readJsonFile, writeFileAtomic } from "./files.mjs";
 import { createClient, CapReachedError, timestampToSnowflake, EXIT_CAP_REACHED } from "./discord/api.mjs";

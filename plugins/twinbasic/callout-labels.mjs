@@ -23,7 +23,7 @@
 // drop such text silently. The build renders labels (the twinBASIC plug-in's
 // plugins/twinbasic/render.mjs) and the indexer reads them; both parse them here.
 
-import { blockRegions } from "../../lib/markdown.mjs";
+import { blockRegions } from "../../modules/twinDocs/lib/markdown.mjs";
 
 const BETA_RE = /^(since )?BETA (\d+)$/;
 const VERSION_RE = /^\d+\.\d+\.\d+\.\d+$/;

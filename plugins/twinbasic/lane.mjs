@@ -2,7 +2,7 @@
 // tasks run on a lane. A lane imports this module the first time it runs one,
 // so it imports nothing heavy until a handler needs it.
 
-import { unpackShared } from "../../builder/sab-broadcast.mjs";
+import { unpackShared } from "../../modules/twinDocs/builder/sab-broadcast.mjs";
 
 export default {
   // The contributed packages' test projects and published tools, packed in

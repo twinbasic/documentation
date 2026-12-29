@@ -37,7 +37,7 @@ import {
   printHelpAndExit,
   refuseTogether,
   withUsageError,
-} from "../lib/cli.mjs";
+} from "../modules/twinDocs/lib/cli.mjs";
 import { compileProject } from "./lib/tb-build.mjs";
 import { leaseSlot, TARGETS } from "./lib/tb-ide.mjs";
 import { checkHarness } from "./lib/harness-settings.mjs";

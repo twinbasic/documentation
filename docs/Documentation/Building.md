@@ -10,12 +10,14 @@ permalink: /Documentation/Development/Building
 
 The day-to-day workflow for editing documentation: requirements, building, serving locally, link checking, Graphviz diagrams, screenshots, and the deployment to [docs.twinbasic.com](https://docs.twinbasic.com). Aimed at content contributors --- to modify the build pipeline itself, see [tbdocs Internals](Builder).
 
+Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+
 * TOC goes here
 {:toc}
 
 ## Development environment
 
-The documentation is rendered to HTML by `tbdocs`, a Node.js static site generator under [`builder/`](https://github.com/twinbasic/documentation/tree/main/builder). The day-to-day commands below are Windows batch files that wrap it. There are no shell-script counterparts, so [On macOS and Linux](#posix-equivalents) gives the command each one runs.
+The documentation is rendered to HTML by `tbdocs`, a Node.js static site generator under [`builder/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs/builder). The day-to-day commands below are Windows batch files that wrap it. There are no shell-script counterparts, so [On macOS and Linux](#posix-equivalents) gives the command each one runs.
 
 1. Ensure the [requirements](#requirements) below are met.
 
@@ -36,7 +38,7 @@ The documentation is rendered to HTML by `tbdocs`, a Node.js static site generat
 
 - **Node.js 22+** for `tbdocs`.
 - **`npm ci`** at the repository root installs everything: the dependencies of the site generator, the book's typesetter and the gates. `build.bat` and `serve.bat` assume it has run.
-- **Chromium** is required by two of `check.bat`'s steps --- the diagram-fit check (`scripts/check_dot_fit.mjs`) and the accessibility scan (`scripts/check_a11y.mjs`) --- and one of `test.bat`'s, the axe source-patch equivalence check (`scripts/check_axe_patch_equiv.mjs`). `npm install` normally fetches it with `puppeteer`'s postinstall; if that step was skipped, run `npx puppeteer browsers install chrome`. Add `--install-deps` only on Linux: it installs system packages and needs root. `build.bat` and `serve.bat` do not need Chromium.
+- **Chromium** is required by two of `check.bat`'s steps --- the diagram-fit check (`modules/twinDocs/scripts/check_dot_fit.mjs`) and the accessibility scan (`modules/twinDocs/scripts/check_a11y.mjs`) --- and one of `test.bat`'s, the axe source-patch equivalence check (`modules/twinDocs/scripts/check_axe_patch_equiv.mjs`). `npm install` normally fetches it with `puppeteer`'s postinstall; if that step was skipped, run `npx puppeteer browsers install chrome`. Add `--install-deps` only on Linux: it installs system packages and needs root. `build.bat` and `serve.bat` do not need Chromium.
 - **The PicoLanes submodule**, optional: `git submodule update --init modules/PicoLanes`, once. [PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes) is the job runner Drover with its server Warden, which share the machine's processors among the builds and tests that run at once; it needs Python 3.8 or later. With it checked out, `check.bat`, `test.bat`, `addin-test.bat` and `ide-test.bat` run their work under Drover by themselves, and the tools that take `--drover` can be given it ([`drover_one.mjs`](Tools-Compiler#drover-one)). Without it every tool runs as it is, as on CI.
 - **Windows and a twinBASIC IDE install**, for [`scripts/tbbuild.mjs`](Tools-Compiler#tbbuild) alone. It compiles a `.twinproj` unattended by driving a real IDE, which is how a claim about the *language* is checked against the compiler. Skip it unless you are writing or verifying a probe project.
 
@@ -49,8 +51,8 @@ The documentation is rendered to HTML by `tbdocs`, a Node.js static site generat
 
 | Wrapper | Runs |
 |---|---|
-| `build.bat [flags]` | `node builder/tbdocs.mjs --src docs --check-audit-index [flags]` |
-| `serve.bat [flags]` | `node builder/tbdocs.mjs --src docs --serve [flags]` |
+| `build.bat [flags]` | `node modules/twinDocs/builder/tbdocs.mjs --src docs --check-audit-index [flags]` |
+| `serve.bat [flags]` | `node modules/twinDocs/builder/tbdocs.mjs --src docs --serve [flags]` |
 | `check.bat` | the scripts below, in a fixed order |
 | `test.bat` | the scripts below, in a fixed order |
 | `examples.bat [flags]` | `node scripts/check_examples.mjs [flags]` --- not part of the build; see below |
@@ -61,11 +63,11 @@ Do not drop `--check-audit-index` when typing the underlying build command: with
 
 `check.bat` and `test.bat` run their gates, the check set and the test set of `twindocs.site.mjs`, through [`run_gates.mjs`](Tools-Toolchain-Tests#run-gates), several at a time, and print each gate's output whole when it ends. [`check_tree_fresh`](Tools-Site-Checks#check-tree-fresh) runs first and alone, so a stale tree fails before anything reads it; the longest gates start next. Where the Lanes clone is usable, the runner runs them under Drover. On POSIX:
 
-    node scripts/run_gates.mjs --set check
+    node modules/twinDocs/scripts/run_gates.mjs --set check
 
 and:
 
-    node scripts/run_gates.mjs --set test
+    node modules/twinDocs/scripts/run_gates.mjs --set test
 
 `build.bat` also sets [the PDF book](Tools-Build#the-pdf-book) with the book's typesetter, which is Node code in the repository and starts no browser. It writes each volume of the book into `docs/_site-pdf/` under the name [`_book.yml`](Book-Configuration) gives it. Both workflows build the same way.
 
@@ -79,7 +81,7 @@ To render the documentation from `.md` files into `_site/` (online), `_site-offl
 
 or directly, from the repository root:
 
-    node builder/tbdocs.mjs --src docs --check-audit-index
+    node modules/twinDocs/builder/tbdocs.mjs --src docs --check-audit-index
 
 `--check-audit-index` implies `--check`. Without it the build produces the same three trees but runs no [link check](#checking-link-integrity).
 
@@ -197,7 +199,7 @@ Every tree is also checked for HTML well-formedness, duplicate `id`s, anchor res
 
 A failing check does not abort the build, since a broken link still produces a site worth looking at. It sets exit code 1 instead, for link failures, integrity failures or both. The summary lines say which.
 
-[`scripts/check_links.mjs`](Tools-Site-Checks#check-links) is the tool for a tree this build did not produce: a release zip, a bisect, someone else's artifact.
+[`modules/twinDocs/scripts/check_links.mjs`](Tools-Site-Checks#check-links) is the tool for a tree this build did not produce: a release zip, a bisect, someone else's artifact.
 
 ## What the build refuses to publish
 
@@ -216,7 +218,7 @@ When the first check refuses a file of yours, the message names three ways forwa
 
 [What may live in docs/](Authoring#what-may-live-in-docs) gives the `bundle_extra` syntax. A refusal from the second check means nothing in `docs/` produced that file, and the message names `BUILD_EXTENSIONS` instead.
 
-`test.bat` runs [`scripts/check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy) first. It asserts against named probes that a `.bak`, a `.pem`, a `.docx` and a frontmatter-less `.md` are refused and that a `.png`, a `.woff2` and `CNAME` still publish. A clean build alone cannot show this, since an allowlist widened until it refuses nothing also builds clean.
+`test.bat` runs [`modules/twinDocs/scripts/check_publish_policy.mjs`](Tools-Toolchain-Tests#check-publish-policy) first. It asserts against named probes that a `.bak`, a `.pem`, a `.docx` and a frontmatter-less `.md` are refused and that a `.png`, a `.woff2` and `CNAME` still publish. A clean build alone cannot show this, since an allowlist widened until it refuses nothing also builds clean.
 
 ## The page-count drift guard
 {: #the-page-count-drift-guard }
@@ -227,7 +229,7 @@ The build counts the pages it discovered and the static files it copied, and com
            Something stopped being discovered, or content was removed on purpose.
            If the removal is intended, record it in the same commit:
              build.bat --update-page-baseline
-             node builder/tbdocs.mjs --src docs --check-audit-index --update-page-baseline
+             node modules/twinDocs/builder/tbdocs.mjs --src docs --check-audit-index --update-page-baseline
 
 A **rise** needs nothing: an ordinary local build rewrites the file and says so, and you commit it with the pages. Only a **fall** needs the flag. Both printed forms are a full build with the [link and integrity check](#checking-link-integrity), so nothing needs rebuilding afterwards.
 
@@ -248,7 +250,7 @@ A tight constant would fail on every legitimate removal, and a gate that fails o
 
   A fall fails such a build as it fails any other. `--update-page-baseline` writes the file whatever the destination, because it is asked for.
 
-[`scripts/check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) skips this file, or the build writing a raised baseline would make the tree it just produced report as stale.
+[`modules/twinDocs/scripts/check_tree_fresh.mjs`](Tools-Site-Checks#check-tree-fresh) skips this file, or the build writing a raised baseline would make the tree it just produced report as stale.
 
 ## The symbol index and its drift guard
 {: #the-symbol-index }
@@ -265,7 +267,7 @@ An installed add-in keeps its copy of the index, so a URL the index has given ou
            pin the old one on it, as `{: #add }`. If the symbol is retired, follow
            Permanent Links and record the removal in the same commit:
              build.bat --update-symbol-baseline
-             node builder/tbdocs.mjs --src docs --check-audit-index --update-symbol-baseline
+             node modules/twinDocs/builder/tbdocs.mjs --src docs --check-audit-index --update-symbol-baseline
 
 The usual fix is the first: keep the new wording and pin the old id on the heading. New URLs need nothing --- a local build adds them to the list and says so, and you commit the file with the pages. The file is written under the same four restrictions as the page-count guard, and `check_tree_fresh.mjs` skips it.
 
@@ -301,7 +303,7 @@ The HTML pages are written for the same readers. A page's first sentence is its 
 
     check.bat
 
-[`scripts/check_a11y.mjs`](Tools-Site-Checks#check-a11y) drives `axe-core` inside headless Chromium (via `puppeteer`) over a sample of pages against WCAG 2.0/2.1/2.2 at Level A + AA (plus the `heading-order` best-practice rule), and exits non-zero on any violation. It runs last, after the cheaper gates: a freshness check that refuses a stale tree, the [DOT diagram fit check](#diagram-fonts-and-why-checkbat-measures-them), and the sample-coverage check that says whether the sample pages still cover every markup construct the site uses. [Tools and Scripts](Tools#checkbat) has the list in order.
+[`modules/twinDocs/scripts/check_a11y.mjs`](Tools-Site-Checks#check-a11y) drives `axe-core` inside headless Chromium (via `puppeteer`) over a sample of pages against WCAG 2.0/2.1/2.2 at Level A + AA (plus the `heading-order` best-practice rule), and exits non-zero on any violation. It runs last, after the cheaper gates: a freshness check that refuses a stale tree, the [DOT diagram fit check](#diagram-fonts-and-why-checkbat-measures-them), and the sample-coverage check that says whether the sample pages still cover every markup construct the site uses. [Tools and Scripts](Tools#checkbat) has the list in order.
 
 Each page is scanned in **both the light and dark themes**, because dark mode is a separate palette. The scan runs against `_site-offline/`, because the online tree's root-absolute asset URLs do not resolve under `file://` and every page would be unstyled. It needs the Chromium install from the [requirements](#requirements).
 
@@ -362,7 +364,7 @@ The WASM Graphviz has width tables for the core PostScript families only and fal
 Two rules follow for anyone editing a diagram:
 
 - **Never hand-edit a `.svg`, and never set `font-family` anywhere but the `.dot`.** The next build overwrites the SVG, and Graphviz sizes every box to the text *it* measured --- a face the layout never saw leaves labels hanging outside their boxes.
-- **`check.bat` runs [`scripts/check_dot_fit.mjs`](Tools-Site-Checks#check-dot-fit)**, which re-renders every committed diagram with the real webfont and fails if a label sits outside the box Graphviz drew for it. Nothing else compares the two, and axe does not evaluate SVG `<text>` geometry, so without this gate a mismatch ships on a green build.
+- **`check.bat` runs [`modules/twinDocs/scripts/check_dot_fit.mjs`](Tools-Site-Checks#check-dot-fit)**, which re-renders every committed diagram with the real webfont and fails if a label sits outside the box Graphviz drew for it. Nothing else compares the two, and axe does not evaluate SVG `<text>` geometry, so without this gate a mismatch ships on a green build.
 
 ### When the diagram-fit check fails
 {: #dot-fit-remediation }
@@ -375,7 +377,7 @@ A failure names the diagram and every label that outran its box, in user units p
 
 A label may sit up to 1.0 unit past the edge before it counts, which covers rounding around kerning. The numbers separate two problems:
 
-- **Several diagrams at once, overflowing by tens of units.** The labels are fine; Graphviz measured with Times because [`builder/dot-metrics.mjs`](Builder#diagram-geometry) did not get Inter's widths installed. The usual cause is a `@hpcc-js/wasm-graphviz` bump that moved the width table. The other is a font subset regenerated without rerunning `node scripts/build_dot_metrics.mjs`; `node scripts/build_dot_metrics.mjs --check` tests for it by failing when `builder/inter-metrics.json` is stale against the committed `.woff2` files. Editing labels here only fixes the symptom.
+- **Several diagrams at once, overflowing by tens of units.** The labels are fine; Graphviz measured with Times because [`builder/dot-metrics.mjs`](Builder#diagram-geometry) did not get Inter's widths installed. The usual cause is a `@hpcc-js/wasm-graphviz` bump that moved the width table. The other is a font subset regenerated without rerunning `node modules/twinDocs/scripts/build_dot_metrics.mjs`; `node modules/twinDocs/scripts/build_dot_metrics.mjs --check` tests for it by failing when `builder/inter-metrics.json` is stale against the committed `.woff2` files. Editing labels here only fixes the symptom.
 - **One diagram, one or two labels, a few units over, right after you edited that `.dot`.** The label outgrew its box; fix it in the `.dot`.
 
 `ERROR ... no text runs -- did the SVG render?` means the diagram produced no text. Look for a DOT syntax error, rebuild, and confirm the `.svg` was rewritten. The check reads the committed `.svg`, not the `.dot`.
@@ -416,12 +418,12 @@ The deploy workflow passes `--url` and `--baseurl` from the `configure-pages` ou
 
 ### The link-checker parity fixtures
 
-[`scripts/check_links_diff.mjs`](Tools-Site-Checks#check-links-diff) compares the check's two front ends: the standalone [`scripts/check_links.mjs`](Tools-Site-Checks#check-links) and the pass fused into the build. They run the same functions and differ only in how they read the tree, which is enough to hide a fault, because **a checker that silently checks less reports a clean pass.** `check.bat` runs neither invocation; CI runs one or both.
+[`modules/twinDocs/scripts/check_links_diff.mjs`](Tools-Site-Checks#check-links-diff) compares the check's two front ends: the standalone [`modules/twinDocs/scripts/check_links.mjs`](Tools-Site-Checks#check-links) and the pass fused into the build. They run the same functions and differ only in how they read the tree, which is enough to hide a fault, because **a checker that silently checks less reports a clean pass.** `check.bat` runs neither invocation; CI runs one or both.
 
 | Invocation | Where | What it holds to the comparison |
 |---|---|---|
 | `--case fixture --a script --b index` | both workflows | The standalone checker against itself with the index oracle substituted, over a nine-file synthetic tree. ~0.3 s. |
-| `--case fixture-built --case fixture-built-offline --a script --b fused` | pull requests only | The standalone checker against the *build's own* pass, over a three-page tree the build produces from `test/fixtures/check-src`. One extra build, ~1 s. |
+| `--case fixture-built --case fixture-built-offline --a script --b fused` | pull requests only | The standalone checker against the *build's own* pass, over a three-page tree the build produces from `modules/twinDocs/test/fixtures/check-src`. One extra build, ~1 s. |
 
 Neither touches the real site. On a healthy tree almost every findings category compares empty against empty, which asserts nothing, so the fixtures provoke one fault of each kind. The fused side needs two cases because the online tree has the sitemap, search and canonical checks and only the offline tree has a forbidden prefix.
 
@@ -435,7 +437,7 @@ Self-hosting the body face fixes the *text* at 17px everywhere but does not reti
 
 ### What CI deliberately does not run
 
-`scripts/check_tree_fresh.mjs`, `check.bat`'s first gate, is in neither workflow. It refuses a built tree older than the sources that produced it --- the local mistake of editing a page, running `check.bat` without rebuilding, and auditing the previous build. CI builds and checks inside one job, so the tree is current.
+`modules/twinDocs/scripts/check_tree_fresh.mjs`, `check.bat`'s first gate, is in neither workflow. It refuses a built tree older than the sources that produced it --- the local mistake of editing a page, running `check.bat` without rebuilding, and auditing the previous build. CI builds and checks inside one job, so the tree is current.
 
 ## Deploying to docs.twinbasic.com
 
@@ -500,7 +502,7 @@ The release job runs only after a green deploy, on the dispatched commit. It att
 
 Afterwards, check the live site:
 
-    node scripts/crawl_check.mjs https://docs.twinbasic.com
+    node modules/twinDocs/scripts/crawl_check.mjs https://docs.twinbasic.com
 
 ## Editing screenshots
 

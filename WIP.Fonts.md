@@ -7,23 +7,23 @@ Python.
 
 ## Regenerating the fonts
 
-[scripts/build_fonts.py](scripts/build_fonts.py) downloads the pinned upstream releases
+[modules/twinDocs/scripts/build_fonts.py](modules/twinDocs/scripts/build_fonts.py) downloads the pinned upstream releases
 (SHA-256 verified), pins the optical-size axis, subsets, and writes `builder/themes/docs/assets/fonts/`. It is
 dev tooling: `build.bat` needs neither Python nor a network connection.
 
 ```sh
 python -m pip install "fonttools[woff]"
-python scripts/build_fonts.py
+python modules/twinDocs/scripts/build_fonts.py
 ```
 
 **Regenerating Inter means regenerating the diagram metrics too**: `builder/inter-metrics.json`
 is measured from these exact `.woff2` files, so a new subset leaves it stale.
 
 ```sh
-node scripts/build_dot_metrics.mjs      # or --check, which fails if stale
+node modules/twinDocs/scripts/build_dot_metrics.mjs      # or --check, which fails if stale
 ```
 
-Stale widths move the boxes, and `scripts/check_dot_fit.mjs` (in `check.bat` and the PR checks
+Stale widths move the boxes, and `modules/twinDocs/scripts/check_dot_fit.mjs` (in `check.bat` and the PR checks
 workflow, not the deploy workflow) fails as soon as a label outgrows one. See [Teaching Graphviz
 what Inter measures](WIP.Typography.md#teaching-graphviz-what-inter-measures).
 

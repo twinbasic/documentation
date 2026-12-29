@@ -11,6 +11,8 @@ permalink: /Documentation/Development/Pipeline-Stages
 
 Interface reference for `tbdocs`. The first half covers every task in the scheduler's DAG, grouped by the Gantt sections (Seeds / Spine / Render / Write / Check); the search index's tasks, which the chart draws as Index, are under Write. The second half covers every module and its exports.
 
+Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+
 For design rationale and a tour, see [tbdocs Builder](Builder). To add a task or markdown-it plugin, see [Extending the Builder](Extending).
 
 * TOC goes here
@@ -96,7 +98,7 @@ Also produced by `discover`. Every file that is not a page --- images, fonts, pr
 
 ## Scheduler-level concepts
 
-Every task is an entry in the static `TASKS` object in [`tbdocs.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/tbdocs.mjs). [`scheduler.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/scheduler.mjs) and [`sab-scheduler.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/sab-scheduler.mjs) read these definitions at startup (to lay out the SAB) and at runtime (to dispatch task bodies).
+Every task is an entry in the static `TASKS` object in [`tbdocs.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/tbdocs.mjs). [`scheduler.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/scheduler.mjs) and [`sab-scheduler.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/sab-scheduler.mjs) read these definitions at startup (to lay out the SAB) and at runtime (to dispatch task bodies).
 
 ### Task definition fields
 
@@ -466,7 +468,7 @@ Barrier over every `render:i`. Unblocks `symbolPlace`, `searchEntries` and `book
 > one build in three. Its `execute()` now asserts that every page has `renderedContent`.
 > **A dynamic barrier must list every chunk task in `expected`, even when its own
 > `execute()` ignores the inputs.** See
-> [PLAN-sab-pull-scheduler.md](https://github.com/twinbasic/documentation/blob/main/builder/PLAN-sab-pull-scheduler.md).
+> [PLAN-sab-pull-scheduler.md](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/PLAN-sab-pull-scheduler.md).
 
 ---
 
@@ -558,7 +560,7 @@ These tasks build the lunr index of the search entries, and write it. The functi
 5. **`indexVectors:i`** makes its slice's field vectors with the totals (`sliceVectors`). It is pinned to the lane that ran `indexAdd:i`, which holds the slice's builder. Of priority 5, it is taken before a piece of the book that is ready on that lane.
 6. **`searchIndex`** joins the JSON (`assembleIndexJson`) and writes the files (`writeSearchIndex`), with the entries `searchData` returned as `docs`. Returns `{ entries, slices, bytes }`.
 
-The result is byte for byte what `lunr()` makes on one thread, for any number of slices, which [`test/search-index.test.mjs`](Tools-Toolchain-Tests#search-index-test) checks.
+The result is byte for byte what `lunr()` makes on one thread, for any number of slices, which [`modules/twinDocs/test/search-index.test.mjs`](Tools-Toolchain-Tests#search-index-test) checks.
 
 `searchIndex` writes `assets/js/search-index.json`: `{"docs": ..., "index": ...}`, the search entries and their lunr index, as lunr's own JSON, in one file, which the site's search box loads (`lunr.Index.load`) instead of building the index in the browser. One file, so that the page can never hold the entries of one deploy beside the index of another; `search-data.json` stays for the link check and the eval tools. Unless the build writes no offline tree, the task also writes the offline tree's `assets/js/search-index.js`, the same file as a script that sets `window.SEARCH_INDEX`, since a page under `file://` can load a script but not fetch a file. `archiveLate` and `checkReport` wait for it.
 
@@ -764,7 +766,7 @@ The same modules as above, with the exports of each file.
 
 ### `check.mjs`
 
-The link and integrity check over rendered pages, which the standalone [`scripts/check_links.mjs`](Tools-Site-Checks#check-links) also runs, over a tree it reads from disk. The build imports it dynamically --- on the workers in `renderEnvInit`, on main in `linkJoin` / `checkReport`, on the book's lane in `checkBook` --- because `htmlparser2` costs ~23 ms to import and a build without `--check` should not pay it on sixteen lanes.
+The link and integrity check over rendered pages, which the standalone [`modules/twinDocs/scripts/check_links.mjs`](Tools-Site-Checks#check-links) also runs, over a tree it reads from disk. The build imports it dynamically --- on the workers in `renderEnvInit`, on main in `linkJoin` / `checkReport`, on the book's lane in `checkBook` --- because `htmlparser2` costs ~23 ms to import and a build without `--check` should not pay it on sixteen lanes.
 
 | Symbol | Signature | Description |
 |---|---|---|
@@ -799,7 +801,7 @@ The path patterns of `offline_exclude` and of the help archive's skip list: `*` 
 
 ### `link-check.mjs`
 
-The pure core shared by the build's check and the standalone [`scripts/check_links.mjs`](Tools-Site-Checks#check-links). It does no filesystem traversal and has no CLI: it takes HTML and an oracle and returns findings. **The two front ends read the tree differently, and a checker that silently checks less reports a clean pass, so run [`check_links_diff.mjs`](Tools-Site-Checks#check-links-diff) whenever this file, `check.mjs` or `check_links.mjs` changes.**
+The pure core shared by the build's check and the standalone [`modules/twinDocs/scripts/check_links.mjs`](Tools-Site-Checks#check-links). It does no filesystem traversal and has no CLI: it takes HTML and an oracle and returns findings. **The two front ends read the tree differently, and a checker that silently checks less reports a clean pass, so run [`check_links_diff.mjs`](Tools-Site-Checks#check-links-diff) whenever this file, `check.mjs` or `check_links.mjs` changes.**
 
 | Symbol | Signature | Description |
 |---|---|---|
@@ -891,7 +893,7 @@ Runs two build-aborting integrity checks before building the tree: `validatePerm
 | `relativeUrl` | `(url, baseurl) → string` | Puts `baseurl`, as given, in front of a root-relative path and encodes its spaces. Anything else (an absolute URL, a relative path, a bare fragment) is returned unchanged, and a non-string gives `""`. Used by `template.mjs` for links and asset references. |
 | `normalizeBaseurl` | `(raw) → string` | A base URL as `""` or `/prefix`: a leading slash added if missing, trailing slashes removed. |
 | `encodeSpaces` | `(s) → string` | Each space as `%20`, the only character in this site's paths that needs encoding. `search.mjs`'s entry URLs. |
-| `splitFragment` | `(href) → [string, string \| null]` | Splits at the first `#`. `render.mjs`'s link rewrite, and `scripts/crawl_check.mjs`. |
+| `splitFragment` | `(href) → [string, string \| null]` | Splits at the first `#`. `render.mjs`'s link rewrite, and `modules/twinDocs/scripts/crawl_check.mjs`. |
 
 ### `escape.mjs`
 
@@ -899,7 +901,7 @@ Runs two build-aborting integrity checks before building the tree: `validatePerm
 |---|---|---|
 | `escapeMarkup` | `(s) → string` | Escapes `&`, `<` and `>` and leaves quotes literal, as Rouge and kramdown's code spans do. Used for code blocks and code spans (`highlight.mjs`, `render.mjs`), table-of-contents entries, and the Gantt chart's labels. |
 | `escapeMarkupAndQuotes` | `(s) → string` | Escapes `&`, `<`, `>`, `"` and `'`, so the result is safe in an attribute value under either quote. Used by `template.mjs` (attributes and text), `render.mjs` (diagram and video markup) and `sitemap.mjs` (URLs). |
-| `escapeRegExp` | `(s) → string` | Escapes every character a RegExp reads as an operator, so the result matches `s` literally. Used by `render.mjs`, `book.mjs` and `offline-rewrite.mjs`; `scripts/lib/regex-fold.mjs` recognises its shape. |
+| `escapeRegExp` | `(s) → string` | Escapes every character a RegExp reads as an operator, so the result matches `s` literally. Used by `render.mjs`, `book.mjs` and `offline-rewrite.mjs`; `modules/twinDocs/scripts/lib/regex-fold.mjs` recognises its shape. |
 
 Both HTML escapers convert a value that is not a string with `String` first.
 
@@ -948,7 +950,7 @@ Both HTML escapers convert a value that is not a string with `String` first.
 | Symbol | Signature | Description |
 |---|---|---|
 | `regenerateDot` | `(srcRoot) → Promise<{ processed, regenerated, failed, setupSkipped?, svgFiles }>` | Regenerates stale `.dot` → `.svg` via the WASM build of Graphviz (`@hpcc-js/wasm-graphviz`). `svgFiles` is the appendable static-file descriptor list. |
-| `listDotSources` | `(srcRoot) → Promise<string[]>` | Every `.dot` under `srcRoot` at any depth, sorted, each path joined onto `srcRoot`, skipping entries whose names start with `_` or `.`. `scripts/check_dot_fit.mjs` uses it to find diagrams. |
+| `listDotSources` | `(srcRoot) → Promise<string[]>` | Every `.dot` under `srcRoot` at any depth, sorted, each path joined onto `srcRoot`, skipping entries whose names start with `_` or `.`. `modules/twinDocs/scripts/check_dot_fit.mjs` uses it to find diagrams. |
 
 ### `scss.mjs`
 
@@ -962,7 +964,7 @@ Both HTML escapers convert a value that is not a string with `String` first.
 |---|---|---|
 | `renderPhase` | `(pages, site, staticFiles?) → Promise<void>` | Renders each page's `rawContent` to `renderedContent` via the supplied site's markdown-it. Skips `layout: book-combined`. |
 | `applyPreRenderRewrites` | `(rawContent, md) → string` | The pre-render source rewrite chain the render stage applies to each page before parsing: normalises line endings to LF, masks code with `maskCode` from `lib/markdown.mjs` using the site's markdown-it instance `md`, runs the four kramdown-parity rewrites, restores the code, then runs `rewriteAdmonitions` with the same instance. Throws a `TypeError` when `md` is omitted. Exported so `check_code_regions.mjs` and `check_examples.mjs` test the real chain. |
-| `applyPostRenderRewrites` | `(html) → string` | The rewrites over a page's rendered HTML after parsing: `normaliseVoidTags` writes each void tag self-closed and in lower case (`<BR>` becomes `<br />`), then `padEmptyCells` puts a no-break space in each empty table cell. Both go through `replaceOutsideCode`. Exported for `scripts/check_code_regions.mjs`. |
+| `applyPostRenderRewrites` | `(html) → string` | The rewrites over a page's rendered HTML after parsing: `normaliseVoidTags` writes each void tag self-closed and in lower case (`<BR>` becomes `<br />`), then `padEmptyCells` puts a no-break space in each empty table cell. Both go through `replaceOutsideCode`. Exported for `modules/twinDocs/scripts/check_code_regions.mjs`. |
 | `createMarkdownIt` | `({ highlighter, linkTables, baseurl, staticFiles, svgContents?, vendoredVideos?, vendoredImages?, counts?, shortcutScheme?, hiddenFences?, dialect?, headingIds?, controls?, calloutLabel?, boxes? }) → MarkdownIt` | Builds the configured markdown-it instance: the plugins tabulated below, in their fixed order, plus renderer-rule overrides. `svgContents` is a `Map<srcRel, string>` of pre-read SVG file contents; when present, `figurePlugin` replaces a diagram (a lone `.svg` image) with a figure holding the inline SVG. `vendoredVideos` and `vendoredImages` are the maps `videoLinkPlugin` and `remoteImagePlugin` resolve against, and `counts` is the registry `countPlugin` substitutes from. See [Extending](Extending#adding-a-markdown-it-plugin) for how to add a plugin. |
 | `useMarkdownModules` | `(md, modules, config) → Promise<MarkdownIt>` | Puts the plug-ins' own markdown-it rules (`markdown`, [Writing a plug-in](Extending#writing-a-plug-in)) on an instance, after the builder's. |
 | `markdownSettings` | `(config) → { shortcutScheme, hiddenFences, dialect, headingIds }` | What `_config.yml`'s `markdown:` says of the site's own markup, for `createMarkdownIt`: the scheme of a [page shortcut](Authoring#page-shortcuts), the words that leave a fence out of the page, the `dialect` (`kramdown`, the default, or `commonmark`, which turns off everything that only matches kramdown), and whether a heading gets an id from its text (`heading_ids`). A tool that renders this site's pages passes them too. |
@@ -1097,7 +1099,7 @@ The docs theme's templates. Its `page.mjs`, which the render lanes import, calls
 | Symbol | Signature | Description |
 |---|---|---|
 | `writePhase` | `(pages, staticFiles, { destRoot, dryRun?, themeAssets?, generatedAssets?, baseurl?, skipPages? }) → Promise<stats>` | Writes the page set, the theme's assets, project static files and generated CSS. `writeAssets` passes `skipPages: true`, since `flush:i` writes the pages. |
-| `destinationTrees` | `(destRoot, { skipOffline, skipPdf, serve? }) → { roots, gone }` | The trees `prepDest` prepares. `roots` is `destRoot`, with `destRoot+"-offline"` and `destRoot+"-pdf"` when their passes run; `gone` is the siblings whose passes are skipped, empty in serve mode. Probed by `scripts/check_cli.mjs`. |
+| `destinationTrees` | `(destRoot, { skipOffline, skipPdf, serve? }) → { roots, gone }` | The trees `prepDest` prepares. `roots` is `destRoot`, with `destRoot+"-offline"` and `destRoot+"-pdf"` when their passes run; `gone` is the siblings whose passes are skipped, empty in serve mode. Probed by `modules/twinDocs/scripts/check_cli.mjs`. |
 | `prepareDestinations` | `(roots, dryRun, gone?) → Promise<void>` | Deletes and recreates each path in `roots`, and deletes each path in `gone`. Refuses any path outside the project before deleting anything. |
 | `preparePageDirs` | `(pages, staticFiles, destRoot, offlineRoot) → Promise<void>` | Pre-creates every page output directory on both trees. Called by `prepPageDirs`. |
 | `WRITE_LIMIT` | `64` | Concurrency ceiling for `runLimited`. |
@@ -1149,7 +1151,7 @@ The docs theme's templates. Its `page.mjs`, which the render lanes import, calls
 
 ### `search-index.mjs`
 
-The one definition of the site search's lunr index: its fields and boosts (`FIELDS`), what each field holds, and the patches to lunr that decide what a word becomes. The page (`just-the-docs.js`) keeps its own copies of what a query needs, which `test/search.test.mjs` compares with these.
+The one definition of the site search's lunr index: its fields and boosts (`FIELDS`), what each field holds, and the patches to lunr that decide what a word becomes. The page (`just-the-docs.js`) keeps its own copies of what a query needs, which `modules/twinDocs/test/search.test.mjs` compares with these.
 
 | Symbol | Signature | Description |
 |---|---|---|
@@ -1176,9 +1178,9 @@ The one definition of the site search's lunr index: its fields and boosts (`FIEL
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `GUARDED_SRC` | `string` | The repo-relative, forward-slashed source root the baselines describe: `"docs"`. `checkBaseline` skips any other source root; `scripts/check_page_baseline.mjs` and `scripts/check_symbol_index.mjs` pass it in their probes. |
+| `GUARDED_SRC` | `string` | The repo-relative, forward-slashed source root the baselines describe: `"docs"`. `checkBaseline` skips any other source root; `modules/twinDocs/scripts/check_page_baseline.mjs` and `scripts/check_symbol_index.mjs` pass it in their probes. |
 | `GUARDED_DEST` | `string` | The absolute path of `docs/_site`, the online tree `build.bat` writes. |
-| `baselineWrites` | `({ destRoot, ci?, serve?, dryRun? }) → { write, heldBack }` | Whether this build may rewrite the committed files it compares with: the two baselines and the help add-in's copy of the index. `write` is set only for a build into `GUARDED_DEST` outside CI, `--serve` and `--dry-run`. `heldBack` names the destination (`built into .claude/my-site`) when it is the reason, and is `""` otherwise. Called by `runBuild`, and probed by `scripts/check_page_baseline.mjs`. |
+| `baselineWrites` | `({ destRoot, ci?, serve?, dryRun? }) → { write, heldBack }` | Whether this build may rewrite the committed files it compares with: the two baselines and the help add-in's copy of the index. `write` is set only for a build into `GUARDED_DEST` outside CI, `--serve` and `--dry-run`. `heldBack` names the destination (`built into .claude/my-site`) when it is the reason, and is `""` otherwise. Called by `runBuild`, and probed by `modules/twinDocs/scripts/check_page_baseline.mjs`. |
 | `checkBaseline` | `(guard, { record, write, heldBack, force, file }) → Promise<{ failed, text }>` | The drift guard `checkPageBaseline` and `checkSymbolBaseline` share. `guard` names the file (`"page"` or `"symbol"`) and says what a loss and a gain are; `record` is what this build publishes, as the file holds it. Does nothing unless `record.src` is `GUARDED_SRC`. With `force` it writes `record` to `file`. Otherwise a missing file fails, or is created when `write` is set; a loss fails; and a gain rewrites `file` when `write` is set, or is reported as not raised when `heldBack` says why. The file is `record` as JSON, indented two spaces, with a closing newline. |
 
 ### `page-baseline.mjs`
@@ -1186,7 +1188,7 @@ The one definition of the site search's lunr index: its fields and boosts (`FIEL
 | Symbol | Signature | Description |
 |---|---|---|
 | `BASELINE_PATH` | `URL` | `builder/page-baseline.json`, the default `file` of `checkPageBaseline`. |
-| `checkPageBaseline` | `({ src, pages, staticFiles, write, heldBack, force, file }) → Promise<{ failed, text }>` | The page-count drift guard, which does nothing unless `src` is `GUARDED_SRC`. With `force` it writes this build's counts to `file`, up or down. Otherwise a missing baseline fails, or is created when `write` is set; a page or static-file count below the baseline fails; and a count above it rewrites `file` when `write` is set, or is reported as not raised when `heldBack` says why. Called by `runBuild` in `tbdocs.mjs`, and by the probes in `scripts/check_page_baseline.mjs`. |
+| `checkPageBaseline` | `({ src, pages, staticFiles, write, heldBack, force, file }) → Promise<{ failed, text }>` | The page-count drift guard, which does nothing unless `src` is `GUARDED_SRC`. With `force` it writes this build's counts to `file`, up or down. Otherwise a missing baseline fails, or is created when `write` is set; a page or static-file count below the baseline fails; and a count above it rewrites `file` when `write` is set, or is reported as not raised when `heldBack` says why. Called by `runBuild` in `tbdocs.mjs`, and by the probes in `modules/twinDocs/scripts/check_page_baseline.mjs`. |
 
 ### `offline.mjs`
 
@@ -1213,7 +1215,7 @@ Pure-compute rewrite helpers, split from `offline.mjs` so `cpu-worker.mjs` can i
 | `offlineExcluded` | `(rel, patterns) → boolean` | Returns `true` when a site-relative path matches any `offline_exclude` glob from `_config.yml`. It is `matchesAny` of `fnmatch.mjs`. |
 | `posixDirname` | `(rel) → string` | POSIX directory component of a relative path. |
 | `fileDirSegsFromRel` | `(rel) → string[]` | Splits a destination path into directory segments. |
-| `computeRelative`, `resolveRaw`, `computeRelUrl`, `buildSegs`, `decode`, `getPageCache`, `rewriteHtml`, `rewriteCss` | various | Internal helpers; see [`offline-rewrite.mjs`](https://github.com/twinbasic/documentation/blob/main/builder/offline-rewrite.mjs) for the per-symbol descriptions. |
+| `computeRelative`, `resolveRaw`, `computeRelUrl`, `buildSegs`, `decode`, `getPageCache`, `rewriteHtml`, `rewriteCss` | various | Internal helpers; see [`offline-rewrite.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/offline-rewrite.mjs) for the per-symbol descriptions. |
 
 ### `pdf.mjs`
 

@@ -31,8 +31,15 @@
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
 import path from "node:path";
-import { choiceOption, die, exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../../lib/cli.mjs";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import {
+  choiceOption,
+  die,
+  exitOnCrash,
+  parseCli,
+  printHelpAndExit,
+  withUsageError,
+} from "../../modules/twinDocs/lib/cli.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 import { pngSize } from "../lib/png.mjs";
 import { removeTree } from "../lib/tb-ide-copy.mjs";
 import { leaseSlot, shutdownIde, sleep } from "../lib/tb-ide.mjs";

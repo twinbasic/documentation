@@ -69,7 +69,7 @@ import { createHash } from "node:crypto";
 
 import MarkdownIt from "markdown-it";
 
-import { markdownFiles } from "../../lib/markdown-files.mjs";
+import { markdownFiles } from "../../modules/twinDocs/lib/markdown-files.mjs";
 import { logicalLines } from "./twin-api.mjs";
 import { MODIFIERS } from "./twin-declarations.mjs";
 

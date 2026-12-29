@@ -22,7 +22,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { ENGINE_ROOT, REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { pngHash, readBundle, writeBundle } from "../scripts/svgshot/bundle.mjs";
 import { decodePng, encodePng } from "../scripts/lib/png.mjs";
 import { animationOf } from "../scripts/lib/shot-pictures.mjs";
@@ -2260,9 +2260,10 @@ describe("the screenshot review's server (shot-server.mjs)", () => {
     return Buffer.from(encodePng({ width: 40, height: 30, rgba }));
   };
   const lib = (name) => JSON.stringify(pathToFileURL(path.join(REPO_ROOT, "scripts", "lib", name)).href);
+  const engineLib = (name) => JSON.stringify(pathToFileURL(path.join(ENGINE_ROOT, "scripts", "lib", name)).href);
   // A run as shoot_docs.mjs --stage --events makes one: A taken and its SVG accepted, then a
   // wait for the stop line, after which B is not taken.
-  const FAKE = `import { onStop, writeRecord } from ${lib("record-lines.mjs")};
+  const FAKE = `import { onStop, writeRecord } from ${engineLib("record-lines.mjs")};
 import { pngVerdict, stageCapture, stageSvg, svgVerdict, writeVerdict } from ${lib("shot-stage.mjs")};
 import { reviewPicture, reviewSvg } from ${lib("shot-queue.mjs")};
 import { encodePng } from ${lib("png.mjs")};
@@ -3880,7 +3881,7 @@ describe("what the screenshot review reads from git while it serves its pages (k
 describe("the event channel's ping (lib/sse.mjs)", () => {
   test("sends a ping event as often as asked, and none when not asked", async () => {
     const { createServer } = await import("node:http");
-    const { createSseChannel } = await import("../lib/sse.mjs");
+    const { createSseChannel } = await import("../modules/twinDocs/lib/sse.mjs");
     // What the channel sends until `enough(text)`, or for `ms` when that never comes.
     const read = async (channel, ms, enough = () => false) => {
       const server = createServer((req, res) => channel.handle(req, res));
@@ -3997,8 +3998,9 @@ describe("the review folder every checkout shares, and the ledger that guards st
       "scripts/shot_ledger.mjs",
       "scripts/lib/shot-ledger.mjs",
       "scripts/lib/shot-session.mjs",
-      "lib/cli.mjs",
-      "lib/repo-paths.mjs",
+      "modules/twinDocs/lib/cli.mjs",
+      "modules/twinDocs/lib/repo-paths.mjs",
+      "twindocs.site.mjs",
     ]) {
       fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true });
       fs.copyFileSync(path.join(REPO_ROOT, f), path.join(repo, f));

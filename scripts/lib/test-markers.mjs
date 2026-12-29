@@ -36,8 +36,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseCalloutLabel } from "../../plugins/twinbasic/callout-labels.mjs";
-import { blockRegions } from "../../lib/markdown.mjs";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { blockRegions } from "../../modules/twinDocs/lib/markdown.mjs";
+import { REPO_ROOT } from "../../modules/twinDocs/lib/repo-paths.mjs";
 
 // A callout's first line, indented or not; its type and its label.
 const CALLOUT_RE = /^[ \t]*>[ \t]*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]([^\n]*)$/;

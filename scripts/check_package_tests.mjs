@@ -39,9 +39,9 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { parseFrontmatter } from "../lib/frontmatter.mjs";
-import { markdownFiles } from "../lib/markdown-files.mjs";
+import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../modules/twinDocs/lib/cli.mjs";
+import { parseFrontmatter } from "../modules/twinDocs/lib/frontmatter.mjs";
+import { markdownFiles } from "../modules/twinDocs/lib/markdown-files.mjs";
 import {
   COMPILE_DIR,
   compileSources,
@@ -55,8 +55,8 @@ import {
   templateSettings,
   testSources,
 } from "../plugins/twinbasic/package-test-projects.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
-import { createProbes } from "./lib/gate-probes.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
+import { createProbes } from "../modules/twinDocs/scripts/lib/gate-probes.mjs";
 import { findCases, judgeCompiles } from "./lib/tb-tests.mjs";
 import {
   exeOutcomes,

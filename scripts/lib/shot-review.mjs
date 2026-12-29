@@ -5,7 +5,7 @@
 // and verdicts (shot-stage.mjs), and git's status (shot-revision.mjs), and passes in what else
 // the model needs to know, such as whether a file is under docs/.
 
-import { THUMB_DIR_REL } from "../../builder/vendor-assets.mjs";
+import { THUMB_DIR_REL } from "../../modules/twinDocs/builder/vendor-assets.mjs";
 import { svgOf } from "./shot-apply.mjs";
 import { isAnimation, isLight, lightOf } from "./shot-kinds.mjs";
 import { SVG_FAITHFUL } from "./shot-policy.mjs";

@@ -2,7 +2,7 @@
 // (plugins/twinbasic/): the callout labels, `> [!WARNING] BETA 1005`
 // (callout-labels.mjs, read by its render module), the `> [!ADDIN]` box, and which
 // names the search ranks first (search.mjs). How the build draws a label or a box
-// for any plug-in is test/render.test.mjs's.
+// for any plug-in is modules/twinDocs/test/render.test.mjs's.
 //
 // The build compares whole pages, so a rule that goes wrong only on a label no page
 // holds passes it. These give it such labels.
@@ -11,8 +11,8 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { applyPreRenderRewrites, createMarkdownIt } from "../builder/render.mjs";
-import { joinSymbolsToEntries } from "../builder/search.mjs";
+import { applyPreRenderRewrites, createMarkdownIt } from "../modules/twinDocs/builder/render.mjs";
+import { joinSymbolsToEntries } from "../modules/twinDocs/builder/search.mjs";
 import { calloutLabelsOf, packageVersionsOf, parseCalloutLabel } from "../plugins/twinbasic/callout-labels.mjs";
 import twinbasicRender from "../plugins/twinbasic/render.mjs";
 import { searchNames } from "../plugins/twinbasic/search.mjs";

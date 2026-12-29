@@ -30,9 +30,16 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { exitOnCrash, parseCli, printHelpAndExit, regexOption, withUsageError, CliError } from "../lib/cli.mjs";
-import { markdownFiles } from "../lib/markdown-files.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
+import {
+  exitOnCrash,
+  parseCli,
+  printHelpAndExit,
+  regexOption,
+  withUsageError,
+  CliError,
+} from "../modules/twinDocs/lib/cli.mjs";
+import { markdownFiles } from "../modules/twinDocs/lib/markdown-files.mjs";
+import { DOCS_DIR, REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { laneBlocks, testMark, FAILED } from "./lib/lane-report.mjs";
 import {
   checkKey,

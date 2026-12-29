@@ -3,25 +3,27 @@
   // (builder/PLAN-TOOLING-REVIEW.md, decision 4). The linter runs the rules
   // that find defects -- the correctness and suspicious groups -- and nothing
   // about style; the formatter owns style, set to the style most of the tree
-  // was already written in. scripts/check_lint.mjs runs this configuration.
+  // was already written in. modules/twinDocs/scripts/check_lint.mjs runs this configuration.
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "root": true,
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     "includes": [
       "*.mjs",
-      "builder/**/*.mjs",
+      "modules/twinDocs/builder/**/*.mjs",
+      "modules/twinDocs/scripts/**/*.mjs",
+      "modules/twinDocs/lib/**/*.mjs",
+      "modules/twinDocs/book/**/*.mjs",
+      "modules/twinDocs/test/**/*.mjs",
       "scripts/**/*.mjs",
-      "lib/**/*.mjs",
-      "book/**/*.mjs",
       "plugins/**/*.mjs",
       "eval/**/*.mjs",
       "wisdom/**/*.mjs",
       "indexer/**/*.mjs",
       "test/**/*.mjs",
-      "builder/themes/docs/assets/js/*.js",
+      "modules/twinDocs/builder/themes/docs/assets/js/*.js",
       // Vendored code.
-      "!builder/themes/docs/vendor",
+      "!modules/twinDocs/builder/themes/docs/vendor",
       // Copied byte for byte from the launcher repository and changed only
       // there (its VENDORED.md), so its style is that repository's.
       "!scripts/lib/llvm-cache",
@@ -32,6 +34,7 @@
       "!wisdom/extract/workflow.mjs",
       "!indexer/draft/workflow.mjs",
       // Trees the gates read as data.
+      "!modules/twinDocs/test/fixtures",
       "!test/fixtures"
     ]
   },
@@ -71,7 +74,7 @@
     {
       // Functions these hand to puppeteer's page.evaluate run in the page,
       // after axe-core has been injected into it as the global `axe`.
-      "includes": ["scripts/lib/axe-scan.mjs", "scripts/check_axe_patch_equiv.mjs"],
+      "includes": ["modules/twinDocs/scripts/lib/axe-scan.mjs", "modules/twinDocs/scripts/check_axe_patch_equiv.mjs"],
       "javascript": { "globals": ["axe"] }
     },
     {
@@ -82,7 +85,7 @@
     {
       // ES5-style scripts that ship to readers as written.
       // A trailing comma after a call's last argument is ES2017.
-      "includes": ["builder/themes/docs/assets/js/*.js"],
+      "includes": ["modules/twinDocs/builder/themes/docs/assets/js/*.js"],
       "javascript": { "formatter": { "trailingCommas": "es5" } },
       "linter": { "rules": { "correctness": { "noInnerDeclarations": "off" } } }
     },
@@ -109,7 +112,7 @@
       // name ends in Sync. The overrides after this one name the files that
       // may: each repeats `patterns`, since an override replaces the rule's
       // options whole.
-      "includes": ["builder/**/*.mjs"],
+      "includes": ["modules/twinDocs/builder/**/*.mjs"],
       "linter": {
         "rules": {
           "style": {
@@ -217,7 +220,7 @@
       // the bake, piece and join pieces), so the rules above hold for it too: it
       // is the engine's, imports none of the site's code, and starts no thread
       // or process of its own.
-      "includes": ["book/typeset/**/*.mjs"],
+      "includes": ["modules/twinDocs/book/typeset/**/*.mjs"],
       "linter": {
         "rules": {
           "style": {
@@ -272,7 +275,7 @@
     {
       // The two modules that are the lanes: the pool that starts them, and
       // the harness each one runs.
-      "includes": ["builder/worker-pool.mjs", "builder/cpu-worker.mjs"],
+      "includes": ["modules/twinDocs/builder/worker-pool.mjs", "modules/twinDocs/builder/cpu-worker.mjs"],
       "linter": {
         "rules": {
           "style": {
@@ -306,7 +309,7 @@
     },
     {
       // The engine's one module that runs a program: git, for the build's commit.
-      "includes": ["builder/build-info.mjs"],
+      "includes": ["modules/twinDocs/builder/build-info.mjs"],
       "linter": {
         "rules": {
           "style": {
@@ -373,7 +376,7 @@
       // lib/ uses today: no thread of its own, and zlib's Sync functions by
       // name. A tool outside the build that needs a thread starts it in its
       // own module, not in lib/.
-      "includes": ["lib/**/*.mjs"],
+      "includes": ["modules/twinDocs/lib/**/*.mjs"],
       "linter": {
         "rules": {
           "style": {

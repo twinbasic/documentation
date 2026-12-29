@@ -51,14 +51,14 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `check_cli` | every tool parses its command line strictly, refuses an unknown flag or an empty value, prints its recorded errors, and has a `--help` that ends in one `Exit codes:` block |
 | `test.bat` | `check_ci_workflows` | both CI workflows run every wrapper gate, with the same arguments and order, build with `build.bat`'s flags, and set the test reporter for their build job |
 | `test.bat` | `check_lint` | Biome finds nothing in the tooling, warnings included, and the formatter would change no file |
-| `test.bat` | `test/search.test.mjs` | the search entries, the page's tokenizer and query code, and the index all behave as the build's (a `node --test` line is a gate, named by its path) |
-| `test.bat` | `test/search-index.test.mjs` | the search index built on several threads is, byte for byte, the one `lunr()` builds on one |
-| `test.bat` | `test/render.test.mjs` | `builder/render.mjs`'s markdown-it plugins, and the links of a page's markdown copy, on inputs no page holds |
+| `test.bat` | `modules/twinDocs/test/search.test.mjs` | the search entries, the page's tokenizer and query code, and the index all behave as the build's (a `node --test` line is a gate, named by its path) |
+| `test.bat` | `modules/twinDocs/test/search-index.test.mjs` | the search index built on several threads is, byte for byte, the one `lunr()` builds on one |
+| `test.bat` | `modules/twinDocs/test/render.test.mjs` | `builder/render.mjs`'s markdown-it plugins, and the links of a page's markdown copy, on inputs no page holds |
 | `test.bat` | `test/twinbasic-plugin.test.mjs` | the twinBASIC plug-in's callout labels, `[!ADDIN]` box and search names, on inputs no page holds |
-| `test.bat` | `test/plugins.test.mjs` | `builder/plugins.mjs`'s loading and refusals of plug-ins, where their tasks go in the graph, and their lane handlers' ids: the build loads one plug-in, which is in order |
-| `test.bat` | `test/theme.test.mjs` | `builder/theme.mjs`'s loading and refusals of themes, a site's own file and partial in place of the theme's, and the bare theme's page: the build uses the docs theme |
-| `test.bat` | `test/source-watch.test.mjs` | `builder/source-watch.mjs` reports every edit `serve` must rebuild for, one made while an output tree is written included, and nothing of that tree: one recursive watch on `docs/` overflowed on Windows with the rebuild's own writes, and lost the edit |
-| `test.bat` | `test/strftime.test.mjs` | `builder/strftime.mjs`'s `formatDate`, which no build calls |
+| `test.bat` | `modules/twinDocs/test/plugins.test.mjs` | `builder/plugins.mjs`'s loading and refusals of plug-ins, where their tasks go in the graph, and their lane handlers' ids: the build loads one plug-in, which is in order |
+| `test.bat` | `modules/twinDocs/test/theme.test.mjs` | `builder/theme.mjs`'s loading and refusals of themes, a site's own file and partial in place of the theme's, and the bare theme's page: the build uses the docs theme |
+| `test.bat` | `modules/twinDocs/test/source-watch.test.mjs` | `builder/source-watch.mjs` reports every edit `serve` must rebuild for, one made while an output tree is written included, and nothing of that tree: one recursive watch on `docs/` overflowed on Windows with the rebuild's own writes, and lost the edit |
+| `test.bat` | `modules/twinDocs/test/strftime.test.mjs` | `builder/strftime.mjs`'s `formatDate`, which no build calls |
 | `test.bat` | `test/compact-image.test.mjs` | what an embedded image keeps (`scripts/lib/compact-image.mjs`), and, with `IMAGESTRIP_EXE` set, that `scripts/imagestrip/` does the same |
 | `test.bat` | `test/svgshot.test.mjs` | the SVG screenshot converter, its bundles and font cuts, and the shared screenshot modules (`shot-change`, `shot-settle`, `shot-queue`, `shot-stage`, `shot-policy`, `shot-manifest`, `shot-revision`), and that those usable outside Node import nothing that needs it |
 | `test.bat` | `test/shot-review.test.mjs` | the screenshot review tool (`scripts/shot_review.mjs`): its session, pages, runs, writes under docs and commit. Needs git |
@@ -68,14 +68,14 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/addin-project.test.mjs` | `plugins/twinbasic/addin-project.mjs` packs exactly the files git tracks in `add-in/`, the same bytes from a CRLF and an LF checkout. Needs git |
 | `test.bat` | `test/indexer.test.mjs` | the package indexer (`indexer/lib/`) changes a snapshot only when the API changes |
 | `test.bat` | `test/ide-js.test.mjs` | `scripts/ide_js.mjs` and `scripts/ide-js/lib.mjs` on a few lines of minified JavaScript, and that the tool writes only under `%TEMP%` |
-| `test.bat` | `test/discover.test.mjs` | the source tree's inventory (`builder/discover.mjs`, `discover-read.mjs`) is the same in any number of pieces, with a picture pair that has a `bundle_extra` file |
-| `test.bat` | `test/build-speed.test.mjs` | `scripts/build_speed.mjs` reads from a Gantt chart the times `builder/gantt.mjs` drew, and totals a CPU profile by function |
+| `test.bat` | `modules/twinDocs/test/discover.test.mjs` | the source tree's inventory (`builder/discover.mjs`, `discover-read.mjs`) is the same in any number of pieces, with a picture pair that has a `bundle_extra` file |
+| `test.bat` | `modules/twinDocs/test/build-speed.test.mjs` | `modules/twinDocs/scripts/build_speed.mjs` reads from a Gantt chart the times `builder/gantt.mjs` drew, and totals a CPU profile by function |
 | `test.bat` | `test/wisdom-merge.test.mjs` | `wisdom/extract/merger.mjs` keeps every draft of a run: those that share a page, section and threads are joined in one section, and a later run replaces it |
 | `test.bat` | `test/listen.test.mjs` | `listen` (`scripts/lib/tb-cdp.mjs`) asks for each event once and gives it up with its last listener; no file compares a protocol event's name outside it, since on a connection that delivers only what was asked for, as the IDE automation protocol's is to, such a listener hears nothing |
 | `test.bat` | `test/webp.test.mjs` | `scripts/lib/webp.mjs` reads the lossless WebP files libwebp wrote (`test/fixtures/webp`) and reads back what it writes, a still picture and an animation's frames |
-| `test.bat` | `test/run-gates.test.mjs` | the gate runner reads the wrappers' gates and starts them in its order, refuses a name in its lists that no wrapper runs, runs no more at once than asked, hands each gate's output over whole when it ends, and reports a failure and the timeout |
+| `test.bat` | `modules/twinDocs/test/run-gates.test.mjs` | the gate runner reads the wrappers' gates and starts them in its order, refuses a name in its lists that no wrapper runs, runs no more at once than asked, hands each gate's output over whole when it ends, and reports a failure and the timeout |
 | `test.bat` | `test/tb-automation.test.mjs` | the protocol client's compile answer has the CDP code's row and count forms, which the sweep sorts by; its arguments' template is filled; the pipe client matches answers by id, keeps events for whoever waits, and ends a wait when the pipe closes |
-| `test.bat` | `test/typeset.test.mjs` | the book's typesetter (`book/typeset/`, which the build runs on its lanes): the font reader shapes text on the committed static fonts as it should, values are PDF syntax, the PDF writer's file is found whole by its own cross-reference table, is the same bytes from the same input, and holds what pdf-lib reads back, the reader of `book.html` gives each construct of the book and refuses, with its place, what it has no rule for, and the layout sets lines no wider than asked, places rows on pages by their spaces and their keeps, gives each block its rows, and sets a small book whole with its links and bookmarks |
+| `test.bat` | `modules/twinDocs/test/typeset.test.mjs` | the book's typesetter (`book/typeset/`, which the build runs on its lanes): the font reader shapes text on the committed static fonts as it should, values are PDF syntax, the PDF writer's file is found whole by its own cross-reference table, is the same bytes from the same input, and holds what pdf-lib reads back, the reader of `book.html` gives each construct of the book and refuses, with its place, what it has no rule for, and the layout sets lines no wider than asked, places rows on pages by their spaces and their keeps, gives each block its rows, and sets a small book whole with its links and bookmarks |
 | `test.bat` | `check_impexp_parity` | the Node and Python editions of `impexp` (and, with `IMPEXP_EXE`, the twinBASIC one) behave alike |
 | `test.bat` | `check_publish_policy`, `check_gate_lists`, `check_page_baseline`, `check_book_coverage`, `check_axe_patch_equiv` | the gates on the gates |
 | `test.bat` | `check_engine_boundary` | `WIP.EngineBoundary.md` puts every tracked file in exactly one class ([WIP.Engine.md](WIP.Engine.md), phase 2) |
@@ -84,17 +84,17 @@ What each gate checks in full is in its entry on its `Tools-<Group>.md` page. Wh
 wrapper a new gate goes in, and how CI runs them: [What belongs in test.bat rather than
 check.bat](#what-belongs-in-testbat-rather-than-checkbat).
 
-The nav integrity check ([builder/nav.mjs](builder/nav.mjs)) runs during COMPUTE and aborts the build on two failure modes, both otherwise silent: **ambiguity** (several pages have the title `parent:` names, and `grand_parent:` does not disambiguate: the page would appear under every match) and **orphan** (no page has that title: the page would vanish from the sidebar).
+The nav integrity check ([builder/nav.mjs](modules/twinDocs/builder/nav.mjs)) runs during COMPUTE and aborts the build on two failure modes, both otherwise silent: **ambiguity** (several pages have the title `parent:` names, and `grand_parent:` does not disambiguate: the page would appear under every match) and **orphan** (no page has that title: the page would vanish from the sidebar).
 
 ## The pipeline
 
-**Before adding a fan-out to the task graph, read [why a dep count of zero does not mean the submits have run](builder/PLAN-sab-pull-scheduler.md#a-dep-count-of-zero-does-not-mean-the-submits-have-run).** A worker posts its result and *then* decrements its successors' dependency counts, so a barrier's count can reach zero while results are still queued and the `submit()` calls that merge them into build state have not run.
+**Before adding a fan-out to the task graph, read [why a dep count of zero does not mean the submits have run](modules/twinDocs/builder/PLAN-sab-pull-scheduler.md#a-dep-count-of-zero-does-not-mean-the-submits-have-run).** A worker posts its result and *then* decrements its successors' dependency counts, so a barrier's count can reach zero while results are still queued and the `submit()` calls that merge them into build state have not run.
 
-A dynamic barrier must list every chunk task in its `expected`, even when its own `execute()` ignores the inputs: that list is all the scheduler checks before it lets the barrier proceed. Without it some builds drop pages from `search-data.json` (the index is built by flattening a `new Array(N)`, and `flat()` skips holes without a word). Every skip on the chunk-merge path therefore refuses to continue when a piece is missing ([where the completeness checks are](builder/PLAN-sab-pull-scheduler.md#where-the-completeness-checks-are)): there, "the piece is missing" is a bug, not a case to handle.
+A dynamic barrier must list every chunk task in its `expected`, even when its own `execute()` ignores the inputs: that list is all the scheduler checks before it lets the barrier proceed. Without it some builds drop pages from `search-data.json` (the index is built by flattening a `new Array(N)`, and `flat()` skips holes without a word). Every skip on the chunk-merge path therefore refuses to continue when a piece is missing ([where the completeness checks are](modules/twinDocs/builder/PLAN-sab-pull-scheduler.md#where-the-completeness-checks-are)): there, "the piece is missing" is a bug, not a case to handle.
 
 **A sort key on this path must be total.** Pages arrive piece by piece ([The source tree is read on the lanes](#the-source-tree-is-read-on-the-lanes)), not in the listing's order, and `pages.sort(byName)` is stable on the *basename* (Jekyll's key): over a hundred folder-style classes are all `index.md`, so a tie would keep the order of arrival and make `search-data.json` differ between two builds of one commit. `byName` breaks ties on `srcRel`. Two builds of a commit are byte-identical except for `BuildInfo.html` and `gantt.svg`, which record timings.
 
-**`scripts/compare_trees.mjs` relies on that.** It builds a commit and the working tree from two git worktrees and compares all three trees byte for byte, replacing those two regions and the PDF title page's build line. Run it after any change to `builder/` that should leave the output alone; a change meant to alter the output shows the intended differences and nothing else. Build the working tree from a checkout, never in place: under `core.autocrlf` a rewritten file holds LF where a fresh checkout writes CRLF, so every file copied verbatim would differ.
+**`modules/twinDocs/scripts/compare_trees.mjs` relies on that.** It builds a commit and the working tree from two git worktrees and compares all three trees byte for byte, replacing those two regions and the PDF title page's build line. Run it after any change to `builder/` that should leave the output alone; a change meant to alter the output shows the intended differences and nothing else. Build the working tree from a checkout, never in place: under `core.autocrlf` a rewritten file holds LF where a fresh checkout writes CRLF, so every file copied verbatim would differ.
 
 ### No task starts a thread
 
@@ -233,7 +233,7 @@ poison every later build: the stall error carries a `stalled` flag and `serve.mj
 replaces the whole pool (the SAB records the lane a task *completed* on, not the one that
 claimed it, so one lane cannot be singled out).
 
-[builder/PLAN-checks.md](builder/PLAN-checks.md) designs folding `check.bat`'s
+[builder/PLAN-checks.md](modules/twinDocs/builder/PLAN-checks.md) designs folding `check.bat`'s
 gates into the task graph. The link checker runs there already, inside `flush`
 ([The link check runs inside the build](#what-belongs-in-testbat-rather-than-checkbat)).
 The `pick_a11y_sample.mjs --check` census and the axe scan's orchestration are not
@@ -252,7 +252,7 @@ These `.py` files stay, each for a reason:
 - **`scripts/impexp.py`** is a published download (`_config.yml`'s `bundle_extra`, beside
   `impexp.mjs`), offered on [Import/Export Tool](docs/Features/Packages/Import-export%20tool.md)
   as the Python edition. Porting it would delete a deliberate offering.
-- **`scripts/build_fonts.py`**: the JavaScript build of HarfBuzz produces wrong CFF2 metrics (a
+- **`modules/twinDocs/scripts/build_fonts.py`**: the JavaScript build of HarfBuzz produces wrong CFF2 metrics (a
   build-configuration defect in harfbuzzjs); evidence and the blocked port in
   [WIP.Fonts.md](WIP.Fonts.md).
 - **`scripts/subset_font.py`** cuts each font an SVG screenshot embeds down to the characters it
@@ -261,7 +261,7 @@ These `.py` files stay, each for a reason:
   without recalculating glyph bounds (the IDE's icon font stores loose glyph boxes, and
   recalculating moved icons a pixel), and keeps the hinting (owner's decision) and the font's
   timestamp, so a picture's SVG is the same bytes from one run to the next.
-- **`scripts/build_book_fonts.py`** makes the static fonts under `book/fonts/` from the
+- **`modules/twinDocs/scripts/build_book_fonts.py`** makes the static fonts under `book/fonts/` from the
   committed webfonts, for the book's typesetter ([WIP.BookTypeset.md](WIP.BookTypeset.md)):
   it pins the weight axis and converts Source Serif 4's CFF2 outlines to TrueType ones, with fontTools
   as `build_fonts.py` does, and for its reason. Like it, it writes committed files and no
@@ -342,7 +342,7 @@ keys through .NET, because `reg.exe` mangles names outside the console code page
 
 `lib/` --- modules that every other tooling folder may import, and that import none of them.
 `builder/` may not import `scripts/`, so code that both need lives here;
-[lib/README.md](lib/README.md) states the rule, and `biome.jsonc` refuses an import that
+[lib/README.md](modules/twinDocs/lib/README.md) states the rule, and `biome.jsonc` refuses an import that
 breaks either one. **The engine imports none of the site's code**: `biome.jsonc` holds
 `builder/`, `book/typeset/` and `lib/` to no import from `scripts/`, `plugins/`, `eval/`,
 `wisdom/`, `indexer/`, `test/` or `perf/`. `plugins/` may not import `scripts/` either, with one
@@ -410,13 +410,13 @@ can build the twinBASIC ones:
 
 `check_publish_policy.mjs` and `check_axe_patch_equiv.mjs` are in `test.bat`, whatever a note under `builder/PLAN-*.md` says.
 
-**Both CI workflows run every one of these scripts, unconditionally** --- CI never invokes the `.bat` files. They run through the gate runner, `scripts/run_gates.mjs`, the one step of the composite action `.github/actions/run-gates/action.yml` that both workflows call ([below](#the-gate-runner)); adding a gate is in [WIP.md](WIP.md#the-gates-and-where-their-internals-are). So the split changes what a *local* content edit has to pay for and nothing about what reaches `staging`.
+**Both CI workflows run every one of these scripts, unconditionally** --- CI never invokes the `.bat` files. They run through the gate runner, `modules/twinDocs/scripts/run_gates.mjs`, the one step of the composite action `.github/actions/run-gates/action.yml` that both workflows call ([below](#the-gate-runner)); adding a gate is in [WIP.md](WIP.md#the-gates-and-where-their-internals-are). So the split changes what a *local* content edit has to pay for and nothing about what reaches `staging`.
 
 ### The gate runner
 
-`scripts/run_gates.mjs` runs the gates several at a time, and prints each gate's output whole when it ends (owner, 2026-12-24: the gates "take quite a long time on CI, because they run serially"). Run one after another on CI they took 264 s on 2026-12-24, of which `check_a11y` was 98 s; that one gate is the floor of any parallel run. `test.bat` runs it too (owner, 2026-12-25), and so does `check.bat`.
+`modules/twinDocs/scripts/run_gates.mjs` runs the gates several at a time, and prints each gate's output whole when it ends (owner, 2026-12-24: the gates "take quite a long time on CI, because they run serially"). Run one after another on CI they took 264 s on 2026-12-24, of which `check_a11y` was 98 s; that one gate is the floor of any parallel run. `test.bat` runs it too (owner, 2026-12-25), and so does `check.bat`.
 
-- **`twindocs.site.mjs` is the list** (owner, 2026-12-25: a JS module; 2026-12-29: the site's), in two sets, the engine's own gates taken in from `scripts/lib/gates.mjs`, `test` and `check`, each gate the command line after `node` with the reason for it above it, as the wrappers' `@rem` lines were. `test.bat` runs `run_gates.mjs --set test`, `check.bat` `--set check`, and CI both sets, the default; `setGates` in `scripts/lib/gate-roster.mjs` reads them. `check_gate_lists.mjs` checks that each wrapper runs its own set and no gate beside it. `check_ci_workflows.mjs` reads a step that runs the tool as the gates of the sets its `--set` names (`runnerSets`), and the runner's `--only` and `--except` (`runnerFilter`, `filterGates`), **the only options that choose gates**: one more would need the workflow check to read it too. A step with `--only` still runs `check_tree_fresh.mjs` first, a repeat that the check does not count.
+- **`twindocs.site.mjs` is the list** (owner, 2026-12-25: a JS module; 2026-12-29: the site's), in two sets, the engine's own gates taken in from `modules/twinDocs/scripts/lib/gates.mjs`, `test` and `check`, each gate the command line after `node` with the reason for it above it, as the wrappers' `@rem` lines were. `test.bat` runs `run_gates.mjs --set test`, `check.bat` `--set check`, and CI both sets, the default; `setGates` in `modules/twinDocs/scripts/lib/gate-roster.mjs` reads them. `check_gate_lists.mjs` checks that each wrapper runs its own set and no gate beside it. `check_ci_workflows.mjs` reads a step that runs the tool as the gates of the sets its `--set` names (`runnerSets`), and the runner's `--only` and `--except` (`runnerFilter`, `filterGates`), **the only options that choose gates**: one more would need the workflow check to read it too. A step with `--only` still runs `check_tree_fresh.mjs` first, a repeat that the check does not count.
 - **CI runs the axe scan in a step of its own** (owner, 2026-12-25: run with the other gates, "the CPU is oversubscribed and this may rob some performance"): `run_gates.mjs --except check_a11y.mjs`, then `--only check_a11y.mjs` with `if: !cancelled()`, in `.github/actions/run-gates/action.yml`. `check_a11y` is the last gate of the check set, `ENGINE_GATES.scan`, so that the two steps together keep the wrappers' order, which the workflow check requires. **A trial, not a finding**: compare the scan's time in a CI run against its time in the single step, and put it back with `git revert` if it does not help.
 - **`check_tree_fresh.mjs` runs first, and if it fails nothing else starts** (`PRECONDITIONS`). It runs on CI too, where it passes, since the tree is built in the same job; so no wrapper gate is left out of CI any more.
 - **The longest gates start first** (`FIRST`: `check_a11y`, `check_cli`; then the site's `gates.longest`: `ide-folders.test`): a long gate started last makes the run as long as it. The summary names the longest gates of each run, so the list can be kept in step; a name that is no gate is refused (exit 2), so a stale one cannot stay unnoticed.
@@ -429,7 +429,7 @@ can build the twinBASIC ones:
 
 A CI log is read when a step fails, and then for the failure alone. A line for each probe that passed, each page that scanned clean or each timing of the build buries it: a pull request's run on 2026-12-24 printed 10,676 lines, nearly all of them passes. **With `CI` set, a gate prints its failures and its summary line, and nothing that says what passed** (owner, 2026-12-24). Locally the same command prints all of it, so the command lines `check_ci_workflows.mjs` compares stay the wrappers'. `inCi()` in `lib/ci.mjs` decides it, and a tool that prints less on CI asks it rather than reading `process.env.CI` itself:
 
-- `scripts/lib/gate-probes.mjs`'s `report()`, which the probe gates share, prints the probes that failed and the summary, which still counts every probe.
+- `modules/twinDocs/scripts/lib/gate-probes.mjs`'s `report()`, which the probe gates share, prints the probes that failed and the summary, which still counts every probe.
 - `check_a11y.mjs` prints its violations and its summary line, which counts the incomplete checks; the pages that passed, the incomplete checks themselves and what each state exposed are left out.
 - The build leaves out its timings (`scheduler.summary()` and `gantt-inject`), which are the Build Info page's Gantt chart, and the findings of a tree that cannot fail it, the book's `OUT OF BOOK` list: that tree's count line stays (`formatReport`'s `quiet`).
 - `node --test` writes TAP when its output is not a terminal. Each workflow's build job sets `NODE_OPTIONS: --test-reporter=dot` in its `env:`, so the tests write a dot for each test and, at the end, each failure with its error; the `node --test` lines stay test.bat's. `check_ci_workflows.mjs` requires it of both (`workflows.allowed.requiredJobEnv` in `twindocs.site.mjs`). **It cannot be set by a step through `$GITHUB_ENV`**: GitHub refuses `NODE_OPTIONS` there, logs an error, and passes the step, which is how the first attempt went out on a green run.
@@ -440,16 +440,16 @@ A gate that already prints only a few lines is left as it is. A new gate that pr
 
 A failing check never aborts the build: a broken link still produces a site you want on disk to inspect. It sets the exit code to 1 instead, whether the check found link failures, integrity failures or both. It keeps 2 for a build that could not do its job: a refused command line, a stall or a crash. `check_links.mjs` uses the same scheme.
 
-The remote-asset rule fails the run on any `<img src>` resolving off-box (`http://`, `https://`, or protocol-relative `//host`). In the build it is unconditional --- `checkRemoteAssets: true` on both trees in `builder/check.mjs`'s `TREES` --- and *not* reachable by a flag: `tbdocs` rejects `--check-remote-assets` as an unknown argument. That name belongs to the standalone `scripts/check_links.mjs`, where it is opt-in. The PDF pass over `book.html` is informational; enforcement comes from the `_site/` pass, of which every page in the book is a member. The check is scoped to `<img>` only; `<iframe>` is untouched.
+The remote-asset rule fails the run on any `<img src>` resolving off-box (`http://`, `https://`, or protocol-relative `//host`). In the build it is unconditional --- `checkRemoteAssets: true` on both trees in `builder/check.mjs`'s `TREES` --- and *not* reachable by a flag: `tbdocs` rejects `--check-remote-assets` as an unknown argument. That name belongs to the standalone `modules/twinDocs/scripts/check_links.mjs`, where it is opt-in. The PDF pass over `book.html` is informational; enforcement comes from the `_site/` pass, of which every page in the book is a member. The check is scoped to `<img>` only; `<iframe>` is untouched.
 
 ### The link check's two front ends, and the gate that catches divergence
 
-[scripts/check_links.mjs](scripts/check_links.mjs) is the tool for a tree the build did not produce --- a release zip, a bisect, someone else's artifact. Both front ends run the check in [builder/check.mjs](builder/check.mjs), over the pure core in [builder/link-check.mjs](builder/link-check.mjs); [builder/check-tree.mjs](builder/check-tree.mjs) is the build's alone.
+[modules/twinDocs/scripts/check_links.mjs](modules/twinDocs/scripts/check_links.mjs) is the tool for a tree the build did not produce --- a release zip, a bisect, someone else's artifact. Both front ends run the check in [builder/check.mjs](modules/twinDocs/builder/check.mjs), over the pure core in [builder/link-check.mjs](modules/twinDocs/builder/link-check.mjs); [builder/check-tree.mjs](modules/twinDocs/builder/check-tree.mjs) is the build's alone.
 
-The two read the tree differently --- the build from memory, through an index of what it wrote and in chunks across its workers --- and **a checker that silently checks less reports a clean pass.** [scripts/check_links_diff.mjs](scripts/check_links_diff.mjs) is the gate against that, and plays the same role on this side that `check_a11y_fingerprint.mjs` plays on the axe side. Run it whenever `link-check.mjs`, `check.mjs` or `check_links.mjs` changes:
+The two read the tree differently --- the build from memory, through an index of what it wrote and in chunks across its workers --- and **a checker that silently checks less reports a clean pass.** [modules/twinDocs/scripts/check_links_diff.mjs](modules/twinDocs/scripts/check_links_diff.mjs) is the gate against that, and plays the same role on this side that `check_a11y_fingerprint.mjs` plays on the axe side. Run it whenever `link-check.mjs`, `check.mjs` or `check_links.mjs` changes:
 
 ```sh
-node scripts/check_links_diff.mjs --a script --b fused
+node modules/twinDocs/scripts/check_links_diff.mjs --a script --b fused
 ```
 
 It diffs the two front ends' findings category by category across the real invocations (`_site/` with sitemap + search + canonical, `_site-offline/` with the forbidden-prefix rule, `book.html` with the same rule, a `--baseurl` tree). It is deliberately *not* in `check.bat`; CI runs only its fixture cases (`fixture` in the shared gates action, `fixture-built` and `fixture-built-offline` against a `fused` side in `checks.yml` alone). Two further modes matter:
@@ -457,7 +457,7 @@ It diffs the two front ends' findings category by category across the real invoc
 - `--self-test` diffs the script against a deliberately corrupted side and fails unless the difference is reported. Everything else the harness prints reduces to "the two sides agreed", which is also what a harness comparing nothing says.
 - `tbdocs --src docs --check-audit-index` diffs the tree index the build derives from its own records against what landed on disk. The findings comparison structurally cannot see a *spurious* index entry, which masks a real break (a *missing* one turns a working link into a loud reported break).
 
-The harness carries synthetic cases for the same reason: the real site is clean, so every real case compares empty against empty. `fixture` is a hand-written tree; `fixture-built` and `fixture-built-offline` are trees the build produces from `test/fixtures/check-src`, the only way the fused side is held to a fault. Each provokes faults of known kinds and asserts the count, so a fixture that stops provoking one fails loudly.
+The harness carries synthetic cases for the same reason: the real site is clean, so every real case compares empty against empty. `fixture` is a hand-written tree; `fixture-built` and `fixture-built-offline` are trees the build produces from `modules/twinDocs/test/fixtures/check-src`, the only way the fused side is held to a fault. Each provokes faults of known kinds and asserts the count, so a fixture that stops provoking one fails loudly.
 
 ### The publish allowlist
 
@@ -469,7 +469,7 @@ advance: a scratch `.md` with no frontmatter, a `.bak`, a `.twin`, a `secrets.js
 (the deploy workflow uploads `docs/_site/` wholesale, and the manual-dispatch path zips
 `docs/_site-offline/` onto a release; neither looks at what it carries).
 
-[builder/publish-policy.mjs](builder/publish-policy.mjs) inverts the rule --- name what may
+[builder/publish-policy.mjs](modules/twinDocs/builder/publish-policy.mjs) inverts the rule --- name what may
 ship, refuse the rest --- and is enforced at two points, both **unconditional**, because a
 build run with `--no-check` is exactly when nothing else is watching:
 
@@ -500,7 +500,7 @@ is one `upload-pages-artifact` away from being published.
 
 **A clean build says only that nothing in `docs/` is currently refused, which is also what an
 allowlist widened until it refuses nothing says.**
-[scripts/check_publish_policy.mjs](scripts/check_publish_policy.mjs) asserts the other side
+[modules/twinDocs/scripts/check_publish_policy.mjs](modules/twinDocs/scripts/check_publish_policy.mjs) asserts the other side
 against named probes (a `.bak`, a `.pem`, a `.docx`, a frontmatter-less `.md`, a `Thumbs.db`
 refused) plus the reverse (a `.png`, a `.PNG`, a `.woff2`, `CNAME` must still publish, or a
 policy that refuses everything would also report a clean sweep), and the three `addin_project`
@@ -509,14 +509,14 @@ person who knows they are adding it.
 
 ### Never rewrite markdown source without knowing what is code
 
-**[lib/markdown.mjs](lib/markdown.mjs) is the one answer to what is code in a
+**[lib/markdown.mjs](modules/twinDocs/lib/markdown.mjs) is the one answer to what is code in a
 markdown source** (`blockRegions`, `maskCode`, `splitCodeSpans`, `splitOnMarker`,
 `mapLines`). A tool that decides for itself what is code disagrees with the renderer
 somewhere (a backtick fence whose info string holds a backtick, a fence a definition list
 makes), so every tool that rewrites or scans page source asks this module, with the site's
 parser when the site's syntax matters. A new one joins them (`git grep lib/markdown.mjs`
 lists the importers); it does not write a private fence regex.
-[lib/frontmatter.mjs](lib/frontmatter.mjs) plays the same part for where a page's
+[lib/frontmatter.mjs](modules/twinDocs/lib/frontmatter.mjs) plays the same part for where a page's
 frontmatter ends.
 
 `render.mjs` applies several kramdown-parity rewrites to **raw markdown**, before
@@ -543,7 +543,7 @@ rely on that accident.**
 A new rewrite must use one of these mechanisms:
 
 - **Source rewrites** go inside `applyPreRenderRewrites` in
-  [builder/render.mjs](builder/render.mjs), between `maskCode` and its `restore`
+  [builder/render.mjs](modules/twinDocs/builder/render.mjs), between `maskCode` and its `restore`
   (`rewriteTripleAsteriskEmphasis`, `encodeSpacesInMediaUrls`,
   `rewriteListItemSetextHeadings`, `absorbTrailingHtmlComments`). `maskCode` masks every fence
   the site's parser finds --- inside a blockquote, admonition or list item, or one the
@@ -551,7 +551,7 @@ A new rewrite must use one of these mechanisms:
   `applyPreRenderRewrites` takes the site's markdown-it instance and throws without one,
   because a bare parser would mask differently from the build.
 - **Rendered-HTML rewrites** use `replaceOutsideCode` from
-  [builder/code-guard.mjs](builder/code-guard.mjs), or compose their pattern from its
+  [builder/code-guard.mjs](modules/twinDocs/builder/code-guard.mjs), or compose their pattern from its
   `CODE_OR_PRE`, a leading alternative that consumes `<code>` and `<pre>` atomically, as
   `offline-rewrite.mjs`'s `HTML_COMBINED_RE`, `book.mjs`'s `IMG_SRC_RE_BOOK` and
   `counts.mjs`'s `SURVIVING_PLACEHOLDER_RE` do. The three that rewrite every page,
@@ -607,7 +607,7 @@ would come out as `ax b`). Trimming is conditional on which element bounds the s
 ### Source dashes in alt text
 
 markdown-it's own `replacements` rule does not descend into an image token's children, but
-`kramdownDashesPlugin` ([builder/render.mjs](builder/render.mjs), registered after it) walks
+`kramdownDashesPlugin` ([builder/render.mjs](modules/twinDocs/builder/render.mjs), registered after it) walks
 with `walkTokens`, which recurses, so image alt gets the dash conversion too.
 
 > **Verify through `builder/`, never a bare markdown-it.** A plain `markdown-it` with
@@ -722,7 +722,7 @@ decide the bytes of the [help add-in's project file](#the-help-add-ins-project-f
 **Which folders under `docs/` are outputs comes from one list.** A build given `--dest
 docs/_site-basepath` also writes `_site-basepath-offline` and `_site-basepath-pdf`, so naming
 output folders one at a time misses some and reads them as sources. The script skips the top-level
-folders that `isOutputTree` in [lib/markdown-files.mjs](lib/markdown-files.mjs) names (prefixes
+folders that `isOutputTree` in [lib/markdown-files.mjs](modules/twinDocs/lib/markdown-files.mjs) names (prefixes
 `_site`, `_serve`, `_pdf`) and keeps only `.git` and `node_modules` as names of its own.
 `prepDest` in `builder/tbdocs.mjs` prepares only the trees whose passes run (`destinationTrees`
 in `builder/write.mjs`): a build removes a skipped sibling rather than leaving it empty, and serve
@@ -737,7 +737,7 @@ the project file is packed with the index the build wrote, not that copy.
 
 ### The code-region gate
 
-[scripts/check_code_regions.mjs](scripts/check_code_regions.mjs) tokenises every markdown file
+[modules/twinDocs/scripts/check_code_regions.mjs](modules/twinDocs/scripts/check_code_regions.mjs) tokenises every markdown file
 under `docs/` (`markdownFiles`), applies the real `applyPreRenderRewrites` chain, re-tokenises,
 and compares the `fence` / `code_block` / `code_inline` contents in order. Any difference fails.
 It also checks on every page that `blockRegions` finds exactly the fences, code blocks and HTML
@@ -748,9 +748,9 @@ come through as written. Exit 0 clean, 1 a code region changed or a probe failed
 could not run.
 
 ```sh
-node scripts/check_code_regions.mjs
-node scripts/check_code_regions.mjs --verbose
-node scripts/check_code_regions.mjs --self-test
+node modules/twinDocs/scripts/check_code_regions.mjs
+node modules/twinDocs/scripts/check_code_regions.mjs --verbose
+node modules/twinDocs/scripts/check_code_regions.mjs --self-test
 ```
 
 **It imports the chain rather than reconstructing it**, so removing the mask from one rewrite
@@ -807,11 +807,11 @@ gate that fires on ordinary work gets switched off. `--update-page-baseline` rec
 the same commit as the deletion.
 
 Its rules, each a comment where it is decided, the first and third in
-[builder/baseline.mjs](builder/baseline.mjs) (the comparison the page and symbol guards share), the
-second in [scripts/check_tree_fresh.mjs](scripts/check_tree_fresh.mjs):
+[builder/baseline.mjs](modules/twinDocs/builder/baseline.mjs) (the comparison the page and symbol guards share), the
+second in [modules/twinDocs/scripts/check_tree_fresh.mjs](modules/twinDocs/scripts/check_tree_fresh.mjs):
 
 - **The baseline is keyed to a source tree.** `check_links_diff.mjs` runs `tbdocs` over
-  `test/fixtures/check-src`, three pages; an unkeyed baseline would report hundreds of pages
+  `modules/twinDocs/test/fixtures/check-src`, three pages; an unkeyed baseline would report hundreds of pages
   missing. `GUARDED_SRC` names the tree the numbers are of and every other root is skipped in
   silence.
 - **The build writes a tracked file, so `check_tree_fresh.mjs` must not count it**
@@ -831,7 +831,7 @@ second in [scripts/check_tree_fresh.mjs](scripts/check_tree_fresh.mjs):
 the one place `runBuild` sets the found-problems exit code (1), so no later step can clear it; a
 refused command line or a crash exits 2.
 
-`scripts/check_page_baseline.mjs` is the gate on the gate: probes against a scratch baseline, some
+`modules/twinDocs/scripts/check_page_baseline.mjs` is the gate on the gate: probes against a scratch baseline, some
 on who may write. **It is needed because the guard is silent on a healthy tree**, so a green build
 is exactly what a guard that has stopped working produces. One probe replays the loss of 37 pages;
 the two that look redundant (foreign source root, missing baseline under CI) each guard one of the
@@ -856,7 +856,7 @@ link from the book to a page left out opens the website instead, and the link ch
 and a `foreword_page` are emitted by URL rather than selected, so a check that walked only
 `_chapters` would report the Features landing and the Packages foreword on every build. The
 emission sites are listed once, in `bookCoverage()`, and two probes pin them.
-`scripts/check_book_coverage.mjs` is the gate on it: probes over pages and a manifest built in
+`modules/twinDocs/scripts/check_book_coverage.mjs` is the gate on it: probes over pages and a manifest built in
 memory, so it reads nothing under `docs/`.
 
 ### The symbol index, and the drift guard on its URLs
@@ -964,7 +964,7 @@ Add-In page offers it. The decisions, each with what it rules out:
   online tree holds as `site.url` + base path + path, and the offline link check's worker env
   carries `forbidExempt` (`isWebsiteOnlyLink`), which excuses a website URL only when the online
   tree holds the path and the offline tree does not: a live-site link to a page the offline tree
-  holds is still a missed rewrite. `scripts/check_links.mjs` makes the same exemption when
+  holds is still a missed rewrite. `modules/twinDocs/scripts/check_links.mjs` makes the same exemption when
   `--online-root` names the online tree, and `check_links_diff.mjs`'s two offline cases pass it.
 - **Line endings are git's, not the checkout's.** `.gitattributes` checks `add-in/Resources/` out
   `-text`, but not `Settings`, `Sources/*.twin` or the `.tbform`: under `core.autocrlf` a Windows
@@ -1001,7 +1001,7 @@ it**: that needs a twinBASIC install; the download is the project, and the reade
 ### Build-time counts as named values
 
 `{{tbdocs:pages}}` in a page renders as the number of pages the build discovered. Design:
-[builder/PLAN-counts.md](builder/PLAN-counts.md); code: [builder/counts.mjs](builder/counts.mjs);
+[builder/PLAN-counts.md](modules/twinDocs/builder/PLAN-counts.md); code: [builder/counts.mjs](modules/twinDocs/builder/counts.mjs);
 documented for contributors at [Authoring
 Pages](docs/Documentation/Authoring.md#counts-the-build-fills-in).
 
@@ -1046,7 +1046,7 @@ API, written once per package version, almost never.
 
 ### The gate-list gate, and a gate that guarded one file
 
-[scripts/check_gate_lists.mjs](scripts/check_gate_lists.mjs) compares `check.bat` and `test.bat`
+[modules/twinDocs/scripts/check_gate_lists.mjs](modules/twinDocs/scripts/check_gate_lists.mjs) compares `check.bat` and `test.bat`
 against the two numbered lists on [Tools and Scripts](docs/Documentation/Tools.md) --- membership,
 order, and the step count each section states --- and then sweeps `README.md` and every page under
 `docs/Documentation/` for a gate count asserted anywhere in prose.
@@ -1073,7 +1073,7 @@ Judgement calls:
 - **Verbs, not proximity.** Developer pages may quote a past wrong number as history; a proximity
   rule reads that true sentence as a false claim, so the verb list is explicit.
 
-Which gates a wrapper runs is read by `scripts/lib/gate-roster.mjs` (`gatesFromBat`), which
+Which gates a wrapper runs is read by `modules/twinDocs/scripts/lib/gate-roster.mjs` (`gatesFromBat`), which
 `check_ci_workflows.mjs` uses too. A change to the sweep is checked on real pages, not only on the
 probes: put a wrong count back into a page, in each shape, and confirm the gate names every site.
 
@@ -1085,16 +1085,16 @@ the same text, which is polynomial.
 
 ### The regex-safety gate
 
-[scripts/check_regex_safety.mjs](scripts/check_regex_safety.mjs) parses every `.mjs` under
+[modules/twinDocs/scripts/check_regex_safety.mjs](modules/twinDocs/scripts/check_regex_safety.mjs) parses every `.mjs` under
 `builder/`, `scripts/`, `lib/`, `book/`, `eval/`, `wisdom/` and `indexer/` with acorn, takes the
 regex literals *and* every `new RegExp(...)` whose arguments the source decides, and refuses any
 that can backtrack exponentially. Exit 0 no exponential regex, 1 one found or a probe wrong, 2 the
 gate could not run.
 
 ```sh
-node scripts/check_regex_safety.mjs           # the gate
-node scripts/check_regex_safety.mjs --census  # full classification, by kind
-node scripts/check_regex_safety.mjs --self-test
+node modules/twinDocs/scripts/check_regex_safety.mjs           # the gate
+node modules/twinDocs/scripts/check_regex_safety.mjs --census  # full classification, by kind
+node modules/twinDocs/scripts/check_regex_safety.mjs --self-test
 ```
 
 **An exponential regex does not fail a build, it stops one.** A void tag's attribute list written
@@ -1111,7 +1111,7 @@ the question of the regex itself. Its probes hold two shapes:
   `=`, `"` and `'`, so an attribute can be consumed either by the name class or by the quoted-value
   alternative. The witness is `<BR\tG=` followed by `""\t"=''\t=='/">'\tG=` repeated.
 
-`VOID_TAGS_RE` and `STANDALONE_INLINE_HTML_RE` in [builder/render.mjs](builder/render.mjs) therefore
+`VOID_TAGS_RE` and `STANDALONE_INLINE_HTML_RE` in [builder/render.mjs](modules/twinDocs/builder/render.mjs) therefore
 match to the first `>` and nothing else --- `<(br|hr|...)\b([^>]*)>` --- with the trailing `/`
 removed afterwards by `stripSelfClose()`. A change to either regex is checked with
 `compare_trees.mjs`, and must leave every void tag in the built site byte-identical.
@@ -1138,7 +1138,7 @@ write into prose.
   74 s to 115 s for the gate on CI, where it was the longest gate and a slow runner left four or
   five patterns undecided at the 10 s timeout. Exponential blowup needs an unbounded loop that can
   consume one text in two ways, so a regex whose every unbounded loop has a fixed body cannot have
-  it; [scripts/lib/regex-structure.mjs](scripts/lib/regex-structure.mjs) proves that from the
+  it; [modules/twinDocs/scripts/lib/regex-structure.mjs](modules/twinDocs/scripts/lib/regex-structure.mjs) proves that from the
   pattern in microseconds. On 2026-12-29 it settled 1,252 of 1,287 and left `recheck` 35: 9.8 s in
   one process, 5.8 s in four. It answers only "proved" or "not proved", and what it does not model
   goes to `recheck`. Its probes run in every pass; before it was used, no random regex it proved was
@@ -1164,7 +1164,7 @@ regex rather than a passing one (`--census` prints them).
 #### It reads constructed regexes too
 
 **Building a pattern out of shared fragments is the ordinary way to avoid writing a sub-pattern
-several times**, and a literals-only scan cannot see one. [scripts/lib/regex-fold.mjs](scripts/lib/regex-fold.mjs)
+several times**, and a literals-only scan cannot see one. [modules/twinDocs/scripts/lib/regex-fold.mjs](modules/twinDocs/scripts/lib/regex-fold.mjs)
 folds a construction to the pattern it builds, where the source decides that (string and template
 literals, `+`, `String.raw`, a `const` declared once in the file or imported by a relative path,
 `X.source` of a `const` regex, `A.join(sep)` over a `const` array of literals, a ternary checked as
@@ -1189,7 +1189,7 @@ and the run goes green; one that resolves *more* than it can know is worse.
 
 ### Remote-asset vendoring
 
-[builder/vendor-assets.mjs](builder/vendor-assets.mjs) is a seed task (`vendorAssets`, modelled on
+[builder/vendor-assets.mjs](modules/twinDocs/builder/vendor-assets.mjs) is a seed task (`vendorAssets`, modelled on
 `dot`) that scans the discovered markdown for YouTube video markers and GitHub user-attachment URLs,
 downloads anything missing into `docs/assets/thumbnails/` or `docs/assets/attachments/`, and hands
 the new files to the static-file copy pass. A present file is never re-fetched, and the artifacts
@@ -1203,7 +1203,7 @@ building, and flip the exit code.
 
 The render-side halves are `videoLinkPlugin` (marked link -> poster frame + outbound link) and
 `remoteImagePlugin` (user-attachment `<img src>` -> the vendored copy), both in
-[builder/render.mjs](builder/render.mjs). Both emit **root-absolute** paths, because the PDF book
+[builder/render.mjs](modules/twinDocs/builder/render.mjs). Both emit **root-absolute** paths, because the PDF book
 flattens every page into one document and a page-relative src resolves against the book root there.
 
 Remote images cost a network round trip per page view, break the `file://` offline mirror, and
@@ -1217,19 +1217,19 @@ unconditionally ([how](#what-belongs-in-testbat-rather-than-checkbat)); the site
 only `X.png`. **An animation is paired the same way, `X.webp` with `X.light.webp`** (a stop-frame
 animation of `shoot_docs.mjs`; [WIP.Screenshots.md](WIP.Screenshots.md#stop-frame-animations)):
 each file's size is its canvas's, read from the WebP's header (`builder/discover-read.mjs`), and it
-has no SVG. Every rule below that names `.light.png` holds for `.light.webp` too. `themePairPlugin` ([builder/render.mjs](builder/render.mjs)) writes an image whose
+has no SVG. Every rule below that names `.light.png` holds for `.light.webp` too. `themePairPlugin` ([builder/render.mjs](modules/twinDocs/builder/render.mjs)) writes an image whose
 file has a light sibling as two `<img>`, light then dark, with the same alt and attributes (the light
 one's width and height scaled, below), classes `pic-light` / `pic-dark` and both `loading="lazy"`; a
 link to such a picture becomes two links the same way. The online and offline trees, and so the help
 archive, carry both; the book carries the light one alone, a plain `<img>` (`lightOnly` in
-[builder/theme-pictures.mjs](builder/theme-pictures.mjs), step 0 of `bookChapterTransform`).
+[builder/theme-pictures.mjs](modules/twinDocs/builder/theme-pictures.mjs), step 0 of `bookChapterTransform`).
 `scripts/shoot_docs.mjs` writes the pairs ([WIP.Screenshots.md](WIP.Screenshots.md)). Why:
 
 - **Not `<picture>` with a media query.** It follows the OS only, never the toggle.
 - **Lazy, because a hidden lazy image is never fetched**: only the shown theme's images are
   requested, and toggling requests the other theme's. The book's pictures are not lazy, which would
   mean nothing there. **Anything that waits for a page's images must skip the hidden one**,
-  whose `decode()` never settles: `gotoPage` in `scripts/lib/axe-scan.mjs` waits only for images that
+  whose `decode()` never settles: `gotoPage` in `modules/twinDocs/scripts/lib/axe-scan.mjs` waits only for images that
   are laid out, made eager (else `check.bat` hangs until the protocol timeout).
 - **CSS, no script.** The head script sets `data-theme` before first paint, so there is no flash.
   The docs theme's `docs.scss` hides `.pic-light` under `dark-theme` (both of its selectors, so both dark modes) and
@@ -1261,7 +1261,7 @@ output. `picture_svg` in `_config.yml` says which outputs show the SVGs: online 
   picture of an output that shows PNGs; and `shoot_docs` does not write an SVG that falls short of its
   PNG, so a page cannot count on one existing.
 - **The renderer always writes the SVG, and an output that shows PNGs takes it back after.**
-  `pngPictures` ([builder/theme-pictures.mjs](builder/theme-pictures.mjs)) names each picture's SVG
+  `pngPictures` ([builder/theme-pictures.mjs](modules/twinDocs/builder/theme-pictures.mjs)) names each picture's SVG
   back as its PNG in the rendered HTML (a `src` or `href` naming an `.svg` with its `.png` beside it
   can only be one the renderer swapped, since a diagram's SVG has no PNG), outside code only.
   `cpu-worker.mjs` does it for the offline page and for the online page when it shows PNGs; `book.mjs`
@@ -1269,7 +1269,7 @@ output. `picture_svg` in `_config.yml` says which outputs show the SVGs: online 
 - **An offline tree that shows PNGs holds no picture SVG.** `tbdocs.mjs` adds each one's path to
   `offline_exclude` in memory, so the offline copy, the help archive, the offline link check and the
   index audit agree without knowing about pictures. The list is compiled once (`matchesAny`,
-  [builder/fnmatch.mjs](builder/fnmatch.mjs): wildcard-free patterns in a `Set`, the others as regular
+  [builder/fnmatch.mjs](modules/twinDocs/builder/fnmatch.mjs): wildcard-free patterns in a `Set`, the others as regular
   expressions), because `dispatch` tests every path of both trees against it and a regular expression
   for every test was most of its time.
 - **A picture's SVG is never inlined.** `figurePlugin` inlines a diagram's SVG in its figure; a
@@ -1298,7 +1298,7 @@ output. `picture_svg` in `_config.yml` says which outputs show the SVGs: online 
 
 **The rule:** `X.png` beside `X.webp` (or `X.gif`) is the animation's still, the one picture of
 it that the book shows. A page names the animation, and the online and offline trees show it.
-`stillPictures` ([builder/theme-pictures.mjs](builder/theme-pictures.mjs)) names each animation
+`stillPictures` ([builder/theme-pictures.mjs](modules/twinDocs/builder/theme-pictures.mjs)) names each animation
 as its still in a chapter's HTML, outside code and in an image's `src` only, where the PNG is
 among the static files; `assembleBook` applies it before the book's images are collected, so
 the book draws the still and not the animation. Why:

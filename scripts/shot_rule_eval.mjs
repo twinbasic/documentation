@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { decodePng } from "./lib/png.mjs";
 import { captionTextRects } from "./lib/shot-caption.mjs";
 import { inRects, NOISE_LEVELS, shareOff, strengthWithinNoise } from "./lib/shot-change.mjs";

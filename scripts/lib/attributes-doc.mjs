@@ -8,8 +8,8 @@
 // attribute. The regions come from the site's parser, since the page is the
 // site's.
 
-import { createMarkdownIt } from "../../builder/render.mjs";
-import { blockRegions } from "../../lib/markdown.mjs";
+import { createMarkdownIt } from "../../modules/twinDocs/builder/render.mjs";
+import { blockRegions } from "../../modules/twinDocs/lib/markdown.mjs";
 
 const LINK_BOLD = /\[\*\*([^\]]*)\*\*\]\([^)]*\)/g;
 const LINK = /\[([^\]]*)\]\([^)]*\)/g;

@@ -66,7 +66,7 @@ This example...
 
 Formatting conventions:
 
-- Heading levels: the page title is `#` (a *chapter* -- a page may legitimately have more than one). Top-level sections (Example, See Also, ...) are `##`; subsections `###`. Do **not** skip `##` with the `# Title` -> `### Example` pattern many older pages use: it is a heading-order defect on the built site. `headingLevelNormalizePlugin` in [builder/render.mjs](builder/render.mjs) repairs those pages at build time (it raises `h3`->`h2` on any page that uses h1 and h3 but no h2), so existing pages need no mass edit -- but new content must use correct levels, and pages that already mix `##` and `###` are left untouched. A mixed page that skips a level is a real defect the normalizer does not repair; axe's `heading-order` rule guards the sample against it.
+- Heading levels: the page title is `#` (a *chapter* -- a page may legitimately have more than one). Top-level sections (Example, See Also, ...) are `##`; subsections `###`. Do **not** skip `##` with the `# Title` -> `### Example` pattern many older pages use: it is a heading-order defect on the built site. `headingLevelNormalizePlugin` in [builder/render.mjs](modules/twinDocs/builder/render.mjs) repairs those pages at build time (it raises `h3`->`h2` on any page that uses h1 and h3 but no h2), so existing pages need no mass edit -- but new content must use correct levels, and pages that already mix `##` and `###` are left untouched. A mixed page that skips a level is a real defect the normalizer does not repair; axe's `heading-order` rule guards the sample against it.
 - `**...**` for keywords/literal tokens; `*...*` for placeholders/arguments.
 - Code blocks use ` ```tb ` (highlighted via Shiki using the vendored `plugins/twinbasic/twinbasic.tmLanguage.json` grammar).
 - Parameter lists use the deflist `term` + `: definition` indentation pattern (NOT the MS-style markdown table).
@@ -545,12 +545,12 @@ between them becomes something a reader needs.
 
 lunr's tokeniser splits on **whitespace and hyphens only** (`/[\s\-]+/`), and the site's
 query adds a *trailing* wildcard. Put those together and a heading written
-`### scripts/check_page_baseline.mjs` indexes as one token beginning `scripts/`, which a
+`### modules/twinDocs/scripts/check_page_baseline.mjs` indexes as one token beginning `scripts/`, which a
 reader's query `check_page_baseline` can never prefix-match. Measured:
 
 | query | results |
 |---|---|
-| `scripts/check_page_baseline.mjs` | 4 |
+| `modules/twinDocs/scripts/check_page_baseline.mjs` | 4 |
 | `check_page_baseline` | **0** |
 | `check-page-baseline` | 420, as noise --- hyphens split, so it becomes three common words |
 

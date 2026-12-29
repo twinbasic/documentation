@@ -6,7 +6,7 @@
     {
       "name": "one",
       "cwd": "..",
-      "run": ["node", "scripts/drover_one.mjs"],
+      "run": ["node", "modules/twinDocs/scripts/drover_one.mjs"],
       "plain": true
     }
   ]

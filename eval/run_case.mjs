@@ -60,9 +60,15 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { choiceOption, numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { blockRegions } from "../lib/markdown.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import {
+  choiceOption,
+  numberOption,
+  parseCli,
+  printHelpAndExit,
+  withUsageError,
+} from "../modules/twinDocs/lib/cli.mjs";
+import { blockRegions } from "../modules/twinDocs/lib/markdown.mjs";
+import { REPO_ROOT } from "../modules/twinDocs/lib/repo-paths.mjs";
 import { printDigest, readTranscript, summarize } from "./transcript.mjs";
 
 const SEARCH_SCRIPT = path.join(REPO_ROOT, "eval", "site_search.mjs");

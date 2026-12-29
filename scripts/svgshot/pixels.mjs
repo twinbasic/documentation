@@ -6,7 +6,13 @@
 // this says how.
 
 import fs from "node:fs";
-import { exitOnCrash, numberOption, parseCli, printHelpAndExit, withUsageError } from "../../lib/cli.mjs";
+import {
+  exitOnCrash,
+  numberOption,
+  parseCli,
+  printHelpAndExit,
+  withUsageError,
+} from "../../modules/twinDocs/lib/cli.mjs";
 import { decodePng } from "../lib/png.mjs";
 
 exitOnCrash();
