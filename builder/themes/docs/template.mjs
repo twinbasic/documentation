@@ -16,14 +16,14 @@
 // _includes/css/activation.scss.liquid.
 
 import { createHash } from "node:crypto";
-import { replaceOutsideCode } from "./code-guard.mjs";
-import { compressHtml } from "./compress.mjs";
-import { stripHtml } from "./seo.mjs";
-import { absoluteUrl, relativeUrl } from "./url.mjs";
-import { escapeMarkup, escapeMarkupAndQuotes } from "./escape.mjs";
-import { markdownCopyUrl } from "./markdown-copy.mjs";
-import { highlightCssRel, outputsOf } from "./outputs.mjs";
-import { formatDate } from "./strftime.mjs";
+import { replaceOutsideCode } from "../../code-guard.mjs";
+import { compressHtml } from "../../compress.mjs";
+import { stripHtml } from "../../seo.mjs";
+import { absoluteUrl, relativeUrl } from "../../url.mjs";
+import { escapeMarkup, escapeMarkupAndQuotes } from "../../escape.mjs";
+import { markdownCopyUrl } from "../../markdown-copy.mjs";
+import { highlightCssRel, outputsOf } from "../../outputs.mjs";
+import { formatDate } from "../../strftime.mjs";
 
 // What every page's document has the same, once a build (theme.mjs, prepare).
 export function buildInit(site) {

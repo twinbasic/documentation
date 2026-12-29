@@ -10,7 +10,7 @@ is part of the site's repo or build.
 `eval.cjs` is the CLI harness: it loads a copy of `search-data.json`, builds
 the exact client lunr index (title boost 200 / content boost 2 / relUrl,
 `term(boost:10)` + trailing-wildcard, capped fuzzy fallback — mirrors
-`builder/vendor/just-the-docs/assets/js/just-the-docs.js`), derives a query
+`builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js`), derives a query
 set from ground truth, and reports hit@1/5/10, MRR (capped at 20), % with
 zero correct, cost (entries, raw/gzip bytes, median build time over 3 runs,
 heap delta, median query latency), broken down by category and symbol kind.

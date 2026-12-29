@@ -227,7 +227,7 @@ export function renderGantt(grouped, { paper = false, machine = [] } = {}) {
 
   // Dark palette rule bodies (theme-neutral selectors); emitted below under
   // both the no-JS system default and an explicit [data-theme="dark"] choice,
-  // mirroring the dark-theme mixin in docs/_sass/custom/_theme.scss.
+  // mirroring the dark-theme mixin in builder/themes/docs/sass/docs/_theme.scss.
   const darkRules = [
     `.gl{fill:#e6e1e8}`,
     `.gs{fill:#e6e1e8}`,
@@ -237,7 +237,7 @@ export function renderGantt(grouped, { paper = false, machine = [] } = {}) {
   ];
   const darkScoped = (prefix) => darkRules.map((r) => `${prefix} ${r}`).join("");
   const css = [
-    // Same stack the page uses (docs/_sass/custom/_fonts.scss). The chart
+    // Same stack the page uses (builder/themes/docs/sass/docs/_fonts.scss). The chart
     // is inlined into the DOM, not loaded through <img>, so the
     // self-hosted face applies here as it does to surrounding prose.
     `.gantt{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}`,

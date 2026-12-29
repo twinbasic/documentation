@@ -1,4 +1,4 @@
-# builder/vendor/just-the-docs/
+# builder/themes/docs/vendor/just-the-docs/
 
 Vendored just-the-docs gem sources at version **0.10.1**. The build pipeline
 reads from this tree on every run; nothing here is published as-is, but
@@ -9,9 +9,9 @@ everything here either feeds a compile step or is copied verbatim into
 
 | Path | Origin | Used by |
 |---|---|---|
-| `_sass/` | Gem's `_sass/` at v0.10.1, **patched in tree** --- 30 of the 36 files vendored in `e7dd843` have diverged: 26 modified and 4 deleted. See [In-tree patches to `_sass/`](#in-tree-patches-to-_sass) for which, why, and which must survive a re-vendor. | [`builder/scss.mjs`](../../scss.mjs) compiles `docs/assets/css/just-the-docs-combined.scss` against these sources via Dart Sass; the load-path ordering puts `docs/_sass/` first so our `custom/custom.scss` shadows the gem's empty one. |
-| `assets/js/just-the-docs.js` | Gem's `assets/js/just-the-docs.js` at v0.10.1, **patched in tree**. | [`builder/write.mjs`](../../write.mjs)'s `copyTheme` copies it to `_site/assets/js/just-the-docs.js`; [`builder/offline.mjs`](../../offline.mjs) re-derives an offline-mode variant via [`acorn`](https://www.npmjs.com/package/acorn)-AST patching. |
-| `assets/js/vendor/lunr.min.js` | Gem's `assets/js/vendor/lunr.min.js` at v0.10.1, unmodified. | Copied verbatim by `copyTheme`. The search index that drives it is [`builder/search-index.mjs`](../../search-index.mjs)'s `assets/js/search-index.json`, which holds the entries [`builder/search.mjs`](../../search.mjs) writes to `assets/js/search-data.json` and their index. |
+| `_sass/` | Gem's `_sass/` at v0.10.1, **patched in tree** --- 30 of the 36 files vendored in `e7dd843` have diverged: 26 modified and 4 deleted. See [In-tree patches to `_sass/`](#in-tree-patches-to-_sass) for which, why, and which must survive a re-vendor. | [`builder/scss.mjs`](../../../../scss.mjs) compiles `builder/themes/docs/css/just-the-docs-combined.scss` against these sources via Dart Sass; the load-path ordering puts `docs/_sass/` first so our `custom/custom.scss` shadows the gem's empty one. |
+| `assets/js/just-the-docs.js` | Gem's `assets/js/just-the-docs.js` at v0.10.1, **patched in tree**. | [`builder/write.mjs`](../../../../write.mjs) copies it to `_site/assets/js/just-the-docs.js`; [`offline-js.mjs`](../../offline-js.mjs) re-derives an offline-mode variant via [`acorn`](https://www.npmjs.com/package/acorn)-AST patching. |
+| `assets/js/vendor/lunr.min.js` | Gem's `assets/js/vendor/lunr.min.js` at v0.10.1, unmodified. | Copied verbatim, as every asset of the theme is. The search index that drives it is [`builder/search-index.mjs`](../../../../search-index.mjs)'s `assets/js/search-index.json`, which holds the entries [`builder/search.mjs`](../../../../search.mjs) writes to `assets/js/search-data.json` and their index. |
 
 `LICENSE.txt` is the upstream MIT licence, copied verbatim from the tag and
 covering all three --- see [Licence](#licence).
@@ -47,7 +47,7 @@ else:
 
 `1632d3d` removed `vendor/OneDarkJekyll/` and `vendor/OneLightJekyll/`
 (LICENSE + `syntax.scss` each, so four files); syntax highlighting comes from
-the twinBASIC IDE theme via [`builder/highlight-theme.mjs`](../../highlight-theme.mjs)
+the twinBASIC IDE theme via [`builder/highlight-theme.mjs`](../../../../highlight-theme.mjs)
 instead.
 
 **The deletion is not self-contained.** `color_schemes/dark.scss` and
@@ -90,14 +90,14 @@ touched them too: take the migration from upstream and these patches from
 
 The upstream `processCodeBlocks` runtime that injects a copy-code button
 into every `<div class="highlighter-rouge">` was retired. The same button
-HTML is now server-rendered by [`builder/highlight.mjs`](../../highlight.mjs)
+HTML is now server-rendered by [`builder/highlight.mjs`](../../../../highlight.mjs)
 inside the highlighter wrapper, so the click handler binds to the
 pre-rendered buttons via `closest('div.highlighter-rouge')`. The patched
 file diverges from upstream by ~20 lines around the `processCodeBlocks`
 call sites; the rest stays byte-identical.
 
 Re-vendoring upstream means re-applying this patch by hand --- the offline
-patcher in [`offline.mjs`](../../offline.mjs) is AST-based and survives
+patcher in [`offline-js.mjs`](../../offline-js.mjs) is AST-based and survives
 cosmetic upstream edits inside the patched function bodies, but the
 copy-button retirement above is structural and has to be re-applied.
 
@@ -110,7 +110,7 @@ built site: three Windows API names the site does not index, 49 characters and
 distance 5, froze the page for 5.1 s and took the JS heap to 1.6 GB; four, 70
 characters and distance 6, never answered within 60 s. Capped, both answer in
 about 10 ms. A query of 15 characters or fewer is unaffected, since the formula
-gives at most 2 there. [`eval/site_search.mjs`](../../../eval/site_search.mjs)
+gives at most 2 there. [`eval/site_search.mjs`](../../../../../eval/site_search.mjs)
 replicates the query logic and carries the same cap; it is where the defect
 was found, when re-measuring an evaluator's search ran the replica out of
 memory.
@@ -129,20 +129,20 @@ before both the main query and the fuzzy fallback. If nothing is left,
 it would for any other query with no hits. (The trim also lets `Date$` find
 `date`: the index trimmed the `$` away, but the query used to keep it.) `initSearch()` and `navLink()` are the only functions the
 offline build's AST patcher (`deriveOfflineJtdJs` in
-[`offline.mjs`](../../offline.mjs)) replaces; `update()` and `searchLoaded()`
+[`offline-js.mjs`](../../offline-js.mjs)) replaces; `update()` and `searchLoaded()`
 pass through untouched, so the offline build inherits this fix for free.
-[`eval/site_search.mjs`](../../../eval/site_search.mjs) mirrors the same
+[`eval/site_search.mjs`](../../../../../eval/site_search.mjs) mirrors the same
 filter, so the replica returns what the site does.
 
 **The page no longer builds the search index.** The build does, in
-[`builder/search-index.mjs`](../../search-index.mjs), and writes it as
+[`builder/search-index.mjs`](../../../../search-index.mjs), and writes it as
 `search-index.json` (and the offline tree's `search-index.js`), which
 `initSearch()` loads with `lunr.Index.load` (the last entry below). So the
 index's fields and boosts, what fills each field (`exactName()`,
 `stemTwins()`, `qualifiedField()`, `indexField()`, `indexedContent()`,
 `pinIndexFieldLengths()`) and the stop-word removal now live there, once:
 where an entry below says `initSearch()` adds a field or fills it, that is
-the build's index definition today, and neither this file nor `offline.mjs`
+the build's index definition today, and neither this file nor `offline-js.mjs`
 declares a field. This file keeps what a query needs: the tokenizer patches
 (`installSearchPatches()`), `exactName()`, `phraseKey()` and
 `indexTermKey()`, which `test/search.test.mjs` checks against the build's.
@@ -153,7 +153,7 @@ declares a field. This file keeps what a query needs: the tokenizer patches
 matching `this.add({...})`. The values come from `builder/search.mjs`'s
 `joinSymbolsToEntries`, which attaches bare symbol names (`names`) and their
 `Container.Name` forms (`qualified`) to each `search-data.json` entry at
-build time -- see [`../../../WIP.Search.md`](../../../WIP.Search.md)'s
+build time -- see [`WIP.Search.md`](../../../../../WIP.Search.md)'s
 "Design" §2 for why they are two fields, not one.
 
 **Qualified names ("Form.PaintPicture") missed their target because the
@@ -170,7 +170,7 @@ keeps `1.0`, `3.9`, `e.g.` and `i.e.` from adding noise. The fuzzy fallback
 reuses the same expanded token list. `update()` is not one of the two
 functions the offline AST patcher replaces, so the offline build inherits
 this for free, same as the asterisk guard above.
-[`eval/site_search.mjs`](../../../eval/site_search.mjs) mirrors the split
+[`eval/site_search.mjs`](../../../../../eval/site_search.mjs) mirrors the split
 exactly, and `test/search.test.mjs` checks that every field either queries
 is a field of the build's index.
 
@@ -181,7 +181,7 @@ query for `Do`, `For`, `If`, `Is`, `On`, `With` or `Each` still carried that
 exact token, which by then existed nowhere in the index (`Do` ranked 18th,
 `With` 55th, `Is` 177th). The fix is `pipeline.remove(lunr.stopWordFilter)`
 on the index's builder, now in `builder/search-index.mjs`'s `configure()`,
-which keeps stop words in the index instead. See [`../../../WIP.Search.md`](../../../WIP.Search.md)'s
+which keeps stop words in the index instead. See [`WIP.Search.md`](../../../../../WIP.Search.md)'s
 "Design §5" for the queries this trades away (short common words, mostly
 other `vbXxx` prefixes, now crowd into a few more results than before).
 
@@ -204,7 +204,7 @@ checks that the two tokenize every text alike.
 
 **A reader typing a name got a longer name, a same-named member, or a
 section that only mentioned it.** Four changes, measured in
-[`../../../WIP.Search.md`](../../../WIP.Search.md)'s "Reader intent":
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "Reader intent":
 
 - *Exact name.* `initSearch()` adds a field `exact`, boost 50, holding each
   of the entry's `names` as `exactName()` writes it: lowercased, every
@@ -247,7 +247,7 @@ section that only mentioned it.** Four changes, measured in
   property` found only pages mentioning both words, and never the
   `MaxHeight` section. Kept required otherwise, since `Mid function` needs
   the word to keep the `Mid =` statement out. See
-  [`../../../WIP.Search.md`](../../../WIP.Search.md)'s "Kind words".
+  [`WIP.Search.md`](../../../../../WIP.Search.md)'s "Kind words".
 
 `exact` and `page` are derived when the index is built; `primary` is the one
 field `search-data.json` gained (23 KB raw, 4 KB gzipped). `exactName()`,
@@ -259,7 +259,7 @@ offline build inherits them.
 terms as index entries, in a page's frontmatter or on a heading (see
 `docs/Documentation/Authoring.md`, "Index entries for the site search"), and
 `search-data.json` carries them as `index` and `index_also` lists on the
-entry. [`../../../WIP.Search.md`](../../../WIP.Search.md)'s "Hand-marked
+entry. [`WIP.Search.md`](../../../../../WIP.Search.md)'s "Hand-marked
 index entries":
 
 - *One field, both levels.* `initSearch()` adds a field `index`, boost 1000,
@@ -289,7 +289,7 @@ member of that name, first.** `FileListBox.Name` ranked the FileListBox
 page first, and `Slider.KeyDown`, documented under the heading `KeyDown,
 KeyPress, KeyUp`, ranked 20th. `qualified` held the right token, but at
 boost 50 it counted for less than a title naming the container. See
-[`../../../WIP.Search.md`](../../../WIP.Search.md)'s "Qualified names and
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "Qualified names and
 stem twins":
 
 - *Boost 500.* `qualified` now weighs more than any text field, since
@@ -316,7 +316,7 @@ The query sits outside `initSearch()`, so the offline build inherits it.
 `Printer.Fonts` both stem to `printer.font`, so every clause scored them
 alike and `Printer.Fonts` came second; so did `Collection.Item`,
 `Global.Printers`, `OLE.Update`, `Report.Page` and both `GetHeaders`. See
-[`../../../WIP.Search.md`](../../../WIP.Search.md)'s "Qualified names and stem twins":
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "Qualified names and stem twins":
 
 - *The twins are held whole.* `stemTwins(docs)` finds the qualified names
   whose stem another name shares (104, mostly a function and its `$`
@@ -346,7 +346,7 @@ replaces `TokenSet#toString()` with one that ends each id with `,`,
 installed once by `installSearchPatches()` beside the tokenizer wrapper,
 before `lunr.Index.load` makes the token set. It is a fix to lunr, not to
 this theme: drop it if a lunr upgrade fixes the key. See
-[`../../../WIP.Search.md`](../../../WIP.Search.md)'s "lunr patches".
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "lunr patches".
 
 **Multi-word queries with a short word were slow.** `a page` took about
 800 ms per keystroke, `a p` 1.3 s. lunr 2.3.9's `Index#query` gathers the
@@ -361,7 +361,7 @@ lunr's own `length`, which `intersect()` uses to pick the set it walks.
 Every page and section title as a query ranks exactly as before, score for
 score. Installed once by `installSearchPatches()`.
 It is a fix to lunr, not to this theme: drop it if a lunr upgrade fixes
-`union`. See [`../../../WIP.Search.md`](../../../WIP.Search.md)'s "lunr
+`union`. See [`WIP.Search.md`](../../../../../WIP.Search.md)'s "lunr
 patches".
 
 **Entities were indexed as written.** The search data keeps the page's
@@ -375,7 +375,7 @@ the tokenizer splits it (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`,
 position in the escaped text. The dot-run-split wrapper calls it, in
 `installSearchPatches()` and in the build's copy. A decoded separator (`&#45;`,
 a hyphen) doesn't split its token. See
-[`../../../WIP.Search.md`](../../../WIP.Search.md)'s "lunr patches".
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "lunr patches".
 
 **A page's own title, typed whole, came second.** `Return Syntax` found
 the `Return` statement first, and `DTPicker Properties` the DTPicker
@@ -388,15 +388,15 @@ query (as `indexTermKey()` writes both) scores three times as much, and
 the results are sorted again. It adds no field and no index term; each
 entry's two keys are computed on its first appearance in a result and
 kept in `searchLoaded()`'s `titleKeys`. See
-[`../../../WIP.Search.md`](../../../WIP.Search.md)'s "Whole titles". It sits outside `initSearch()`, so `offline.mjs` needs no change.
+[`WIP.Search.md`](../../../../../WIP.Search.md)'s "Whole titles". It sits outside `initSearch()`, so `offline-js.mjs` needs no change.
 
 **An entry of a label cancelled the kind-word fallback.** `isTermEntry()`
 tells an entry made for a label (its URL holds `#term:`, see
-[`builder/search.mjs`](../../search.mjs)'s `termSections`) from a section.
+[`builder/search.mjs`](../../../../search.mjs)'s `termSections`) from a section.
 `doSearch()` does not let one count as naming the thing a query names, so an
 IDE command called `Continue` does not stop `Continue statement` from
 falling back to the optional kind word. `eval/site_search.mjs` has the same
-function. See [`../../../WIP.Search.md`](../../../WIP.Search.md)'s "Term entries".
+function. See [`WIP.Search.md`](../../../../../WIP.Search.md)'s "Term entries".
 
 **A question's leading words were required.** `QUESTION_LEAD` drops a leading
 `how do I`, `how can you`, `how to` and the like from the query before it is
@@ -427,7 +427,7 @@ offline tree's script to the page).
 
 **Every page built the whole index in the reader's browser, about 3 s and
 290 MB of heap on a desktop, before its first search.** The build now
-builds it ([`builder/search-index.mjs`](../../search-index.mjs), on threads
+builds it ([`builder/search-index.mjs`](../../../../search-index.mjs), on threads
 of its own and merged into exactly the index `lunr()` makes) and writes it,
 as lunr's JSON, into `search-index.json` together with the search entries it
 indexes: `{"docs": ..., "index": ...}`, one file, so that the page can never
@@ -447,7 +447,7 @@ under `file://` can load a script but not fetch a file), and calls the same
 tree has no `search-data.js`. `test/search.test.mjs`'s loading guard checks
 that both copies take the entries and the index from the one file and that
 an index the page loads answers as the build's does;
-`test/search-index.test.mjs` checks the build's index is `lunr()`'s. See [`../../../WIP.Search.md`](../../../WIP.Search.md)'s
+`test/search-index.test.mjs` checks the build's index is `lunr()`'s. See [`WIP.Search.md`](../../../../../WIP.Search.md)'s
 "The pre-built index".
 
 ## Licence
@@ -469,8 +469,8 @@ Software", and what is vendored here is the theme's entire stylesheet tree plus
 its runtime JS, compiled into `assets/css/just-the-docs-combined.css` and served
 from every page of the site. The footer's "Just the Docs" link is attribution,
 not the notice. The project's practice elsewhere is to keep the two together:
-each of the three webfaces under `docs/assets/fonts/` sits beside its OFL
-licence, and [`builder/template.mjs`](../../template.mjs) keeps the Feather and
+each of the three webfaces under `builder/themes/docs/assets/fonts/` sits beside its OFL
+licence, and [`builder/themes/docs/template.mjs`](../../template.mjs) keeps the Feather and
 Bootstrap Icons MIT notices inline with the SVG data they cover.
 
 **Re-vendoring must bring the licence with the code.** Step 2 below copies it
@@ -496,16 +496,16 @@ Bumping the just-the-docs version is a deliberate operation. Procedure:
    TAG=v0.10.2  # whatever you're bumping to
    curl -L "https://github.com/just-the-docs/just-the-docs/archive/refs/tags/$TAG.tar.gz" \
      | tar -xz -C "$TMPDIR"
-   rm -rf builder/vendor/just-the-docs/_sass
-   rm -rf builder/vendor/just-the-docs/assets
-   cp -R "$TMPDIR/just-the-docs-${TAG#v}/_sass"  builder/vendor/just-the-docs/_sass
-   mkdir -p builder/vendor/just-the-docs/assets/js/vendor
+   rm -rf builder/themes/docs/vendor/just-the-docs/_sass
+   rm -rf builder/themes/docs/vendor/just-the-docs/assets
+   cp -R "$TMPDIR/just-the-docs-${TAG#v}/_sass"  builder/themes/docs/vendor/just-the-docs/_sass
+   mkdir -p builder/themes/docs/vendor/just-the-docs/assets/js/vendor
    cp "$TMPDIR/just-the-docs-${TAG#v}/assets/js/just-the-docs.js" \
-      builder/vendor/just-the-docs/assets/js/just-the-docs.js
+      builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js
    cp "$TMPDIR/just-the-docs-${TAG#v}/assets/js/vendor/lunr.min.js" \
-      builder/vendor/just-the-docs/assets/js/vendor/lunr.min.js
+      builder/themes/docs/vendor/just-the-docs/assets/js/vendor/lunr.min.js
    cp "$TMPDIR/just-the-docs-${TAG#v}/LICENSE.txt" \
-      builder/vendor/just-the-docs/LICENSE.txt
+      builder/themes/docs/vendor/just-the-docs/LICENSE.txt
    ```
 
 3. Delete the unused vendor syntax themes, and the two statements that load
@@ -514,8 +514,8 @@ Bumping the just-the-docs version is a deliberate operation. Procedure:
    migration ran first:
 
    ```sh
-   rm -rf builder/vendor/just-the-docs/_sass/vendor/OneLightJekyll
-   rm -rf builder/vendor/just-the-docs/_sass/vendor/OneDarkJekyll
+   rm -rf builder/themes/docs/vendor/just-the-docs/_sass/vendor/OneLightJekyll
+   rm -rf builder/themes/docs/vendor/just-the-docs/_sass/vendor/OneDarkJekyll
    # and remove, from _sass/color_schemes/:
    #   dark.scss :  @import "./vendor/OneDarkJekyll/syntax";
    #   light.scss:  @import "./vendor/OneLightJekyll/syntax";
@@ -556,10 +556,10 @@ Bumping the just-the-docs version is a deliberate operation. Procedure:
    `initSearch()`/`searchLoaded()` split changed shape (a signature change,
    a rename), `deriveOfflineJtdJs`'s `JTD_INITSEARCH_FN_REPLACEMENT` and the
    offline `loadIndex()` it defines may need a matching update -- see
-   [`../../../WIP.Search.md`](../../../WIP.Search.md)'s "The pre-built
+   [`WIP.Search.md`](../../../../../WIP.Search.md)'s "The pre-built
    index" for how the two functions divide the work now.
 
-6. Inspect the entry point at `docs/assets/css/just-the-docs-combined.scss`
+6. Inspect the entry point at `builder/themes/docs/css/just-the-docs-combined.scss`
    --- if the upstream `_includes/css/just-the-docs.scss.liquid` Liquid
    template changed shape between versions, the entry point needs to track
    it. The current entry point mirrors v0.10.1's: `support/support`,
@@ -567,7 +567,7 @@ Bumping the just-the-docs version is a deliberate operation. Procedure:
    `callouts.scss.liquid` `div.opaque` rule and the `custom.scss.liquid`
    `@import "./custom/custom"`.
 
-7. Inspect the offline JS patcher in [`builder/offline.mjs`](../../offline.mjs)
+7. Inspect the offline JS patcher in [`offline-js.mjs`](../../offline-js.mjs)
    --- `deriveOfflineJtdJs` slices in replacements for the upstream `navLink`
    and `initSearch` functions; if upstream rewrote either, the replacement
    bodies may need a refresh.
@@ -582,11 +582,11 @@ Bumping the just-the-docs version is a deliberate operation. Procedure:
   `theme-toggle.js`) --- those live under `docs/assets/` and are
   authored locally, not vendored.
 - The generated `_site/assets/css/just-the-docs-combined.css` --- compiled
-  fresh on every build by [`builder/scss.mjs`](../../scss.mjs), never
+  fresh on every build by [`builder/scss.mjs`](../../../../scss.mjs), never
   committed.
 - The twinBASIC IDE syntax theme --- that's vendored separately under
-  [`plugins/twinbasic/themes/`](../../../plugins/twinbasic/themes/) and consumed by
-  [`builder/highlight-theme.mjs`](../../highlight-theme.mjs).
+  [`plugins/twinbasic/themes/`](../../../../../plugins/twinbasic/themes/) and consumed by
+  [`builder/highlight-theme.mjs`](../../../../highlight-theme.mjs).
 - Anything from the gem outside `_sass/` and `assets/` --- no `_includes/`,
   `_layouts/` or `_config.yml`. The one exception is `LICENSE.txt`, which is
   vendored because it has to be; see [Licence](#licence).

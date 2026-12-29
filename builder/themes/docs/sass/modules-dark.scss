@@ -10,8 +10,8 @@
 // the no-JS system default, once under `html[data-theme="dark"]` for an
 // explicit toggle choice -- every rule below ships scoped to both. That
 // second form is what raises a JTD base rule from (0,0,1) to (0,1,2) in
-// dark mode, which is why a single-class override in custom/custom.scss
-// can apply in light mode and silently not in dark.
+// dark mode, which is why a single-class override in docs/docs.scss, or in
+// a site's custom/custom.scss, can apply in light mode and silently not in dark.
 //
 // (An earlier architecture wrapped this in a literal `html.dark-mode {}`;
 // that selector no longer exists anywhere in the build.)
@@ -25,7 +25,7 @@
 // is sufficient -- the default expression runs with the configured dark value.
 // $search-result-preview-color is omitted: identical in both themes.
 
-@use "custom/fonts" as fonts;
+@use "docs/fonts" as fonts;
 
 // The font stacks are NOT dark-specific -- they are passed here because this
 // compilation re-emits every JTD base rule under `html[data-theme="dark"]`,
@@ -33,7 +33,7 @@
 // out-ranks whatever the light compilation emitted.  Omit them and the site
 // renders Inter in light mode and the old system stack in dark, which is the
 // specificity trap this file's header warns about.  The @font-face rules
-// themselves stay in the light compilation; see custom/_fonts.scss.
+// themselves stay in the light compilation; see docs/_fonts.scss.
 @use "modules" with (
   $logo: "/favicon.png",
   $body-font-family: fonts.$tb-body-font-family,

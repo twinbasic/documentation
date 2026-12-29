@@ -58,7 +58,7 @@
 //
 // THE REWRITES OVER RENDERED HTML
 //
-// builder/render.mjs's applyPostRenderRewrites and builder/template.mjs's
+// builder/render.mjs's applyPostRenderRewrites and builder/themes/docs/template.mjs's
 // injectAnchorHeadings rewrite a page's whole rendered HTML. Code the renderer
 // produced cannot match them, since its `<` is escaped, but a `<pre>` or
 // `<code>` written as raw HTML reaches them as written. Each goes through
@@ -93,7 +93,7 @@ import {
   markdownSettings,
 } from "../builder/render.mjs";
 import { isHiddenFence, markdownCopy } from "../builder/markdown-copy.mjs";
-import { injectAnchorHeadings } from "../builder/template.mjs";
+import { injectAnchorHeadings } from "../builder/themes/docs/template.mjs";
 import { parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { parseFrontmatter, unquotedHashValues } from "../lib/frontmatter.mjs";
 import { blockRegions, mapLines, maskCode, splitCodeSpans, splitOnMarker } from "../lib/markdown.mjs";

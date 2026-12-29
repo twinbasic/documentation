@@ -345,7 +345,7 @@ patches to lunr that decide what a word becomes. `eval/site_search.mjs`
 imports it. Nothing else declares a field.
 
 The online client is the vendored
-`builder/vendor/just-the-docs/assets/js/just-the-docs.js`, patched in place.
+`builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js`, patched in place.
 Every change goes on the patch list in its README. It loads the index and
 queries it; it keeps copies of what a query needs (the tokenizer patches,
 `exactName()`, `phraseKey()`, `indexTermKey()`), which `test/search.test.mjs`
@@ -386,7 +386,7 @@ unchanged, so it inherits query changes.
 
 Independent changes, in both client copies and the eval replica. Each is
 also on the patch list in
-[builder/vendor/just-the-docs/README.md](builder/vendor/just-the-docs/README.md),
+[builder/themes/docs/vendor/just-the-docs/README.md](builder/themes/docs/vendor/just-the-docs/README.md),
 which describes the mechanism; what follows is what that list does not say.
 
 ### A. Keep lunr's stop words in the index

@@ -15,6 +15,8 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { isOutputTree } from "../lib/markdown-files.mjs";
 import { createSseChannel } from "../lib/sse.mjs";
+import { readSiteConfig } from "./plugins.mjs";
+import { loadTheme, themeFolders } from "./theme.mjs";
 import { runBuild, createWorkerPool, EXIT_ERROR } from "./tbdocs.mjs";
 import { createStaticHandler } from "./static-files.mjs";
 
@@ -177,19 +179,24 @@ export async function runServe(opts) {
 
   // §D — Watcher loop
   const ac = new AbortController();
-  const watcher = watch(srcRoot, { recursive: true, signal: ac.signal });
-
-  (async () => {
+  const watchFolder = async (root, name = "") => {
     try {
-      for await (const event of watcher) {
-        if (!shouldRebuild(event.filename, srcRoot)) continue;
-        changedFiles.add(event.filename.replaceAll("\\", "/"));
+      for await (const event of watch(root, { recursive: true, signal: ac.signal })) {
+        if (!shouldRebuild(event.filename, root)) continue;
+        changedFiles.add(name + event.filename.replaceAll("\\", "/"));
         schedule();
       }
     } catch (err) {
       if (err.name !== "AbortError") throw err;
     }
-  })();
+  };
+  watchFolder(srcRoot);
+  // The theme's stylesheets and assets, which each build reads again. Its modules
+  // it does not: a change to one needs a restart, as the builder's do.
+  const theme = await loadTheme(await readSiteConfig(srcRoot));
+  for (const folder of themeFolders(theme, srcRoot)) {
+    if (path.relative(srcRoot, folder).startsWith("..")) watchFolder(folder, `${path.basename(folder)}/`);
+  }
 
   // §F — Lifecycle (SIGINT)
   process.on("SIGINT", () => {

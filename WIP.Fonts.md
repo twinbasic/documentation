@@ -1,14 +1,14 @@
 # twinBASIC Documentation — Font subsetting notes
 
 Companion to [WIP.Typography.md](WIP.Typography.md), which covers *using* the faces. This file
-covers *producing* the committed `.woff2` files under `docs/assets/fonts/`: the generator, why
+covers *producing* the committed `.woff2` files under `builder/themes/docs/assets/fonts/`: the generator, why
 the Unicode coverage and the axis pinning are what they are, and why the generator is still
 Python.
 
 ## Regenerating the fonts
 
 [scripts/build_fonts.py](scripts/build_fonts.py) downloads the pinned upstream releases
-(SHA-256 verified), pins the optical-size axis, subsets, and writes `docs/assets/fonts/`. It is
+(SHA-256 verified), pins the optical-size axis, subsets, and writes `builder/themes/docs/assets/fonts/`. It is
 dev tooling: `build.bat` needs neither Python nor a network connection.
 
 ```sh

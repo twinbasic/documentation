@@ -3,7 +3,7 @@
 // the whole tree. This fetches nav.html once the page has loaded, or as soon as an entry is
 // expanded, and puts each branch the page lacks under its entry. What the page shows is left as
 // it is: the current page's mark, the expanded entries, the scroll position and the focus.
-// builder/template.mjs (withOnlineNav, renderNavTreePage) writes both halves.
+// builder/themes/docs/template.mjs (withOnlineNav, renderNavTreePage) writes both halves.
 //
 // The two trees are walked side by side, entry by entry, and a branch is grafted only under an
 // entry whose title is the same in both; a nav.html from another build than the page's (a cached

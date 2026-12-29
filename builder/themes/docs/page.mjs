@@ -1,6 +1,6 @@
 // The docs theme on a render lane (builder/theme.mjs, page).
 
-import { navTreeVersion, renderFullNav, templatePage, withOnlineNav, withPartialNav } from "../../template.mjs";
+import { navTreeVersion, renderFullNav, templatePage, withOnlineNav, withPartialNav } from "./template.mjs";
 
 // The whole nav tree, which each page's part is cut from, and its version: made
 // once a lane for each build, whose `site` is an object of its own.

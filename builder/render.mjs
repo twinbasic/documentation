@@ -2584,7 +2584,7 @@ function remoteImagePlugin(md, ctx) {
 
 // Figures. An image that is its paragraph's only content -- a diagram, a picture in two
 // themes (the pair themePairPlugin wrote), or any other image -- is written as a figure: a
-// wrapper holding a controls bar and the image, which docs/assets/js/figure.js runs. The
+// wrapper holding a controls bar and the image, which builder/themes/docs/assets/js/figure.js runs. The
 // bar has a group per format, each with Download and Copy, and Zoom; the stylesheet puts it
 // above the figure, or beside it where the window leaves a margin for it.
 //

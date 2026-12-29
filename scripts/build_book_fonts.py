@@ -3,7 +3,7 @@
 
 A PDF cannot hold a variable font, so the book needs one static font for each
 family, style and weight it sets text in. This script makes them from the
-committed webfonts under docs/assets/fonts/, which scripts/build_fonts.py
+committed webfonts under builder/themes/docs/assets/fonts/, which scripts/build_fonts.py
 produces: the book's fonts are those files with the weight axis pinned, and
 nothing is downloaded.
 
@@ -48,7 +48,7 @@ from fontTools.ttLib import TTFont, newTable
 from fontTools.varLib import instancer
 
 REPO = Path(__file__).resolve().parent.parent
-SRC = REPO / "docs" / "assets" / "fonts"
+SRC = REPO / "builder" / "themes" / "docs" / "assets" / "fonts"
 DEST = REPO / "book" / "fonts"
 
 WEIGHT_NAMES = {400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold"}

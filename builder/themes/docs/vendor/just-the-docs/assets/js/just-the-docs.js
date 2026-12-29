@@ -102,7 +102,7 @@ function initSearch() {
   // but doesn't call loadIndex() until the first keystroke, so a reader who
   // never searches downloads nothing for it. The file is parsed in one task
   // and the index loaded in the next, handing the main thread back between
-  // them. See builder/vendor/just-the-docs/README.md.
+  // them. See builder/themes/docs/vendor/just-the-docs/README.md.
   function loadIndex(onSuccess, onError) {
     var request = new XMLHttpRequest();
     request.open('GET', (window.jtdBaseurl || '') + '/assets/js/search-index.json', true);
@@ -159,7 +159,7 @@ function initSearch() {
 // (decodeTokenEntities() below). The wrapper has to carry `separator`
 // itself, because the original tokenizer reads `lunr.tokenizer.separator`
 // at call time, which after this reassignment resolves to the wrapper's own
-// property. See builder/vendor/just-the-docs/README.md and WIP.Search.md's
+// property. See builder/themes/docs/vendor/just-the-docs/README.md and WIP.Search.md's
 // "Design" section.
 function installSearchPatches() {
   if (!lunr.tokenizer.dotRunSplit) {
@@ -518,7 +518,7 @@ function searchLoaded(loadIndex) {
     // That includes tokens made only of asterisks: lunr's query engine throws
     // on a bare-wildcard term ("Cannot read properties of undefined (reading
     // '_index')"), so a search for `*` or `**` used to crash and leave search
-    // broken until the page reloaded. See builder/vendor/just-the-docs/README.md.
+    // broken until the page reloaded. See builder/themes/docs/vendor/just-the-docs/README.md.
     var queryTokens = lunr.tokenizer(input).map(function(token) {
       return lunr.trimmer(token);
     }).filter(function(token) {
@@ -539,7 +539,7 @@ function searchLoaded(loadIndex) {
     // marked with a NUL and split there, rather than found with a
     // lookbehind, because Safari before 16.4 cannot parse a lookbehind and
     // the SyntaxError would take this whole file down with it. See
-    // builder/vendor/just-the-docs/README.md and WIP.Search.md's "Design" §3.
+    // builder/themes/docs/vendor/just-the-docs/README.md and WIP.Search.md's "Design" §3.
     var DOT_SPLIT = /([A-Za-z_]\w*)\.(?=[A-Za-z_])/g;
     var allTokens = [];
     var qualifiedTokens = [];
@@ -696,7 +696,7 @@ function searchLoaded(loadIndex) {
           // query's length and applies it to every word, and lunr's fuzzy
           // expansion grows exponentially with it: three unindexed API names
           // (49 characters, distance 5) froze the page for 5 s at 1.6 GB, four
-          // (70, distance 6) for over a minute. See builder/vendor/just-the-docs/README.md.
+          // (70, distance 6) for over a minute. See builder/themes/docs/vendor/just-the-docs/README.md.
           query.term(tokens, {
             editDistance: Math.min(2, Math.round(Math.sqrt(input.length / 2 - 1)))
           });

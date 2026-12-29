@@ -1172,7 +1172,7 @@ The one definition of the site search's lunr index: its fields and boosts (`FIEL
 | Symbol | Signature | Description |
 |---|---|---|
 | `writeOffline` | `(staticFiles, site, destRoot, { auxStats?, profileOffline?, sitePaths }) → Promise<stats>` | Offline tree writer. Render workers have already written the per-page HTML from `page.offlineHtml`; `sitePaths` is the set `dispatch` built with `buildSitePathsSync`. |
-| `enumerateVendoredThemeAssets` | `() → string[]` | Lists the relative paths under `builder/vendor/just-the-docs/assets/`. `dispatch` uses it to build the site-paths set without reading `_site/`. |
+| `enumerateVendoredThemeAssets` | `() → string[]` | Lists the relative paths under `builder/themes/docs/vendor/just-the-docs/assets/`. `dispatch` uses it to build the site-paths set without reading `_site/`. |
 | `deriveOfflineJtdJs` | `(src) → string` | AST-based patcher: uses `acorn` to replace `navLink` and `initSearch` in `just-the-docs.js` with offline-compatible implementations. A parse failure means the re-extracted file is something acorn cannot read. |
 | `deriveOfflinePage`, `deriveOfflineRedirect`, `deriveOfflineCss` | (re-exported from `offline-rewrite.mjs`) | Pure-compute helpers used by both the offline writer and the worker render handler. |
 

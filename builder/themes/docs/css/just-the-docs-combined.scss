@@ -1,8 +1,9 @@
 // Combined just-the-docs stylesheet -- compiled by builder/scss.mjs.
 //
-// Sass load paths (set in scss.mjs, searched in order):
-//   1. docs/_sass/         -- our customizations (custom/*.scss, etc.)
-//   2. builder/vendor/just-the-docs/_sass/  -- pristine JTD v0.10.1 sources
+// Sass load paths, searched in order (theme.mjs, styles):
+//   1. the site's own _sass/, which may hold a custom/custom.scss
+//   2. ../sass/                        -- the theme's own partials (docs/*.scss)
+//   3. ../vendor/just-the-docs/_sass/  -- the just-the-docs v0.10.1 sources, patched
 //
 // scss.mjs performs TWO sass.compile() calls: this file (light theme) and
 // just-the-docs-dark.scss (dark theme), then concatenates the results into
@@ -22,21 +23,23 @@
 @use "sass:meta";
 // custom/setup is the gem's empty pre-colour-scheme hook.
 @use "custom/setup";
-// custom/fonts holds the @font-face rules for the self-hosted faces and the
+// docs/fonts holds the @font-face rules for the self-hosted faces and the
 // two stacks that configure JTD below.  The faces are emitted HERE and only
 // here -- the dark compilation re-emits its whole payload under two
 // selectors, and an @font-face nested in a selector is invalid.
-@use "custom/fonts" as fonts;
-// custom/custom generates admonitions, .site-logo, code-size overrides, and
+@use "docs/fonts" as fonts;
+// docs/docs generates admonitions, .site-logo, code-size overrides, and
 // dark-scrollbar CSS, and exposes the tb-code-overrides mixin.
-@use "custom/custom" as *;
+@use "docs/docs" as *;
+// custom/custom is the site's own rules, for both themes; just-the-docs' is empty.
+@use "custom/custom";
 
 // ── Self-hosted faces ─────────────────────────────────────────────────────
 //
 // Before everything else, so the @font-face block sits at the top of the
 // emitted stylesheet and the UA can start the two font fetches as soon as it
 // has parsed the first rules.  (The <link rel="preload"> pair in
-// builder/template.mjs starts them earlier still, before the CSS has even
+// builder/themes/docs/template.mjs starts them earlier still, before the CSS has even
 // arrived.)
 @include fonts.emit-font-faces;
 

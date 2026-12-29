@@ -64,7 +64,8 @@
 //               an online file that is HTML.
 //   offlineAssets
 //               the assets that differ in the offline tree, each a function from
-//               the online file's text to { text, warnings }.
+//               the online file's text to { text, warnings }, or null for one
+//               the offline tree does not have.
 //   llmsNote    as a plug-in's (plugins.mjs), after the plug-ins' own.
 
 import { readdirSync } from "node:fs";
@@ -90,7 +91,7 @@ const OWN_THEMES = {
  * @property {string[]} [assets]
  * @property {{ online?: Record<string, (o: { site: any }) => string>,
  *   offline?: Record<string, (o: { site: any, relativeLinks: (html: string) => string }) => string> }} [files]
- * @property {Record<string, (text: string) => { text: string, warnings: string[] }>} [offlineAssets]
+ * @property {Record<string, ((text: string) => { text: string, warnings: string[] }) | null>} [offlineAssets]
  * @property {(o: { config: any, url: (sitePath: string) => string }) => string} [llmsNote]
  */
 
@@ -140,6 +141,25 @@ export function themeAssets(theme, staticFiles) {
     }
   }
   return out;
+}
+
+/** The paths of the theme's assets that the offline tree does not have. */
+export const onlineOnlyAssets = (theme) =>
+  Object.entries(theme.offlineAssets ?? {}).flatMap(([rel, change]) => (change ? [] : [rel]));
+
+/**
+ * The folders a theme's stylesheet and assets are read from, which the dev server
+ * watches beside the source tree (serve.mjs).
+ */
+export function themeFolders(theme, srcRoot) {
+  const styles = theme.styles?.({ srcRoot });
+  return [
+    ...new Set([
+      ...(styles?.sources.map((f) => path.dirname(f)) ?? []),
+      ...(styles?.loadPaths ?? []),
+      ...(theme.assets ?? []),
+    ]),
+  ];
 }
 
 /** The functions of a theme's page module, on the lane that calls it. */

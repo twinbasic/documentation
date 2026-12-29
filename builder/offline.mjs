@@ -241,6 +241,7 @@ async function copyOfflineThemeAssets(deps) {
 // Those of its assets that differ in this tree, each made of the online one.
 async function writeOfflineThemeAssets(theme, deps) {
   for (const [rel, change] of Object.entries(theme.offlineAssets ?? {})) {
+    if (!change) continue;
     let src;
     try {
       src = await fs.readFile(path.join(deps.destRoot, rel), "utf8");

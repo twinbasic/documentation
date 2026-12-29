@@ -445,7 +445,7 @@ Diagram exports carry the font with them. The Download / Copy SVG and PNG button
 ## Adding a CSS rule that works in both themes
 {: #css-rules }
 
-A style rule for something new goes in `docs/_sass/custom/custom.scss`. Do not put it in the vendored theme under `builder/vendor/just-the-docs/`, and do not start a stylesheet of your own, which no page would load. Everything under `docs/_sass/` is compiled into `just-the-docs-combined.css`, which every page loads. `serve.bat` rebuilds it each time you save.
+A style rule for something new goes in `docs/_sass/custom/custom.scss`. Do not put it in the vendored theme under `builder/themes/docs/vendor/just-the-docs/`, and do not start a stylesheet of your own, which no page would load. Everything under `docs/_sass/` is compiled into `just-the-docs-combined.css`, which every page loads. `serve.bat` rebuilds it each time you save.
 
 **The dark theme is a second copy of the whole theme, not a set of CSS variables.** The build compiles the theme twice and emits the dark copy inside a theme selector such as `html[data-theme="dark"]`, so every theme rule is more specific in dark mode. A rule with a single class can therefore beat the theme in light mode and lose to it in dark, with no error: `.reversefootnote` did exactly that. Prefix the selector with `.main-content` --- `.main-content .reversefootnote` --- and it wins in both. [The specificity trap](Builder#the-specificity-trap) covers the cases where that is not enough.
 

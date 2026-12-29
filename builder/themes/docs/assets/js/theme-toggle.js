@@ -18,7 +18,7 @@
 //     a click on the button replaces it with the reader's own choice.
 //
 //   - Where storage throws, the snippet keeps the parameter in window.name
-//     instead (see renderHead in builder/template.mjs), so the button mirrors
+//     instead (see renderHead in builder/themes/docs/template.mjs), so the button mirrors
 //     the attribute the snippet set, never storage alone.
 //
 // A matching inline no-flash snippet in <head> applies the override before

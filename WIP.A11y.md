@@ -99,7 +99,7 @@ screen reader's links list, named identically, with nothing marking it as a perm
 of extra links site-wide); axe would still pass `link-name`, because it asks only whether a name
 exists. It stays a real `<a href>` so right-click Copy Link Address, middle-click and the
 status-bar preview are untouched. The keyboard and screen-reader equivalent is
-`renderSectionLinks` in [builder/template.mjs](builder/template.mjs): one
+`renderSectionLinks` in [builder/themes/docs/template.mjs](builder/themes/docs/template.mjs): one
 `<details class="section-links">` per page, listing every heading, at the top of the footer
 (`renderFooter`), omitted on a page with fewer than two headings. **A closed `<details>` subtree
 is `notRendered`**, so the feature costs one tab stop per page.

@@ -6,7 +6,7 @@ const { execFileSync } = require("child_process");
 
 const REPO = "D:/OCP/wc/twinBASIC-documentation/.claude/worktrees/hopeful-dewdney-03ae03";
 const fs = require("fs");
-const lunrPath = path.join(REPO, "builder/vendor/just-the-docs/assets/js/vendor/lunr.min.js");
+const lunrPath = path.join(REPO, "builder/themes/docs/vendor/just-the-docs/assets/js/vendor/lunr.min.js");
 const dataPath = path.join(REPO, "docs/_site/assets/js/search-data.json");
 
 delete require.cache[lunrPath];

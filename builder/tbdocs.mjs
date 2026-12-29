@@ -80,7 +80,7 @@ import {
   packerOf,
   readSiteConfig,
 } from "./plugins.mjs";
-import { loadTheme, themeAssets, themeStyles } from "./theme.mjs";
+import { loadTheme, onlineOnlyAssets, themeAssets, themeStyles } from "./theme.mjs";
 import { machineLines } from "./machine.mjs";
 
 import { assemble, cutPieces, listSources } from "./discover.mjs";
@@ -923,6 +923,11 @@ const TASKS = {
           ...pictureSvgs.map((f) => f.destRel.replaceAll("\\", "/")),
         ];
       }
+      // Nor does it hold the theme's assets that only an online page reads.
+      state.site.config.offline_exclude = [
+        ...(Array.isArray(state.site.config.offline_exclude) ? state.site.config.offline_exclude : []),
+        ...onlineOnlyAssets(state.theme),
+      ];
       const excludePatterns = Array.isArray(state.site.config?.offline_exclude)
         ? state.site.config.offline_exclude.map(String)
         : [];

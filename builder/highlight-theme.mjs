@@ -46,7 +46,7 @@ const MIN_CONTRAST = 4.5;
 
 // Code-block backgrounds the emitted rules sit on. Light is
 // $code-background-color ($grey-lt-000); dark is the `.language-tb` override
-// in docs/_sass/custom/custom.scss.
+// in themes/docs/sass/docs/docs.scss.
 const CODE_BG = { light: "#f5f6fa", dark: "#212121" };
 
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -282,7 +282,7 @@ export async function loadHighlightTheme(highlight, root = PROJECT_ROOT) {
 
   // Dark palette, emitted under both the no-JS system default
   // (prefers-color-scheme, unless the toggle forced light) and an explicit
-  // [data-theme="dark"] choice -- mirroring docs/_sass/custom/_theme.scss.
+  // [data-theme="dark"] choice -- mirroring builder/themes/docs/sass/docs/_theme.scss.
   css += "\n/* Dark palette (system default via prefers-color-scheme). */\n";
   const darkSystem = renderPalette((cls) => `html:not([data-theme="light"]) .highlight .${cls}`, dark, CODE_BG.dark);
   if (darkSystem) {

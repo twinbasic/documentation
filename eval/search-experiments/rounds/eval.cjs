@@ -21,7 +21,7 @@
 //                       independent of heading_level, so one copy covers
 //                       every configuration under test)
 //   --lunr <path>      path to lunr.min.js (default: resolved relative to
-//                       this repo's builder/vendor/just-the-docs tree)
+//                       this repo's builder/themes/docs/vendor/just-the-docs tree)
 //   --worst [N]        for each pair of CONSECUTIVE data files, print the N
 //                       (default 15) most-regressed and N most-improved
 //                       queries (by per-query reciprocal rank, capped at 20)
@@ -55,7 +55,7 @@
 //   rule.
 //
 // CLIENT REPLICA
-//   Mirrors builder/vendor/just-the-docs/assets/js/just-the-docs.js's
+//   Mirrors builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js's
 //   initSearch()/update() exactly: lunr.tokenizer.separator = /[\s\-/]+/,
 //   fields title (boost 200) / content (boost 2) / relUrl, metadataWhitelist
 //   = ['position'], primary query = term(tokens,{boost:10}) +
@@ -111,7 +111,7 @@ function defaultLunrPath() {
   // harness was written for.
   const envRoot = process.env.TBDOCS_REPO_ROOT;
   const candidates = [
-    envRoot && path.join(envRoot, "builder/vendor/just-the-docs/assets/js/vendor/lunr.min.js"),
+    envRoot && path.join(envRoot, "builder/themes/docs/vendor/just-the-docs/assets/js/vendor/lunr.min.js"),
     "D:/OCP/wc/twinBASIC-documentation/.claude/worktrees/hopeful-dewdney-03ae03/builder/vendor/just-the-docs/assets/js/vendor/lunr.min.js",
   ].filter(Boolean);
   for (const c of candidates) if (fs.existsSync(c)) return c;

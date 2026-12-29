@@ -2,7 +2,7 @@
 const fs = require("fs");
 const path = require("path");
 const REPO = "D:/OCP/wc/twinBASIC-documentation/.claude/worktrees/hopeful-dewdney-03ae03";
-const lunrPath = path.join(REPO, "builder/vendor/just-the-docs/assets/js/vendor/lunr.min.js");
+const lunrPath = path.join(REPO, "builder/themes/docs/vendor/just-the-docs/assets/js/vendor/lunr.min.js");
 
 function normalizeUrl(u) {
   if (!u) return u;

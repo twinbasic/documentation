@@ -78,7 +78,7 @@ Formatting conventions:
 The attribution rule is **per-page**, determined by content provenance — not by package membership. A symbol existing in VBA is not sufficient to require the flag: the twinBASIC page must have been derived (verbatim or paraphrased) from a specific VBA-Docs source page. Many symbols that exist in VBA have no dedicated VBA-Docs page at all, and even where one exists the twinBASIC page may have been written independently. In particular, `VBA/HiddenModule`, `VBA/Compilation`, `VBA/TbExpressionService`, and twinBASIC-specific additions within VBA modules (`CType`, `If`, `CallByDispId`, `RaiseEventByName`, `ObjPtr`, `VarPtr`, `StrPtr`, ...) are twinBASIC-original and correctly omit `vba_attribution: true` regardless of their package location. So do fully original pages such as the VB package's. The flag adds a line to the site footer.
 
 **A page adapted from a source other than VBA-Docs says `attribution: <key>`**, a key of
-`attributions:` in `docs/_config.yml` (`attributionOf` in `builder/template.mjs`), and nothing
+`attributions:` in `docs/_config.yml` (`attributionOf` in `builder/themes/docs/template.mjs`), and nothing
 else: there is one mechanism, and a new source is a new entry of the table, never a new flag. The
 entry gives the source's name and address and its licence's name and address; the footer names
 the source ("Adapted from: ...") and links to its licence. One field is optional: `notice`, a

@@ -277,7 +277,7 @@ digraph tools_groups {
     b5 [URL="Tools-Build#convert-em-dash-separators"
         tooltip="Converts literal en-dash and em-dash characters in markdown source under docs/ to the ASCII forms that the build turns into typographic dashes."]
     b6 [URL="Tools-Build#build-fonts"
-        tooltip="Regenerates the subset webfonts under docs/assets/fonts/ from pinned upstream releases, verified by SHA-256. Needs Python and a network."]
+        tooltip="Regenerates the subset webfonts under builder/themes/docs/assets/fonts/ from pinned upstream releases, verified by SHA-256. Needs Python and a network."]
     b7 [URL="Tools-Build#build-dot-metrics"
         tooltip="Measures the advance widths of Inter in a browser and writes builder/inter-metrics.json, which the build installs into Graphviz before it lays out a diagram."]
     b8 [URL="Tools-Build#twin-index"

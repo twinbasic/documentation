@@ -63,7 +63,7 @@ attributions:
 # Lets another program show the pages without the site's navigation and header, in
 # its own theme: `?pane=1` and `?theme=light` or `dark` on a page's URL, kept for
 # the pages reached from it. The IDE help add-in opens them so. See earlyScript in
-# builder/template.mjs.
+# builder/themes/docs/template.mjs.
 embedded_view: true
 
 # Footer last edited timestamp -- page must have `last_modified_date`
@@ -172,9 +172,6 @@ offline_exclude:
   - book.html
   - assets/js/search-data.json
   - assets/js/search-index.json
-  # The online pages' nav script, which fetches nav.html; an offline page has
-  # the whole nav tree from assets/js/nav.js instead (builder/template.mjs).
-  - assets/js/nav-tree.js
 
 # Files and patterns that tbdocs's discover phase excludes from the source
 # tree. Uses fast-glob syntax: ** crosses directory separators, * stays

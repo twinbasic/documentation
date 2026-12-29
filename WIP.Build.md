@@ -670,7 +670,7 @@ edited.
 
 **A page holds only its part of the nav tree, in both trees** (owner): the top level and its
 own branch. Online, the whole tree is `/nav.html`, a page of its own that `writeAux` writes,
-which `docs/assets/js/nav-tree.js` grafts in once the page has loaded; offline it is
+which `builder/themes/docs/assets/js/nav-tree.js` grafts in once the page has loaded; offline it is
 `assets/js/nav.js`. **Never put the whole tree back into the online pages**: it was 223 KB of
 `InStr.html`'s 247 KB, all before `<main>`, and agents' fetch tools ignore
 `<link rel="alternate">`, convert the HTML and cut it at a budget, so they saw the nav and not
@@ -1212,7 +1212,7 @@ archive, carry both; the book carries the light one alone, a plain `<img>` (`lig
   are laid out, made eager (else `check.bat` hangs until the protocol timeout).
 - **CSS, no script.** The head script sets `data-theme` before first paint, so there is no flash.
   `custom.scss` hides `.pic-light` under `dark-theme` (both of its selectors, so both dark modes) and
-  `.pic-dark` under `light-theme`, its exact complement in `docs/_sass/custom/_theme.scss`. No rule
+  `.pic-dark` under `light-theme`, its exact complement in `builder/themes/docs/sass/docs/_theme.scss`. No rule
   gives the shown image a `display` of its own.
 - **The sibling comes from the static-file list**, the set `relativeLinksPlugin` already resolves
   against, never from the disk: a worker has the list and no business reading the tree.

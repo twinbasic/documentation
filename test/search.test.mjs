@@ -59,7 +59,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
 
 // The page's script, and one of its top-level functions by name.
-const CLIENT = read("builder/vendor/just-the-docs/assets/js/just-the-docs.js");
+const CLIENT = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
 function clientFn(name) {
   const m = CLIENT.match(new RegExp(`function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\r?\\n\\}`));
   assert.ok(m, `just-the-docs.js has no ${name}()`);
@@ -577,7 +577,7 @@ describe("renderEntryString: byte stability", () => {
 describe("one index definition: the build, the page, the offline copy and the replica", () => {
   test("only builder/search-index.mjs declares the index's fields", () => {
     for (const rel of [
-      "builder/vendor/just-the-docs/assets/js/just-the-docs.js",
+      "builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js",
       "builder/themes/docs/offline-js.mjs",
       "eval/site_search.mjs",
     ]) {
@@ -588,7 +588,7 @@ describe("one index definition: the build, the page, the offline copy and the re
 
   test("every field a query names is a field of the index", () => {
     const fields = new Set(FIELDS.map(([name]) => name));
-    for (const rel of ["builder/vendor/just-the-docs/assets/js/just-the-docs.js", "eval/site_search.mjs"]) {
+    for (const rel of ["builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js", "eval/site_search.mjs"]) {
       const src = read(rel);
       const lists = [
         ...src.matchAll(/(?:textFields|plainFields|TEXT_FIELDS|PLAIN_FIELDS)\s*=\s*(\[[^\]]*\])/g),
@@ -666,7 +666,7 @@ describe("tokenizer guard: the build and the page", () => {
 // exact-name clause, and require every word first as a stem with a trailing
 // wildcard.
 describe("reader-intent guard: the build, the page, the eval replica", () => {
-  const onlineSrc = read("builder/vendor/just-the-docs/assets/js/just-the-docs.js");
+  const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
   const evalSrc = read("eval/site_search.mjs");
 
   test("the build fills `exact` and `primary` with exactName(), and `page` from `doc`", () => {
@@ -741,11 +741,11 @@ describe("reader-intent guard: the build, the page, the eval replica", () => {
 // words, and there it outweighs a title naming its container.
 describe("qualified-name guard: online client, eval replica", () => {
   const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
-  const lunr = loadLunr(path.join(REPO_ROOT, "builder/vendor/just-the-docs/assets/js/vendor/lunr.min.js"));
+  const lunr = loadLunr(path.join(REPO_ROOT, "builder/themes/docs/vendor/just-the-docs/assets/js/vendor/lunr.min.js"));
 
   test("the online client and the eval replica keep plain words off `qualified` the same way", () => {
     for (const [label, src] of [
-      ["just-the-docs.js", read("builder/vendor/just-the-docs/assets/js/just-the-docs.js")],
+      ["just-the-docs.js", read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js")],
       ["eval/site_search.mjs", read("eval/site_search.mjs")],
     ]) {
       assert.match(
@@ -855,7 +855,7 @@ describe("qualified-name guard: online client, eval replica", () => {
     const twins = stemTwins(lunr, docs);
     assert.equal(entryFor(lunr, docs, "1", twins).qualified, qualifiedField(lunr, docs[1], twins));
     for (const [label, src] of [
-      ["just-the-docs.js", read("builder/vendor/just-the-docs/assets/js/just-the-docs.js")],
+      ["just-the-docs.js", read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js")],
       ["eval/site_search.mjs", read("eval/site_search.mjs")],
     ]) {
       assert.match(
@@ -1236,7 +1236,7 @@ describe("index marks: render.mjs lifts them off headings", () => {
 // indexField(), and the page's query must build the same key from the words
 // a reader types. Compared by what they produce, like exactName() above.
 describe("index-term guard: the build, the page, the eval replica", () => {
-  const onlineSrc = read("builder/vendor/just-the-docs/assets/js/just-the-docs.js");
+  const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
   const evalSrc = read("eval/site_search.mjs");
   const lunr = builderLunr();
 
@@ -1375,7 +1375,7 @@ describe("token-set key guard: the page and the build's lunr", () => {
 
   test("the online client's and the replica's keys keep the fixture exact", () => {
     const fake = { TokenSet: { prototype: { toString: lunrsOwn } } };
-    const src = read("builder/vendor/just-the-docs/assets/js/just-the-docs.js").match(
+    const src = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js").match(
       /function separateTokenSetKeys\(\) \{[\s\S]*?\n\}/,
     );
     assert.ok(src, "just-the-docs.js has no separateTokenSetKeys()");
@@ -1400,7 +1400,7 @@ describe("token-set key guard: the page and the build's lunr", () => {
 // title, scores three times as much, after lunr ranks.
 describe("whole-title guard: online client, eval replica", () => {
   const lunr = loadLunr(LUNR_PATH);
-  const onlineSrc = read("builder/vendor/just-the-docs/assets/js/just-the-docs.js");
+  const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
   const evalSrc = read("eval/site_search.mjs");
   const fn = (src, name, label) => {
     const m = src.match(new RegExp(`function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\r?\\n\\}`));
@@ -1583,7 +1583,7 @@ describe("set-union guard: the page and the build's lunr", () => {
     OwnSet.prototype.union = lunrsOwn;
     OwnSet.complete = lunr.Set.complete;
     OwnSet.empty = lunr.Set.empty;
-    const src = read("builder/vendor/just-the-docs/assets/js/just-the-docs.js").match(
+    const src = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js").match(
       /function accumulateSetUnions\(\) \{[\s\S]*?\r?\n\}/,
     );
     assert.ok(src, "just-the-docs.js has no accumulateSetUnions()");
@@ -1675,8 +1675,8 @@ describe("set-union guard: the page and the build's lunr", () => {
 // again with the kind words optional.
 describe("kind-word guard: online client, eval replica", () => {
   const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
-  const lunr = loadLunr(path.join(REPO_ROOT, "builder/vendor/just-the-docs/assets/js/vendor/lunr.min.js"));
-  const onlineSrc = read("builder/vendor/just-the-docs/assets/js/just-the-docs.js");
+  const lunr = loadLunr(path.join(REPO_ROOT, "builder/themes/docs/vendor/just-the-docs/assets/js/vendor/lunr.min.js"));
+  const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
   const evalSrc = read("eval/site_search.mjs");
   const fn = (src, label) => {
     const m = src.match(/function namesTheThing\([^)]*\) \{[\s\S]*?\r?\n\}/);
@@ -1770,8 +1770,8 @@ describe("kind-word guard: online client, eval replica", () => {
 });
 
 describe("kind-word guard: an entry of a label never names the thing", () => {
-  const lunr = loadLunr(path.join(REPO_ROOT, "builder/vendor/just-the-docs/assets/js/vendor/lunr.min.js"));
-  const onlineSrc = read("builder/vendor/just-the-docs/assets/js/just-the-docs.js");
+  const lunr = loadLunr(path.join(REPO_ROOT, "builder/themes/docs/vendor/just-the-docs/assets/js/vendor/lunr.min.js"));
+  const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
   const evalSrc = read("eval/site_search.mjs");
   const fn = (src, label) => {
     const m = src.match(/function isTermEntry\([^)]*\) \{[\s\S]*?\r?\n\}/);
@@ -1807,7 +1807,7 @@ describe("kind-word guard: an entry of a label never names the thing", () => {
 });
 
 describe("question-lead guard: online client, eval replica", () => {
-  const onlineSrc = read("builder/vendor/just-the-docs/assets/js/just-the-docs.js");
+  const onlineSrc = read("builder/themes/docs/vendor/just-the-docs/assets/js/just-the-docs.js");
   const evalSrc = read("eval/site_search.mjs");
   const lead = (src, label) => {
     const m = src.match(/(?:var|const) QUESTION_LEAD = (\/.*\/[a-z]*);/);

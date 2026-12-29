@@ -182,7 +182,7 @@ A section's blocks become a column of **rows**, the rows are cut into pages, and
 
 The book uses the site's three families: Source Serif 4 for body text, Inter for headings, running heads and diagram labels, and Cascadia Mono for code.
 
-A PDF cannot hold a variable font, and the site's webfonts are variable. So the book has its own static instances, one `.ttf` per weight and style, committed under `book/fonts/`. `scripts/build_book_fonts.py` writes them from the committed webfonts in `docs/assets/fonts/`:
+A PDF cannot hold a variable font, and the site's webfonts are variable. So the book has its own static instances, one `.ttf` per weight and style, committed under `book/fonts/`. `scripts/build_book_fonts.py` writes them from the committed webfonts in `builder/themes/docs/assets/fonts/`:
 
     python scripts/build_book_fonts.py
 
