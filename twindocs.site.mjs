@@ -437,4 +437,11 @@ const gateLists = {
   also: ["README.md"],
 };
 
-export default { gates, a11y, freshness, workflows, gateLists };
+// ---------------------------------------------------------------- the command-line cases
+//
+// The module, from the project root, with the recorded command-line cases of this
+// site's own tools, which scripts/check_cli.mjs runs with the engine's.
+
+const cliCases = "scripts/lib/site-cli-cases.mjs";
+
+export default { gates, a11y, freshness, workflows, gateLists, cliCases };

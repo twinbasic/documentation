@@ -863,7 +863,7 @@ An edit confined to `docs/` therefore usually needs `check.bat` only. Two `test.
 - **Stop with `die(code, message)`** when the tool cannot go on: it prints the message to standard error and exits with the code. A tool that must put something back first, as `sweep_attributes.mjs` does the registry, defines its own.
 - **End the usage text with an `Exit codes:` block,** one `  <code>  <meaning>` line per code, a long meaning wrapped under itself.
 
-[`scripts/check_cli.mjs`](Tools-Toolchain-Tests#check-cli) holds every tool to this; its cases are in `scripts/lib/cli-cases.mjs`. Add a new tool to that file's `HELP_TOOLS` list (the tool must answer `--help` and `-h` with exit 0 and end its usage with exactly one `Exit codes:` table) and to its `REFUSALS` list (a case for an unknown flag and for an empty value). The gate throws on start if the two lists disagree. A tool that checks a value after the parse gets a case of its own in the file's bad-value list.
+[`scripts/check_cli.mjs`](Tools-Toolchain-Tests#check-cli) holds every tool to this; its cases are in `scripts/lib/cli-cases.mjs` for the build engine's tools and in `scripts/lib/site-cli-cases.mjs` for the rest. Add a new tool to its file's `helpTools` list (the tool must answer `--help` and `-h` with exit 0 and end its usage with exactly one `Exit codes:` table) and to its `refusals` list (a case for an unknown flag and for an empty value). The gate throws on start if the two lists disagree. A tool that checks a value after the parse gets a case of its own in the file's bad-value list.
 
 **Exit codes.** A new gate in either wrapper uses three values:
 

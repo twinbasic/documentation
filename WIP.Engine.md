@@ -152,7 +152,7 @@ an engine file with a twinBASIC or site part. Each phase takes these:
 | 3, done | the project root (`lib/repo-paths.mjs` in `baseline.mjs`, `tbdocs.mjs`, `write.mjs`); the twinBASIC text and hosts in `book.mjs`, `book/typeset/book.mjs`, `check.mjs`, `template.mjs`'s VBA-Docs footer; the grammar and themes in `highlight.mjs`, `highlight-theme.mjs`, `book/typeset/volumes.mjs`; the stop-word choice in `search-index.mjs` |
 | 4 | done |
 | 5 | done but `nav.mjs`'s permalink rule, which phase 4's `pageUrls` made harmless to a site whose URLs a plug-in gives |
-| 6 | the gates: `cli-cases.mjs`, `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
+| 6 | the gates: `test/render.test.mjs`, `test/search.test.mjs`, `test/README.md`, `docs/Documentation/Tools.md`, `WIP.Build.md` |
 
 **Any site text in the config is a string or an anchored link to a markdown file:**
 `texts.md#title` takes what is under the `title` heading, up to the next heading of the same or
@@ -533,6 +533,9 @@ early, not after it has set.
      asked of the add-in project alone; that the build writes that project is
      `test/addin-project.test.mjs`'s and the index audit's. `build_speed.mjs part archive` times the
      archive `offline_archive:` names, so not one of a checkout from before that key.
+   - **Step 5, the command-line cases**: `cli-cases.mjs` holds the engine's tools' cases,
+     `site-cli-cases.mjs`, which `cliCases` names, the site's, and `cli-case-kit.mjs` what both are
+     made with. The cases are the same set as before, each compared.
 
    **Where it starts** (read 2026-12-29):
    - The ties to remove are the table's row 6 above, and each file's reason is its **A, mixed** row in

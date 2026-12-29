@@ -43,7 +43,7 @@ under `bugs/<slug>/`; its commands, modes and `repro.json` keys are in its heade
   like `examples.bat`. It has no wrapper.
 - **VB6 is started only by `scripts/lib/vb6.mjs`**, never from a shell.
 - Each `tbbuild` and `tbrun` it starts takes a slot of its own from `tbbroker`; `--jobs N` runs
-  N at once. Its command-line cases (`scripts/lib/cli-cases.mjs`) need no IDE.
+  N at once. Its command-line cases (`scripts/lib/site-cli-cases.mjs`) need no IDE.
 
 ## Leads
 

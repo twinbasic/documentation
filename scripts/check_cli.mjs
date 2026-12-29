@@ -800,7 +800,8 @@ function capture(fn) {
 
 // ------------------------------------------------------------ the recorded cases
 
-// The cases themselves are in scripts/lib/cli-cases.mjs.
+// The cases themselves are in scripts/lib/cli-cases.mjs, and the site's in the module
+// its twindocs.site.mjs names.
 
 // Every usage text ends with its tool's one table of exit codes: a line
 // `Exit codes:`, then a line for each code, `  <code>  <meaning>`, a long

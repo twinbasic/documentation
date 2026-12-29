@@ -505,7 +505,7 @@ Every module's header says what it does; this is the map, with the rules it has 
 
 | Part | Where |
 |---|---|
-| The tool | `scripts/shot_review.mjs [--port N] [--retake <regex> \| --replay <regex>] [--jobs N] [--ide <exe>]`; command-line cases in `scripts/lib/cli-cases.mjs`. Ctrl+C stops the runs by their stdin and waits; a second kills them |
+| The tool | `scripts/shot_review.mjs [--port N] [--retake <regex> \| --replay <regex>] [--jobs N] [--ide <exe>]`; command-line cases in `scripts/lib/site-cli-cases.mjs`. Ctrl+C stops the runs by their stdin and waits; a second kills them |
 | Session | `scripts/lib/shot-session.mjs` |
 | A run, and a run from a request (`runOf`) | `scripts/lib/shot-runs.mjs` |
 | The model (pure) | `scripts/lib/shot-review.mjs` |

@@ -380,7 +380,7 @@ VB6`, `error`, `refused`). No wrapper, outside every gate and CI; it needs VB6 (
 `VB6_EXE`, or the standard install folder). It spawns `VB6.EXE` from Node with an argument array
 (never from a shell; WIP.md says why), and refuses `MsgBox`, `InputBox` and `End`. Probes of its
 `Debug.Print` rewrite and file translation are in `test/example-batches.test.mjs`, its
-command-line cases in `scripts/lib/cli-cases.mjs`; neither needs VB6.
+command-line cases in `scripts/lib/site-cli-cases.mjs`; neither needs VB6.
 
 **`--docs` compares the same fences with VB6**, reading them through `collectFences` and
 `joinConcatGroups`, refusing with `runRefusal`, and judging with `expectedOutput` and

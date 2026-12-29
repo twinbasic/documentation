@@ -52,7 +52,7 @@ until then the plug-ins are these files:
 |---|---|---|
 | `README.md`, `REVIEW.md`, `LICENSE`, `CNAME` | Site | twinDocs takes a copy of the licence at extraction |
 | `.gitignore`, `.gitattributes`, `.git-blame-ignore-revs`, `.gitmodules` | Site | |
-| `twindocs.site.mjs` | Site | what the engine's gates and tools need to know of this site: its gates, the accessibility scan's sample, the freshness check's sources, the CI workflows and the gate lists' pages |
+| `twindocs.site.mjs` | Site | what the engine's gates and tools need to know of this site: its gates, the accessibility scan's sample, the freshness check's sources, the CI workflows, the gate lists' pages and the module of its tools' command-line cases |
 | `biome.jsonc` | Site | the lint scope of the whole repository; twinDocs gets its own in phase 6 |
 | `package.json`, `package-lock.json` | Site | twinDocs gets its own in phase 6 |
 | `build.bat`, `serve.bat`, `check.bat`, `test.bat` | Site | the site's wrappers around the engine and its gates |
@@ -151,7 +151,8 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `scripts/lib/gate-probes.mjs`, `gate-roster.mjs`, `gate-runner.mjs` | A | |
 | `scripts/lib/gates.mjs` | A | the engine's own gates, which the site's list takes in |
 | `scripts/lib/site.mjs` | A | loads `twindocs.site.mjs` |
-| `scripts/lib/cli-cases.mjs` | A, mixed | the recorded command-line cases of every tool, of every class |
+| `scripts/lib/cli-case-kit.mjs`, `cli-cases.mjs` | A | the recorded command-line cases of the engine's tools, and what a table of them is made with |
+| `scripts/lib/site-cli-cases.mjs` | Site | the cases of the site's own tools, of every class |
 | `scripts/lib/lanes.mjs`, `drover-one.mjs`, `record-lines.mjs` | A | the PicoLanes client, which C shares |
 | `scripts/lib/attribute-probe-kit.mjs`, `attribute-sites.mjs`, `attribute-sweep.mjs`, `attributes-doc.mjs`, `census-scan.mjs` | B tool | |
 | `scripts/lib/twin-api.mjs`, `twin-declarations.mjs`, `twinserv-cache.mjs`, `local-package.mjs`, `tb-fences.mjs` | B tool | |
