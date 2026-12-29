@@ -30,7 +30,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { markdownFiles } from "../lib/markdown-files.mjs";
-import { compileOnlyNames, packageTestNames } from "../lib/package-tests.mjs";
+import { compileOnlyNames, packageTestNames } from "../plugins/twinbasic/package-test-projects.mjs";
 import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
 import { createProbes } from "./lib/gate-probes.mjs";
 import { checkKey, packageCases, readVerify, relabelLine, sampleStatus, verdictOf } from "./lib/recheck.mjs";

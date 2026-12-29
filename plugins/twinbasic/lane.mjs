@@ -13,7 +13,7 @@ export default {
   // without stopping it. The module is imported here, by the one lane that
   // packs.
   async packTests(_taskIdx, { ctx, taskData }) {
-    const { packAllPackageTests, packageTestsOf } = await import("../../builder/package-tests.mjs");
+    const { packAllPackageTests, packageTestsOf } = await import("./package-tests.mjs");
     const cfg = packageTestsOf({ package_tests: unpackShared(await taskData("packageTests")) }, ctx.srcRoot);
     if (!cfg) return {};
     try {

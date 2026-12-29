@@ -131,10 +131,10 @@ plugins:
 # select it. Without this block a fence is highlighted only by Shiki's bundled
 # grammars, and without colours.
 highlight:
-  themes: builder/themes
+  themes: plugins/twinbasic/themes
   theme_reader: plugins/twinbasic/ide-theme.mjs
   grammars:
-    - file: builder/twinbasic.tmLanguage.json
+    - file: plugins/twinbasic/twinbasic.tmLanguage.json
       aliases: [tb, twinbasic, vb, vba]
 
 # The site's own markup in its pages (builder/render.mjs, markdownSettings).
@@ -200,7 +200,7 @@ bundle_extra:
 # trees at dest, beside the Help Add-In page that offers it. Only the files git
 # tracks there are packed, with the symbol index this build wrote. The publish
 # allowlist exempts dest by path, as it does a bundle_extra entry; a .twinproj
-# anywhere else is still refused. See builder/addin-project.mjs.
+# anywhere else is still refused. See plugins/twinbasic/addin-project.mjs.
 addin_project:
   src: ../add-in
   dest: tB/IDE/AddIns/downloads/tbDocsHelp.twinproj
@@ -243,7 +243,7 @@ offline_archive:
 # package, relative to docs/) with the Settings of the package's sample template in templates,
 # and writes into the online tree as <dest>/<Package>/<Package>-tests.twinproj, beside the
 # package's section. The publish allowlist exempts those paths, as it does addin_project's. See
-# builder/package-tests.mjs and test/package-tests/README.md.
+# plugins/twinbasic/package-tests.mjs and test/package-tests/README.md.
 package_tests:
   src: ../test/package-tests
   templates: ../test/example-projects

@@ -1,13 +1,13 @@
 // Self-test for the symbol index: the .twin declaration scanner that
 // `indexer/twin-index.mjs derive` runs over the packages, the derivation
-// builder/symbols.mjs runs over the pages, and the drift guard
-// builder/symbol-baseline.mjs keeps over the URLs the index publishes.
+// plugins/twinbasic/symbols.mjs runs over the pages, and the drift guard
+// plugins/twinbasic/symbol-baseline.mjs keeps over the URLs the index publishes.
 //
 //     node scripts/check_symbol_index.mjs
 //
 // Every probe is a fixture of its own -- a few lines of twinBASIC, a page or
 // three, a scratch baseline file -- so none of it needs a build, a tree or a
-// twinBASIC install, and nothing here touches builder/symbol-baseline.json.
+// twinBASIC install, and nothing here touches plugins/twinbasic/symbol-baseline.json.
 //
 // A build that indexes the reference cleanly says nothing about any of this:
 // the site is one input, and the rules that did not fire on it are exactly the
@@ -28,8 +28,8 @@
 
 import { readFile } from "node:fs/promises";
 import { GUARDED_SRC } from "../builder/baseline.mjs";
-import { checkSymbolBaseline } from "../builder/symbol-baseline.mjs";
-import { deriveSymbolIndex, headingsOf, serializeSymbolIndex, symbolPages } from "../builder/symbols.mjs";
+import { checkSymbolBaseline } from "../plugins/twinbasic/symbol-baseline.mjs";
+import { deriveSymbolIndex, headingsOf, serializeSymbolIndex, symbolPages } from "../plugins/twinbasic/symbols.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { baselineFixture, createProbes } from "./lib/gate-probes.mjs";
 import { apiSnapshot, isPublicType, logicalLinesRaw, parseSources, parseTwin, projectNameOf } from "./lib/twin-api.mjs";

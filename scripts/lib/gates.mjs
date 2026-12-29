@@ -104,7 +104,7 @@ export const GATES = {
     // restarted broker. Skipped unless TBBROKER_EXE names a built broker. Each run
     // starts brokers on pipes and desktop names of its own. Starts no IDE; about 7 s.
     "--test test/broker.test.mjs",
-    // Unit tests for builder/addin-project.mjs, which packs add-in/ into the
+    // Unit tests for plugins/twinbasic/addin-project.mjs, which packs add-in/ into the
     // help add-in's project file the build publishes: the project holds
     // exactly the files git tracks there, never Resources/HELP/, and the same
     // bytes from a CRLF checkout as from an LF one. A build checks only that

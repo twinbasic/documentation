@@ -21,7 +21,7 @@ function isPrimary(s, moduleNames) {
 }
 
 /**
- * The symbol index's symbols (builder/symbols.mjs, deriveSymbolIndex) as searchEntries
+ * The symbol index's symbols (plugins/twinbasic/symbols.mjs, deriveSymbolIndex) as searchEntries
  * takes them, in their order. New objects: symbols.json is written from the index's own.
  */
 export function searchNames(symbols) {

@@ -2,13 +2,13 @@ import { apiSnapshot } from "../../scripts/lib/twin-api.mjs";
 import { parsePackageFiles } from "./api-model.mjs";
 
 /**
- * builder/package-api.json: the public API of the packages a twinBASIC build
+ * plugins/twinbasic/package-api.json: the public API of the packages a twinBASIC build
  * ships, as the package half of the documentation's symbol index. `twin-index
  * derive` writes it from the packages `sync` reads, parsed as buildApi parses
  * them; tbdocs reads it and never writes it, because writing it needs the
  * packages and CI has none.
  *
- * WHAT THE BUILD TAKES FROM IT. The symbol index (builder/symbols.mjs) takes its
+ * WHAT THE BUILD TAKES FROM IT. The symbol index (plugins/twinbasic/symbols.mjs) takes its
  * entries and their URLs from the pages. Four things only the packages know:
  *
  *   - the kind of a member documented on a page of its own -- `Collection.Add`

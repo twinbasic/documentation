@@ -516,7 +516,7 @@ searchEntries.expected = ["renderJoin", "symbolPlace"]     // main
 
 When the last render chunk ends, every lane waits until `indexSlices` gives it a slice of the search index, and `indexSlices` waits for `symbolPlace` and `searchEntries`. The three run one after another on the main thread, so they do only the work that needs every page. The render lanes do the part that one page or one entry decides, as [`render:i`](#renderi-worker-dynamic) lists. A task that only writes a file comes after them: `symbolIndex` and `searchData`. `TASKS` declares the three before every other task that can be ready at that moment, because the main thread takes the first ready task in declaration order.
 
-- **`packageApi`** reads and parses `builder/package-api.json`, the package half of the symbol index, while the lanes render. The build fails, naming `node indexer/twin-index.mjs derive`, if the file is missing.
+- **`packageApi`** reads and parses `plugins/twinbasic/package-api.json`, the package half of the symbol index, while the lanes render. The build fails, naming `node indexer/twin-index.mjs derive`, if the file is missing.
 - **`symbolPlace`** makes the symbol index in memory: `symbolPages(state.pages)`, then `deriveSymbolIndex({ pages, api })` from `symbols.mjs`. It depends on `renderJoin` because an entry's anchor is the id the render gave its heading; each page's headings came back with its render chunk. Returns `{ pages, api, result }`.
 - **`searchEntries`** makes the final search entries: `consolidateSearchEntries(state.searchChunks, symbolPlace.result.symbols, state.searchKeys)` from `search.mjs`. It flattens the per-chunk entry arrays, checks that no index term is the main entry (`index`) of two entries (`checkIndexTerms`, which throws naming them), drops the term entries a main term answers and gives each remaining label to its entry (`settleLabels`), renumbers the global `i` index, and joins the symbols onto the matching entries by URL (`joinSymbolsToEntries`, adding the `names` / `qualified` / `primary` fields --- see `WIP.Search.md`'s "Design" §2). Returns `{ entries, places }`: `places[n]` is entry n's chunk and its place in that chunk, by which `searchData` and `indexSlices` find the entry's packed text.
 
@@ -1174,8 +1174,8 @@ The one definition of the site search's lunr index: its fields and boosts (`FIEL
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `checkSymbolBaseline` | `({ src, urls, write, heldBack, force, file }) → Promise<{ failed, text }>` | The symbol index's drift guard: fails on a URL `builder/symbol-baseline.json` has and `urls` does not, rewrites the file when `urls` adds one and `write` is set (or says it did not, when `heldBack` says why), and does nothing for a source root other than `docs`. |
-| `SYMBOL_BASELINE_PATH` | `URL` | `builder/symbol-baseline.json`. |
+| `checkSymbolBaseline` | `({ src, urls, write, heldBack, force, file }) → Promise<{ failed, text }>` | The symbol index's drift guard: fails on a URL `plugins/twinbasic/symbol-baseline.json` has and `urls` does not, rewrites the file when `urls` adds one and `write` is set (or says it did not, when `heldBack` says why), and does nothing for a source root other than `docs`. |
+| `SYMBOL_BASELINE_PATH` | `URL` | `plugins/twinbasic/symbol-baseline.json`. |
 
 ### `addin-index.mjs`
 
@@ -1361,7 +1361,7 @@ The handler table is built from the imported `HANDLERS` constant:
 | `checkFindings` | `null` | Implies `check`. Path to write the findings JSON to. |
 | `fetchAssets` | `null` | Force remote-asset vendoring on or off. `null` means "download unless `$CI` is set". |
 | `updatePageBaseline` | `false` | Record this build's page and static-file counts in `builder/page-baseline.json` whichever way they moved. |
-| `updateSymbolBaseline` | `false` | Record this build's symbol-index URLs in `builder/symbol-baseline.json` whichever left it. |
+| `updateSymbolBaseline` | `false` | Record this build's symbol-index URLs in `plugins/twinbasic/symbol-baseline.json` whichever left it. |
 | `symbolGaps` | `null` | Path to write the public symbols no page documents to, as JSON. |
 | `serve` | `false` | Start the dev server instead of the one-shot build. |
 | `port` | `4000` | HTTP port for serve mode. |

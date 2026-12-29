@@ -45,8 +45,8 @@ import { execFile } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
-import { packFiles } from "../scripts/impexp.mjs";
-import { posix } from "./paths.mjs";
+import { packFiles } from "../../scripts/impexp.mjs";
+import { posix } from "../../builder/paths.mjs";
 
 const exec = promisify(execFile);
 

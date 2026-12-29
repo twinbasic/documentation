@@ -87,12 +87,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 |---|---|---|
 | `builder/` | A | every module not named below; its `PLAN*.md`, `REVIEW*`, `FUTURE-WORK.md` and `README.md` too |
 | `builder/vendor/just-the-docs/` | A | the docs theme |
-| `builder/symbols.mjs`, `builder/symbol-baseline.mjs`, `builder/symbol-baseline.json`, `builder/package-api.json` | B plug-in | the symbol index |
-| `builder/addin-index.mjs`, `builder/addin-project.mjs` | B plug-in | the help add-in's project; `addin-project.mjs` imports `scripts/impexp.mjs` |
 | `builder/offline-archive-step.mjs` | A | the offline archive, which `_config.yml`'s `offline_archive:` turns on; the docs' is the help add-in's, and the twinBASIC plug-in refuses one that holds a download (`refuseArchive`) |
-| `builder/package-tests.mjs` | B plug-in | the contributed packages' published test projects; imports `scripts/impexp.mjs`. These two are the only imports from `builder/` into `scripts/`; no A module of the engine's own folders imports a B plug-in |
-| `builder/twinbasic.tmLanguage.json` | B plug-in | the tB grammar |
-| `builder/themes/` | B plug-in | the IDE's own colour themes, from which the tB highlighting is drawn |
 | `builder/plugins.mjs` | A | loads the plug-ins `_config.yml`'s `plugins:` names and adds their tasks to the graph |
 | `builder/template.mjs` | A, mixed | the docs theme's page template; the name of the stylesheet it links to, `tb-highlight.css`, is the twinBASIC layer's |
 | `builder/nav.mjs` | A, mixed | the docs theme's nav; its rule that every page has a permalink rests on this site's layout and the help add-in |
@@ -102,9 +97,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | Path | Class | Notes |
 |---|---|---|
 | `lib/` | A | all but the three below: `cli`, `ci`, `frontmatter`, `markdown`, `markdown-files`, `repo-paths`, `sse`, `zip` and the README |
-| `lib/callout-labels.mjs` | B plug-in | callouts labelled with a twinBASIC build or a package version; the twinBASIC plug-in reads them for the build (`plugins/twinbasic/render.mjs`), and the indexer and `check_callout_evidence.mjs` read them |
 | `lib/offline-archive.mjs` | A | the offline archive's zip writer and its check; its format is the help add-in's contract, and the add-in test lanes write an archive with it |
-| `lib/package-tests.mjs` | B plug-in | shared by the build's package-tests task and `scripts/package_tests.mjs` |
 | `book/` | A | the typesetter and its fonts. `book/typeset/volumes.mjs` imports `builder/book-typeset.mjs` and `builder/highlight-theme.mjs`, so `book/` and `builder/` depend on each other |
 
 ## docs/
@@ -182,7 +175,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 |---|---|---|
 | `test/README.md` | A, mixed | describes every test folder |
 | `test/discover.test.mjs`, `search-index.test.mjs`, `strftime.test.mjs`, `typeset.test.mjs`, `run-gates.test.mjs`, `build-speed.test.mjs` | A | |
-| `test/render.test.mjs` | A, mixed | imports `lib/callout-labels.mjs` and the twinBASIC plug-in's render module, for the callout labels and the `[!ADDIN]` box |
+| `test/render.test.mjs` | A, mixed | imports `plugins/twinbasic/callout-labels.mjs` and the twinBASIC plug-in's render module, for the callout labels and the `[!ADDIN]` box |
 | `test/search.test.mjs` | A, mixed | imports `eval/site_search.mjs`, the site's evaluation harness, and reads its source; and the twinBASIC plug-in's `search.mjs` |
 | `test/fixtures/check-src/`, `test/fixtures/typeset/` | A | |
 | `test/addin-project.test.mjs` | B plug-in | |
@@ -203,7 +196,7 @@ C gates in its gate roster, stay with the twinBASIC documentation.
 | `errors/` | B tool | the run-time error data |
 | `bugs/` | B tool | the reproducers |
 | `add-in/` | B plug-in | the help add-in's sources, which the build packs |
-| `plugins/twinbasic/` | B plug-in | the twinBASIC plug-in, which `docs/_config.yml`'s `plugins:` names; the B plug-in modules of `builder/` and `lib/` move here in phase 4 |
+| `plugins/twinbasic/` | B plug-in | the twinBASIC plug-in, which `docs/_config.yml`'s `plugins:` names: the symbol index, the help add-in's project, the contributed packages' test projects, the callout labels, the counts, the tB grammar and the IDE's colour themes. `addin-project.mjs` and `package-tests.mjs` import `scripts/impexp.mjs`, the only import of the build from `scripts/`; the indexer and the package-test tools import `callout-labels.mjs` and `package-test-projects.mjs` |
 
 ### jobs
 

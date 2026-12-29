@@ -148,7 +148,7 @@ scenario("P5: what the compiler says about the name under the cursor", (lane) =>
   });
 
   // So the symbol index's `interfaces` maps every interface of the chain to the
-  // class, not the default one alone (mapBaseInterfaces in builder/symbols.mjs).
+  // class, not the default one alone (mapBaseInterfaces in plugins/twinbasic/symbols.mjs).
   test("hover names a class's member by the interface that declares it, which can be one its default interface extends", async () => {
     const cases = [
       ["tw.Close", "Close", "Sub Close (", "tbIDE.IToolWindowV1"],

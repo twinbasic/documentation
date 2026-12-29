@@ -1,4 +1,4 @@
-// Unit tests for builder/addin-project.mjs, which packs the help add-in's
+// Unit tests for plugins/twinbasic/addin-project.mjs, which packs the help add-in's
 // folder, add-in/, into the project file the build publishes beside the Help
 // Add-In page; and for lib/offline-archive.mjs's check of an archive against the
 // offline tree it was made from, which the build runs at its end; and for the
@@ -33,7 +33,7 @@ import {
   listAddinFiles,
   packAddinProject,
   writeAddinProject,
-} from "../builder/addin-project.mjs";
+} from "../plugins/twinbasic/addin-project.mjs";
 import { archiveSkips } from "../builder/offline-archive-step.mjs";
 import {
   checkOfflineArchive,

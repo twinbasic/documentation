@@ -61,7 +61,7 @@ The roster, by wrapper ([Tools and Scripts](docs/Documentation/Tools.md) owns th
 | `test.bat` | `test/example-batches.test.mjs` | `check_examples.mjs`'s probes: batching, crash isolation, the canaries, the fence classifier and `check_run`, with no IDE |
 | `test.bat` | `test/ide-folders.test.mjs` | `shutdownIde` and `shutdownIdeAsync` remove the IDE's temp folder and profile once it is gone, and no other folder |
 | `test.bat` | `test/broker.test.mjs` | `tbbroker` and its client (`scripts/lib/tb-broker.mjs`); skipped unless `TBBROKER_EXE` names a built broker |
-| `test.bat` | `test/addin-project.test.mjs` | `builder/addin-project.mjs` packs exactly the files git tracks in `add-in/`, the same bytes from a CRLF and an LF checkout. Needs git |
+| `test.bat` | `test/addin-project.test.mjs` | `plugins/twinbasic/addin-project.mjs` packs exactly the files git tracks in `add-in/`, the same bytes from a CRLF and an LF checkout. Needs git |
 | `test.bat` | `test/indexer.test.mjs` | the package indexer (`indexer/lib/`) changes a snapshot only when the API changes |
 | `test.bat` | `test/ide-js.test.mjs` | `scripts/ide_js.mjs` and `scripts/ide-js/lib.mjs` on a few lines of minified JavaScript, and that the tool writes only under `%TEMP%` |
 | `test.bat` | `test/discover.test.mjs` | the source tree's inventory (`builder/discover.mjs`, `discover-read.mjs`) is the same in any number of pieces, with a picture pair that has a `bundle_extra` file |
@@ -565,7 +565,7 @@ the gate (one `html_block` token).
 their `>` markers and strips them, and a masked fence inside an admonition takes its markers
 with it into the stash. It asks `blockRegions`, with the same parser, which lines are code. It
 also has the twinBASIC plug-in read the label (`calloutLabel` in `plugins/twinbasic/render.mjs`,
-over `lib/callout-labels.mjs`) and throws on one that does not parse, so a typo in a label
+over `plugins/twinbasic/callout-labels.mjs`) and throws on one that does not parse, so a typo in a label
 cannot vanish. A package version in a label is checked against the section's `indexed_from`,
 which the plug-in's `pageData` stamps on each page on the main thread before the render chunks go
 out. The code-region gate's parser has no plug-in, so a label there is drawn as written.
@@ -855,7 +855,7 @@ memory, so it reads nothing under `docs/`.
 ### The symbol index, and the drift guard on its URLs
 
 `tB/symbols.json` is written by the `symbolIndex` task
-([builder/symbols.mjs](builder/symbols.mjs)) for the IDE help add-in; why it exists and what it has
+([plugins/twinbasic/symbols.mjs](plugins/twinbasic/symbols.mjs)) for the IDE help add-in; why it exists and what it has
 to say is [WIP.HelpAddin.md, Stage 3](WIP.HelpAddin.md#stage-3-the-symbol-index-generated-by-the-docs-build).
 Decisions about the build side, each with the alternative it rules out:
 
@@ -863,7 +863,7 @@ Decisions about the build side, each with the alternative it rules out:
   `permalink:` as written or that plus the id the render gave a heading, read out of
   `renderedContent` --- never recomputed with `kramdownSlug`, which would disagree with the page on
   every pinned `{: #id }` and every `-1` duplicate. What the pages cannot say comes from
-  `builder/package-api.json`. Not an index built from the packages: it would list thousands of
+  `plugins/twinbasic/package-api.json`. Not an index built from the packages: it would list thousands of
   symbols with no page and put the docs' own layout (Array filed under Information, the Styles
   classes documented though declared `Private`) in the wrong place.
 - **The snapshot is committed, like `inter-metrics.json`, because making it needs a twinBASIC
@@ -874,7 +874,7 @@ Decisions about the build side, each with the alternative it rules out:
   in the regex gate's census, and the scan gives a byte-identical index.
 
 **The drift guard is the page-count guard's shape applied to URLs**
-([builder/symbol-baseline.mjs](builder/symbol-baseline.mjs)): `builder/symbol-baseline.json` lists
+([plugins/twinbasic/symbol-baseline.mjs](plugins/twinbasic/symbol-baseline.mjs)): `plugins/twinbasic/symbol-baseline.json` lists
 every URL the index has published, one to a line. A build that loses one fails and names it; a
 build that adds one rewrites the list; CI, `--serve`, `--dry-run` and a build into another
 `--dest` never write; a source root other than `docs` is skipped; `--update-symbol-baseline`
@@ -883,7 +883,7 @@ heading moves its id, an installed add-in keeps the old URL, and the link check 
 made inside the site. The failure message leads with the usual fix, pinning the old id on the
 reworded heading.
 
-**The help add-in's copy of the index** ([builder/addin-index.mjs](builder/addin-index.mjs)):
+**The help add-in's copy of the index** ([plugins/twinbasic/addin-index.mjs](plugins/twinbasic/addin-index.mjs)):
 `add-in/Resources/SYMBOLS/symbols.json` is committed so that the add-in builds from its tree as it
 is, and a build of `docs` rewrites it whenever it differs from the index the build wrote, under
 the guards' write rules. A difference is reported, never a failure: a stale copy is an older
@@ -920,7 +920,7 @@ another name the files. The footer's **Read Offline** link (`read_offline_link` 
 ### The help add-in's project file
 
 Every build of `docs`, CI's included, writes `tB/IDE/AddIns/downloads/tbDocsHelp.twinproj` into
-the online tree: the `addinProject` task ([builder/addin-project.mjs](builder/addin-project.mjs)),
+the online tree: the `addinProject` task ([plugins/twinbasic/addin-project.mjs](plugins/twinbasic/addin-project.mjs)),
 declared by `addin_project` in `_config.yml`, so the test fixtures' configs get none. The Help
 Add-In page offers it. The decisions, each with what it rules out:
 

@@ -374,7 +374,7 @@ Exit codes: **0** every test passed, or the file was skipped, **1** a test faile
 
     node --test test/addin-project.test.mjs
 
-Unit tests for `builder/addin-project.mjs`, which packs the help add-in's folder, `add-in/`, into the project file the build publishes beside [Help Add-In](../../tB/IDE/AddIns/Help) (see [The help add-in's project file](Tools-Build#the-help-add-ins-project-file)). The build's index audit says only that the file is in each tree; nothing else reads what it holds.
+Unit tests for `plugins/twinbasic/addin-project.mjs`, which packs the help add-in's folder, `add-in/`, into the project file the build publishes beside [Help Add-In](../../tB/IDE/AddIns/Help) (see [The help add-in's project file](Tools-Build#the-help-add-ins-project-file)). The build's index audit says only that the file is in each tree; nothing else reads what it holds.
 
 The first test packs the real `add-in/` and compares the project, file by file, with the files git tracks there. A file lost or gained, a changed file or a `Resources/HELP/` file in the project fails it.
 
@@ -628,7 +628,7 @@ Exit codes: **0** every probe passed and every section matches its data, **1** a
 
     node scripts/check_symbol_index.mjs
 
-Verifies the [symbol index](Building#the-symbol-index) still places each kind of symbol, and that its drift guard still refuses a URL the index has stopped publishing. Every probe is a fixture of its own --- a few lines of twinBASIC, a page or three, a scratch baseline file --- so it needs no built tree and no twinBASIC install, and never touches `builder/symbol-baseline.json`. Under a second.
+Verifies the [symbol index](Building#the-symbol-index) still places each kind of symbol, and that its drift guard still refuses a URL the index has stopped publishing. Every probe is a fixture of its own --- a few lines of twinBASIC, a page or three, a scratch baseline file --- so it needs no built tree and no twinBASIC install, and never touches `plugins/twinbasic/symbol-baseline.json`. Under a second.
 
 A build that indexes the reference cleanly says nothing about the rules that did not fire on it, so each rule is asserted against the case that made it necessary:
 

@@ -144,7 +144,7 @@ if (!failures) console.log(`  ok    bundle_extra exemptions are path-scoped`);
 // ── 3b. The help add-in's project file, the same way ─────────────────
 // Of the files the plug-ins' tasks write (onlineFiles, builder/plugins.mjs),
 // docs/_config.yml's addin_project names the one .twinproj
-// (builder/addin-project.mjs). It must publish from the tree at that path; a
+// (plugins/twinbasic/addin-project.mjs). It must publish from the tree at that path; a
 // .twinproj anywhere else in a tree must not, and neither may one found in
 // docs/, even at that path, since the build writes the file there.
 {

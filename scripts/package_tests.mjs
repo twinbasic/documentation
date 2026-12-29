@@ -7,7 +7,7 @@
 //       <Package>         a package with a test project, matched to its folder without regard
 //                         to case (tbregexp is tbRegExp)
 //       --all-packages    every package with a test project but those in ALL_PACKAGES_SKIP
-//                         (lib/package-tests.mjs), which run only when named; a run of all of
+//                         (plugins/twinbasic/package-test-projects.mjs), which run only when named; a run of all of
 //                         them takes several minutes a package, so it is never the default
 //       --arch <a>        win32, win64 or both (default both)
 //       --timeout <secs>  how long one case may take (default 60)
@@ -100,7 +100,7 @@ import {
   templateSettings,
   testSettings,
   testSources,
-} from "../lib/package-tests.mjs";
+} from "../plugins/twinbasic/package-test-projects.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { embeddedPackages } from "./lib/example-batches.mjs";
 import { HarnessError, packageTimeoutArgs, readHarness } from "./lib/harness-settings.mjs";

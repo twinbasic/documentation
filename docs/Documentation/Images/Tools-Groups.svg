@@ -216,7 +216,7 @@
 <!-- b8 -->
 <g id="node17" class="node">
 <title>b8</title>
-<g id="a_node17"><a xlink:href="Tools-Build#twin-index" xlink:title="Indexes the twinBASIC packages into api.json snapshots, lists the symbols that the reference has still to document, change or remove, and writes builder/package&#45;api.json for the symbol index.">
+<g id="a_node17"><a xlink:href="Tools-Build#twin-index" xlink:title="Indexes the twinBASIC packages into api.json snapshots, lists the symbols that the reference has still to document, change or remove, and writes plugins/twinbasic/package&#45;api.json for the symbol index.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M595.32,-812.4C595.32,-812.4 540.68,-812.4 540.68,-812.4 537.08,-812.4 533.48,-808.8 533.48,-805.2 533.48,-805.2 533.48,-798 533.48,-798 533.48,-794.4 537.08,-790.8 540.68,-790.8 540.68,-790.8 595.32,-790.8 595.32,-790.8 598.92,-790.8 602.52,-794.4 602.52,-798 602.52,-798 602.52,-805.2 602.52,-805.2 602.52,-808.8 598.92,-812.4 595.32,-812.4"/>
 <text xml:space="preserve" text-anchor="middle" x="568" y="-798.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">twin&#45;index</text>
 </a>

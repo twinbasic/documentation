@@ -1,12 +1,12 @@
 // The twinBASIC plug-in's part of a page's render, on the lane that renders it
 // (builder/plugins.mjs, render): the headings of each page of the symbol index,
-// which symbolPlace reads on the main thread (builder/symbols.mjs, symbolPages)
+// which symbolPlace reads on the main thread (plugins/twinbasic/symbols.mjs, symbolPages)
 // and every lane waits for after the last render chunk; and the callouts' labels,
-// which name a twinBASIC build or a package version (lib/callout-labels.mjs); and
+// which name a twinBASIC build or a package version (plugins/twinbasic/callout-labels.mjs); and
 // the `[!ADDIN]` box.
 
-import { checkCalloutLabel, parseCalloutLabel } from "../../lib/callout-labels.mjs";
-import { headingsOf, isSymbolPage } from "../../builder/symbols.mjs";
+import { checkCalloutLabel, parseCalloutLabel } from "./callout-labels.mjs";
+import { headingsOf, isSymbolPage } from "./symbols.mjs";
 
 export default {
   // What an add-in adds to the IDE, on a page that documents the IDE itself:

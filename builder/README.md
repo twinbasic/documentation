@@ -105,7 +105,7 @@ render-worker sub-stage.
 | 3 | [render.mjs](render.mjs) + [highlight.mjs](highlight.mjs) + [highlight-theme.mjs](highlight-theme.mjs) | Markdown -> HTML body |
 | 4 | [template.mjs](template.mjs) + [compress.mjs](compress.mjs) | Wrap in layout, anchor-heading injection, whitespace compress |
 | 5 | [write.mjs](write.mjs) | Write `_site/` |
-| 6 | [redirects.mjs](redirects.mjs) / [sitemap.mjs](sitemap.mjs) / [search.mjs](search.mjs) / [symbols.mjs](symbols.mjs) + [symbol-baseline.mjs](symbol-baseline.mjs) + [addin-index.mjs](addin-index.mjs) | Auxiliaries (stubs, sitemap.xml, search-data.json, tB/symbols.json, the drift guard on its URLs and the help add-in's copy of it) |
+| 6 | [redirects.mjs](redirects.mjs) / [sitemap.mjs](sitemap.mjs) / [search.mjs](search.mjs) / [symbols.mjs](../plugins/twinbasic/symbols.mjs) + [symbol-baseline.mjs](../plugins/twinbasic/symbol-baseline.mjs) + [addin-index.mjs](../plugins/twinbasic/addin-index.mjs) | Auxiliaries (stubs, sitemap.xml, search-data.json, tB/symbols.json, the drift guard on its URLs and the help add-in's copy of it) |
 | 7 | [offline.mjs](offline.mjs) | Mirror to `_site-offline/` with `file://` URL rewrites |
 | 8 | [pdf.mjs](pdf.mjs) + [book.mjs](book.mjs) (renderer half) | The book's source, book.html, assembled in memory for the typesetter; with `--book-html`, written into `_site-pdf/` with its images |
 

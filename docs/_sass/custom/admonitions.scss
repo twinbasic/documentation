@@ -70,7 +70,7 @@ $alert-colors-dark: (
     fill: currentColor;
   }
 
-  // What the callout applies to: `> [!WARNING] BETA 1005` (lib/callout-labels.mjs).
+  // What the callout applies to: `> [!WARNING] BETA 1005` (plugins/twinbasic/callout-labels.mjs).
   // A tag in the title's own colour, so each palette's contrast covers it. The
   // stylesheets end with a bare `span { color }` (see the footer in custom.scss),
   // and the dark one's is scoped under the theme's selectors: three classes

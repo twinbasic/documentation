@@ -2,41 +2,29 @@
 // for the twinBASIC documentation alone, behind the plug-in interface of
 // builder/plugins.mjs. docs/_config.yml's plugins: names this module.
 //
-// Its parts move here from the engine one at a time; for now it holds the
-// symbol index (builder/symbols.mjs), the IDE help add-in's project file
-// (builder/addin-project.mjs), the contributed packages' test projects
-// (builder/package-tests.mjs), whose packing runs on a lane (lane.mjs), and
+// It holds the symbol index (plugins/twinbasic/symbols.mjs), the IDE help add-in's project file
+// (plugins/twinbasic/addin-project.mjs), the contributed packages' test projects
+// (plugins/twinbasic/package-tests.mjs), whose packing runs on a lane (lane.mjs), and
 // the offline archive's refusal of a file the Downloads page offers
 // (downloads.mjs).
 
 import fs from "node:fs/promises";
 import path from "node:path";
 import pc from "picocolors";
-import { syncAddinIndex } from "../../builder/addin-index.mjs";
-import { addinProjectOf, formatAddinProject, listAddinFiles, writeAddinProject } from "../../builder/addin-project.mjs";
+import { syncAddinIndex } from "./addin-index.mjs";
+import { addinProjectOf, formatAddinProject, listAddinFiles, writeAddinProject } from "./addin-project.mjs";
 import { chartProcess } from "../../builder/gantt.mjs";
-import {
-  formatPackageTests,
-  packageTestRels,
-  packageTestsOf,
-  writePackageTests,
-} from "../../builder/package-tests.mjs";
+import { formatPackageTests, packageTestRels, packageTestsOf, writePackageTests } from "./package-tests.mjs";
 import { PROJECT_ROOT } from "../../builder/project-root.mjs";
-import { checkSymbolBaseline } from "../../builder/symbol-baseline.mjs";
-import {
-  deriveSymbolIndex,
-  reportableGaps,
-  SYMBOL_INDEX_REL,
-  serializeSymbolIndex,
-  symbolPages,
-} from "../../builder/symbols.mjs";
+import { checkSymbolBaseline } from "./symbol-baseline.mjs";
+import { deriveSymbolIndex, reportableGaps, SYMBOL_INDEX_REL, serializeSymbolIndex, symbolPages } from "./symbols.mjs";
 import { writeFileMkdirp } from "../../builder/write.mjs";
-import { packageVersionsOf } from "../../lib/callout-labels.mjs";
+import { packageVersionsOf } from "./callout-labels.mjs";
 import { referenceCounts } from "./counts.mjs";
 import { refuseDownloads, testProjectRows } from "./downloads.mjs";
 import { searchNames } from "./search.mjs";
 
-const PACKAGE_API_PATH = new URL("../../builder/package-api.json", import.meta.url);
+const PACKAGE_API_PATH = new URL("./package-api.json", import.meta.url);
 
 // Why no page may state the size of the help add-in's project.
 const ADDIN_UNSIZED =
@@ -128,7 +116,7 @@ export default {
   },
 
   tasks: {
-    // builder/package-api.json, the package half of the symbol index: a
+    // plugins/twinbasic/package-api.json, the package half of the symbol index: a
     // committed snapshot the build never regenerates, because regenerating it
     // needs a twinBASIC install. Read while the lanes render; declared before
     // searchEntries, as symbolPlace is.
@@ -143,7 +131,7 @@ export default {
         } catch (err) {
           if (err.code !== "ENOENT") throw err;
           throw new Error(
-            "builder/package-api.json is missing, and the symbol index needs it. " +
+            "plugins/twinbasic/package-api.json is missing, and the symbol index needs it. " +
               "Restore it from git, or regenerate it with node indexer/twin-index.mjs derive",
           );
         }
@@ -152,7 +140,7 @@ export default {
     },
 
     // The symbol index, in memory: every name the reference documents, placed
-    // on the page or heading that documents it -- see builder/symbols.mjs.
+    // on the page or heading that documents it -- see plugins/twinbasic/symbols.mjs.
     // renderJoin because an entry's anchor is the id the render gave its
     // heading; each page's headings came back with its render chunk.
     // symbolIndex writes the file; searchEntries joins the symbols onto the
@@ -173,7 +161,7 @@ export default {
     },
 
     // Write tB/symbols.json, the symbol index the IDE help add-in reads, from
-    // what symbolPlace placed -- see builder/symbols.mjs; prepDest for the
+    // what symbolPlace placed -- see plugins/twinbasic/symbols.mjs; prepDest for the
     // tree. The file is in the online tree's index (onlineFiles), so checkReport
     // waits for this task (beforeCheck). Declared where it was among the engine's tasks,
     // after searchData.
@@ -205,7 +193,7 @@ export default {
 
     // Write the contributed packages' test projects, packed from
     // test/package-tests/, into the online tree beside each package's section --
-    // see builder/package-tests.mjs. dispatch put their paths in the online
+    // see plugins/twinbasic/package-tests.mjs. dispatch put their paths in the online
     // tree's index (packs), so checkReport waits for this task (beforeCheck).
     // --dry-run writes nothing, and a tree whose config declares no
     // package_tests (the test fixtures) packs nothing. A failure is reported and
@@ -272,7 +260,7 @@ export default {
 
     // Write the help add-in's project file, packed from add-in/, into the online
     // tree at the path _config.yml's addin_project names -- see
-    // builder/addin-project.mjs. After symbolIndex because the project carries the
+    // plugins/twinbasic/addin-project.mjs. After symbolIndex because the project carries the
     // index this build wrote, and after offlineArchive because it carries the archive
     // that task wrote (none when it wrote none). dispatch put the path in the
     // online tree's index (onlineFiles), so checkReport waits for this task (beforeCheck). --dry-run

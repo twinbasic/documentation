@@ -602,7 +602,7 @@ describe("buildApi on indexer/sample.twinpack", () => {
   });
 });
 
-// ------------------------------------------- builder/package-api.json (derive)
+// ------------------------------------------- plugins/twinbasic/package-api.json (derive)
 
 describe("derivePackageApi", () => {
   const sample = readPackageFiles(readFileSync(SAMPLE));

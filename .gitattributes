@@ -23,7 +23,7 @@ wisdom/extract/workflow.mjs text eol=lf
 indexer/snapshots/** -text
 
 # The help add-in's resources are checked out byte for byte: every build compares its
-# copy of the symbol index with the LF file it writes (builder/addin-index.mjs).
+# copy of the symbol index with the LF file it writes (plugins/twinbasic/addin-index.mjs).
 add-in/Resources/** -text
 
 # tbCairo's vcpkg overlay port is checked out byte for byte: its patches apply to the LF

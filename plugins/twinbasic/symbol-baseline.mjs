@@ -11,7 +11,7 @@
 // build can see that: the link check only follows links made inside the tree,
 // and the reworded heading's own page is fine.
 //
-// So builder/symbol-baseline.json lists every URL the index has published, and
+// So plugins/twinbasic/symbol-baseline.json lists every URL the index has published, and
 // the build compares, the way builder/page-baseline.mjs compares page counts:
 //
 //   a URL gone      the build fails and names it
@@ -31,7 +31,7 @@
 // half-typed heading; never from a build into another --dest, someone's
 // private copy; and only for the source tree the list describes.
 
-import { checkBaseline } from "./baseline.mjs";
+import { checkBaseline } from "../../builder/baseline.mjs";
 
 export const SYMBOL_BASELINE_PATH = new URL("./symbol-baseline.json", import.meta.url);
 

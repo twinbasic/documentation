@@ -10,10 +10,10 @@
 // grammars (SHIKI_LANGS) and no colours:
 //
 //   highlight:
-//     themes: builder/themes
+//     themes: plugins/twinbasic/themes
 //     theme_reader: plugins/twinbasic/ide-theme.mjs
 //     grammars:
-//       - file: builder/twinbasic.tmLanguage.json
+//       - file: plugins/twinbasic/twinbasic.tmLanguage.json
 //         aliases: [tb, twinbasic, vb, vba]   # fence labels that select it
 //
 // Wrapper shape (matches what the chrome's CSS selectors target):

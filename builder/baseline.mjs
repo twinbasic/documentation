@@ -1,4 +1,4 @@
-// The drift guard builder/page-baseline.mjs and builder/symbol-baseline.mjs
+// The drift guard builder/page-baseline.mjs and plugins/twinbasic/symbol-baseline.mjs
 // share. A committed JSON file records what the last build of the
 // documentation published, and each build compares what it publishes with it:
 //

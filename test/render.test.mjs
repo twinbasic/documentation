@@ -6,7 +6,7 @@
 // builder/theme-pictures.mjs); and for a diagram's SVG as it is inlined, its
 // boxes linking or not (builder/inline-diagram.mjs), on what Graphviz itself
 // writes; and for a callout's label, `> [!WARNING] BETA 1005`
-// (lib/callout-labels.mjs, read by the twinBASIC plug-in's render module);
+// (plugins/twinbasic/callout-labels.mjs, read by the twinBASIC plug-in's render module);
 // and for a page shortcut, `tb:Errors#error-5`
 // (relativeLinksPlugin, buildLinkTables); and for the links in a page's markdown
 // copy, which go to the copies of the pages the HTML's links reach
@@ -35,7 +35,7 @@ import { readPiece } from "../builder/discover-read.mjs";
 import { isWebsiteOnlyLink, rewriteHtml, websiteOf } from "../builder/offline-rewrite.mjs";
 import { permalinkToDestPath } from "../builder/paths.mjs";
 import { attributionOf, attributionsOf, earlyScript } from "../builder/template.mjs";
-import { calloutLabelsOf, packageVersionsOf, parseCalloutLabel } from "../lib/callout-labels.mjs";
+import { calloutLabelsOf, packageVersionsOf, parseCalloutLabel } from "../plugins/twinbasic/callout-labels.mjs";
 import twinbasicRender from "../plugins/twinbasic/render.mjs";
 import {
   applyPreRenderRewrites,

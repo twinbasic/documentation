@@ -268,7 +268,7 @@ narrowed to a UserControl of our own.
   atoms stay flat; private memory grows by about 30 KB a load and the time of a load grows
   linearly, so each load leaves something on a list that a later load goes through. Not
   narrowed: a UserControl of our own, win64, a built exe, where the process waits.
-  `package_tests` avoids it with `CASES_PER_IDE` (`lib/package-tests.mjs`).
+  `package_tests` avoids it with `CASES_PER_IDE` (`plugins/twinbasic/package-test-projects.mjs`).
 - **Some VBCCR18 controls leave handles behind at each load and unload** of their form (win32,
   `GetGuiResources`, 300 loads): Animation, ImageList and SysInfo 4 GDI and 1 USER a load;
   FrameW and WindowedLabel 2 GDI; LinkLabel 1 GDI. They do not cause the stop above. Not

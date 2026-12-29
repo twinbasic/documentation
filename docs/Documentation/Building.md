@@ -119,7 +119,7 @@ A healthy run prints no `book:` line under its `pdf:` summary. That line warns a
 Three more things are normal:
 
 - A page-count **rise** rewrites `builder/page-baseline.json` and says so in the log. Commit the file.
-- A new heading on a reference page does the same to `builder/symbol-baseline.json`, for the [symbol index](#the-symbol-index), and to the help add-in's copy of the index.
+- A new heading on a reference page does the same to `plugins/twinbasic/symbol-baseline.json`, for the [symbol index](#the-symbol-index), and to the help add-in's copy of the index.
 - `git status` can show a regenerated diagram `.svg` or `gantt.svg`. Both are committed artifacts.
 
 ### When a build stops instead of failing
@@ -255,9 +255,9 @@ A tight constant would fail on every legitimate removal, and a gate that fails o
 
 The build also writes `tB/symbols.json`: every name the reference documents --- statements, operators, attributes, and each package's modules, classes, members and enumeration values --- with the URL of the page or heading that documents it. The IDE help add-in looks up the name under the cursor in it. [Permanent Links](Permanent-Links#the-symbol-index) describes the file.
 
-The entries come from the pages: a page's `permalink:`, and the id the build gave a heading. What the pages cannot say --- the kind of a member, the values of an enumeration --- comes from `builder/package-api.json`, a committed snapshot of what the shipped packages declare. The build never regenerates it, because that needs the packages of a twinBASIC build; the package indexer's [`derive`](Tools-Build#package-api) does, when the reference is re-indexed against a newer build. The summary line gives the number of entries and of public symbols no page documents.
+The entries come from the pages: a page's `permalink:`, and the id the build gave a heading. What the pages cannot say --- the kind of a member, the values of an enumeration --- comes from `plugins/twinbasic/package-api.json`, a committed snapshot of what the shipped packages declare. The build never regenerates it, because that needs the packages of a twinBASIC build; the package indexer's [`derive`](Tools-Build#package-api) does, when the reference is re-indexed against a newer build. The summary line gives the number of entries and of public symbols no page documents.
 
-An installed add-in keeps its copy of the index, so a URL the index has given out must keep resolving. A page URL is protected by `redirect_from:`, but an anchor is not: rewording `### Add` to `### Add method` moves `#add` to `#add-method`, and the link check does not notice. So `builder/symbol-baseline.json` lists every URL the index has published, and a build that loses one fails:
+An installed add-in keeps its copy of the index, so a URL the index has given out must keep resolving. A page URL is protected by `redirect_from:`, but an anchor is not: rewording `### Add` to `### Add method` moves `#add` to `#add-method`, and the link check does not notice. So `plugins/twinbasic/symbol-baseline.json` lists every URL the index has published, and a build that loses one fails:
 
     ERROR: 1 URL(s) the symbol index has published are no longer in it:
              /tB/Packages/tbIDE/ToolWindows#add

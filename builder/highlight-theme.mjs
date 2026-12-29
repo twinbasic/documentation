@@ -9,7 +9,7 @@
 // _config.yml's `highlight:` names the two, relative to the project root; a site
 // that names neither gets no colours:
 //
-//   themes: builder/themes                          the folder of its theme files
+//   themes: plugins/twinbasic/themes                the folder of its theme files
 //   theme_reader: plugins/twinbasic/ide-theme.mjs   what reads them
 //
 // The reader default-exports `async (dir) => theme`, `dir` the folder, absolute:
@@ -276,7 +276,7 @@ export async function loadHighlightTheme(highlight, root = PROJECT_ROOT) {
     `/* ${name} syntax-highlight palette. Generated from\n` +
     `   ${files.map((file) => `${shownDir}/${file}`).join(" + ")} by\n` +
     "   builder/highlight-theme.mjs. Do not hand-edit; regenerate by\n" +
-    "   running build.bat. */\n\n" +
+    "   running the build. */\n\n" +
     "/* Light palette (root). */\n";
   css += renderPalette((cls) => `.highlight .${cls}`, light, CODE_BG.light);
 

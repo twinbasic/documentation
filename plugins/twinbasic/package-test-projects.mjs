@@ -1,6 +1,6 @@
 // The documentation's package test projects, test/package-tests/<Package>/: what goes into each
 // one. Two users: scripts/package_tests.mjs, which runs them with the package embedded, and the
-// build's packageTests task (builder/package-tests.mjs), which publishes each one without the
+// build's packageTests task (plugins/twinbasic/package-tests.mjs), which publishes each one without the
 // package's code as <Package>-tests.twinproj beside the package's section, for a reader or the
 // package's author to open with the package linked, and run. test/package-tests/README.md says
 // how a project is laid out.

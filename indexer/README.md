@@ -256,7 +256,7 @@ A current `api.json` is needed: `analyze` stops (exit 2) at a package
 whose file is in an older format, and `sync` writes it again.
 
 **Callouts to check again.** A callout's label (`> [!WARNING] 1.0.0.4`,
-`> [!NOTE] BETA 1005`; `lib/callout-labels.mjs`) says what it is true of.
+`> [!NOTE] BETA 1005`; `plugins/twinbasic/callout-labels.mjs`) says what it is true of.
 When the store holds a version of a package other than its section's
 `indexed_from`, the package's report has a `recheck_callout` task for each
 callout of the section labelled with another version (`file`, `line`,
@@ -338,7 +338,7 @@ workflow `draft/workflow.mjs` takes; see [WIP.Indexer.md](../WIP.Indexer.md).
 node indexer/twin-index.mjs derive [--check] [--out <file>] [--ide <path> | --release]
 ```
 
-Writes `builder/package-api.json`, the package half of the documentation's
+Writes `plugins/twinbasic/package-api.json`, the package half of the documentation's
 symbol index ([WIP.HelpAddin.md](../WIP.HelpAddin.md#stage-3-the-symbol-index-generated-by-the-docs-build)),
 from every built-in and default package of the build the default and
 built-in sections are [pinned](#pinned-versions) at: from its install,
@@ -569,7 +569,7 @@ That is 3.2 MB as the files are, about 360 KB compressed. The project name insid
 the files (`project` in `api.json`) is not always the package's:
 `TwinBasicAssertions` is the project `Assert`, `AppGlobalClassObject` is
 `AppGlobalClassProject` and the three CEF packages are `cefPackage`. The
-builder's `PACKAGE_FOLDERS` in `builder/symbols.mjs` is the same list by
+builder's `PACKAGE_FOLDERS` in `plugins/twinbasic/symbols.mjs` is the same list by
 project name.
 
 **One API, several builds.** The three CEF packages in an install,
@@ -612,7 +612,7 @@ sync  -->  analyze  -->  draft  -->  write the pages  -->  verify  -->  review
    with the `document-symbol` skill, or with the `draft/workflow.mjs`
    Claude Code workflow, from the plans; then set `indexed_from`, run
    `sync` (which writes the snapshots of the new pins) and `derive`, and
-   commit the new snapshots and `builder/package-api.json` with the pages
+   commit the new snapshots and `plugins/twinbasic/package-api.json` with the pages
 5. **verify** — `build.bat`, `check.bat` (the existing builder), and
    `examples.bat` for the new samples
 6. **review** — the developer reviews and commits
@@ -637,7 +637,7 @@ indexer/
     zip-reader.mjs             Minimal ZIP reader (deflate)
     vb6-preprocess.mjs         VB6 -> twinBASIC normalization
     api-model.mjs              files -> api.json, through scripts/lib/twin-api.mjs
-    package-api.mjs            packages -> builder/package-api.json (derive)
+    package-api.mjs            packages -> plugins/twinbasic/package-api.json (derive)
     fingerprint.mjs            the hash of the code api.json depends on, kept beside each one in the store
     doc-pages.mjs              the reference's package sections: package_name, indexed_from, exclusions
     store.mjs                  .packages/ git repo lifecycle, sync state, what the store holds

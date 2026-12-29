@@ -9,7 +9,7 @@
 // single-file ones do not, and VBA's package page is `/tB/Packages/VBA` with
 // neither -- or that plus the id the build gave a heading, read from the
 // rendered HTML and never computed a second time. What the pages cannot say
-// comes from builder/package-api.json, which `indexer/twin-index.mjs derive`
+// comes from plugins/twinbasic/package-api.json, which `indexer/twin-index.mjs derive`
 // writes from the packages an install ships: the kind of a member that has a
 // page of its own, the values of an enumeration, which type declares a member
 // a page documents, and the interface a CoClass's members are declared on. A
@@ -240,7 +240,7 @@ function pageNames(page) {
  *   symbols?: string[], headings: {level, id, text}[]}[]} o.pages
  *   every page, `src` relative to the source root and `url` its permalink;
  *   only those under /tB/ are read
- * @param {object} o.api  builder/package-api.json, parsed
+ * @param {object} o.api  plugins/twinbasic/package-api.json, parsed
  * @returns {{symbols: object[], interfaces: object, packages: object,
  *   gaps: object[], unplaced: object[]}} `gaps` are public members and types
  *   no page documents, `unplaced` the package pages that gave no entry

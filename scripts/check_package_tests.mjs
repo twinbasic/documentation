@@ -54,7 +54,7 @@ import {
   RUNALL_FILE,
   templateSettings,
   testSources,
-} from "../lib/package-tests.mjs";
+} from "../plugins/twinbasic/package-test-projects.mjs";
 import { REPO_ROOT } from "../lib/repo-paths.mjs";
 import { createProbes } from "./lib/gate-probes.mjs";
 import { findCases, judgeCompiles } from "./lib/tb-tests.mjs";

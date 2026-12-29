@@ -23,7 +23,7 @@ test/package-tests/
 
 A project has no `Settings` of its own: it takes the package's sample template's,
 `test/example-projects/contributed-<Package>/Settings`, which names the version the section
-documents (`lib/package-tests.mjs`). So a section moved to a new version moves its test project
+documents (`plugins/twinbasic/package-test-projects.mjs`). So a section moved to a new version moves its test project
 with it.
 
 ## Writing a case
@@ -159,7 +159,7 @@ not published; the cases are judged against `expect.json` as usual, and `--updat
 it. The tree is staged by `scripts/lib/local-package.mjs`, which leaves out the default packages
 the IDE exports into its `Packages/`.
 
-`--all-packages` leaves out the packages in `ALL_PACKAGES_SKIP` (`lib/package-tests.mjs`),
+`--all-packages` leaves out the packages in `ALL_PACKAGES_SKIP` (`plugins/twinbasic/package-test-projects.mjs`),
 which run only when named: GdiPlus (owner), whose known defects include cases that never return.
 A package is named in any case. With no package named and no `--all-packages`, the run is
 refused and lists the packages that have a test project.
@@ -181,7 +181,7 @@ until it ends, so `tbrun` reports the cases after it `not run` and the run sends
 new IDE. A slow case that is meant to return is kept well under the limit. The run writes `RunAll.twin` again
 whenever the cases or `expect.json` change.
 
-A package in `CASES_PER_IDE` (`lib/package-tests.mjs`) gets a new IDE every so many cases:
+A package in `CASES_PER_IDE` (`plugins/twinbasic/package-test-projects.mjs`) gets a new IDE every so many cases:
 VBCCR18, whose controls a process can load only about ten thousand times
 ([WIP.VBCCR18.md](../../WIP.VBCCR18.md), *Samples and test cases*).
 
@@ -240,7 +240,7 @@ Rules (owner):
   also has a page in the package's section (`docs/Reference/Contributed/tbKMode/Verifier.md`),
   linked from the landing page's See Also and *Test cases*, and a card on the Downloads page.
 - **A published tool needs nothing outside its zip.** Its folder's `publish.json` makes the build
-  zip it as `<zip>` beside the package's section (`builder/package-tests.mjs`): every file of the
+  zip it as `<zip>` beside the package's section (`plugins/twinbasic/package-tests.mjs`): every file of the
   folder but `publish.json`, under `<folder>/`; `rewrite` replaces a file's text, and `vendor` adds
   a file from outside the folder (its `from` relative to the tool's folder). tbKMode's verifier is
   given a copy of the shared twinBASIC scanner this way, so the repository keeps one scanner and

@@ -1187,7 +1187,7 @@ bad(
   bad(tool, ["bogus", "--query=1"], "--query takes no value\n");
   // derive covers every package and has options of its own. Each of its cases
   // carries --check, so that one whose refusal stopped firing would read the
-  // install and compare, never write builder/package-api.json.
+  // install and compare, never write plugins/twinbasic/package-api.json.
   bad(tool, ["derive", "--check", "--package", "VBA"], "--package does not apply to derive\n");
   bad(tool, ["derive", "--check", "--packages", "VBA,VB"], "--packages does not apply to derive\n");
   bad(tool, ["derive", "--check", "--all"], "--all does not apply to derive\n");

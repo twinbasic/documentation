@@ -292,7 +292,7 @@ The full accounting is in [WIP.Build.md](WIP.Build.md).
 leaves. `sync` indexes every package's sources into an `api.json`; `analyze` compares the
 current ones with the snapshots committed in `indexer/snapshots/` (those of the build each
 section's `indexed_from` names) and lists the public symbols to create, update and remove, in
-`indexer/.packages/report.json`; `derive` writes `builder/package-api.json`, the package half
+`indexer/.packages/report.json`; `derive` writes `plugins/twinbasic/package-api.json`, the package half
 of the build's symbol index. It needs a twinBASIC install (or `--release`, for a machine
 without one), is outside every gate and CI, and is documented in
 [Tools-Build](docs/Documentation/Tools-Build.md#twin-index) and

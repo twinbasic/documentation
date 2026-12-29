@@ -281,7 +281,7 @@ digraph tools_groups {
     b7 [URL="Tools-Build#build-dot-metrics"
         tooltip="Measures the advance widths of Inter in a browser and writes builder/inter-metrics.json, which the build installs into Graphviz before it lays out a diagram."]
     b8 [URL="Tools-Build#twin-index"
-        tooltip="Indexes the twinBASIC packages into api.json snapshots, lists the symbols that the reference has still to document, change or remove, and writes builder/package-api.json for the symbol index."]
+        tooltip="Indexes the twinBASIC packages into api.json snapshots, lists the symbols that the reference has still to document, change or remove, and writes plugins/twinbasic/package-api.json for the symbol index."]
 
     s1  [URL="Tools-Site-Checks#check-links"
          tooltip="Checks the links of a built tree on the filesystem, plus optional integrity checks. Several passes run in parallel."]
