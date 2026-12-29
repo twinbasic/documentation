@@ -659,10 +659,20 @@ early, not after it has set.
    - **Step 2, the favicon**: the docs theme linked `/favicon.png` in a site that has none, a broken
      link in the engine's own. A theme's `prepare` is given the site's files, and it links the one
      that is there. Output differs on the two pages that describe `prepare`.
+   - **Step 3, pages from another folder**, compared identical: `pages: true` on an entry of
+     `source_folders:`. A page's `srcRel` is its path in the site, so links, the nav and the counts need
+     nothing new. Its edit link comes from the entry's own `gh_edit_*` keys, and there is none without a
+     `gh_edit_source`, since the site's would lead to a file that is not there. The folder's diagrams are
+     rendered too. Two pages with one path or one output file are now refused in any site; the last one
+     won before. Tried by moving the nine **A** pages of `docs/Documentation/` to
+     `modules/twinDocs/docs/Documentation/`: only their edit links differed.
 
    **Next, in this order:**
-   - **Pages from another folder.** `source_folders:` publishes a markdown file as a file, not as a
-     page, so the engine has no way yet to publish the submodule's pages in this site.
+   - **The gates that find pages themselves** read `docs/` alone: `check_code_regions.mjs`,
+     `convert_em_dash_separators.mjs`, `check_dot_fit.mjs` and `check_tree_fresh.mjs` (whose
+     `freshness.sources` can name the folder). They have to read the source folders with pages too, or
+     the public pages leave every gate when they move. `check_gate_lists.mjs` reads
+     `docs/Documentation/` as `twindocs.site.mjs` tells it.
    - **The public pages** move to the engine's `docs/`: the **A** rows of `docs/Documentation/` in
      [WIP.EngineBoundary.md](WIP.EngineBoundary.md#docs). `Tools.md` stays, and so does what the others
      say of this site's own gates and tools, `Tools-Toolchain-Tests.md` above all. Their paths say

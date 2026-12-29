@@ -29,7 +29,8 @@ The inventory creates one page object per `.md` or `.html` source file with pars
 | Field | Added by | Type | Description |
 |---|---|---|---|
 | `srcPath` | `discover` | `string` | Absolute filesystem path of the source file. |
-| `srcRel` | `discover` | `string` | POSIX-style path relative to `srcRoot`, e.g. `Reference/Core/Dim.md`. |
+| `srcRel` | `discover` | `string` | POSIX-style path relative to `srcRoot`, e.g. `Reference/Core/Dim.md`. For a page from a folder of `source_folders:`, its path under that folder's `dest`: links and the build's messages use it as if the file were there. |
+| `folder` | `discover` | `object\|undefined` | Set only on a page from a folder of `source_folders:`: `rel`, its path in the folder, and `edit`, the folder's own `gh_edit_*` keys, from which the docs theme makes the page's edit link. |
 | `ext` | `discover` | `string` | Lowercase file extension: `.md` or `.html`. |
 | `frontmatter` | `discover` | `object` | Parsed YAML frontmatter. A leading UTF-8 BOM is stripped first (it would otherwise hide the frontmatter and file the page as a static asset). An unquoted value that ends in `#` gets a `discover:` warning naming its file and line, since YAML reads `#` after a space as a comment. Only named keys are read, so an unrecognised key such as a package page's `indexed_from` is inert. |
 | `rawContent` | `discover` | `string` | Body text after the frontmatter block. |
@@ -223,7 +224,7 @@ discoverList.execute({ config: { config } }, ctx) →
   { pieces, statics, pairs }
 ```
 
-Calls `listSources(srcRoot, config.exclude ?? [])` then `listSourceFolders` for the folders that `source_folders:` names, and then `cutPieces(listing, count, extra)`, all from `discover.mjs`. `extra` is the `bundle_extra` files and the files of those folders. `count` is `discoverPieces(workerCount)`: four on a machine with eight or more logical CPUs, two below that, one on a machine with one lane. Each piece is `{ pageRels, statSrcs, pairs }`: every `count`-th `.md` or `.html` file, static file and picture pair, so that each piece has its share of every folder. The `extra` files are among the static files, and a light picture is paired with its dark one wherever the two are. `statics` and `pairs` are what `discover` needs to put the results in order.
+Calls `listSources(srcRoot, config.exclude ?? [])` then `listSourceFolders` for the folders that `source_folders:` names, and then `cutPieces(listing, count, extra, pageFiles)`, all from `discover.mjs`. `extra` is the `bundle_extra` files and the static files of those folders, and `pageFiles` the `.md` and `.html` files of the folders with `pages: true`. `count` is `discoverPieces(workerCount)`: four on a machine with eight or more logical CPUs, two below that, one on a machine with one lane. Each piece is `{ pageRels, pageFiles, statSrcs, pairs }`: every `count`-th `.md` or `.html` file, static file and picture pair, so that each piece has its share of every folder. The `extra` files are among the static files, and a light picture is paired with its dark one wherever the two are. `statics` and `pairs` are what `discover` needs to put the results in order.
 
 `submit()` calls `fanOut` with the pieces as payloads, handler `discoverRead`, join `discover` and the highest priority of any lane task.
 
@@ -252,7 +253,7 @@ discover.execute(inputs, ctx) →
   { pages, staticFiles, config, pictureSizes, pageText }
 ```
 
-Calls `assemble(srcRoot, plan, results)` from `discover.mjs` with `discoverList`'s plan and each piece's result; a piece that is missing throws. `assemble` sorts the pages by file name and then by path, the static files by path, and puts the `bundle_extra` and `source_folders` files after them. The task **throws** if two static files have the same path in the site. It then runs `unpublishableSourceFiles` from `publish-policy.mjs` over the static files and **throws** if anything is not a publishable type, before any write, and throws for a light picture with no dark one. `pageText` holds each piece's text buffer and, for each page's `srcRel`, the piece, offset and length of its text. `submit()` broadcasts each buffer to the lanes as the task data `"pageText:<piece>"`, keeps the places as `state.pageTextAt` for `dispatch`, writes the other four fields to `SharedState` and populates `state.pageByDest`.
+Calls `assemble(srcRoot, plan, results)` from `discover.mjs` with `discoverList`'s plan and each piece's result; a piece that is missing throws. `assemble` sorts the pages by file name and then by path, the static files by path, and puts the `bundle_extra` and `source_folders` files after them. The task **throws** if two static files have the same path in the site, or two pages the same `srcRel` or the same output file. It then runs `unpublishableSourceFiles` from `publish-policy.mjs` over the static files and **throws** if anything is not a publishable type, before any write, and throws for a light picture with no dark one. `pageText` holds each piece's text buffer and, for each page's `srcRel`, the piece, offset and length of its text. `submit()` broadcasts each buffer to the lanes as the task data `"pageText:<piece>"`, keeps the places as `state.pageTextAt` for `dispatch`, writes the other four fields to `SharedState` and populates `state.pageByDest`.
 
 ### `vendorAssets` (main)
 
@@ -283,7 +284,7 @@ Calls `computeNav(state.pages, state.site.config)` from `nav.mjs` and puts the t
 dot.expected = ["discoverList"]
 ```
 
-Handler calls `regenerateDot(srcRoot)`. It finds `*.dot` files at any depth under `<srcRoot>` (skipping underscore-prefixed directories, which hold build output), compares mtimes against the `.svg` siblings, calls `Graphviz.load()` once, installs Inter's width table via `applyInterMetrics()`, then runs `gv.dot(src)` per stale source. Returns `dotStats` (`processed`, `regenerated`, `failed`, `setupSkipped?`, `svgFiles[]`); `submit()` appends the new SVG descriptors to `state.staticFiles`. Rendering takes under a millisecond per diagram after a one-time `Graphviz.load()` of about 50 ms.
+Handler calls `regenerateDot(srcRoot, folders)`, where `folders` is the `source_folders:` entries with `pages: true`, from the task data `"pageFolders"`. It finds `*.dot` files at any depth under `<srcRoot>` and those folders (skipping underscore-prefixed directories, which hold build output), compares mtimes against the `.svg` siblings, calls `Graphviz.load()` once, installs Inter's width table via `applyInterMetrics()`, then runs `gv.dot(src)` per stale source. Returns `dotStats` (`processed`, `regenerated`, `failed`, `setupSkipped?`, `svgFiles[]`); `submit()` appends the new SVG descriptors to `state.staticFiles`. Rendering takes under a millisecond per diagram after a one-time `Graphviz.load()` of about 50 ms.
 
 ### `buildInit` (main)
 
@@ -838,18 +839,18 @@ The pure core shared by the build's check and the standalone [`modules/twinDocs/
 | Symbol | Signature | Description |
 |---|---|---|
 | `listSources` | `(srcRoot, ignore) → Promise<{ pageRels, otherRels }>` | The files under the source root that `ignore` does not leave out, sorted: the `.md` and `.html` files, and the others. |
-| `cutPieces` | `(listing, count, extra?) → { pieces, statics, pairs }` | The listing in `count` pieces for `readPiece`, with the files from outside the tree (`extra`) among the static files, and what `assemble` needs. |
+| `cutPieces` | `(listing, count, extra?, pageFiles?) → { pieces, statics, pairs }` | The listing in `count` pieces for `readPiece`, with the static files from outside the tree (`extra`) among the static files and the page files from outside it (`pageFiles`), and what `assemble` needs. |
 | `assemble` | `(srcRoot, plan, results) → { pages, staticFiles, pictureSizes }` | The inventory, from `cutPieces`' plan and each piece's result: the two sorted arrays and the picture pairs' sizes. |
 | `discover` | `(srcRoot, ignore) → Promise<{ pages, staticFiles }>` | The same steps in one call and one piece, without `bundle_extra` and `source_folders`, for the tools that have no lanes. |
-| `sourceFoldersOf` | `(config) → { src, dest }[]` | The folders outside the source tree that `source_folders:` names, for a site that keeps its assets beside its pages: `src` relative to the source tree, `dest` the folder of the site, empty for its root. This site names none. |
-| `listSourceFolders` | `(srcRoot, folders, ignore) → Promise<{ src, dest }[]>` | Every file of those folders that `ignore` does not leave out, as `cutPieces` takes its `extra`. Unlike a `bundle_extra` file, each is held to the publish allowlist. |
-| `assertOneSourceEach` | `(staticFiles) → void` | Throws when two static files have the same path in the site, naming both. |
+| `sourceFoldersOf` | `(config) → { src, dest, pages, edit }[]` | The folders outside the source tree that `source_folders:` names, for a site that keeps its assets beside its pages or publishes another repository's pages: `src` relative to the source tree, `dest` the folder of the site, empty for its root. With `pages: true` the folder's `.md` and `.html` files with frontmatter are pages; without it they are static files. `edit` is the entry's `gh_edit_*` keys: the folder's pages have an edit link only if it gives `gh_edit_source`. This site names no folder. |
+| `listSourceFolders` | `(srcRoot, folders, ignore) → Promise<{ files, pageFiles }>` | Every file of those folders that `ignore` does not leave out, as `cutPieces` takes its `extra` and its `pageFiles`. Unlike a `bundle_extra` file, each static file is held to the publish allowlist. |
+| `assertOneSourceEach` | `(files, key?) → void` | Throws when two files have the same path in the site, naming both. `key` is the field that holds the path: `destRel` for static files, the default, and `srcRel` or `destPath` for pages. |
 
 ### `discover-read.mjs`
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `readPiece` | `(srcRoot, { pageRels, statSrcs, pairs }) → { pages, plain, warnings, sizes, pairSizes }` | Reads one piece, synchronously: the pages, the files with no frontmatter, the warnings to print, each static file's size and each pair's `[lightW, lightH, darkW, darkH]` or `null`. |
+| `readPiece` | `(srcRoot, { pageRels, pageFiles?, statSrcs, pairs }) → { pages, plain, warnings, sizes, pairSizes }` | Reads one piece, synchronously: the pages, the files with no frontmatter, the warnings to print, each static file's size and each pair's `[lightW, lightH, darkW, darkH]` or `null`. |
 | `packPageText` | `(pages) → { sab, spans }` | The pages' `rawContent` as UTF-8 in one `SharedArrayBuffer`; `spans` holds each page's offset and length in bytes, two numbers a page. Runs on the lane that read the pages. |
 | `pageText` | `(sab, offset, length) → string` | One page's text, read back. Runs on the lane that renders the page. |
 | `PAGE_EXT` | `RegExp` | The extensions of a file that may be a page: `.md` and `.html`. |
@@ -952,7 +953,7 @@ Both HTML escapers convert a value that is not a string with `String` first.
 
 | Symbol | Signature | Description |
 |---|---|---|
-| `regenerateDot` | `(srcRoot) → Promise<{ processed, regenerated, failed, setupSkipped?, svgFiles }>` | Regenerates stale `.dot` → `.svg` via the WASM build of Graphviz (`@hpcc-js/wasm-graphviz`). `svgFiles` is the appendable static-file descriptor list. |
+| `regenerateDot` | `(srcRoot, folders?) → Promise<{ processed, regenerated, failed, setupSkipped?, svgFiles }>` | Regenerates stale `.dot` → `.svg`, in the source tree and in `folders`, via the WASM build of Graphviz (`@hpcc-js/wasm-graphviz`). `svgFiles` is the appendable static-file descriptor list. |
 | `listDotSources` | `(srcRoot) → Promise<string[]>` | Every `.dot` under `srcRoot` at any depth, sorted, each path joined onto `srcRoot`, skipping entries whose names start with `_` or `.`. `modules/twinDocs/scripts/check_dot_fit.mjs` uses it to find diagrams. |
 
 ### `scss.mjs`
