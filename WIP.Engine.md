@@ -14,8 +14,8 @@ and nobody has looked into it yet.
 - **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`, level
   with `staging`), built, with its `node_modules` junction. The owner has the finished steps
   fast-forwarded to `staging` as they are done (2026-12-29); pushing is the owner's.
-- **The add-in lanes ran before step 18 moved the modules**, and not since: the help add-in's
-  passed on BETA 1064. Run them again before a step that touches what the add-in reads.
+- **The help add-in's lanes passed after phase 4** (2026-12-29, BETA 1067): `help`, `help-offline`,
+  `keys-help` and `symbols`. Run them again after a step that touches what the add-in reads.
 
 ## Scope
 
