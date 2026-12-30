@@ -50,7 +50,7 @@ Each marked sample is generated into its own `Module tbx_<hash>`, packed with a 
 | `--fresh` | Start a new IDE for every project, as `tbbuild` does, instead of opening each lane's projects one after another in one IDE. It reports the same findings, more slowly. It cannot be given with `--census` or `--report`, which start no IDE. |
 | `--verbose` | Report warnings as well as errors. Only errors ever fail the run. |
 | `--json` | One object on stdout; every report line moves to stderr. |
-| `--drover` | Run under Drover, as [`drover_one.mjs`](Tools-Compiler#drover-one) runs a command, as the one unit of `jobs/one-wide.job.json`, which asks for a width of the processors: `--jobs` is then at most the width given. |
+| `--drover` | Run under Drover, as [`drover_one.mjs`](Tools-Compiler#drover-one) runs a command with `--wide`, in a job that asks for a width of the processors: `--jobs` is then at most the width given. |
 
 **Templates live in `test/example-projects/`**, one directory per template, each an exported project tree --- a `Settings` file and a `Sources/` folder. A fence names one with `project=`.
 
@@ -86,7 +86,7 @@ The run's console output is captured as [`tbrun.mjs`](Tools-Compiler#tbrun) capt
 
 **A template whose package builds for one target alone builds every batch for that target**: `TEMPLATE_ARCH` in `scripts/lib/example-batches.mjs` names it. `contributed-tbSkiaPackage` is built for win64, compile-only samples and run samples alike, since that package stops a 32-bit build with `#Error`; its samples need no `arch=`.
 
-**A probe is a sample the reader never sees.** A fence marked `probe` is not rendered, as a `hidden` one is not, but it is a sample of its own, built (and with `check_run` run and judged) as any other is, where a `hidden` fence is context that only travels with the page's samples. It checks a statement the page makes in prose or in a callout, whose code would tell the reader nothing: that a `Declare` of msvbvm60's `GetMem4` works in a 64-bit build, or that a conversion draws no warning, with the warning made an error by `[EnforceErrors]` in a probe that must compile. A probe has an `id=`, and a [marker](Tools-Toolchain-Tests#check-callout-evidence) beside the statement names it, `<!-- test: sample <id> -->`; a probe no marker names fails `test.bat`. One marked `hidden` too, or with no `id=`, is refused.
+**A probe is a sample the reader never sees.** A fence marked `probe` is not rendered, as a `hidden` one is not, but it is a sample of its own, built (and with `check_run` run and judged) as any other is, where a `hidden` fence is context that only travels with the page's samples. It checks a statement the page makes in prose or in a callout, whose code would tell the reader nothing: that a `Declare` of msvbvm60's `GetMem4` works in a 64-bit build, or that a conversion draws no warning, with the warning made an error by `[EnforceErrors]` in a probe that must compile. A probe has an `id=`, and a [marker](Tools-Documentation#check-callout-evidence) beside the statement names it, `<!-- test: sample <id> -->`; a probe no marker names fails `test.bat`. One marked `hidden` too, or with no `id=`, is refused.
 {: #probes }
 
     FAIL  docs/Reference/Default/VBA/Strings/InStr.md:77  (Reference/Default/VBA/Strings/InStr.md#3)
@@ -112,7 +112,7 @@ path>` --- in any language, typically ` ```json ` --- is written into the genera
 These files under `scripts/lib/` belong to the tool:
 
 - `tb-fences.mjs` needs no compiler --- fence extraction, the markup and the classifier --- and is where a new key or slot goes.
-- `example-batches.mjs` packs samples into batches, cuts a crashed batch down, and holds the probes, which run before every run and in [`example-batches.test.mjs`](Tools-Toolchain-Tests#example-batches-test).
+- `example-batches.mjs` packs samples into batches, cuts a crashed batch down, and holds the probes, which run before every run and in [`example-batches.test.mjs`](Tools-Documentation#example-batches-test).
 - `example-run.mjs` is what `check_run` needs without an IDE: which samples may be run, what a sample says it prints, the generated dispatcher, and the reading of the run's markers.
 - `tb-install.mjs` finds the IDE and the compiler beside it, and is shared with the two other IDE-driving tools.
 - `twinserv-cache.mjs` keeps the packages a template embeds in `%LOCALAPPDATA%\tb-twinserv`, shared with [`package_tests.mjs`](#package-tests) and `shoot_docs.mjs`: each version downloaded from TWINSERV once, and its tree unpacked again whenever it no longer holds exactly the files, at the sizes, that the manifest written beside it lists.
@@ -144,7 +144,7 @@ A case that the IDE's own process would change is in the package folder's `exe/`
 
 What a package needs from the machine, such as a DLL it declares functions in and does not include, is named to its cases by an `environment.mjs` in the package folder: the tool runs it once for each architecture, before the first case, and gives the variables it returns to every run of the package's cases, in the IDE and in an exe. A case cannot find such a file from `TEMP`, because each IDE has a `TEMP` of its own. libgit2tB's names the folder of `libgit2tB.dll`, and builds the DLL there when it is missing.
 
-A case that never returns stops the compiler. The tool catches it, runs the cases after it again in a new IDE, and from then on, once `expect.json` says so, runs it alone with `--hang-timeout`. A package listed in `CASES_PER_IDE` (`plugins/twinbasic/package-test-projects.mjs`) gets a new IDE every so many cases, for a package whose cases one process cannot all run. `--update` writes `expect.json` from the run, for the architectures run. The run also writes `RunAll.twin` again whenever the cases or `expect.json` change; [`check_package_tests.mjs`](Tools-Toolchain-Tests#check-package-tests) fails while it is out of date.
+A case that never returns stops the compiler. The tool catches it, runs the cases after it again in a new IDE, and from then on, once `expect.json` says so, runs it alone with `--hang-timeout`. A package listed in `CASES_PER_IDE` (`plugins/twinbasic/package-test-projects.mjs`) gets a new IDE every so many cases, for a package whose cases one process cannot all run. `--update` writes `expect.json` from the run, for the architectures run. The run also writes `RunAll.twin` again whenever the cases or `expect.json` change; [`check_package_tests.mjs`](Tools-Documentation#check-package-tests) fails while it is out of date.
 
 The build publishes each project as `<Package>-tests.twinproj` beside the package's section, and the section's landing page links to it. It carries none of the package's code: it references the package as a [linked package](../../Features/Packages/Linked), which the IDE loads from `%APPDATA%\twinBASIC\packages`. With the package's file there, the project's `Sub Main` runs every case and prints `PASS`, `FAIL` or `SKIP` for each in the DEBUG CONSOLE.
 

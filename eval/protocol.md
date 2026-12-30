@@ -35,7 +35,7 @@ other shell command is. A search term that starts with a dash goes after `--`.
 
 It prints ranked results as title + URL + snippet. A URL like
 `/Documentation/Development/Extending#adding-a-pipeline-task` corresponds to the corpus file
-`docs/Documentation/Extending.md`: to open a result, find the file whose frontmatter
+`modules/twinDocs/docs/Documentation/Extending.md`: to open a result, find the file whose frontmatter
 `permalink:` matches the URL. A grep for the permalink is fine for that, and does not count
 as full-text search. Only published pages are indexed --- files under `builder/`, `perf/`,
 `test/` and the repository root are NOT reachable this way.

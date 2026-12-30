@@ -7,7 +7,7 @@ reference documentation at docs.twinbasic.com.
 
 This file is the reference for its layout, commands and `api.json`. The
 published account of the tool is its entry in
-[Build and Generation Tools](../docs/Documentation/Tools-Build.md#twin-index);
+[Documentation Tools and Tests](../docs/Documentation/Tools-Documentation.md#twin-index);
 why it is built as it is, and the decisions and open items that still
 matter, are in [WIP.Indexer.md](../WIP.Indexer.md).
 

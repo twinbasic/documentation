@@ -1,6 +1,6 @@
 # Site search experiments
 
-The scripts behind the measurements in [WIP.Search.md](../../WIP.Search.md),
+The scripts behind the measurements in [WIP.Search.md](../../modules/twinDocs/WIP.Search.md),
 kept so the work can be reproduced and continued. They are research tools,
 not part of the build or of `test.bat`. For the maintained tool, see
 [eval/search_quality.mjs](../search_quality.mjs).

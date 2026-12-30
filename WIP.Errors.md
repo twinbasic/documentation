@@ -180,7 +180,7 @@ What `messages.yml` holds:
 ## Tooling
 
 Reference: [`errors.mjs`](docs/Documentation/Tools-Defects.md#errorsmjs) and
-[`check_errors.mjs`](docs/Documentation/Tools-Toolchain-Tests.md#check_errorsmjs). Both
+[`check_errors.mjs`](docs/Documentation/Tools-Documentation.md#check_errorsmjs). Both
 are by hand or in a gate without a runtime (`check_errors.mjs`); `errors.mjs run` needs
 twinBASIC, VB6 and 64-bit Office, and is never CI.
 
@@ -332,7 +332,7 @@ has no file for.
 
 ## How a batch runs
 
-Read first: [WIP.Harness.md](WIP.Harness.md) (`tbbuild`, `tbrun`), [WIP.Build.md](WIP.Build.md)
+Read first: [WIP.Harness.md](WIP.Harness.md) (`tbbuild`, `tbrun`), [WIP.Build.md](modules/twinDocs/WIP.Build.md)
 (gates), [WIP.Authoring.md](WIP.Authoring.md) (page template, *Cross-section linking*,
 *twinBASIC deviations from VBA to flag*), and `scripts/lib/vb6.mjs`'s opening comment
 (driving VB6).

@@ -161,6 +161,21 @@ markdown:
   shortcut_scheme: tb
   hidden_fences: [hidden, probe]
 
+# The build engine's own pages, their diagrams and the placeholder of the build's
+# chart, which are in its repository, the submodule modules/twinDocs, and which its own
+# site publishes too
+# (builder/discover.mjs, sourceFoldersOf). A page there is linked, and named by
+# _book.yml, as if its file were under Documentation/ here.
+source_folders:
+  - src: ../modules/twinDocs/docs/Documentation
+    dest: Documentation
+    pages: true
+    gh_edit_repository: https://github.com/Sunderland-Ober-Consulting/twinDocs/
+    gh_edit_source: docs/Documentation
+  - src: ../modules/twinDocs/docs/assets
+    dest: assets
+    pages: true
+
 # Files written to `_site/` that have no purpose in the offline tree --
 # Pages / crawler metadata and the concatenated `book.html` that feeds
 # the PDF build. tbdocs's Phase 7 skips these when mirroring to

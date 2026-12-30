@@ -133,7 +133,7 @@ With --build or --llvm it then builds the project.
                     with the taskkill command that ends it
   --show, --hide    show the IDE on the desktop, or keep it on a private one
                     (default: hidden, unless TBBUILD_SHOW is set)
-  --drover          run under Drover (WIP.md, Lanes), as jobs/one.job.json
+  --drover          run under Drover (WIP.md, Lanes), as a job of its own
   -h, --help        print this text and exit
 
 Exit codes:

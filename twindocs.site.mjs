@@ -16,7 +16,7 @@ import { ENGINE_GATES } from "./modules/twinDocs/scripts/lib/gates.mjs";
 // The engine's own come first, from modules/twinDocs/scripts/lib/gates.mjs, whose opening comment
 // says what a gate may assume of the others. A new gate of this site goes into the
 // set it belongs to here, with the reason for it above it, a line in Tools.md's
-// list for that set and a row in WIP.Build.md's gate roster.
+// list for that set and a row in WIP.SiteBuild.md's gate roster.
 
 const gates = {
   // The tests the toolchain has to pass, and the reason they are apart from
@@ -159,12 +159,6 @@ const gates = {
     // in CI (CI=true) it fails instead. No tree, no browser, ~4 s, most of
     // it Python starting 30 times.
     "scripts/check_impexp_parity.mjs",
-    // WIP.EngineBoundary.md puts every tracked file in one class (engine,
-    // twinBASIC plug-in or tool, harness, site), and the phases of
-    // WIP.Engine.md move files by it. A file added without a row, a row whose
-    // file is gone, or two rows that disagree would leave it quietly wrong.
-    // Reads git ls-files and the table; its probes plant tables of their own.
-    "scripts/check_engine_boundary.mjs",
   ],
   // The gates that read the built site: every one interrogates docs/ or the
   // tree built from it, so this is the set a content-only change needs.
@@ -439,7 +433,7 @@ const workflows = {
 
 const gateLists = {
   page: "docs/Documentation/Tools.md",
-  folder: "docs/Documentation",
+  folders: ["docs/Documentation", "modules/twinDocs/docs/Documentation"],
   also: ["README.md"],
 };
 

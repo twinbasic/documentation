@@ -11,8 +11,7 @@
 //
 // The clusters side by side in one row must have the same number of node rows.
 // dot spaces its ranks for the whole graph, so where a shorter cluster ends,
-// the gap its border needs opens inside its taller neighbour too. The
-// invisible node cp2 pads the shorter one.
+// the gap its border needs opens inside its taller neighbour too.
 //
 // Every node and cluster label is a link, set in the block at the end so the
 // layout above stays readable: a node to its tool's entry, by the id its
@@ -79,13 +78,12 @@ digraph tools_groups {
         b1 [label="tbdocs"]         b2 [label="build_book_fonts.py"]
         b3 [label="compare_trees"]  b4 [label="survey_tooling"]
         b5 [label="convert_em_dash_separators"] b6 [label="build_fonts.py"]
-        b7 [label="build_dot_metrics"] b8 [label="twin-index"]
-        b9 [label="build_speed"]
-        b1 -> b3 -> b5 -> b7 -> b9
-        b2 -> b4 -> b6 -> b8
+        b7 [label="build_dot_metrics"] b9 [label="build_speed"]
+        b1 -> b3 -> b5 -> b7
+        b2 -> b4 -> b6 -> b9
         { rank=same; b3 b4 }
         { rank=same; b5 b6 }
-        { rank=same; b7 b8 }
+        { rank=same; b7 b9 }
     }
 
     // ---- row 2 ----
@@ -97,8 +95,7 @@ digraph tools_groups {
         s5 [label="check_dot_fit"]      s6 [label="check_a11y"]
         s7 [label="pick_a11y_sample"]   s8 [label="axe-scan"]
         s9 [label="check_a11y_fingerprint"] s10 [label="sweep_a11y"]
-        s11 [label="check_shot_sizes"]
-        s1 -> s3 -> s5 -> s7 -> s9 -> s11
+        s1 -> s3 -> s5 -> s7 -> s9
         s2 -> s4 -> s6 -> s8 -> s10
         { rank=same; s3 s4 }
         { rank=same; s5 s6 }
@@ -127,37 +124,50 @@ digraph tools_groups {
         t3  [label="check_code_regions"]   t4  [label="check_gate_lists"]
         t5  [label="check_ci_workflows"]   t6  [label="check_lint"]
         t7  [label="search.test"]          t8  [label="render.test"]
-        t9  [label="strftime.test"]        t10 [label="png.test"]
-        t11 [label="compact-image.test"]   t12 [label="svgshot.test"]
-        t13 [label="example-batches.test"] t14 [label="ide-folders.test"]
-        t15 [label="addin-project.test"]   t16 [label="check_page_baseline"]
-        t17 [label="check_book_coverage"]  t18 [label="check_symbol_index"]
-        t19 [label="check_twin_parsers"]   t20 [label="check_attribute_sweep"]
-        t21 [label="check_cli"]            t22 [label="typeset.test"]
-        t23 [label="check_impexp_parity"]  t24 [label="check_axe_patch_equiv"]
-        t25 [label="indexer.test"]          t26 [label="check_package_tests"]
-        t27 [label="broker.test"]           t28 [label="ide-js.test"]
-        t29 [label="shot-review.test"]      t30 [label="check_callout_evidence"]
-        t31 [label="discover.test"]             t32 [label="build-speed.test"]
-        t33 [label="wisdom-merge.test"]         t34 [label="webp.test"]
-        t35 [label="run_gates"]                 t36 [label="run-gates.test"]
-        t37 [label="check_engine_boundary"]     t38 [label="tb-automation.test"]
-        t1 -> t5 -> t9  -> t13 -> t17 -> t21 -> t25 -> t29 -> t33 -> t37
-        t2 -> t6 -> t10 -> t14 -> t18 -> t22 -> t26 -> t30 -> t34 -> t38
-        t3 -> t7 -> t11 -> t15 -> t19 -> t23 -> t27 -> t31 -> t35
-        t4 -> t8 -> t12 -> t16 -> t20 -> t24 -> t28 -> t32 -> t36
+        t9  [label="strftime.test"]        t16 [label="check_page_baseline"]
+        t17 [label="check_book_coverage"]  t21 [label="check_cli"]
+        t22 [label="typeset.test"]         t24 [label="check_axe_patch_equiv"]
+        t31 [label="discover.test"]        t32 [label="build-speed.test"]
+        t35 [label="run_gates"]            t36 [label="run-gates.test"]
+        t1 -> t5 -> t9  -> t22 -> t35
+        t2 -> t6 -> t16 -> t24 -> t36
+        t3 -> t7 -> t17 -> t31
+        t4 -> t8 -> t21 -> t32
         { rank=same; t5  t6  t7  t8  }
-        { rank=same; t9  t10 t11 t12 }
-        { rank=same; t13 t14 t15 t16 }
-        { rank=same; t17 t18 t19 t20 }
-        { rank=same; t21 t22 t23 t24 }
-        { rank=same; t25 t26 t27 t28 }
-        { rank=same; t29 t30 t31 t32 }
-        { rank=same; t33 t34 t35 t36 }
-        { rank=same; t37 t38 }
+        { rank=same; t9  t16 t17 t21 }
+        { rank=same; t22 t24 t31 t32 }
+        { rank=same; t35 t36 }
     }
 
     // ---- row 4 ----
+    subgraph cluster_docs {
+        margin=12
+        label="Documentation Tools and Tests"
+        b8  [label="twin-index"]              s11 [label="check_shot_sizes"]
+        t26 [label="check_package_tests"]     t30 [label="check_callout_evidence"]
+        t39 [label="check_errors"]            t18 [label="check_symbol_index"]
+        t19 [label="check_twin_parsers"]      t20 [label="check_attribute_sweep"]
+        t23 [label="check_impexp_parity"]
+        t15 [label="addin-project.test"]      t40 [label="twinbasic-plugin.test"]
+        t25 [label="indexer.test"]            t13 [label="example-batches.test"]
+        t14 [label="ide-folders.test"]        t27 [label="broker.test"]
+        t28 [label="ide-js.test"]             t38 [label="tb-automation.test"]
+        t41 [label="listen.test"]             t10 [label="png.test"]
+        t34 [label="webp.test"]               t11 [label="compact-image.test"]
+        t12 [label="svgshot.test"]            t29 [label="shot-review.test"]
+        t33 [label="wisdom-merge.test"]
+        b8  -> t39 -> t23 -> t25 -> t28 -> t34 -> t33
+        s11 -> t18 -> t13 -> t38 -> t11
+        t26 -> t19 -> t15 -> t14 -> t41 -> t12
+        t30 -> t20 -> t40 -> t27 -> t10 -> t29
+        { rank=same; t39 t18 t19 t20 }
+        { rank=same; t23 t15 t40 }
+        { rank=same; t25 t13 t14 t27 }
+        { rank=same; t28 t38 t41 t10 }
+        { rank=same; t34 t11 t12 t29 }
+    }
+
+    // ---- row 5 ----
     subgraph cluster_samples {
         margin=12
         label="Code Samples and Attributes"
@@ -203,11 +213,13 @@ digraph tools_groups {
     { rank=same; w1 w2 w3 b1 b2 }
     { rank=same; s1 s2 c1 c2 }
     { rank=same; t1 t2 t3 t4 }
+    { rank=same; b8 s11 t26 t30 }
     { rank=same; e1 e2 i1 i2 d1 }
     edge [weight=1]
     w7 -> s1    b7 -> c1
-    s9 -> t1    s10 -> t2   cp2 -> t3   c6 -> t4
-    t29 -> e1   t22 -> i1   t28 -> d1
+    s9 -> t1    s10 -> t2   c8 -> t3    c9 -> t4
+    t35 -> b8   t36 -> s11  t31 -> t26  t32 -> t30
+    t33 -> e1   t11 -> i1   t29 -> d1
 
     // ---- links ----
     // Each link has a tooltip describing the tool or group, which a pointer shows on hover.
@@ -230,7 +242,11 @@ digraph tools_groups {
     }
     subgraph cluster_tests {
         URL="Tools-Toolchain-Tests"
-        tooltip="Covers the tests of the toolchain itself, which test.bat runs and which would still mean something with no page in the tree."
+        tooltip="Covers the tests of the build engine, which test.bat runs and which would still mean something with no page in the tree."
+    }
+    subgraph cluster_docs {
+        URL="Tools-Documentation"
+        tooltip="Covers the package indexer, and the gates and unit tests of the documentation's own tools."
     }
     subgraph cluster_samples {
         URL="Tools-Samples"
@@ -280,7 +296,7 @@ digraph tools_groups {
         tooltip="Regenerates the subset webfonts under builder/themes/docs/assets/fonts/ from pinned upstream releases, verified by SHA-256. Needs Python and a network."]
     b7 [URL="Tools-Build#build-dot-metrics"
         tooltip="Measures the advance widths of Inter in a browser and writes builder/inter-metrics.json, which the build installs into Graphviz before it lays out a diagram."]
-    b8 [URL="Tools-Build#twin-index"
+    b8 [URL="Tools-Documentation#twin-index"
         tooltip="Indexes the twinBASIC packages into api.json snapshots, lists the symbols that the reference has still to document, change or remove, and writes plugins/twinbasic/package-api.json for the symbol index."]
 
     s1  [URL="Tools-Site-Checks#check-links"
@@ -303,7 +319,7 @@ digraph tools_groups {
          tooltip="Gates any change to what the accessibility scan runs, by comparing the findings of two schemes over the full page, theme and viewport matrix."]
     s10 [URL="Tools-Site-Checks#sweep-a11y"
          tooltip="Runs the accessibility scan over every page in both themes and both viewports. It takes about twenty minutes, so no commit gate runs it."]
-    s11 [URL="Tools-Site-Checks#check-shot-sizes"
+    s11 [URL="Tools-Documentation#check-shot-sizes"
          tooltip="Fails a page whose declared size for a screenshot is not the picture's pixels divided by the scale it was taken at."]
 
     c1 [URL="Tools-Compiler#tbbuild"
@@ -341,64 +357,69 @@ digraph tools_groups {
          tooltip="Runs unit tests for the markdown-it plugins in builder/render.mjs, with input that no page holds."]
     t9  [URL="Tools-Toolchain-Tests#strftime-test"
          tooltip="Runs unit tests for the formatter of the Page last modified date, which no build calls."]
-    t10 [URL="Tools-Toolchain-Tests#png-test"
+    t10 [URL="Tools-Documentation#png-test"
          tooltip="Runs unit tests for the PNG reading, writing and comparing that the pictures of a bug reproducer use."]
-    t11 [URL="Tools-Toolchain-Tests#compact-image-test"
+    t11 [URL="Tools-Documentation#compact-image-test"
          tooltip="Runs unit tests for what an embedded image keeps: its pixels and any ownership notice, without the metadata of an editor."]
-    t12 [URL="Tools-Toolchain-Tests#svgshot-test"
+    t12 [URL="Tools-Documentation#svgshot-test"
          tooltip="Runs unit tests for the converter that draws a screenshot of the IDE as SVG."]
-    t13 [URL="Tools-Toolchain-Tests#example-batches-test"
+    t13 [URL="Tools-Documentation#example-batches-test"
          tooltip="Runs the probes of check_examples.mjs under the test runner of Node, with no IDE. They cover how samples are packed and judged."]
-    t14 [URL="Tools-Toolchain-Tests#ide-folders-test"
+    t14 [URL="Tools-Documentation#ide-folders-test"
          tooltip="Runs unit tests for the temp folder and profile an IDE leaves, and that ending the IDE removes them and no other folder."]
-    t15 [URL="Tools-Toolchain-Tests#addin-project-test"
+    t15 [URL="Tools-Documentation#addin-project-test"
          tooltip="Runs unit tests for the packing of the add-in folder of the help add-in into the project file that the build publishes."]
     t16 [URL="Tools-Toolchain-Tests#check-page-baseline"
          tooltip="Verifies that the page-count drift guard still refuses what it exists to refuse, with probes on a scratch baseline file."]
     t17 [URL="Tools-Toolchain-Tests#check-book-coverage"
          tooltip="Verifies that the build still warns about a page that docs/_book.yml does not mention."]
-    t18 [URL="Tools-Toolchain-Tests#check-symbol-index"
+    t18 [URL="Tools-Documentation#check-symbol-index"
          tooltip="Verifies that the symbol index still places each kind of symbol and that its drift guard still refuses a URL the index has stopped publishing."]
-    t19 [URL="Tools-Toolchain-Tests#check-twin-parsers"
+    t19 [URL="Tools-Documentation#check-twin-parsers"
          tooltip="Verifies that the scanners of twinBASIC source and of the attribute reference still read the shapes each once misread."]
-    t20 [URL="Tools-Toolchain-Tests#check-attribute-sweep"
+    t20 [URL="Tools-Documentation#check-attribute-sweep"
          tooltip="Verifies the logic of sweep_attributes.mjs, the tool that asks the compiler where each attribute is legal."]
     t21 [URL="Tools-Toolchain-Tests#check-cli"
          tooltip="Verifies lib/cli.mjs, through which the tools read their command lines, and the recorded command-line errors of each tool."]
     t22 [URL="Tools-Toolchain-Tests#typeset-test"
          tooltip="Unit tests for the typesetter of the PDF book: its font reader, PDF writer, reader of book.html and layout."]
-    t23 [URL="Tools-Toolchain-Tests#check-impexp-parity"
+    t23 [URL="Tools-Documentation#check-impexp-parity"
          tooltip="Verifies that the Node, Python and (when named) twinBASIC editions of impexp behave the same: same tests, exit codes, output and files."]
     t24 [URL="Tools-Toolchain-Tests#check-axe-patch-equiv"
          tooltip="Checks that the patched axe source computes the same colour values as the stock source, for the color-contrast rule."]
-    t25 [URL="Tools-Toolchain-Tests#indexer-test"
+    t25 [URL="Tools-Documentation#indexer-test"
          tooltip="Runs unit tests for the package indexer: VB6 preprocessing, package files, the api.json model and the differ."]
-    t26 [URL="Tools-Toolchain-Tests#check-package-tests"
+    t26 [URL="Tools-Documentation#check-package-tests"
          tooltip="Verifies that every NOTE and WARNING of a contributed package's section names the test cases behind it, and that each package test project is in order."]
-    t27 [URL="Tools-Toolchain-Tests#broker-test"
+    t27 [URL="Tools-Documentation#broker-test"
          tooltip="Tests tbbroker and its Node client: leases, held processes, waiting, ports, and desktops left with windows on them. Skipped unless a built broker is named."]
-    t28 [URL="Tools-Toolchain-Tests#ide-js-test"
+    t28 [URL="Tools-Documentation#ide-js-test"
          tooltip="Runs unit tests for ide_js.mjs: the byte-exact round trip of a minified file, how a local's name carries to another build, and a fix patched in as the smallest edit."]
-    t29 [URL="Tools-Toolchain-Tests#shot-review-test"
+    t29 [URL="Tools-Documentation#shot-review-test"
          tooltip="Runs unit tests for the screenshot review tool: its session, its pages, its writes under docs, and its server with a stand-in run and a commit in a scratch repository."]
     t31 [URL="Tools-Toolchain-Tests#discover-test"
          tooltip="Runs unit tests for the source tree's inventory, which the build reads in pieces on its lanes: the same in any number of pieces, on a small tree of the tests' own."]
     t32 [URL="Tools-Toolchain-Tests#build-speed-test"
          tooltip="Runs unit tests for the build-speed tool's readers: a Gantt chart drawn with the build's writer is read back to the same times, and a CPU profile is totalled by function."]
-    t33 [URL="Tools-Toolchain-Tests#wisdom-merge-test"
+    t33 [URL="Tools-Documentation#wisdom-merge-test"
          tooltip="Runs unit tests for Wisdom's merge, which grafts the drafts of an extract run into staging.md: two drafts of one run for the same page, section and thread are both kept."]
-    t34 [URL="Tools-Toolchain-Tests#webp-test"
+    t34 [URL="Tools-Documentation#webp-test"
          tooltip="Runs unit tests for the reader and writer of lossless WebP that the screenshot tools' animations use: files written by libwebp are read, and what the module writes it reads back."]
     t35 [URL="Tools-Toolchain-Tests#run-gates"
          tooltip="Runs the gates of test.bat and check.bat several at a time, under Drover where it is available and on every logical CPU on CI, and prints each gate's output whole when it ends."]
     t36 [URL="Tools-Toolchain-Tests#run-gates-test"
          tooltip="Runs unit tests for the gate runner: the gates read from their list, the order they start in, and running them several at a time with each gate's output handed over whole."]
-    t37 [URL="Tools-Toolchain-Tests#check-engine-boundary"
-         tooltip="Verifies that the table of the engine's boundary puts every file git tracks in exactly one class."]
-    t38 [URL="Tools-Toolchain-Tests#tb-automation-test"
+    t38 [URL="Tools-Documentation#tb-automation-test"
          tooltip="Runs unit tests for the client of the IDE automation protocol: the rows and counts of a compile as the CDP code gives them, the IDE's arguments, and the pipe client against a stand-in server."]
-    t30 [URL="Tools-Toolchain-Tests#check-callout-evidence"
+    t30 [URL="Tools-Documentation#check-callout-evidence"
          tooltip="Verifies that every callout labelled with a twinBASIC build names what checks it, and that every marker names a reproducer, lane, sample, error data file or LLVM probe mode that exists."]
+
+    t39 [URL="Tools-Documentation#check-errors"
+         tooltip="Verifies that the Common Errors section of every page is what the run-time error data under errors/ writes."]
+    t40 [URL="Tools-Documentation#twinbasic-plugin-test"
+         tooltip="Runs unit tests for what the twinBASIC plug-in gives the renderer and the search."]
+    t41 [URL="Tools-Documentation#listen-test"
+         tooltip="Runs unit tests for listen, through which the tools hear the protocol events of an IDE."]
 
     e1 [URL="Tools-Samples#check-examples"
         tooltip="Compiles the code samples marked check_build and reports each diagnostic against the page line it came from. Samples marked check_run are also run."]

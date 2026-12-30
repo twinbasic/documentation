@@ -381,7 +381,7 @@ The `symbolPlace` task and `symbolIndex`, in [plugins/twinbasic/symbols.mjs](plu
 because the file is part of the same contract as the URLs in it; its URL is fixed. Format:
 [Permanent Links](docs/Documentation/Permanent-Links.md); build side:
 [Building](docs/Documentation/Building.md#the-symbol-index) and
-[WIP.Build.md](WIP.Build.md#the-symbol-index-and-the-drift-guard-on-its-urls). It is emitted as
+[WIP.SiteBuild.md](WIP.SiteBuild.md#the-symbol-index-and-the-drift-guard-on-its-urls). It is emitted as
 `assets/js/search-data.json` is, so an installed add-in can fetch a newer one; the add-in embeds
 a copy (Stage 0) for when the site cannot be reached.
 
@@ -774,7 +774,7 @@ loop under [Loading](#loading) (P9).
     holds no copy, and its links to the file go to the website. The reader still builds the two
     DLLs in the IDE. **Not done:** the DLLs themselves, built in CI --- the owner's plan is to build
     them there with everything else, once the compiler runs on Linux there. Why the pack is made as
-    it is: [WIP.Build.md](WIP.Build.md#the-help-add-ins-project-file).
+    it is: [WIP.SiteBuild.md](WIP.SiteBuild.md#the-help-add-ins-project-file).
 11. **Every add-in's `{ctrl}` and `{alt}` shortcuts fire** (owner, 2026-10-20), tested by the lane
     `keys-help` (BETA 1010): [keys.test.mjs](test/addin/keys.test.mjs) with the help add-in loaded
     beside the keys probe. `BuildPane` puts `Resources/SCRIPTS/addinkeys.js` into the page through

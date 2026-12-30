@@ -29,7 +29,7 @@ page's own title, and `<page title> <section title>` for section titles
 such as `Properties` that many pages share, and every IDE label of two or
 more words (the `label` category: the entries titled with a bold label, typed
 whole, which must find the page that holds it). See
-[WIP.Search.md](../WIP.Search.md) for the design and
+[WIP.Search.md](../modules/twinDocs/WIP.Search.md) for the design and
 [eval/search_baseline.json](search_baseline.json) for today's numbers.
 
 ```sh
@@ -229,17 +229,17 @@ now says to run it on its own, and both re-runs searched first.
 
 | round | cases | outcome |
 |---|---|---|
-| 1 | 16 --- contributor, toolchain user, builder developer | [builder/REVIEW-USECASES-874896e.md](../modules/twinDocs/builder/REVIEW-USECASES-874896e.md); 26 findings, 30 commits of fixes |
-| 2 | 16 --- recovery, and the `/tB/` URL contract | [builder/REVIEW-USECASES-2e74de2.md](../modules/twinDocs/builder/REVIEW-USECASES-2e74de2.md); 16 findings, ~35 commits of fixes |
-| 3 | 8 --- the fixes, and gates that report success | [builder/REVIEW-USECASES-cd141f1.md](../modules/twinDocs/builder/REVIEW-USECASES-cd141f1.md); 13 findings |
-| 4 | 8 --- the failure path, and a fix pass auditing itself | [builder/REVIEW-USECASES-4f97bac.md](../modules/twinDocs/builder/REVIEW-USECASES-4f97bac.md); 14 findings, six of them introduced by round 3's own fix pass |
-| 5 | 8 --- the fixes again, and three unread surfaces | [builder/REVIEW-USECASES-4b50c0c.md](../modules/twinDocs/builder/REVIEW-USECASES-4b50c0c.md); 15 findings, no hazard walked into, and discoverability flat across three re-runs |
-| 6 | 8 --- a discoverability fix measured, and the reference half | [builder/REVIEW-USECASES-9b8e70c.md](../modules/twinDocs/builder/REVIEW-USECASES-9b8e70c.md); 14 findings, the first non-compiling samples the harness has found |
-| 7 | 8 --- the re-runs round 6 named, and the first executed case | [builder/REVIEW-USECASES-60bb6f5.md](../modules/twinDocs/builder/REVIEW-USECASES-60bb6f5.md); 19 findings, no hazard walked into, UC-40's discoverability 1 → 4, and a tutorial describing a failure the product does not produce |
-| 8 | 13 --- the first isolated evaluators: round 7's re-runs, round 1's four lowest, three new | [builder/REVIEW-USECASES-5b4cd37.md](../modules/twinDocs/builder/REVIEW-USECASES-5b4cd37.md); 29 findings, no set hazard walked into, and the four most serious found by probing the product: an IDE export that empties a Git repository, constructors that fail in silence, error numbers that are not VBA's, and a debugger Stop that stops one procedure and so turns a failed unit test into a pass |
-| 9 | 11 --- round 8's seven re-runs, and four new site cases, four of the eleven executed | [builder/REVIEW-USECASES-d4b37ec.md](../modules/twinDocs/builder/REVIEW-USECASES-d4b37ec.md); 12 findings, the re-runs' discoverability +1.00 and round 8's own queries from 2 hits of 14 to 11, and an IDE export the tB executable cannot pack back into a project |
-| 10 | 9 --- round 9's five re-runs, a fresh clone, and three new surfaces; five executed, and a DLL built and called | [builder/REVIEW-USECASES-16969e5.md](../modules/twinDocs/builder/REVIEW-USECASES-16969e5.md); 17 findings: round 9's own warning closed the IDE route to Git, a twinBASIC DLL called from VBA fails three ways no page named, a delegate's signature is only a warning, and four unindexed API names froze the site's search box |
-| 11 | 9 --- round 10's five re-runs and UC-65, and three new surfaces: a command-line tool, threads and an IDE add-in, all executed | [builder/REVIEW-USECASES-4a67e09.md](../modules/twinDocs/builder/REVIEW-USECASES-4a67e09.md); 13 findings: the re-runs +1.00 completeness and +1.33 actionability with discoverability flat again, a console program that prints nothing and exits 0, an add-in reference the page called automatic, and two evaluators who took one refused search for no search box |
+| 1 | 16 --- contributor, toolchain user, builder developer | [reviews/REVIEW-USECASES-874896e.md](reviews/REVIEW-USECASES-874896e.md); 26 findings, 30 commits of fixes |
+| 2 | 16 --- recovery, and the `/tB/` URL contract | [reviews/REVIEW-USECASES-2e74de2.md](reviews/REVIEW-USECASES-2e74de2.md); 16 findings, ~35 commits of fixes |
+| 3 | 8 --- the fixes, and gates that report success | [reviews/REVIEW-USECASES-cd141f1.md](reviews/REVIEW-USECASES-cd141f1.md); 13 findings |
+| 4 | 8 --- the failure path, and a fix pass auditing itself | [reviews/REVIEW-USECASES-4f97bac.md](reviews/REVIEW-USECASES-4f97bac.md); 14 findings, six of them introduced by round 3's own fix pass |
+| 5 | 8 --- the fixes again, and three unread surfaces | [reviews/REVIEW-USECASES-4b50c0c.md](reviews/REVIEW-USECASES-4b50c0c.md); 15 findings, no hazard walked into, and discoverability flat across three re-runs |
+| 6 | 8 --- a discoverability fix measured, and the reference half | [reviews/REVIEW-USECASES-9b8e70c.md](reviews/REVIEW-USECASES-9b8e70c.md); 14 findings, the first non-compiling samples the harness has found |
+| 7 | 8 --- the re-runs round 6 named, and the first executed case | [reviews/REVIEW-USECASES-60bb6f5.md](reviews/REVIEW-USECASES-60bb6f5.md); 19 findings, no hazard walked into, UC-40's discoverability 1 → 4, and a tutorial describing a failure the product does not produce |
+| 8 | 13 --- the first isolated evaluators: round 7's re-runs, round 1's four lowest, three new | [reviews/REVIEW-USECASES-5b4cd37.md](reviews/REVIEW-USECASES-5b4cd37.md); 29 findings, no set hazard walked into, and the four most serious found by probing the product: an IDE export that empties a Git repository, constructors that fail in silence, error numbers that are not VBA's, and a debugger Stop that stops one procedure and so turns a failed unit test into a pass |
+| 9 | 11 --- round 8's seven re-runs, and four new site cases, four of the eleven executed | [reviews/REVIEW-USECASES-d4b37ec.md](reviews/REVIEW-USECASES-d4b37ec.md); 12 findings, the re-runs' discoverability +1.00 and round 8's own queries from 2 hits of 14 to 11, and an IDE export the tB executable cannot pack back into a project |
+| 10 | 9 --- round 9's five re-runs, a fresh clone, and three new surfaces; five executed, and a DLL built and called | [reviews/REVIEW-USECASES-16969e5.md](reviews/REVIEW-USECASES-16969e5.md); 17 findings: round 9's own warning closed the IDE route to Git, a twinBASIC DLL called from VBA fails three ways no page named, a delegate's signature is only a warning, and four unindexed API names froze the site's search box |
+| 11 | 9 --- round 10's five re-runs and UC-65, and three new surfaces: a command-line tool, threads and an IDE add-in, all executed | [reviews/REVIEW-USECASES-4a67e09.md](reviews/REVIEW-USECASES-4a67e09.md); 13 findings: the re-runs +1.00 completeness and +1.33 actionability with discoverability flat again, a console program that prints nothing and exits 0, an add-in reference the page called automatic, and two evaluators who took one refused search for no search box |
 
 Round 1's headline was a gradient: documentation quality fell monotonically with depth into
 the toolchain (contributor 3.8 discoverability, toolchain user 2.8, builder developer 1.8),

@@ -1,6 +1,0 @@
-# The book's static fonts are font files, whatever git makes of their bytes
-# (scripts/build_book_fonts.py writes them; the typesetter reads and embeds them).
-book/fonts/** binary
-
-# Pictures whose sizes a test reads.
-test/fixtures/pictures/** binary

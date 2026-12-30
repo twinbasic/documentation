@@ -8,9 +8,9 @@ permalink: /Documentation/Development/Authoring
 # Authoring Pages
 {: .no_toc }
 
-The starting point for writing or editing a documentation page: frontmatter, headings, formatting, prose style, attribution and links. To build and preview, see [Building and Deployment](Building). For the URL contract a page's `permalink` must honour, see [Permanent Links](Permanent-Links).
+The starting point for writing or editing a documentation page: frontmatter, headings, formatting, prose style, attribution and links. [Page Features](Page-Features) describes what the builder offers a page beyond plain markdown: diagrams, pictures in both themes, index entries, counts and shortcuts. To build and preview, see [Building and Deployment](Building). For the URL contract a page's `permalink` must honour, see [Permanent Links](Permanent-Links).
 
-Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/Sunderland-Ober-Consulting/twinDocs).
 
 The best guide is an existing page of the same kind. Open a sibling in the same sidebar folder and match its shape. Two worked reference pages to imitate: [`Const.md`](https://github.com/twinbasic/documentation/blob/main/docs/Reference/Core/Const.md) and [`Dim.md`](https://github.com/twinbasic/documentation/blob/main/docs/Reference/Core/Dim.md).
 
@@ -34,37 +34,11 @@ A page's `permalink` fixes its URL independently of the folder the file lives in
 
 ## What may live in docs/
 
-Anything under `docs/` that is not a page is copied into the published site
-unchanged, at a URL matching its path. That is how images, fonts and stylesheets
-get published. The build refuses anything that is not a publishable type (a
-`.bak` beside a page, a `.twin` sample, a scratch `.md`, a `Thumbs.db`), names
-the file, and stops before writing:
+[What may live in docs/](Page-Features#what-may-live-in-docs), on the Page Features page, lists the file types the build publishes and says what to do when it refuses a file of yours.
 
-```
-1 file would be published from docs but is not a publishable type:
-  Reference/NOTES.md
-      from docs\Reference\NOTES.md
-      markdown with no frontmatter block -- it would be served as raw
-      markdown (the opening `---` must be the first line)
-```
-
-The types a source file may use: `.html`, `.png`, `.jpg`, `.jpeg`, `.gif`,
-`.webp`, `.svg`, `.woff2`, `.css`, `.js`, `.txt`, and `CNAME` at the site root.
-An animation is an animated `.webp`, a fraction of the size of the same `.gif`. Pages
-(`.md` with frontmatter) are rendered rather than copied.
-
-**A file you do not want published does not belong under `docs/`,** unless a
-pattern in `_config.yml`'s `exclude:` covers it. These are excluded at any depth:
-`.scss` stylesheets and `.dot` diagram sources. So is everything underscore-prefixed
-at the root of `docs/` --- `_config.yml` and `_book.yml`, the `_sass/` tree, and the build's
-output trees (`_site/`, `_site-offline/`, `_serve/`, `_pdf/` and their
-variants). Keep scratch notes, editor backups and working documents outside the
-tree.
-
-The root-level underscore rule is two patterns --- `_*` for the root's own
-files, `_*/**` for the contents of its folders. `*` does not cross a directory
-separator, so `_*/**` reaches into a folder only when the underscore sits at the
-top level. A `docs/_Config/` is therefore dropped, and every page in it
+This site's `exclude:` leaves out `.scss` stylesheets and `.dot` diagram sources at any depth, and
+everything underscore-prefixed at the root of `docs/`: `_config.yml` and `_book.yml`, the `_sass/`
+tree, and the build's output trees. A `docs/_Config/` is therefore dropped, and every page in it
 disappears without a message. A `docs/Reference/Built-In/SomePackage/_Config/`
 is untouched, and so is an underscore-prefixed *page* at any depth, such as
 `Reference/Built-In/CustomControls/Framework/_CustomControlContext.md`.
@@ -75,53 +49,9 @@ under `Reference/Built-In/AppGlobalClassObject/_App/` (the interface is named
 interface or class whose name begins with an underscore like any other; avoid
 only an underscore-named folder directly under `docs/`.
 
-**A `.md` the build reports as unpublishable has no frontmatter block.** Either
-it has none --- a scratch note, a README --- or something precedes the opening
-`---`, which must be the first line. A blank line before it is enough. Without
-the refusal, the file would be served as raw markdown, frontmatter keys and all.
-
-Two neighbouring faults are *not* this:
-
-- **A UTF-8 BOM is handled.** Windows editors add one without asking. The build
-  strips it before parsing, so a BOM'd page renders normally.
-- **Malformed YAML inside the block reports itself.** The build aborts with
-  `Failed to parse frontmatter in <file>` and the parser's own line and column.
-
-**If a file belongs on the published site,** there are two ways to allow it, and
-the wrong one quietly undoes the allowlist. Decide whether you are adding a
-*type* or a *file*.
-
-A **type** is an extension the site will go on using --- a new image format, a new
-font format --- so the next file of that kind publishes without further thought.
-Add the extension to `SOURCE_EXTENSIONS` in
-[`builder/publish-policy.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/publish-policy.mjs)
-in the same commit as the file.
-
-A **file** is one particular download or sample whose extension you would not
-want allowed everywhere --- a `.py` script, a `.json` data file, a `.zip`.
-Declare it in `_config.yml`'s `bundle_extra`, which gives a source and a
-published path and exempts that exact path rather than the extension:
-
-```yaml
-bundle_extra:
-  - src: ../scripts/impexp.py
-    dest: Features/Packages/downloads/impexp.py
-```
-
-`src` is resolved against `docs/`, so it may point outside the tree --- the real
-entries publish the three editions of the [Import/Export Tool](../../Features/Packages/Import-Export-Tool)
-from `scripts/`, where they are maintained, with no second copy under `docs/`.
-`dest` is the path in the built site, and the page links to it. A `src` that
-does not exist aborts the build.
-
-**Prefer `bundle_extra` unless you are adding a type.** Widening
-`SOURCE_EXTENSIONS` to `.json` for one download makes every stray `.json` under
-`docs/` publishable again --- a `docs/secrets.json` would reach a public URL.
-`modules/twinDocs/scripts/check_publish_policy.mjs` asserts that a `bundle_extra` exemption stays
-pinned to its declared path and never leaks to the extension.
-
-How the refusal is enforced is in
-[What the build refuses to publish](Building#what-the-build-refuses-to-publish).
+This site's `bundle_extra` entries publish the editions of the
+[Import/Export Tool](../../Features/Packages/Import-Export-Tool) from `scripts/`, where they
+are maintained.
 
 ## Frontmatter and permalinks
 
@@ -139,7 +69,7 @@ Every page opens with a YAML frontmatter block. The keys that matter:
 - **`symbols`** --- optional, and rare. The names a page documents, when its title and first heading cannot say; see [Naming what a page documents](#symbols).
 - **`index`**, **`index_also`** --- optional. Terms a reader searches for that should find this page, as a book's index lists them; see [Index entries for the site search](#index-entries-for-the-site-search).
 
-A package's `index.md` may also have **`package_name`**, **`indexed_from`**, **`exclude_from_docs`** and **`exclude_kinds`**. They record which packages the section documents, which twinBASIC build the package download was indexed against and what was excluded from the docs, so a later re-index can tell a gap from an exclusion. `package_name` names the packages as the [package indexer](Tools-Build#twin-index) names them, and is needed only where the section's folder is named otherwise. The build uses `exclude_from_docs` only to leave those names out of the [symbol index](Building#the-symbol-index)'s count of undocumented symbols; none of the four reaches the HTML. **Leave them in place**, and bump `indexed_from` in the same commit if you re-index a package against a newer build.
+A package's `index.md` may also have **`package_name`**, **`indexed_from`**, **`exclude_from_docs`** and **`exclude_kinds`**. They record which packages the section documents, which twinBASIC build the package download was indexed against and what was excluded from the docs, so a later re-index can tell a gap from an exclusion. `package_name` names the packages as the [package indexer](Tools-Documentation#twin-index) names them, and is needed only where the section's folder is named otherwise. The build uses `exclude_from_docs` only to leave those names out of the [symbol index](Building#the-symbol-index)'s count of undocumented symbols; none of the four reaches the HTML. **Leave them in place**, and bump `indexed_from` in the same commit if you re-index a package against a newer build.
 
 An unrecognised key is inert and never emitted into the page. A key whose *value* is not valid YAML aborts the build with `Failed to parse frontmatter in <file>`, quoting the parser's own line and column.
 
@@ -295,48 +225,23 @@ Two summary pages outside the package folders are read too, and their `symbols:`
 
 ## Index entries for the site search
 
-The search finds a page by the words in it. That fails for a term the right page never uses: a reader searching for *conditional compilation* should land on the `#If` / `#Const` page, whose text never says those words. An index entry names such a term, as a book's index does, and a search for the whole term then finds that page first.
+[Index entries for the site search](Page-Features#index-entries-for-the-site-search), on the Page Features page, describes `index` and `index_also`, which make the search find a page by a term its text never uses.
 
-A page takes entries in its frontmatter, as one term or a list:
+The `#If` / `#Const` page is an example here: it has `index: conditional compilation`, words its text does not use, and `/Reference/Compiler-Constants` has the same term as `index_also`.
 
-```yaml
----
-title: '#If, #Const'
-parent: Statements
-permalink: /tB/Core/Topic-Preprocessor
-index: conditional compilation
----
-```
-
-A section takes them on its heading, with terms separated by `;`, on the line directly below it as with a [pinned id](#renaming-a-heading-without-breaking-its-links):
-
-    ## Object
-    {: index="late binding" }
-
-**`index`** is the main entry: the page a reader searching for the term wants first. **`index_also`** is a strong second answer that ranks right behind it --- `/Reference/Compiler-Constants` takes `index_also: conditional compilation`. A term has one main entry across the site; the build stops, naming every page that claims it, if two do. Any number of pages may take it as `index_also`.
-
-A term matches a search that names all of it, alone or among other words: *late binding* and *late binding in VBA* find the entry, *binding* on its own does not. Capitals, hyphens and word endings do not matter. The entries never appear on the page. The build fails on `index` written on anything but a heading.
-
-**A term may hold optional and alternative words in square brackets**, so that the spellings a reader types need not be written out one by one. `hide [a] panel` stands for `hide panel` and `hide a panel`, and `hide [a|the] panel` for `hide panel`, `hide a panel` and `hide the panel`. A group is whole words between spaces, never part of a word (`customi[s|z]e` is refused), a term has at most two groups, and every alternative must have a word in it. The build writes out the terms before it uses them, so each spelling is still its own term, and the rule of one main entry per term applies to each of them. In front matter, quote a term that starts with a bracket (`index: "[the] debugger"`), since YAML reads an unquoted one as a list.
-
-**On an IDE page, a bold label finds itself.** A page under `IDE/` gets a search entry for each definition term, each list item that starts with bold, and each table row whose first cell starts with bold and has two or more words or is all capitals, and a result links to that item on the page. Any other bold name of two to four words on such a page can be searched for as a whole. So a menu item written as the others are needs no index entry. An index entry there is for the reader's own words, and a label that is a main index entry gets no entry of its own, since the index entry says where it goes.
-
-Mark a term only where the page's own words cannot find it, and name the page a reader wants for that term. Few entries are in use; before adding one, search for the term on a built site and see where it lands.
+**On an IDE page, a bold label finds itself.** `search.term_entries` names `/tB/IDE`, so a menu item written as the others are needs no index entry. An index entry there is for the reader's own words.
 
 ## Counts the build fills in
 {: #counts }
 
-A count written by hand goes stale without any gate noticing. Write the numbers
-the build already knows as names:
+[Counts the build fills in](Page-Features#counts), on the Page Features page, describes `{{tbdocs:<name>}}`, which the build replaces with a current number, and `{{tbdocs:size:<site path>}}`, the size of a published file.
 
-    {{tbdocs:pages}} pages under `Reference/` are `index.md` files of this shape
+    {{tbdocs:referencePages}} pages are under `Reference/`
 
-renders as the current figure. The names are derived on every build:
+renders with the current figure. Beside the names every site has, the twinBASIC plug-in gives these:
 
 | name | is |
 |---|---|
-| `pages` | every page `discover` found |
-| `staticFiles` | everything else under `docs/`, copied verbatim |
 | `referencePages` | pages under `Reference/` |
 | `documentationPages` | pages under `Documentation/` |
 | `folderStyleIndexes` | `Reference/` pages written as `<Name>/index.md` |
@@ -347,7 +252,6 @@ renders as the current figure. The names are derived on every build:
 | `attributeAnchors` | pinned heading ids in `Reference/Attributes.md` |
 | `enumerations` | entries in the alphabetical index of `Reference/Enumerations.md` |
 | `samples` | rows of the table of sample projects in `Tutorials/Samples/index.md` |
-| `redirectStubs` | whole-page stubs emitted for `redirect_from:` entries |
 
 The package names are separate because the words for them collide. The
 [welcome page](../../) heads a section *Built-in packages* and lists all
@@ -356,32 +260,10 @@ word for the {{tbdocs:builtInPackages}} a project references on demand. Both are
 right, so a sentence meaning one of them should use the name for that set, not a
 digit.
 
-**A name is always derived from the build.** A number that cannot be derived
-does not get a name; an assertion that needs a person to check it belongs in
-prose.
-
-Two consequences:
-
-- **A misspelled name fails the build**, before any page renders, naming the
-  file, the line and the nearest match.
-- **Code needs no escaping.** A placeholder inside backticks or a fence is left
-  alone. To *show* the syntax, put it in backticks. A placeholder inside a raw
-  HTML block fails the build.
-
-Two more placeholders give the [Downloads](../../Downloads) page text rather than a
-number, and work in a raw HTML block and on a table line as well:
-`{{tbdocs:size:<site path>}}` is the size of a file the online tree publishes, such as
-`43 KB` or `1.2 MB`, and `{{tbdocs:packageTestRows}}` is a table row for each
-contributed package's test project. The path is relative to the site root, and may
-name a static file under `docs/`, a `bundle_extra` file or a package test project.
-The build fails, naming the file and the line, on any other path, and on one whose size
-cannot be known before the pages render: a stylesheet or an SVG, and the help add-in's
-project, which contains the page that states its size.
-
-Numbers already written as words stay as words, because a substitution always
-yields digits. [Callouts](#callouts) below opens *Three severities, used
-distinctly* and keeps the word: it counts the three bullets beneath it, a fact
-about that sentence, not about the site.
+The [Downloads](../../Downloads) page uses `{{tbdocs:size:<site path>}}`, and
+`{{tbdocs:packageTestRows}}`, a table row for each contributed package's test project.
+The build refuses the size of the help add-in's project, which contains the page that
+would state it.
 
 ## Formatting conventions
 
@@ -715,7 +597,7 @@ crowds the line. Do not mix the two on a page.
 
 **The description after the dash continues the sentence and is not capitalised.**
 Of the bold-term bullets in `docs/Reference/` that begin with a letter, 26 of 26
-are lowercase, and in `docs/Documentation/` 16 of 16. Link bullets hold to the
+are lowercase, and in this section's pages 16 of 16. Link bullets hold to the
 same rule where they can: 1,411 begin lowercase, and almost all of the 94 that do
 not begin with a word that carries its own capital anyway --- `Win32`, `OLE`,
 `GDI`, `Variant`, `JavaScript`. The only exceptions are 36 bullets on
@@ -780,15 +662,11 @@ column is cut. Run `build.bat`, which sets the book, and look at the page.
 
 ## Diagrams
 
-A diagram is a Graphviz `.dot` file. Put it in `docs/assets/images/dot/` if more than one page uses it, or in the `Images/` folder beside the page if only one does. The build renders an `.svg` next to it, inlines that into the page, and gives it the zoom and export controls. Commit both files.
+[Diagrams](Page-Features#diagrams), on the Page Features page, describes how a Graphviz `.dot` file becomes a picture in a page, its alt text, and how its boxes link to pages.
 
-```
-docs/Tutorials/Samples/Images/CEF-MonacoArchitecture.dot     <-- you write this
-docs/Tutorials/Samples/Images/CEF-MonacoArchitecture.svg     <-- the build writes this
-```
+Copy the `node`, `edge` and `graph` blocks from an existing diagram of the same kind, which name the font: `docs/Tutorials/Samples/Images/CEF-MonacoArchitecture.dot` for one belonging to a page, `docs/assets/images/dot/toolchain-overview.dot` for a shared one. They differ in node `margin` --- `0.16,0.09` against `0.12,0.06`. `docs/Documentation/Images/Tools-Groups.dot` is one whose boxes are links.
 
-**Reference the `.svg`, never the `.dot`**, and use the markdown image form rather
-than a raw `<img>` tag, as under [Images](#images) below:
+What [Images](#images) says about alt text applies to a diagram too:
 
 ```markdown
 ![A twinBASIC form holding two CefBrowser controls. The left one hosts the Monaco
@@ -796,13 +674,9 @@ editor and posts the edited HTML to a handler in twinBASIC code, which passes it
 the right control to render as a preview.](Images/CEF-MonacoArchitecture.svg)
 ```
 
-Copy the `node`, `edge` and `graph` blocks from an existing diagram of the same kind, which name the font, and let the build measure it: `docs/Tutorials/Samples/Images/CEF-MonacoArchitecture.dot` for one belonging to a page, `docs/assets/images/dot/toolchain-overview.dot` for a shared one. They differ in node `margin` --- `0.16,0.09` against `0.12,0.06`. Nothing special is needed for Inter: `builder/dot-metrics.mjs` installs its real widths into Graphviz before layout, and `check.bat` asserts that nothing overflowed.
-
-Leave node text alone: it is dark against each node's light fill in both themes. Only the cluster and edge labels follow the page's text colour, because they sit on the page background. A diagram needs alt text like any other image. The whole diagram gets one accessible name, so describe what it shows, not what shapes it contains, and never `![Diagram]`. What [Images](#images) says about alt text applies here.
-
-A box can link somewhere: give its node, or its cluster, a `URL`, relative to the page that shows the diagram (`URL="Tools-Build#tbdocs"`). Give the box a `tooltip` as well: a pointer shows it on hover, and without one Graphviz shows the label, `<BR/>` and all. The diagram is then a group of links rather than one image, and the build moves each cluster's label just before the first box inside it, so the Tab key takes each label and then its boxes. Declare the nodes in reading order and set `outputorder=nodesfirst` on the graph, so the boxes come in that order too. `docs/Documentation/Images/Tools-Groups.dot` does both. The link check reports a link that leads nowhere.
-
 ## Images
+
+[Images](Page-Features#images), on the Page Features page, says how a page refers to an image, and why it uses neither a raw `<img>` tag nor a remote URL.
 
 Images live in an `Images/` folder beside the page that uses them, and are referenced by a relative path:
 
@@ -816,25 +690,11 @@ No gate checks the alt text. The accessibility scan's `image-alt` rule asks only
 
 Copy the *shape* of a neighbouring page's image markdown, never its alt text. The example above used to read `![Create Package]`, and that string spread onto ten further images --- a references dialog, a toolbox, a properties window, an animated GIF --- describing none of them.
 
-Use the markdown form. A raw `<img>` tag with a page-relative `src` is **not** rewritten when the PDF book is assembled. The book flattens every page into one document, so a path like `Images/x.png` resolves against the book root and the render aborts with `pdf: missing image`. The markdown form is rewritten to a section-qualified path and works in all three outputs.
-
-**A finished page never *renders* an image from a remote URL.** Pasting a screenshot into a GitHub issue or pull request produces a `https://github.com/user-attachments/assets/...` link, and pasting that into a page is fine. The next local build downloads the file to `assets/attachments/gh-<uuid>.<ext>` and substitutes that path while rendering, so the published HTML, the offline mirror and the PDF all point at the local copy. Your markdown keeps the remote URL, so commit the downloaded file with your edit: it is the only copy the site has. Any *other* remote host has no such handling --- download the image, commit it under the section's `Images/` folder, and reference that path.
-
-A remote image does harm in three ways, in increasing order of severity:
-
-- **Every page view pays a network round trip.** A GitHub attachment URL answers with a redirect to S3, so a single image costs two requests --- up to about a second on a cold connection.
-- **The offline mirror stops being self-contained.** `_site-offline/` is meant to be browsable from a `file://` URL with no network. A remote image renders as a broken placeholder there.
-- **The PDF book cannot show it.** The book's typesetter reads each picture from the built tree and fetches nothing from the network.
-
-[`build.bat`](Building#checking-link-integrity) enforces this. A remote `<img>` --- `http://`, `https://`, or protocol-relative `//host/...` --- is reported as `remote-asset:` and fails the run.
-
 ### A figure's buttons
 
-An image that stands alone in its paragraph is shown as a *figure*: the image with a bar of buttons to download it, copy it and zoom it. That holds for a diagram, a picture in both themes and any other PNG, JPEG, GIF or WebP. An image inside a sentence, or inside a link, is a plain image with no bar, so put an image you want to be zoomable on a line of its own.
+[A figure's buttons](Page-Features#a-figures-buttons) says which images get a bar of buttons, and how to show a picture smaller with `secondary`.
 
-Give a picture its `{:width="..." height="..."}`. A figure at least as tall as the bar stood on end gets the bar beside it, in the margin of a wide window and in view while the figure scrolls past. A shorter figure gets the bar above it or at its top right. A picture with no stated size is treated as short, however tall it is.
-
-A picture of something the page mentions only in passing --- on an IDE page, what an add-in adds to the IDE --- can be shown smaller: put `secondary` in its attribute block, `{:width="1016" height="723" secondary}`. The page keeps the picture's own size, and the build shows it at three quarters of the size it would otherwise have in the column. **Zoom** shows it as large as it would show it without the word. The build takes the word out of the page.
+On an IDE page, `secondary` is for a picture of what an add-in adds to the IDE.
 
 The reference page of a control that has a tile in the IDE's Toolbox starts its opening sentence with the tile's icon, and the [Controls](../../tB/Controls) page shows the same icon before the control's link. The pictures are in `docs/Reference/Images/Toolbox/`, one for each control, and `scripts/shoot_docs.mjs` takes them. The alt text is empty, because the control's name stands beside the icon:
 
@@ -844,74 +704,29 @@ The reference page of a control that has a tile in the IDE's Toolbox starts its 
 
 ### A picture in both themes
 
-A screenshot of the IDE shows one of its themes, and the site has two. To give a picture a version for the light theme, save it beside the first one under the same name with `.light` before the extension:
+[A picture in both themes](Page-Features#a-picture-in-both-themes) describes the `X.light.png` beside an `X.png`, which the site shows in its light theme.
 
-```text
-docs/IDE/Images/Watches.png         <-- the dark picture: the page names this one
-docs/IDE/Images/Watches.light.png   <-- the light picture: the page never names it
-```
-
-The page keeps naming `Watches.png` with its `{:width height}`. The build finds the light picture by its name and puts both into the page: a reader sees the light one in the light theme and the dark one in the dark theme, whether the theme was chosen with the toggle or follows the operating system, and the browser downloads only the one it shows. The PDF book has the light picture only.
-
-Three rules:
-
-- **Never name the `.light.png` in a page**, in an image, a link or raw HTML. The build stops and names the page, because that picture would then show in both themes.
-- **Take the two pictures at the same scale.** The width and height in the page are for the dark picture, and the build shows the light one at the same scale: a light picture 8 pixels narrower is shown 4 pixels narrower when the page halves the dark one. The two need not be exactly the same size, because the IDE's light theme lays some things out a few pixels smaller.
-- **A `.light.png` needs its dark picture beside it.** One without stops the build.
-
-The IDE's own screenshots come from `scripts/shoot_docs.mjs`, which takes each one in both themes and writes both files; it keeps no light picture that looks exactly like the dark one. The alt text and the prose around a picture serve both themes, so describe it in words true in both: "The Run button", not "the white Run button".
+The IDE's own screenshots come from [`scripts/shoot_docs.mjs`](Tools-IDE#shoot-docs), which takes each one in both themes and writes both files; it keeps no light picture that looks exactly like the dark one. The IDE's light theme lays some things out a few pixels smaller, so the two need not be exactly the same size.
 
 ### A picture as SVG
 
-Most of the IDE's screenshots are also kept as SVG, beside their PNGs under the same name:
+[A picture as SVG](Page-Features#a-picture-as-svg) describes the `X.svg` beside an `X.png`, which the site shows in its place.
 
-```text
-docs/IDE/Images/Watches.png         <-- the page names this one
-docs/IDE/Images/Watches.svg         <-- shown in its place
-docs/IDE/Images/Watches.light.png
-docs/IDE/Images/Watches.light.svg   <-- shown in the light theme
-```
+Most of the IDE's screenshots have one. `scripts/shoot_docs.mjs --svg` draws it from the IDE's page at the moment it takes the PNG, in the fonts the IDE drew its text with. The website and the PDF book show the SVGs. The offline copy and the IDE help add-in's archive show the PNGs, since the SVGs would make that archive half as large again.
 
-`scripts/shoot_docs.mjs --svg` draws each SVG from the IDE's page at the moment it takes the PNG. Its text is real text, in the fonts the IDE drew it with, so the picture stays sharp at any zoom, and in the PDF book its text can be selected and searched. The page still names `Watches.png`, and the build shows the SVG in its place in each theme.
-
-- **Name the PNG, never the SVG.** The PNG stays in the repository, and an output that shows PNGs uses it. The `picture_svg` setting in `docs/_config.yml` decides which outputs show the SVGs: the website and the PDF book do, and the offline copy and the IDE help add-in's archive show the PNGs (the SVGs would make that archive half as large again).
-- **To keep one picture's PNG everywhere**, put `png` in its attribute block: `![The Watches panel](Images/Watches.png){:width="190" height="337" png}`. The build takes the word out of the page.
-- **Do not edit a picture's SVG.** Take the picture again. `shoot_docs` writes an SVG only when it matches its PNG closely: if more than 0.25% of its pixels are far from the PNG's, it is not written, an older one is removed, and the page shows the PNG.
+**Do not edit a picture's SVG.** Take the picture again. `shoot_docs` writes an SVG only when it matches its PNG closely: if more than 0.25% of its pixels are far from the PNG's, it is not written, an older one is removed, and the page shows the PNG.
 
 ### An animation
 
-An animation is an animated `.webp`. Paper shows one picture of it, so save that picture beside the animation, as a PNG of the same name:
-
-```text
-docs/Tutorials/WebView2/Images/tbWebView2InAForm.webp   <-- the animation: the page names this one
-docs/Tutorials/WebView2/Images/tbWebView2InAForm.png    <-- its still: the PDF book shows this one
-```
-
-The page keeps naming the animation, and the website shows it. The PDF book shows the still in its place, at the size the page gives the animation.
-
-- **Choose the frame that shows the most.** An animation often begins with nothing done yet: the one above begins with an empty form, and its still is the frame in which the control has been drawn. Any image program that opens the animation can save one of its frames.
-- **Make the still the animation's size**, so that the page's `{:width height}` is right for both.
-- **Write the alt text for both.** It describes the animation on the website and the still in the book: say what the animation shows, not that something moves.
+[An animation](Page-Features#an-animation) describes the animated `.webp`, and the still picture beside it that the PDF book shows.
 
 ### Videos
 
-Link the video and mark it `.video`:
-
-```markdown
-[twinBASIC - Introduction](https://www.youtube.com/watch?v=havi3Dv4saY){: .video }
-```
-
-The build renders that as a poster frame with a play button, linking out to the video page. The link text becomes the image's accessible name, so write the real title.
-
-The poster frame is downloaded once to `assets/thumbnails/yt-<video-id>.jpg` and committed; the build never re-fetches it. Do **not** hotlink `img.youtube.com`: [`build.bat`](Building#checking-link-integrity) fails the run, as it does for any remote `<img>`.
-
-The pages do not embed YouTube players. An `<iframe>` embed contacts Google and sets third-party cookies as soon as the page is viewed. A local thumbnail contacts nobody until the reader clicks, so the site makes no third-party requests at all.
+[Videos](Page-Features#videos) describes the `{: .video }` link, which the build shows as a poster frame that opens the video's page.
 
 ### Committing downloaded assets
 
-Both cases above download into the source tree on a **local** build, and the result must be committed. CI never downloads anything: if an asset is referenced but not committed, the CI build fails.
-
-When you add a video or paste a screenshot, build locally once, then commit the new file under `docs/assets/thumbnails/` or `docs/assets/attachments/` with your page edit. `git status` after a build shows what to add.
+[Committing downloaded assets](Page-Features#committing-downloaded-assets) says which files a local build downloads, and that you commit them with your page.
 
 ## Writing for an international audience
 
@@ -981,7 +796,7 @@ A callout that is true of one twinBASIC build, or of one version of a package, s
 - `1.6.1.151, BETA 1034` --- both, separated by a comma.
 - `timeless` --- true of every build and every version: a fact of Windows or COM, behaviour the package exists to reproduce, such as the Scripting Runtime's for a replacement of it, or a design decision the package's sources state. It stands alone, and the page shows no tag for it.
 
-The text then starts with the fact itself, not with "In twinBASIC BETA 1005, ..." or "In version 1.0.0.4, ...". If only part of a callout depends on the build, split it into two callouts. In a contributed package's section every callout has a label: the section's version for what the package does, `BETA <n>` for a fact of twinBASIC alone, or `timeless`. The build fails on a callout there without one, on any other label, and on a package version other than the one the section documents, its landing page's `indexed_from`. So when a section moves to a new version of its package, each callout labelled with the old one is checked again before the build passes. [`twin-index analyze`](Tools-Build#twin-index) lists those callouts, and after a new twinBASIC build, the callouts labelled with an older one.
+The text then starts with the fact itself, not with "In twinBASIC BETA 1005, ..." or "In version 1.0.0.4, ...". If only part of a callout depends on the build, split it into two callouts. In a contributed package's section every callout has a label: the section's version for what the package does, `BETA <n>` for a fact of twinBASIC alone, or `timeless`. The build fails on a callout there without one, on any other label, and on a package version other than the one the section documents, its landing page's `indexed_from`. So when a section moves to a new version of its package, each callout labelled with the old one is checked again before the build passes. [`twin-index analyze`](Tools-Documentation#twin-index) lists those callouts, and after a new twinBASIC build, the callouts labelled with an older one.
 
 A page states what the product does, never what the documentation's own checking could or could not do. "The samples harness cannot capture a console" is a fact about this repository's tools, not about the package, and has no place in a published page. A claim nobody has been able to check is written as the source supports it, or left out.
 
@@ -1007,7 +822,7 @@ The marker goes on the line directly above the callout, with no blank line betwe
 | `static <mode>` | A mode of the static linking claims probe, `test/static-linking/run.mjs`. |
 | `none -- <reason>` | Nothing a program can check. A person checks it again on each new build. |
 
-A contributed package's section names its own test cases too, as the next section says. The callouts of a generated Common Errors section need no marker: their data is what checks them. [`check_callout_evidence.mjs`](Tools-Toolchain-Tests#check-callout-evidence), in `test.bat`, fails a callout labelled `BETA <n>` with neither a marker nor a region around it, and an item that names nothing that exists. After a new build, [`recheck_callouts.mjs`](Tools-Defects#recheck-callouts) runs what each marker names, moves the label of each callout whose evidence still holds to the new build, and lists the rest to be read again.
+A contributed package's section names its own test cases too, as the next section says. The callouts of a generated Common Errors section need no marker: their data is what checks them. [`check_callout_evidence.mjs`](Tools-Documentation#check-callout-evidence), in `test.bat`, fails a callout labelled `BETA <n>` with neither a marker nor a region around it, and an item that names nothing that exists. After a new build, [`recheck_callouts.mjs`](Tools-Defects#recheck-callouts) runs what each marker names, moves the label of each callout whose evidence still holds to the new build, and lists the rest to be read again.
 
 ### Callouts in a contributed package's section
 
@@ -1026,7 +841,7 @@ A search that backtracks without end gives up instead of hanging.
 <!-- /test -->
 ```
 
-A region may hold paragraphs, lists, tables and samples, and regions do not nest. The folder's README says how to write a case, and [`check_package_tests.mjs`](Tools-Toolchain-Tests#check-package-tests), in `test.bat`, fails a callout with neither a marker nor a region, a region left open, and a case no marker names. [`package-tests.bat`](Tools#package-testsbat) runs the cases. The section's landing page ends with a short **Test cases** section that links to the project the build publishes, `<Package>-tests.twinproj`. [Updating a Contributed Package](Contributed-Packages) lists the steps that move a section to a new version of its package.
+A region may hold paragraphs, lists, tables and samples, and regions do not nest. The folder's README says how to write a case, and [`check_package_tests.mjs`](Tools-Documentation#check-package-tests), in `test.bat`, fails a callout with neither a marker nor a region, a region left open, and a case no marker names. [`package-tests.bat`](Tools#package-testsbat) runs the cases. The section's landing page ends with a short **Test cases** section that links to the project the build publishes, `<Package>-tests.twinproj`. [Updating a Contributed Package](Contributed-Packages) lists the steps that move a section to a new version of its package.
 
 ### What an add-in adds to the IDE
 
@@ -1058,11 +873,9 @@ When the right number of `../` steps is not obvious, copy a working link from a 
 
 ### Page shortcuts
 
-A page that many pages link to can be given a short name, its **shortcut**, with `shortcut: <Name>` in its frontmatter. Any page then links to it as `[text](tb:<Name>)`, or to an anchor in it as `[text](tb:<Name>#anchor)`, from any folder and with no `../`. The build writes the page's real URL in its place, so the link keeps working when the page's file moves.
+[Page shortcuts](Page-Features#page-shortcuts), on the Page Features page, describes the short name that lets any page link to another as `[text](tb:<Name>)`.
 
 The [Run-time Errors](../../Reference/Run-time-Errors) page has the shortcut `Errors`, and each error number is an anchor of its own, so `[5](tb:Errors#5)` links to error 5.
-
-A shortcut is a single word of letters, digits, `_` and `-`, starting with a letter, and no two pages may share one. The build fails on a `tb:` link whose name no page has, and the link check reports an anchor the page does not have. A `tb:` link inside code is left as written. A plain markdown preview, such as GitHub's, shows a `tb:` link as broken; the built site does not.
 
 ## Crossing between VBA and a package: the depth asymmetry
 
@@ -1158,7 +971,7 @@ commit, and the retired URL named in the commit message.
 **The page count falls, and the drift guard fails on a fall.** A rise rewrites
 the baseline by itself; a fall needs one build with `--update-page-baseline`, and
 `docs/_page-baseline.json` is committed with the deletions. [The
-page-count drift guard](Building#the-page-count-drift-guard) has the command.
+page-count drift guard](Running-Builds#the-page-count-drift-guard) has the command.
 
 **A page that other pages name as their `parent:` cannot simply be deleted.** The nav
 integrity check aborts the build with `Nav-parent orphan detected`, naming every

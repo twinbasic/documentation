@@ -585,7 +585,7 @@ Rules the code's headers do not carry:
 **Tests and documentation.** `test/shot-review.test.mjs` holds the tool's suites; the modules it
 shares with the command-line tools are tested in `test/svgshot.test.mjs`. It is a step of
 `test.bat`, of the `run-gates` action, of Tools.md's list and of Building.md's command, with an
-entry of its own in `Tools-Toolchain-Tests.md` and a row in WIP.Build.md's roster. The tool is
+entry of its own in `Tools-Documentation.md` and a row in WIP.SiteBuild.md's roster. The tool is
 `shot_review.mjs` in `Tools-IDE.md`, node `i10` in `Tools-Groups.dot` and `t29` for its tests, a
 line on the landing page, and WIP.md's *Which file to open* row.
 

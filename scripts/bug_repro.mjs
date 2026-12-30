@@ -265,9 +265,8 @@ Options:
   --existing        file: the issue was already open, and covers this bug; recorded
                     as "existing" in repro.json
   --marked          file: take the issue and the slug from the entries' marks
-  --drover          run under Drover (WIP.md, Lanes): verify as the wide job,
-                    jobs/one-wide.job.json, its --jobs at most the width Warden
-                    gives; any other command as jobs/one.job.json's one unit
+  --drover          run under Drover (WIP.md, Lanes), as a job of its own; the
+                    --jobs of verify is at most the width Warden gives
   -h, --help        print this text and exit
 
 Exit codes:
@@ -337,7 +336,7 @@ const { values, positionals } = withUsageError(
 if (values.help) printHelpAndExit(USAGE);
 // --drover (WIP.md, Lanes): the same command line, but this option, run under Drover
 // (lib/drover-one.mjs); this process stands in for it and exits with its code. Only verify, which
-// takes --jobs, runs as the wide job (lib/bug-repro-cli.mjs).
+// takes --jobs, claims a width (lib/bug-repro-cli.mjs).
 await droverOption(process.argv[1], process.argv.slice(2), { jobs: droverJobs(positionals[0]) });
 
 const [command, ...args] = positionals;

@@ -229,7 +229,7 @@ InputBox, or contains End, or is not slot=sub, is refused without being built.
                    TB_<PHASE> variable (test/harness.md)
   --verbose        also print warnings, not only errors
   --json           one JSON object instead of a report
-  --drover         run under Drover (WIP.md, Lanes), as jobs/one-wide.job.json;
+  --drover         run under Drover (WIP.md, Lanes), as a job of its own;
                    --jobs is at most the width Warden gives
   -h, --help       print this text and exit
 

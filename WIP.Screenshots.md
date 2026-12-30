@@ -115,7 +115,7 @@ several clips. Running programs' windows and a few web pages are taken beside th
 - **Theme** (owner). Every picture is taken in the dark theme (`tbTheme_SwitchToDarkMode`) as
   `X.png`, and in the **Light** theme (`tbTheme_SwitchToLightMode`, not Classic) as `X.light.png`
   beside it. Pages are not edited; the build pairs the files by name
-  ([WIP.Build.md, Pictures in two themes](WIP.Build.md#pictures-in-two-themes)); the PDF has the
+  ([WIP.Build.md, Pictures in two themes](modules/twinDocs/WIP.Build.md#pictures-in-two-themes)); the PDF has the
   light ones only. Drop-downs and dialog bodies are light in every theme. Light lays the window
   out a few pixels differently, so a light picture can be a few pixels off the dark one's size.
 - **Opening things.** Menus open on a real mouse press on `#rootMenu<Title>`; submenus on a real
@@ -1429,7 +1429,7 @@ the tutorial says so.
 
 `--svg` writes each picture a second time, as `X.svg` (and `X.light.svg`), drawn from the page the
 PNG was just captured from, and the build shows it in place of the PNG
-([WIP.Build.md, Pictures as SVG](WIP.Build.md#pictures-as-svg)). **How a picture is drawn is in the
+([WIP.Build.md, Pictures as SVG](modules/twinDocs/WIP.Build.md#pictures-as-svg)). **How a picture is drawn is in the
 code**: `scripts/svgshot/capture.mjs` (`collectBundle`: what is read from the page),
 `snapshot-svg.mjs` (`renderSvg`: each construct, with the Chromium function it follows), `fonts.mjs`
 and `scripts/subset_font.py`, `diff.mjs` (the judge), `bundle.mjs`, `redraw.mjs`, and the pages
@@ -1454,7 +1454,7 @@ scripts/svgshot/bench.mjs`, outside every gate, needs Edge and fontTools; figure
 
 - **An embedded image keeps its pixels and any notice of whose it is, and nothing else** (owner).
   `renderSvg` passes each through `compactImage` (`scripts/lib/compact-image.mjs`, which
-  `scripts/imagestrip/` matches; [WIP.Build.md](WIP.Build.md) beside `imagestrip`;
+  `scripts/imagestrip/` matches; [WIP.SiteBuild.md](WIP.SiteBuild.md) beside `imagestrip`;
   `test/compact-image.test.mjs`). The 318 by 346 pixels of a 16-pixel icon such as tB-Red are the
   IDE's own asset at its own size, and stay so (owner).
 - **The SVG's size is the PNG's**: `capture` gives `svgOfPage` the clip with the PNG's width and
