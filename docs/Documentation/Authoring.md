@@ -10,7 +10,7 @@ permalink: /Documentation/Development/Authoring
 
 The starting point for writing or editing a documentation page: frontmatter, headings, formatting, prose style, attribution and links. [Page Features](Page-Features) describes what the builder offers a page beyond plain markdown: diagrams, pictures in both themes, index entries, counts and shortcuts. To build and preview, see [Building and Deployment](Building). For the URL contract a page's `permalink` must honour, see [Permanent Links](Permanent-Links).
 
-Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/Sunderland-Ober-Consulting/twinDocs).
 
 The best guide is an existing page of the same kind. Open a sibling in the same sidebar folder and match its shape. Two worked reference pages to imitate: [`Const.md`](https://github.com/twinbasic/documentation/blob/main/docs/Reference/Core/Const.md) and [`Dim.md`](https://github.com/twinbasic/documentation/blob/main/docs/Reference/Core/Dim.md).
 

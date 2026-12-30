@@ -11,7 +11,7 @@ permalink: /Documentation/Development/Tools-Documentation
 
 The package indexer, the help add-in's project file, and the gates and unit tests of this documentation's own tools: its symbol index, code samples, callouts, screenshots and package tests, and the tools that operate the twinBASIC compiler and IDE. [`test.bat`](Tools#testbat) runs all of the gates and tests but `check_shot_sizes.mjs`, which [`check.bat`](Tools#checkbat) runs. The tests of the build engine are on [Toolchain Tests](Tools-Toolchain-Tests). The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
 
-Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/Sunderland-Ober-Consulting/twinDocs).
 
 * TOC goes here
 {:toc}
@@ -249,17 +249,6 @@ After every command, every edition must give the exit code the command is there 
 Without Python 3.6 or later on the `PATH` (it tries `python3`, then `python`, then `py -3` on Windows), the gate prints `SKIPPED` and exits 0, so `test.bat` passes on a machine without Python. The Python found is run by its own full path (`sys.executable`), not through the name on the `PATH`: on Windows that name is often an app execution alias in `WindowsApps`, and Windows now and then refuses to start a process through one. An alias is used only when no other Python is found. When `CI` is `true`, as GitHub sets it, the same case fails instead: CI must compare the two scripts. With `IMPEXP_EXE` set and no Python outside CI, the gate compares `impexp.mjs` with the exe and reports that `impexp.py` was not compared.
 
 Exit codes: **0** the editions agree, or the check was skipped because no Python was found; **1** the editions differ, or a built-in test failed; **2** the check could not run: a refused command line, no Python when `CI=true`, an `IMPEXP_EXE` that is not a file or is set off Windows, or a crash.
-
-## check_engine_boundary.mjs
-{: #check-engine-boundary }
-
-    node scripts/check_engine_boundary.mjs
-
-Verifies that `WIP.EngineBoundary.md`, the table that puts each file of the repository in the build engine, a twinBASIC plug-in or tool, the IDE harness or the site, still covers every file git tracks. It fails on a tracked file that no row covers, on a row that matches no file, on two equally specific rows that give one file different classes, and on a class the table does not define. A new file gets its row in the commit that adds it. No browser, no built tree.
-
-A row names files, folders (ending in `/`) or patterns (with `*`), and when several rows match a file the most specific wins. The gate's probes plant tables of their own to show that it still reads them that way, and that each kind of finding is still reported.
-
-Exit codes: **0** the probes pass and the table covers every tracked file, **1** a probe failed or the table has a finding, **2** the gate could not run: a refused command line, git failed, or a crash.
 
 ## addin-project.test.mjs
 {: #addin-project-test }

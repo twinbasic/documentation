@@ -8,48 +8,48 @@
 <g id="clust1" class="cluster">
 <title>cluster_wrappers</title>
 <g id="a_clust1"><a xlink:href="#batch-wrappers" xlink:title="Lists the Windows batch files at the repository root that build, serve, check and test the site and run the compiler and IDE tools.">
-<path fill="none" stroke="#7a8090" d="M80,-992.4C80,-992.4 380,-992.4 380,-992.4 386,-992.4 392,-998.4 392,-1004.4 392,-1004.4 392,-1110.8 392,-1110.8 392,-1116.8 386,-1122.8 380,-1122.8 380,-1122.8 80,-1122.8 80,-1122.8 74,-1122.8 68,-1116.8 68,-1110.8 68,-1110.8 68,-1004.4 68,-1004.4 68,-998.4 74,-992.4 80,-992.4"/>
-<text xml:space="preserve" text-anchor="middle" x="124.01" y="-1107.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Batch wrappers</text>
+<path fill="none" stroke="#7a8090" d="M85,-992.4C85,-992.4 385,-992.4 385,-992.4 391,-992.4 397,-998.4 397,-1004.4 397,-1004.4 397,-1110.8 397,-1110.8 397,-1116.8 391,-1122.8 385,-1122.8 385,-1122.8 85,-1122.8 85,-1122.8 79,-1122.8 73,-1116.8 73,-1110.8 73,-1110.8 73,-1004.4 73,-1004.4 73,-998.4 79,-992.4 85,-992.4"/>
+<text xml:space="preserve" text-anchor="middle" x="129.01" y="-1107.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Batch wrappers</text>
 </a>
 </g>
 </g>
 <g id="clust4" class="cluster">
 <title>cluster_build</title>
 <g id="a_clust4"><a xlink:href="Tools-Build" xlink:title="Covers the site generator, which also sets the PDF book, the build comparison and the generators of committed files.">
-<path fill="none" stroke="#7a8090" d="M404,-950.8C404,-950.8 671,-950.8 671,-950.8 677,-950.8 683,-956.8 683,-962.8 683,-962.8 683,-1110.8 683,-1110.8 683,-1116.8 677,-1122.8 671,-1122.8 671,-1122.8 404,-1122.8 404,-1122.8 398,-1122.8 392,-1116.8 392,-1110.8 392,-1110.8 392,-962.8 392,-962.8 392,-956.8 398,-950.8 404,-950.8"/>
-<text xml:space="preserve" text-anchor="middle" x="463.59" y="-1107.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Build and Generation</text>
+<path fill="none" stroke="#7a8090" d="M409,-950.8C409,-950.8 676,-950.8 676,-950.8 682,-950.8 688,-956.8 688,-962.8 688,-962.8 688,-1110.8 688,-1110.8 688,-1116.8 682,-1122.8 676,-1122.8 676,-1122.8 409,-1122.8 409,-1122.8 403,-1122.8 397,-1116.8 397,-1110.8 397,-1110.8 397,-962.8 397,-962.8 397,-956.8 403,-950.8 409,-950.8"/>
+<text xml:space="preserve" text-anchor="middle" x="468.59" y="-1107.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Build and Generation</text>
 </a>
 </g>
 </g>
 <g id="clust8" class="cluster">
 <title>cluster_site</title>
 <g id="a_clust8"><a xlink:href="Tools-Site-Checks" xlink:title="Covers the checks on a built site: its links, its freshness against the sources, its diagrams and its accessibility.">
-<path fill="none" stroke="#7a8090" d="M132,-740.2C132,-740.2 352,-740.2 352,-740.2 358,-740.2 364,-746.2 364,-752.2 364,-752.2 364,-930.8 364,-930.8 364,-936.8 358,-942.8 352,-942.8 352,-942.8 132,-942.8 132,-942.8 126,-942.8 120,-936.8 120,-930.8 120,-930.8 120,-752.2 120,-752.2 120,-746.2 126,-740.2 132,-740.2"/>
-<text xml:space="preserve" text-anchor="middle" x="164.29" y="-927.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Site Checks</text>
+<path fill="none" stroke="#7a8090" d="M137,-740.2C137,-740.2 357,-740.2 357,-740.2 363,-740.2 369,-746.2 369,-752.2 369,-752.2 369,-930.8 369,-930.8 369,-936.8 363,-942.8 357,-942.8 357,-942.8 137,-942.8 137,-942.8 131,-942.8 125,-936.8 125,-930.8 125,-930.8 125,-752.2 125,-752.2 125,-746.2 131,-740.2 137,-740.2"/>
+<text xml:space="preserve" text-anchor="middle" x="169.29" y="-927.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Site Checks</text>
 </a>
 </g>
 </g>
 <g id="clust13" class="cluster">
 <title>cluster_compiler</title>
 <g id="a_clust13"><a xlink:href="Tools-Compiler" xlink:title="Covers the tools that compile, build and run twinBASIC projects by operating the IDE on a private desktop, and that pack and unpack project files.">
-<path fill="none" stroke="#7a8090" d="M450,-781.8C450,-781.8 632,-781.8 632,-781.8 638,-781.8 644,-787.8 644,-793.8 644,-793.8 644,-930.8 644,-930.8 644,-936.8 638,-942.8 632,-942.8 632,-942.8 450,-942.8 450,-942.8 444,-942.8 438,-936.8 438,-930.8 438,-930.8 438,-793.8 438,-793.8 438,-787.8 444,-781.8 450,-781.8"/>
-<text xml:space="preserve" text-anchor="middle" x="500.46" y="-927.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Compiler Harness</text>
+<path fill="none" stroke="#7a8090" d="M455,-781.8C455,-781.8 637,-781.8 637,-781.8 643,-781.8 649,-787.8 649,-793.8 649,-793.8 649,-930.8 649,-930.8 649,-936.8 643,-942.8 637,-942.8 637,-942.8 455,-942.8 455,-942.8 449,-942.8 443,-936.8 443,-930.8 443,-930.8 443,-793.8 443,-793.8 443,-787.8 449,-781.8 455,-781.8"/>
+<text xml:space="preserve" text-anchor="middle" x="505.46" y="-927.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Compiler Harness</text>
 </a>
 </g>
 </g>
 <g id="clust17" class="cluster">
 <title>cluster_tests</title>
 <g id="a_clust17"><a xlink:href="Tools-Toolchain-Tests" xlink:title="Covers the tests of the build engine, which test.bat runs and which would still mean something with no page in the tree.">
-<path fill="none" stroke="#7a8090" d="M135,-540.6C135,-540.6 641,-540.6 641,-540.6 647,-540.6 653,-546.6 653,-552.6 653,-552.6 653,-720.2 653,-720.2 653,-726.2 647,-732.2 641,-732.2 641,-732.2 135,-732.2 135,-732.2 129,-732.2 123,-726.2 123,-720.2 123,-720.2 123,-552.6 123,-552.6 123,-546.6 129,-540.6 135,-540.6"/>
-<text xml:space="preserve" text-anchor="middle" x="179.53" y="-716.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Toolchain Tests</text>
+<path fill="none" stroke="#7a8090" d="M140,-540.6C140,-540.6 646,-540.6 646,-540.6 652,-540.6 658,-546.6 658,-552.6 658,-552.6 658,-720.2 658,-720.2 658,-726.2 652,-732.2 646,-732.2 646,-732.2 140,-732.2 140,-732.2 134,-732.2 128,-726.2 128,-720.2 128,-720.2 128,-552.6 128,-552.6 128,-546.6 134,-540.6 140,-540.6"/>
+<text xml:space="preserve" text-anchor="middle" x="184.53" y="-716.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Toolchain Tests</text>
 </a>
 </g>
 </g>
 <g id="clust22" class="cluster">
 <title>cluster_docs</title>
 <g id="a_clust22"><a xlink:href="Tools-Documentation" xlink:title="Covers the package indexer, and the gates and unit tests of the documentation&#39;s own tools.">
-<path fill="none" stroke="#7a8090" d="M135,-279.8C135,-279.8 673,-279.8 673,-279.8 679,-279.8 685,-285.8 685,-291.8 685,-291.8 685,-520.6 685,-520.6 685,-526.6 679,-532.6 673,-532.6 673,-532.6 135,-532.6 135,-532.6 129,-532.6 123,-526.6 123,-520.6 123,-520.6 123,-291.8 123,-291.8 123,-285.8 129,-279.8 135,-279.8"/>
-<text xml:space="preserve" text-anchor="middle" x="227.76" y="-516.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Documentation Tools and Tests</text>
+<path fill="none" stroke="#7a8090" d="M172,-279.8C172,-279.8 671,-279.8 671,-279.8 677,-279.8 683,-285.8 683,-291.8 683,-291.8 683,-520.6 683,-520.6 683,-526.6 677,-532.6 671,-532.6 671,-532.6 172,-532.6 172,-532.6 166,-532.6 160,-526.6 160,-520.6 160,-520.6 160,-291.8 160,-291.8 160,-285.8 166,-279.8 172,-279.8"/>
+<text xml:space="preserve" text-anchor="middle" x="264.76" y="-516.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.00">Documentation Tools and Tests</text>
 </a>
 </g>
 </g>
@@ -81,8 +81,8 @@
 <g id="node1" class="node">
 <title>w1</title>
 <g id="a_node1"><a xlink:href="#buildbat" xlink:title="Builds the online, offline and PDF trees, sets the PDF book&#39;s volumes, and writes the help archive. Extra arguments pass through to tbdocs.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M144.25,-1087.2C144.25,-1087.2 99.75,-1087.2 99.75,-1087.2 96.15,-1087.2 92.55,-1083.6 92.55,-1080 92.55,-1080 92.55,-1072.8 92.55,-1072.8 92.55,-1069.2 96.15,-1065.6 99.75,-1065.6 99.75,-1065.6 144.25,-1065.6 144.25,-1065.6 147.85,-1065.6 151.45,-1069.2 151.45,-1072.8 151.45,-1072.8 151.45,-1080 151.45,-1080 151.45,-1083.6 147.85,-1087.2 144.25,-1087.2"/>
-<text xml:space="preserve" text-anchor="middle" x="122" y="-1073.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build.bat</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M149.25,-1087.2C149.25,-1087.2 104.75,-1087.2 104.75,-1087.2 101.15,-1087.2 97.55,-1083.6 97.55,-1080 97.55,-1080 97.55,-1072.8 97.55,-1072.8 97.55,-1069.2 101.15,-1065.6 104.75,-1065.6 104.75,-1065.6 149.25,-1065.6 149.25,-1065.6 152.85,-1065.6 156.45,-1069.2 156.45,-1072.8 156.45,-1072.8 156.45,-1080 156.45,-1080 156.45,-1083.6 152.85,-1087.2 149.25,-1087.2"/>
+<text xml:space="preserve" text-anchor="middle" x="127" y="-1073.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build.bat</text>
 </a>
 </g>
 </g>
@@ -90,8 +90,8 @@
 <g id="node2" class="node">
 <title>w2</title>
 <g id="a_node2"><a xlink:href="#servebat" xlink:title="Starts a live preview on port 4000 that rebuilds on each change under docs/ and reloads a connected browser.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M243.05,-1087.2C243.05,-1087.2 194.95,-1087.2 194.95,-1087.2 191.35,-1087.2 187.75,-1083.6 187.75,-1080 187.75,-1080 187.75,-1072.8 187.75,-1072.8 187.75,-1069.2 191.35,-1065.6 194.95,-1065.6 194.95,-1065.6 243.05,-1065.6 243.05,-1065.6 246.65,-1065.6 250.25,-1069.2 250.25,-1072.8 250.25,-1072.8 250.25,-1080 250.25,-1080 250.25,-1083.6 246.65,-1087.2 243.05,-1087.2"/>
-<text xml:space="preserve" text-anchor="middle" x="219" y="-1073.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">serve.bat</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M248.05,-1087.2C248.05,-1087.2 199.95,-1087.2 199.95,-1087.2 196.35,-1087.2 192.75,-1083.6 192.75,-1080 192.75,-1080 192.75,-1072.8 192.75,-1072.8 192.75,-1069.2 196.35,-1065.6 199.95,-1065.6 199.95,-1065.6 248.05,-1065.6 248.05,-1065.6 251.65,-1065.6 255.25,-1069.2 255.25,-1072.8 255.25,-1072.8 255.25,-1080 255.25,-1080 255.25,-1083.6 251.65,-1087.2 248.05,-1087.2"/>
+<text xml:space="preserve" text-anchor="middle" x="224" y="-1073.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">serve.bat</text>
 </a>
 </g>
 </g>
@@ -99,8 +99,8 @@
 <g id="node3" class="node">
 <title>w3</title>
 <g id="a_node3"><a xlink:href="#checkbat" xlink:title="Runs the gates that read the built site: freshness, accessibility, diagram fit and sample coverage. Run build.bat first.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M356.35,-1087.2C356.35,-1087.2 305.65,-1087.2 305.65,-1087.2 302.05,-1087.2 298.45,-1083.6 298.45,-1080 298.45,-1080 298.45,-1072.8 298.45,-1072.8 298.45,-1069.2 302.05,-1065.6 305.65,-1065.6 305.65,-1065.6 356.35,-1065.6 356.35,-1065.6 359.95,-1065.6 363.55,-1069.2 363.55,-1072.8 363.55,-1072.8 363.55,-1080 363.55,-1080 363.55,-1083.6 359.95,-1087.2 356.35,-1087.2"/>
-<text xml:space="preserve" text-anchor="middle" x="331" y="-1073.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check.bat</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M361.35,-1087.2C361.35,-1087.2 310.65,-1087.2 310.65,-1087.2 307.05,-1087.2 303.45,-1083.6 303.45,-1080 303.45,-1080 303.45,-1072.8 303.45,-1072.8 303.45,-1069.2 307.05,-1065.6 310.65,-1065.6 310.65,-1065.6 361.35,-1065.6 361.35,-1065.6 364.95,-1065.6 368.55,-1069.2 368.55,-1072.8 368.55,-1072.8 368.55,-1080 368.55,-1080 368.55,-1083.6 364.95,-1087.2 361.35,-1087.2"/>
+<text xml:space="preserve" text-anchor="middle" x="336" y="-1073.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check.bat</text>
 </a>
 </g>
 </g>
@@ -108,8 +108,8 @@
 <g id="node4" class="node">
 <title>w4</title>
 <g id="a_node4"><a xlink:href="#testbat" xlink:title="Runs the tests of the toolchain several at a time, through run_gates, and reports every one that fails.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M141.8,-1056.6C141.8,-1056.6 102.2,-1056.6 102.2,-1056.6 98.6,-1056.6 95,-1053 95,-1049.4 95,-1049.4 95,-1042.2 95,-1042.2 95,-1038.6 98.6,-1035 102.2,-1035 102.2,-1035 141.8,-1035 141.8,-1035 145.4,-1035 149,-1038.6 149,-1042.2 149,-1042.2 149,-1049.4 149,-1049.4 149,-1053 145.4,-1056.6 141.8,-1056.6"/>
-<text xml:space="preserve" text-anchor="middle" x="122" y="-1042.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">test.bat</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M146.8,-1056.6C146.8,-1056.6 107.2,-1056.6 107.2,-1056.6 103.6,-1056.6 100,-1053 100,-1049.4 100,-1049.4 100,-1042.2 100,-1042.2 100,-1038.6 103.6,-1035 107.2,-1035 107.2,-1035 146.8,-1035 146.8,-1035 150.4,-1035 154,-1038.6 154,-1042.2 154,-1042.2 154,-1049.4 154,-1049.4 154,-1053 150.4,-1056.6 146.8,-1056.6"/>
+<text xml:space="preserve" text-anchor="middle" x="127" y="-1042.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">test.bat</text>
 </a>
 </g>
 </g>
@@ -117,8 +117,8 @@
 <g id="node5" class="node">
 <title>w5</title>
 <g id="a_node5"><a xlink:href="#package-testsbat" xlink:title="Runs the test projects of the contributed packages and reports each case that no longer does what its expect.json records. It is not a gate.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M265.83,-1056.6C265.83,-1056.6 172.17,-1056.6 172.17,-1056.6 168.57,-1056.6 164.97,-1053 164.97,-1049.4 164.97,-1049.4 164.97,-1042.2 164.97,-1042.2 164.97,-1038.6 168.57,-1035 172.17,-1035 172.17,-1035 265.83,-1035 265.83,-1035 269.43,-1035 273.03,-1038.6 273.03,-1042.2 273.03,-1042.2 273.03,-1049.4 273.03,-1049.4 273.03,-1053 269.43,-1056.6 265.83,-1056.6"/>
-<text xml:space="preserve" text-anchor="middle" x="219" y="-1042.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">package&#45;tests.bat</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M270.83,-1056.6C270.83,-1056.6 177.17,-1056.6 177.17,-1056.6 173.57,-1056.6 169.97,-1053 169.97,-1049.4 169.97,-1049.4 169.97,-1042.2 169.97,-1042.2 169.97,-1038.6 173.57,-1035 177.17,-1035 177.17,-1035 270.83,-1035 270.83,-1035 274.43,-1035 278.03,-1038.6 278.03,-1042.2 278.03,-1042.2 278.03,-1049.4 278.03,-1049.4 278.03,-1053 274.43,-1056.6 270.83,-1056.6"/>
+<text xml:space="preserve" text-anchor="middle" x="224" y="-1042.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">package&#45;tests.bat</text>
 </a>
 </g>
 </g>
@@ -126,8 +126,8 @@
 <g id="node6" class="node">
 <title>w6</title>
 <g id="a_node6"><a xlink:href="#examplesbat" xlink:title="Compiles the twinBASIC code samples marked check_build and reports the ones the compiler refuses. Samples marked check_run are also run.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M365.44,-1056.6C365.44,-1056.6 296.56,-1056.6 296.56,-1056.6 292.96,-1056.6 289.36,-1053 289.36,-1049.4 289.36,-1049.4 289.36,-1042.2 289.36,-1042.2 289.36,-1038.6 292.96,-1035 296.56,-1035 296.56,-1035 365.44,-1035 365.44,-1035 369.04,-1035 372.64,-1038.6 372.64,-1042.2 372.64,-1042.2 372.64,-1049.4 372.64,-1049.4 372.64,-1053 369.04,-1056.6 365.44,-1056.6"/>
-<text xml:space="preserve" text-anchor="middle" x="331" y="-1042.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">examples.bat</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M370.44,-1056.6C370.44,-1056.6 301.56,-1056.6 301.56,-1056.6 297.96,-1056.6 294.36,-1053 294.36,-1049.4 294.36,-1049.4 294.36,-1042.2 294.36,-1042.2 294.36,-1038.6 297.96,-1035 301.56,-1035 301.56,-1035 370.44,-1035 370.44,-1035 374.04,-1035 377.64,-1038.6 377.64,-1042.2 377.64,-1042.2 377.64,-1049.4 377.64,-1049.4 377.64,-1053 374.04,-1056.6 370.44,-1056.6"/>
+<text xml:space="preserve" text-anchor="middle" x="336" y="-1042.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">examples.bat</text>
 </a>
 </g>
 </g>
@@ -135,8 +135,8 @@
 <g id="node7" class="node">
 <title>w7</title>
 <g id="a_node7"><a xlink:href="#addin-testbat" xlink:title="Tests IDE add&#45;ins by machine: builds each add&#45;in, loads it into an IDE, operates the IDE and checks what the add&#45;in did.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M159.14,-1026C159.14,-1026 86.86,-1026 86.86,-1026 83.26,-1026 79.66,-1022.4 79.66,-1018.8 79.66,-1018.8 79.66,-1011.6 79.66,-1011.6 79.66,-1008 83.26,-1004.4 86.86,-1004.4 86.86,-1004.4 159.14,-1004.4 159.14,-1004.4 162.74,-1004.4 166.34,-1008 166.34,-1011.6 166.34,-1011.6 166.34,-1018.8 166.34,-1018.8 166.34,-1022.4 162.74,-1026 159.14,-1026"/>
-<text xml:space="preserve" text-anchor="middle" x="123" y="-1011.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">addin&#45;test.bat</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M164.14,-1026C164.14,-1026 91.86,-1026 91.86,-1026 88.26,-1026 84.66,-1022.4 84.66,-1018.8 84.66,-1018.8 84.66,-1011.6 84.66,-1011.6 84.66,-1008 88.26,-1004.4 91.86,-1004.4 91.86,-1004.4 164.14,-1004.4 164.14,-1004.4 167.74,-1004.4 171.34,-1008 171.34,-1011.6 171.34,-1011.6 171.34,-1018.8 171.34,-1018.8 171.34,-1022.4 167.74,-1026 164.14,-1026"/>
+<text xml:space="preserve" text-anchor="middle" x="128" y="-1011.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">addin&#45;test.bat</text>
 </a>
 </g>
 </g>
@@ -144,8 +144,8 @@
 <g id="node8" class="node">
 <title>w8</title>
 <g id="a_node8"><a xlink:href="#ide-testbat" xlink:title="Tests the twinBASIC IDE itself by machine: opens a project, operates the IDE and checks what the IDE did.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M248.69,-1026C248.69,-1026 189.31,-1026 189.31,-1026 185.71,-1026 182.11,-1022.4 182.11,-1018.8 182.11,-1018.8 182.11,-1011.6 182.11,-1011.6 182.11,-1008 185.71,-1004.4 189.31,-1004.4 189.31,-1004.4 248.69,-1004.4 248.69,-1004.4 252.29,-1004.4 255.89,-1008 255.89,-1011.6 255.89,-1011.6 255.89,-1018.8 255.89,-1018.8 255.89,-1022.4 252.29,-1026 248.69,-1026"/>
-<text xml:space="preserve" text-anchor="middle" x="219" y="-1011.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">ide&#45;test.bat</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M253.69,-1026C253.69,-1026 194.31,-1026 194.31,-1026 190.71,-1026 187.11,-1022.4 187.11,-1018.8 187.11,-1018.8 187.11,-1011.6 187.11,-1011.6 187.11,-1008 190.71,-1004.4 194.31,-1004.4 194.31,-1004.4 253.69,-1004.4 253.69,-1004.4 257.29,-1004.4 260.89,-1008 260.89,-1011.6 260.89,-1011.6 260.89,-1018.8 260.89,-1018.8 260.89,-1022.4 257.29,-1026 253.69,-1026"/>
+<text xml:space="preserve" text-anchor="middle" x="224" y="-1011.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">ide&#45;test.bat</text>
 </a>
 </g>
 </g>
@@ -153,8 +153,8 @@
 <g id="node9" class="node">
 <title>w9</title>
 <g id="a_node9"><a xlink:href="#try-help-addinbat" xlink:title="Opens an IDE with the help add&#45;in built and loaded, to try by hand, and restores the registry when the IDE is closed. It is not a gate.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M372.96,-1026C372.96,-1026 279.04,-1026 279.04,-1026 275.44,-1026 271.84,-1022.4 271.84,-1018.8 271.84,-1018.8 271.84,-1011.6 271.84,-1011.6 271.84,-1008 275.44,-1004.4 279.04,-1004.4 279.04,-1004.4 372.96,-1004.4 372.96,-1004.4 376.56,-1004.4 380.16,-1008 380.16,-1011.6 380.16,-1011.6 380.16,-1018.8 380.16,-1018.8 380.16,-1022.4 376.56,-1026 372.96,-1026"/>
-<text xml:space="preserve" text-anchor="middle" x="326" y="-1011.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">try&#45;help&#45;addin.bat</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M377.96,-1026C377.96,-1026 284.04,-1026 284.04,-1026 280.44,-1026 276.84,-1022.4 276.84,-1018.8 276.84,-1018.8 276.84,-1011.6 276.84,-1011.6 276.84,-1008 280.44,-1004.4 284.04,-1004.4 284.04,-1004.4 377.96,-1004.4 377.96,-1004.4 381.56,-1004.4 385.16,-1008 385.16,-1011.6 385.16,-1011.6 385.16,-1018.8 385.16,-1018.8 385.16,-1022.4 381.56,-1026 377.96,-1026"/>
+<text xml:space="preserve" text-anchor="middle" x="331" y="-1011.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">try&#45;help&#45;addin.bat</text>
 </a>
 </g>
 </g>
@@ -162,8 +162,8 @@
 <g id="node10" class="node">
 <title>b1</title>
 <g id="a_node10"><a xlink:href="Tools-Build#tbdocs" xlink:title="The static site generator. Builds the online, offline and PDF trees from docs/, sets the PDF book&#39;s volumes with the typesetter under book/typeset/, and runs the link and integrity checks.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M505.8,-1087.2C505.8,-1087.2 466.2,-1087.2 466.2,-1087.2 462.6,-1087.2 459,-1083.6 459,-1080 459,-1080 459,-1072.8 459,-1072.8 459,-1069.2 462.6,-1065.6 466.2,-1065.6 466.2,-1065.6 505.8,-1065.6 505.8,-1065.6 509.4,-1065.6 513,-1069.2 513,-1072.8 513,-1072.8 513,-1080 513,-1080 513,-1083.6 509.4,-1087.2 505.8,-1087.2"/>
-<text xml:space="preserve" text-anchor="middle" x="486" y="-1073.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">tbdocs</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M510.8,-1087.2C510.8,-1087.2 471.2,-1087.2 471.2,-1087.2 467.6,-1087.2 464,-1083.6 464,-1080 464,-1080 464,-1072.8 464,-1072.8 464,-1069.2 467.6,-1065.6 471.2,-1065.6 471.2,-1065.6 510.8,-1065.6 510.8,-1065.6 514.4,-1065.6 518,-1069.2 518,-1072.8 518,-1072.8 518,-1080 518,-1080 518,-1083.6 514.4,-1087.2 510.8,-1087.2"/>
+<text xml:space="preserve" text-anchor="middle" x="491" y="-1073.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">tbdocs</text>
 </a>
 </g>
 </g>
@@ -171,8 +171,8 @@
 <g id="node11" class="node">
 <title>b2</title>
 <g id="a_node11"><a xlink:href="Tools-Build#build-book-fonts" xlink:title="Writes the static fonts the PDF book embeds, under book/fonts/, from the committed webfonts.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M663.49,-1087.2C663.49,-1087.2 560.51,-1087.2 560.51,-1087.2 556.91,-1087.2 553.31,-1083.6 553.31,-1080 553.31,-1080 553.31,-1072.8 553.31,-1072.8 553.31,-1069.2 556.91,-1065.6 560.51,-1065.6 560.51,-1065.6 663.49,-1065.6 663.49,-1065.6 667.09,-1065.6 670.69,-1069.2 670.69,-1072.8 670.69,-1072.8 670.69,-1080 670.69,-1080 670.69,-1083.6 667.09,-1087.2 663.49,-1087.2"/>
-<text xml:space="preserve" text-anchor="middle" x="612" y="-1073.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build_book_fonts.py</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M668.49,-1087.2C668.49,-1087.2 565.51,-1087.2 565.51,-1087.2 561.91,-1087.2 558.31,-1083.6 558.31,-1080 558.31,-1080 558.31,-1072.8 558.31,-1072.8 558.31,-1069.2 561.91,-1065.6 565.51,-1065.6 565.51,-1065.6 668.49,-1065.6 668.49,-1065.6 672.09,-1065.6 675.69,-1069.2 675.69,-1072.8 675.69,-1072.8 675.69,-1080 675.69,-1080 675.69,-1083.6 672.09,-1087.2 668.49,-1087.2"/>
+<text xml:space="preserve" text-anchor="middle" x="617" y="-1073.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build_book_fonts.py</text>
 </a>
 </g>
 </g>
@@ -180,8 +180,8 @@
 <g id="node12" class="node">
 <title>b3</title>
 <g id="a_node12"><a xlink:href="Tools-Build#compare-trees" xlink:title="Builds the site from a commit and from the working tree, and compares the online, offline and PDF trees byte for byte.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M524.35,-1056.6C524.35,-1056.6 447.65,-1056.6 447.65,-1056.6 444.05,-1056.6 440.45,-1053 440.45,-1049.4 440.45,-1049.4 440.45,-1042.2 440.45,-1042.2 440.45,-1038.6 444.05,-1035 447.65,-1035 447.65,-1035 524.35,-1035 524.35,-1035 527.95,-1035 531.55,-1038.6 531.55,-1042.2 531.55,-1042.2 531.55,-1049.4 531.55,-1049.4 531.55,-1053 527.95,-1056.6 524.35,-1056.6"/>
-<text xml:space="preserve" text-anchor="middle" x="486" y="-1042.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">compare_trees</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M529.35,-1056.6C529.35,-1056.6 452.65,-1056.6 452.65,-1056.6 449.05,-1056.6 445.45,-1053 445.45,-1049.4 445.45,-1049.4 445.45,-1042.2 445.45,-1042.2 445.45,-1038.6 449.05,-1035 452.65,-1035 452.65,-1035 529.35,-1035 529.35,-1035 532.95,-1035 536.55,-1038.6 536.55,-1042.2 536.55,-1042.2 536.55,-1049.4 536.55,-1049.4 536.55,-1053 532.95,-1056.6 529.35,-1056.6"/>
+<text xml:space="preserve" text-anchor="middle" x="491" y="-1042.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">compare_trees</text>
 </a>
 </g>
 </g>
@@ -189,8 +189,8 @@
 <g id="node13" class="node">
 <title>b4</title>
 <g id="a_node13"><a xlink:href="Tools-Build#survey-tooling" xlink:title="Surveys the tooling for duplicated code, repeated functions, argument reading, undeclared packages and the import graph. It is not a gate.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M656.45,-1056.6C656.45,-1056.6 581.55,-1056.6 581.55,-1056.6 577.95,-1056.6 574.35,-1053 574.35,-1049.4 574.35,-1049.4 574.35,-1042.2 574.35,-1042.2 574.35,-1038.6 577.95,-1035 581.55,-1035 581.55,-1035 656.45,-1035 656.45,-1035 660.05,-1035 663.65,-1038.6 663.65,-1042.2 663.65,-1042.2 663.65,-1049.4 663.65,-1049.4 663.65,-1053 660.05,-1056.6 656.45,-1056.6"/>
-<text xml:space="preserve" text-anchor="middle" x="619" y="-1042.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">survey_tooling</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M661.45,-1056.6C661.45,-1056.6 586.55,-1056.6 586.55,-1056.6 582.95,-1056.6 579.35,-1053 579.35,-1049.4 579.35,-1049.4 579.35,-1042.2 579.35,-1042.2 579.35,-1038.6 582.95,-1035 586.55,-1035 586.55,-1035 661.45,-1035 661.45,-1035 665.05,-1035 668.65,-1038.6 668.65,-1042.2 668.65,-1042.2 668.65,-1049.4 668.65,-1049.4 668.65,-1053 665.05,-1056.6 661.45,-1056.6"/>
+<text xml:space="preserve" text-anchor="middle" x="624" y="-1042.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">survey_tooling</text>
 </a>
 </g>
 </g>
@@ -198,8 +198,8 @@
 <g id="node14" class="node">
 <title>b5</title>
 <g id="a_node14"><a xlink:href="Tools-Build#convert-em-dash-separators" xlink:title="Converts literal en&#45;dash and em&#45;dash characters in markdown source under docs/ to the ASCII forms that the build turns into typographic dashes.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M561.17,-1026C561.17,-1026 410.83,-1026 410.83,-1026 407.23,-1026 403.63,-1022.4 403.63,-1018.8 403.63,-1018.8 403.63,-1011.6 403.63,-1011.6 403.63,-1008 407.23,-1004.4 410.83,-1004.4 410.83,-1004.4 561.17,-1004.4 561.17,-1004.4 564.77,-1004.4 568.37,-1008 568.37,-1011.6 568.37,-1011.6 568.37,-1018.8 568.37,-1018.8 568.37,-1022.4 564.77,-1026 561.17,-1026"/>
-<text xml:space="preserve" text-anchor="middle" x="486" y="-1011.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">convert_em_dash_separators</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M566.17,-1026C566.17,-1026 415.83,-1026 415.83,-1026 412.23,-1026 408.63,-1022.4 408.63,-1018.8 408.63,-1018.8 408.63,-1011.6 408.63,-1011.6 408.63,-1008 412.23,-1004.4 415.83,-1004.4 415.83,-1004.4 566.17,-1004.4 566.17,-1004.4 569.77,-1004.4 573.37,-1008 573.37,-1011.6 573.37,-1011.6 573.37,-1018.8 573.37,-1018.8 573.37,-1022.4 569.77,-1026 566.17,-1026"/>
+<text xml:space="preserve" text-anchor="middle" x="491" y="-1011.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">convert_em_dash_separators</text>
 </a>
 </g>
 </g>
@@ -207,8 +207,8 @@
 <g id="node15" class="node">
 <title>b6</title>
 <g id="a_node15"><a xlink:href="Tools-Build#build-fonts" xlink:title="Regenerates the subset webfonts under builder/themes/docs/assets/fonts/ from pinned upstream releases, verified by SHA&#45;256. Needs Python and a network.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M664.12,-1026C664.12,-1026 591.88,-1026 591.88,-1026 588.28,-1026 584.68,-1022.4 584.68,-1018.8 584.68,-1018.8 584.68,-1011.6 584.68,-1011.6 584.68,-1008 588.28,-1004.4 591.88,-1004.4 591.88,-1004.4 664.12,-1004.4 664.12,-1004.4 667.72,-1004.4 671.32,-1008 671.32,-1011.6 671.32,-1011.6 671.32,-1018.8 671.32,-1018.8 671.32,-1022.4 667.72,-1026 664.12,-1026"/>
-<text xml:space="preserve" text-anchor="middle" x="628" y="-1011.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build_fonts.py</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M669.12,-1026C669.12,-1026 596.88,-1026 596.88,-1026 593.28,-1026 589.68,-1022.4 589.68,-1018.8 589.68,-1018.8 589.68,-1011.6 589.68,-1011.6 589.68,-1008 593.28,-1004.4 596.88,-1004.4 596.88,-1004.4 669.12,-1004.4 669.12,-1004.4 672.72,-1004.4 676.32,-1008 676.32,-1011.6 676.32,-1011.6 676.32,-1018.8 676.32,-1018.8 676.32,-1022.4 672.72,-1026 669.12,-1026"/>
+<text xml:space="preserve" text-anchor="middle" x="633" y="-1011.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build_fonts.py</text>
 </a>
 </g>
 </g>
@@ -216,8 +216,8 @@
 <g id="node16" class="node">
 <title>b7</title>
 <g id="a_node16"><a xlink:href="Tools-Build#build-dot-metrics" xlink:title="Measures the advance widths of Inter in a browser and writes builder/inter&#45;metrics.json, which the build installs into Graphviz before it lays out a diagram.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M531.03,-984.4C531.03,-984.4 440.97,-984.4 440.97,-984.4 437.37,-984.4 433.77,-980.8 433.77,-977.2 433.77,-977.2 433.77,-970 433.77,-970 433.77,-966.4 437.37,-962.8 440.97,-962.8 440.97,-962.8 531.03,-962.8 531.03,-962.8 534.63,-962.8 538.23,-966.4 538.23,-970 538.23,-970 538.23,-977.2 538.23,-977.2 538.23,-980.8 534.63,-984.4 531.03,-984.4"/>
-<text xml:space="preserve" text-anchor="middle" x="486" y="-970.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build_dot_metrics</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M536.03,-984.4C536.03,-984.4 445.97,-984.4 445.97,-984.4 442.37,-984.4 438.77,-980.8 438.77,-977.2 438.77,-977.2 438.77,-970 438.77,-970 438.77,-966.4 442.37,-962.8 445.97,-962.8 445.97,-962.8 536.03,-962.8 536.03,-962.8 539.63,-962.8 543.23,-966.4 543.23,-970 543.23,-970 543.23,-977.2 543.23,-977.2 543.23,-980.8 539.63,-984.4 536.03,-984.4"/>
+<text xml:space="preserve" text-anchor="middle" x="491" y="-970.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build_dot_metrics</text>
 </a>
 </g>
 </g>
@@ -225,8 +225,8 @@
 <g id="node17" class="node">
 <title>b9</title>
 <g id="a_node17"><a xlink:href="Tools-Build#build-speed" xlink:title="Measures the build: builds each checkout several times on every CPU and on four, reads the times from each Gantt chart, and times one part of the build alone.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M658.93,-984.4C658.93,-984.4 597.07,-984.4 597.07,-984.4 593.47,-984.4 589.87,-980.8 589.87,-977.2 589.87,-977.2 589.87,-970 589.87,-970 589.87,-966.4 593.47,-962.8 597.07,-962.8 597.07,-962.8 658.93,-962.8 658.93,-962.8 662.53,-962.8 666.13,-966.4 666.13,-970 666.13,-970 666.13,-977.2 666.13,-977.2 666.13,-980.8 662.53,-984.4 658.93,-984.4"/>
-<text xml:space="preserve" text-anchor="middle" x="628" y="-970.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build_speed</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M663.93,-984.4C663.93,-984.4 602.07,-984.4 602.07,-984.4 598.47,-984.4 594.87,-980.8 594.87,-977.2 594.87,-977.2 594.87,-970 594.87,-970 594.87,-966.4 598.47,-962.8 602.07,-962.8 602.07,-962.8 663.93,-962.8 663.93,-962.8 667.53,-962.8 671.13,-966.4 671.13,-970 671.13,-970 671.13,-977.2 671.13,-977.2 671.13,-980.8 667.53,-984.4 663.93,-984.4"/>
+<text xml:space="preserve" text-anchor="middle" x="633" y="-970.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build_speed</text>
 </a>
 </g>
 </g>
@@ -234,8 +234,8 @@
 <g id="node18" class="node">
 <title>s1</title>
 <g id="a_node18"><a xlink:href="Tools-Site-Checks#check-links" xlink:title="Checks the links of a built tree on the filesystem, plus optional integrity checks. Several passes run in parallel.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M214.84,-907.2C214.84,-907.2 155.16,-907.2 155.16,-907.2 151.56,-907.2 147.96,-903.6 147.96,-900 147.96,-900 147.96,-892.8 147.96,-892.8 147.96,-889.2 151.56,-885.6 155.16,-885.6 155.16,-885.6 214.84,-885.6 214.84,-885.6 218.44,-885.6 222.04,-889.2 222.04,-892.8 222.04,-892.8 222.04,-900 222.04,-900 222.04,-903.6 218.44,-907.2 214.84,-907.2"/>
-<text xml:space="preserve" text-anchor="middle" x="185" y="-893.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_links</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M219.84,-907.2C219.84,-907.2 160.16,-907.2 160.16,-907.2 156.56,-907.2 152.96,-903.6 152.96,-900 152.96,-900 152.96,-892.8 152.96,-892.8 152.96,-889.2 156.56,-885.6 160.16,-885.6 160.16,-885.6 219.84,-885.6 219.84,-885.6 223.44,-885.6 227.04,-889.2 227.04,-892.8 227.04,-892.8 227.04,-900 227.04,-900 227.04,-903.6 223.44,-907.2 219.84,-907.2"/>
+<text xml:space="preserve" text-anchor="middle" x="190" y="-893.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_links</text>
 </a>
 </g>
 </g>
@@ -243,8 +243,8 @@
 <g id="node19" class="node">
 <title>s2</title>
 <g id="a_node19"><a xlink:href="Tools-Site-Checks#crawl-check" xlink:title="Crawls the deployed site from a start URL and verifies that every link the build follows responds with a 2xx status.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M333.11,-907.2C333.11,-907.2 268.89,-907.2 268.89,-907.2 265.29,-907.2 261.69,-903.6 261.69,-900 261.69,-900 261.69,-892.8 261.69,-892.8 261.69,-889.2 265.29,-885.6 268.89,-885.6 268.89,-885.6 333.11,-885.6 333.11,-885.6 336.71,-885.6 340.31,-889.2 340.31,-892.8 340.31,-892.8 340.31,-900 340.31,-900 340.31,-903.6 336.71,-907.2 333.11,-907.2"/>
-<text xml:space="preserve" text-anchor="middle" x="301" y="-893.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">crawl_check</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M338.11,-907.2C338.11,-907.2 273.89,-907.2 273.89,-907.2 270.29,-907.2 266.69,-903.6 266.69,-900 266.69,-900 266.69,-892.8 266.69,-892.8 266.69,-889.2 270.29,-885.6 273.89,-885.6 273.89,-885.6 338.11,-885.6 338.11,-885.6 341.71,-885.6 345.31,-889.2 345.31,-892.8 345.31,-892.8 345.31,-900 345.31,-900 345.31,-903.6 341.71,-907.2 338.11,-907.2"/>
+<text xml:space="preserve" text-anchor="middle" x="306" y="-893.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">crawl_check</text>
 </a>
 </g>
 </g>
@@ -252,8 +252,8 @@
 <g id="node20" class="node">
 <title>s3</title>
 <g id="a_node20"><a xlink:href="Tools-Site-Checks#check-links-diff" xlink:title="Runs the standalone link checker and the link check of the build over the same bytes and compares their findings.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M225.99,-876.6C225.99,-876.6 144.01,-876.6 144.01,-876.6 140.41,-876.6 136.81,-873 136.81,-869.4 136.81,-869.4 136.81,-862.2 136.81,-862.2 136.81,-858.6 140.41,-855 144.01,-855 144.01,-855 225.99,-855 225.99,-855 229.59,-855 233.19,-858.6 233.19,-862.2 233.19,-862.2 233.19,-869.4 233.19,-869.4 233.19,-873 229.59,-876.6 225.99,-876.6"/>
-<text xml:space="preserve" text-anchor="middle" x="185" y="-862.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_links_diff</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M230.99,-876.6C230.99,-876.6 149.01,-876.6 149.01,-876.6 145.41,-876.6 141.81,-873 141.81,-869.4 141.81,-869.4 141.81,-862.2 141.81,-862.2 141.81,-858.6 145.41,-855 149.01,-855 149.01,-855 230.99,-855 230.99,-855 234.59,-855 238.19,-858.6 238.19,-862.2 238.19,-862.2 238.19,-869.4 238.19,-869.4 238.19,-873 234.59,-876.6 230.99,-876.6"/>
+<text xml:space="preserve" text-anchor="middle" x="190" y="-862.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_links_diff</text>
 </a>
 </g>
 </g>
@@ -261,8 +261,8 @@
 <g id="node21" class="node">
 <title>s4</title>
 <g id="a_node21"><a xlink:href="Tools-Site-Checks#check-tree-fresh" xlink:title="Refuses a built tree that is older than the sources that produced it, so a check never audits a previous build.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M345.13,-876.6C345.13,-876.6 256.87,-876.6 256.87,-876.6 253.27,-876.6 249.67,-873 249.67,-869.4 249.67,-869.4 249.67,-862.2 249.67,-862.2 249.67,-858.6 253.27,-855 256.87,-855 256.87,-855 345.13,-855 345.13,-855 348.73,-855 352.33,-858.6 352.33,-862.2 352.33,-862.2 352.33,-869.4 352.33,-869.4 352.33,-873 348.73,-876.6 345.13,-876.6"/>
-<text xml:space="preserve" text-anchor="middle" x="301" y="-862.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_tree_fresh</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M350.13,-876.6C350.13,-876.6 261.87,-876.6 261.87,-876.6 258.27,-876.6 254.67,-873 254.67,-869.4 254.67,-869.4 254.67,-862.2 254.67,-862.2 254.67,-858.6 258.27,-855 261.87,-855 261.87,-855 350.13,-855 350.13,-855 353.73,-855 357.33,-858.6 357.33,-862.2 357.33,-862.2 357.33,-869.4 357.33,-869.4 357.33,-873 353.73,-876.6 350.13,-876.6"/>
+<text xml:space="preserve" text-anchor="middle" x="306" y="-862.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_tree_fresh</text>
 </a>
 </g>
 </g>
@@ -270,8 +270,8 @@
 <g id="node22" class="node">
 <title>s5</title>
 <g id="a_node22"><a xlink:href="Tools-Site-Checks#check-dot-fit" xlink:title="Renders every committed diagram with the real webfont and fails if a label sits outside the box Graphviz drew for it.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M222.13,-846C222.13,-846 153.87,-846 153.87,-846 150.27,-846 146.67,-842.4 146.67,-838.8 146.67,-838.8 146.67,-831.6 146.67,-831.6 146.67,-828 150.27,-824.4 153.87,-824.4 153.87,-824.4 222.13,-824.4 222.13,-824.4 225.73,-824.4 229.33,-828 229.33,-831.6 229.33,-831.6 229.33,-838.8 229.33,-838.8 229.33,-842.4 225.73,-846 222.13,-846"/>
-<text xml:space="preserve" text-anchor="middle" x="188" y="-831.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_dot_fit</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M227.13,-846C227.13,-846 158.87,-846 158.87,-846 155.27,-846 151.67,-842.4 151.67,-838.8 151.67,-838.8 151.67,-831.6 151.67,-831.6 151.67,-828 155.27,-824.4 158.87,-824.4 158.87,-824.4 227.13,-824.4 227.13,-824.4 230.73,-824.4 234.33,-828 234.33,-831.6 234.33,-831.6 234.33,-838.8 234.33,-838.8 234.33,-842.4 230.73,-846 227.13,-846"/>
+<text xml:space="preserve" text-anchor="middle" x="193" y="-831.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_dot_fit</text>
 </a>
 </g>
 </g>
@@ -279,8 +279,8 @@
 <g id="node23" class="node">
 <title>s6</title>
 <g id="a_node23"><a xlink:href="Tools-Site-Checks#check-a11y" xlink:title="Scans a sample of pages with axe&#45;core in headless Chromium, in both themes at two viewports, and reports accessibility violations.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M332.67,-846C332.67,-846 275.33,-846 275.33,-846 271.73,-846 268.13,-842.4 268.13,-838.8 268.13,-838.8 268.13,-831.6 268.13,-831.6 268.13,-828 271.73,-824.4 275.33,-824.4 275.33,-824.4 332.67,-824.4 332.67,-824.4 336.27,-824.4 339.87,-828 339.87,-831.6 339.87,-831.6 339.87,-838.8 339.87,-838.8 339.87,-842.4 336.27,-846 332.67,-846"/>
-<text xml:space="preserve" text-anchor="middle" x="304" y="-831.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_a11y</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M337.67,-846C337.67,-846 280.33,-846 280.33,-846 276.73,-846 273.13,-842.4 273.13,-838.8 273.13,-838.8 273.13,-831.6 273.13,-831.6 273.13,-828 276.73,-824.4 280.33,-824.4 280.33,-824.4 337.67,-824.4 337.67,-824.4 341.27,-824.4 344.87,-828 344.87,-831.6 344.87,-831.6 344.87,-838.8 344.87,-838.8 344.87,-842.4 341.27,-846 337.67,-846"/>
+<text xml:space="preserve" text-anchor="middle" x="309" y="-831.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_a11y</text>
 </a>
 </g>
 </g>
@@ -288,8 +288,8 @@
 <g id="node24" class="node">
 <title>s7</title>
 <g id="a_node24"><a xlink:href="Tools-Site-Checks#pick-a11y-sample" xlink:title="Derives the page list of the accessibility scan and checks that it still covers every markup construct the site uses.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M235.87,-815.4C235.87,-815.4 146.13,-815.4 146.13,-815.4 142.53,-815.4 138.93,-811.8 138.93,-808.2 138.93,-808.2 138.93,-801 138.93,-801 138.93,-797.4 142.53,-793.8 146.13,-793.8 146.13,-793.8 235.87,-793.8 235.87,-793.8 239.47,-793.8 243.07,-797.4 243.07,-801 243.07,-801 243.07,-808.2 243.07,-808.2 243.07,-811.8 239.47,-815.4 235.87,-815.4"/>
-<text xml:space="preserve" text-anchor="middle" x="191" y="-801.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">pick_a11y_sample</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M240.87,-815.4C240.87,-815.4 151.13,-815.4 151.13,-815.4 147.53,-815.4 143.93,-811.8 143.93,-808.2 143.93,-808.2 143.93,-801 143.93,-801 143.93,-797.4 147.53,-793.8 151.13,-793.8 151.13,-793.8 240.87,-793.8 240.87,-793.8 244.47,-793.8 248.07,-797.4 248.07,-801 248.07,-801 248.07,-808.2 248.07,-808.2 248.07,-811.8 244.47,-815.4 240.87,-815.4"/>
+<text xml:space="preserve" text-anchor="middle" x="196" y="-801.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">pick_a11y_sample</text>
 </a>
 </g>
 </g>
@@ -297,8 +297,8 @@
 <g id="node25" class="node">
 <title>s8</title>
 <g id="a_node25"><a xlink:href="Tools-Site-Checks#axe-scan" xlink:title="A shared module, not a command. Defines the accessibility scan: its pages, themes, viewports, axe options and source patches.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M335,-815.4C335,-815.4 287,-815.4 287,-815.4 283.4,-815.4 279.8,-811.8 279.8,-808.2 279.8,-808.2 279.8,-801 279.8,-801 279.8,-797.4 283.4,-793.8 287,-793.8 287,-793.8 335,-793.8 335,-793.8 338.6,-793.8 342.2,-797.4 342.2,-801 342.2,-801 342.2,-808.2 342.2,-808.2 342.2,-811.8 338.6,-815.4 335,-815.4"/>
-<text xml:space="preserve" text-anchor="middle" x="311" y="-801.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">axe&#45;scan</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M340,-815.4C340,-815.4 292,-815.4 292,-815.4 288.4,-815.4 284.8,-811.8 284.8,-808.2 284.8,-808.2 284.8,-801 284.8,-801 284.8,-797.4 288.4,-793.8 292,-793.8 292,-793.8 340,-793.8 340,-793.8 343.6,-793.8 347.2,-797.4 347.2,-801 347.2,-801 347.2,-808.2 347.2,-808.2 347.2,-811.8 343.6,-815.4 340,-815.4"/>
+<text xml:space="preserve" text-anchor="middle" x="316" y="-801.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">axe&#45;scan</text>
 </a>
 </g>
 </g>
@@ -306,8 +306,8 @@
 <g id="node26" class="node">
 <title>s9</title>
 <g id="a_node26"><a xlink:href="Tools-Site-Checks#check-a11y-fingerprint" xlink:title="Gates any change to what the accessibility scan runs, by comparing the findings of two schemes over the full page, theme and viewport matrix.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M254.97,-773.8C254.97,-773.8 139.03,-773.8 139.03,-773.8 135.43,-773.8 131.83,-770.2 131.83,-766.6 131.83,-766.6 131.83,-759.4 131.83,-759.4 131.83,-755.8 135.43,-752.2 139.03,-752.2 139.03,-752.2 254.97,-752.2 254.97,-752.2 258.57,-752.2 262.17,-755.8 262.17,-759.4 262.17,-759.4 262.17,-766.6 262.17,-766.6 262.17,-770.2 258.57,-773.8 254.97,-773.8"/>
-<text xml:space="preserve" text-anchor="middle" x="197" y="-759.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_a11y_fingerprint</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M259.97,-773.8C259.97,-773.8 144.03,-773.8 144.03,-773.8 140.43,-773.8 136.83,-770.2 136.83,-766.6 136.83,-766.6 136.83,-759.4 136.83,-759.4 136.83,-755.8 140.43,-752.2 144.03,-752.2 144.03,-752.2 259.97,-752.2 259.97,-752.2 263.57,-752.2 267.17,-755.8 267.17,-759.4 267.17,-759.4 267.17,-766.6 267.17,-766.6 267.17,-770.2 263.57,-773.8 259.97,-773.8"/>
+<text xml:space="preserve" text-anchor="middle" x="202" y="-759.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_a11y_fingerprint</text>
 </a>
 </g>
 </g>
@@ -315,8 +315,8 @@
 <g id="node27" class="node">
 <title>s10</title>
 <g id="a_node27"><a xlink:href="Tools-Site-Checks#sweep-a11y" xlink:title="Runs the accessibility scan over every page in both themes and both viewports. It takes about twenty minutes, so no commit gate runs it.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M345.08,-773.8C345.08,-773.8 284.92,-773.8 284.92,-773.8 281.32,-773.8 277.72,-770.2 277.72,-766.6 277.72,-766.6 277.72,-759.4 277.72,-759.4 277.72,-755.8 281.32,-752.2 284.92,-752.2 284.92,-752.2 345.08,-752.2 345.08,-752.2 348.68,-752.2 352.28,-755.8 352.28,-759.4 352.28,-759.4 352.28,-766.6 352.28,-766.6 352.28,-770.2 348.68,-773.8 345.08,-773.8"/>
-<text xml:space="preserve" text-anchor="middle" x="315" y="-759.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">sweep_a11y</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M350.08,-773.8C350.08,-773.8 289.92,-773.8 289.92,-773.8 286.32,-773.8 282.72,-770.2 282.72,-766.6 282.72,-766.6 282.72,-759.4 282.72,-759.4 282.72,-755.8 286.32,-752.2 289.92,-752.2 289.92,-752.2 350.08,-752.2 350.08,-752.2 353.68,-752.2 357.28,-755.8 357.28,-759.4 357.28,-759.4 357.28,-766.6 357.28,-766.6 357.28,-770.2 353.68,-773.8 350.08,-773.8"/>
+<text xml:space="preserve" text-anchor="middle" x="320" y="-759.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">sweep_a11y</text>
 </a>
 </g>
 </g>
@@ -324,8 +324,8 @@
 <g id="node28" class="node">
 <title>c1</title>
 <g id="a_node28"><a xlink:href="Tools-Compiler#tbbuild" xlink:title="Compiles a .twinproj in the IDE on a private desktop and prints its diagnostics. Windows only.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M498.8,-907.2C498.8,-907.2 459.2,-907.2 459.2,-907.2 455.6,-907.2 452,-903.6 452,-900 452,-900 452,-892.8 452,-892.8 452,-889.2 455.6,-885.6 459.2,-885.6 459.2,-885.6 498.8,-885.6 498.8,-885.6 502.4,-885.6 506,-889.2 506,-892.8 506,-892.8 506,-900 506,-900 506,-903.6 502.4,-907.2 498.8,-907.2"/>
-<text xml:space="preserve" text-anchor="middle" x="479" y="-893.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">tbbuild</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M503.8,-907.2C503.8,-907.2 464.2,-907.2 464.2,-907.2 460.6,-907.2 457,-903.6 457,-900 457,-900 457,-892.8 457,-892.8 457,-889.2 460.6,-885.6 464.2,-885.6 464.2,-885.6 503.8,-885.6 503.8,-885.6 507.4,-885.6 511,-889.2 511,-892.8 511,-892.8 511,-900 511,-900 511,-903.6 507.4,-907.2 503.8,-907.2"/>
+<text xml:space="preserve" text-anchor="middle" x="484" y="-893.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">tbbuild</text>
 </a>
 </g>
 </g>
@@ -333,8 +333,8 @@
 <g id="node29" class="node">
 <title>c2</title>
 <g id="a_node29"><a xlink:href="Tools-Compiler#tbrun" xlink:title="Builds a probe project and captures what it writes to the Debug Console of the IDE, to show what code prints rather than whether it compiles.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M597.8,-907.2C597.8,-907.2 558.2,-907.2 558.2,-907.2 554.6,-907.2 551,-903.6 551,-900 551,-900 551,-892.8 551,-892.8 551,-889.2 554.6,-885.6 558.2,-885.6 558.2,-885.6 597.8,-885.6 597.8,-885.6 601.4,-885.6 605,-889.2 605,-892.8 605,-892.8 605,-900 605,-900 605,-903.6 601.4,-907.2 597.8,-907.2"/>
-<text xml:space="preserve" text-anchor="middle" x="578" y="-893.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">tbrun</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M602.8,-907.2C602.8,-907.2 563.2,-907.2 563.2,-907.2 559.6,-907.2 556,-903.6 556,-900 556,-900 556,-892.8 556,-892.8 556,-889.2 559.6,-885.6 563.2,-885.6 563.2,-885.6 602.8,-885.6 602.8,-885.6 606.4,-885.6 610,-889.2 610,-892.8 610,-892.8 610,-900 610,-900 610,-903.6 606.4,-907.2 602.8,-907.2"/>
+<text xml:space="preserve" text-anchor="middle" x="583" y="-893.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">tbrun</text>
 </a>
 </g>
 </g>
@@ -342,8 +342,8 @@
 <g id="node30" class="node">
 <title>c3</title>
 <g id="a_node30"><a xlink:href="Tools-Compiler#impexp" xlink:title="Unpacks a .twinproj or .twinpack into source files and packs them back, with the same commands as the compiler&#39;s own command line. A Node edition, a Python edition and a twinBASIC edition behave the same.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M498.8,-876.6C498.8,-876.6 459.2,-876.6 459.2,-876.6 455.6,-876.6 452,-873 452,-869.4 452,-869.4 452,-862.2 452,-862.2 452,-858.6 455.6,-855 459.2,-855 459.2,-855 498.8,-855 498.8,-855 502.4,-855 506,-858.6 506,-862.2 506,-862.2 506,-869.4 506,-869.4 506,-873 502.4,-876.6 498.8,-876.6"/>
-<text xml:space="preserve" text-anchor="middle" x="479" y="-862.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">impexp</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M503.8,-876.6C503.8,-876.6 464.2,-876.6 464.2,-876.6 460.6,-876.6 457,-873 457,-869.4 457,-869.4 457,-862.2 457,-862.2 457,-858.6 460.6,-855 464.2,-855 464.2,-855 503.8,-855 503.8,-855 507.4,-855 511,-858.6 511,-862.2 511,-862.2 511,-869.4 511,-869.4 511,-873 507.4,-876.6 503.8,-876.6"/>
+<text xml:space="preserve" text-anchor="middle" x="484" y="-862.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">impexp</text>
 </a>
 </g>
 </g>
@@ -351,8 +351,8 @@
 <g id="node31" class="node">
 <title>c4</title>
 <g id="a_node31"><a xlink:href="Tools-Compiler#check-tb-registry" xlink:title="Tests the code that restores the registry entries of the IDE after a harness run, on a scratch copy of the keys.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M623.39,-876.6C623.39,-876.6 532.61,-876.6 532.61,-876.6 529.01,-876.6 525.41,-873 525.41,-869.4 525.41,-869.4 525.41,-862.2 525.41,-862.2 525.41,-858.6 529.01,-855 532.61,-855 532.61,-855 623.39,-855 623.39,-855 626.99,-855 630.59,-858.6 630.59,-862.2 630.59,-862.2 630.59,-869.4 630.59,-869.4 630.59,-873 626.99,-876.6 623.39,-876.6"/>
-<text xml:space="preserve" text-anchor="middle" x="578" y="-862.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_tb_registry</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M628.39,-876.6C628.39,-876.6 537.61,-876.6 537.61,-876.6 534.01,-876.6 530.41,-873 530.41,-869.4 530.41,-869.4 530.41,-862.2 530.41,-862.2 530.41,-858.6 534.01,-855 537.61,-855 537.61,-855 628.39,-855 628.39,-855 631.99,-855 635.59,-858.6 635.59,-862.2 635.59,-862.2 635.59,-869.4 635.59,-869.4 635.59,-873 631.99,-876.6 628.39,-876.6"/>
+<text xml:space="preserve" text-anchor="middle" x="583" y="-862.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_tb_registry</text>
 </a>
 </g>
 </g>
@@ -360,8 +360,8 @@
 <g id="node32" class="node">
 <title>c7</title>
 <g id="a_node32"><a xlink:href="Tools-Compiler#tbbroker" xlink:title="A twinBASIC program that hands out private desktops, slots and ports to the tools that start IDEs and programs, and takes them back when the processes using them end.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M500.98,-846C500.98,-846 457.02,-846 457.02,-846 453.42,-846 449.82,-842.4 449.82,-838.8 449.82,-838.8 449.82,-831.6 449.82,-831.6 449.82,-828 453.42,-824.4 457.02,-824.4 457.02,-824.4 500.98,-824.4 500.98,-824.4 504.58,-824.4 508.18,-828 508.18,-831.6 508.18,-831.6 508.18,-838.8 508.18,-838.8 508.18,-842.4 504.58,-846 500.98,-846"/>
-<text xml:space="preserve" text-anchor="middle" x="479" y="-831.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">tbbroker</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M505.98,-846C505.98,-846 462.02,-846 462.02,-846 458.42,-846 454.82,-842.4 454.82,-838.8 454.82,-838.8 454.82,-831.6 454.82,-831.6 454.82,-828 458.42,-824.4 462.02,-824.4 462.02,-824.4 505.98,-824.4 505.98,-824.4 509.58,-824.4 513.18,-828 513.18,-831.6 513.18,-831.6 513.18,-838.8 513.18,-838.8 513.18,-842.4 509.58,-846 505.98,-846"/>
+<text xml:space="preserve" text-anchor="middle" x="484" y="-831.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">tbbroker</text>
 </a>
 </g>
 </g>
@@ -369,8 +369,8 @@
 <g id="node33" class="node">
 <title>c6</title>
 <g id="a_node33"><a xlink:href="Tools-Compiler#probe-build-twice" xlink:title="Builds one project twice in fresh IDEs and compares the two exes, to show what differs between builds of an unchanged project.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M624.55,-846C624.55,-846 531.45,-846 531.45,-846 527.85,-846 524.25,-842.4 524.25,-838.8 524.25,-838.8 524.25,-831.6 524.25,-831.6 524.25,-828 527.85,-824.4 531.45,-824.4 531.45,-824.4 624.55,-824.4 624.55,-824.4 628.15,-824.4 631.75,-828 631.75,-831.6 631.75,-831.6 631.75,-838.8 631.75,-838.8 631.75,-842.4 628.15,-846 624.55,-846"/>
-<text xml:space="preserve" text-anchor="middle" x="578" y="-831.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">probe_build_twice</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M629.55,-846C629.55,-846 536.45,-846 536.45,-846 532.85,-846 529.25,-842.4 529.25,-838.8 529.25,-838.8 529.25,-831.6 529.25,-831.6 529.25,-828 532.85,-824.4 536.45,-824.4 536.45,-824.4 629.55,-824.4 629.55,-824.4 633.15,-824.4 636.75,-828 636.75,-831.6 636.75,-831.6 636.75,-838.8 636.75,-838.8 636.75,-842.4 633.15,-846 629.55,-846"/>
+<text xml:space="preserve" text-anchor="middle" x="583" y="-831.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">probe_build_twice</text>
 </a>
 </g>
 </g>
@@ -378,8 +378,8 @@
 <g id="node34" class="node">
 <title>c8</title>
 <g id="a_node34"><a xlink:href="Tools-Compiler#patch-twinproj" xlink:title="Changes a .twinproj in place, entry by entry, and leaves every other byte of it as it was.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M532.77,-815.4C532.77,-815.4 457.23,-815.4 457.23,-815.4 453.63,-815.4 450.03,-811.8 450.03,-808.2 450.03,-808.2 450.03,-801 450.03,-801 450.03,-797.4 453.63,-793.8 457.23,-793.8 457.23,-793.8 532.77,-793.8 532.77,-793.8 536.37,-793.8 539.97,-797.4 539.97,-801 539.97,-801 539.97,-808.2 539.97,-808.2 539.97,-811.8 536.37,-815.4 532.77,-815.4"/>
-<text xml:space="preserve" text-anchor="middle" x="495" y="-801.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">patch_twinproj</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M537.77,-815.4C537.77,-815.4 462.23,-815.4 462.23,-815.4 458.63,-815.4 455.03,-811.8 455.03,-808.2 455.03,-808.2 455.03,-801 455.03,-801 455.03,-797.4 458.63,-793.8 462.23,-793.8 462.23,-793.8 537.77,-793.8 537.77,-793.8 541.37,-793.8 544.97,-797.4 544.97,-801 544.97,-801 544.97,-808.2 544.97,-808.2 544.97,-811.8 541.37,-815.4 537.77,-815.4"/>
+<text xml:space="preserve" text-anchor="middle" x="500" y="-801.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">patch_twinproj</text>
 </a>
 </g>
 </g>
@@ -387,8 +387,8 @@
 <g id="node35" class="node">
 <title>c9</title>
 <g id="a_node35"><a xlink:href="Tools-Compiler#drover-one" xlink:title="Runs one command under Drover, the job runner that shares the machine&#39;s processors among several projects, and exits with the command&#39;s exit code.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M621.09,-815.4C621.09,-815.4 562.91,-815.4 562.91,-815.4 559.31,-815.4 555.71,-811.8 555.71,-808.2 555.71,-808.2 555.71,-801 555.71,-801 555.71,-797.4 559.31,-793.8 562.91,-793.8 562.91,-793.8 621.09,-793.8 621.09,-793.8 624.69,-793.8 628.29,-797.4 628.29,-801 628.29,-801 628.29,-808.2 628.29,-808.2 628.29,-811.8 624.69,-815.4 621.09,-815.4"/>
-<text xml:space="preserve" text-anchor="middle" x="592" y="-801.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">drover_one</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M626.09,-815.4C626.09,-815.4 567.91,-815.4 567.91,-815.4 564.31,-815.4 560.71,-811.8 560.71,-808.2 560.71,-808.2 560.71,-801 560.71,-801 560.71,-797.4 564.31,-793.8 567.91,-793.8 567.91,-793.8 626.09,-793.8 626.09,-793.8 629.69,-793.8 633.29,-797.4 633.29,-801 633.29,-801 633.29,-808.2 633.29,-808.2 633.29,-811.8 629.69,-815.4 626.09,-815.4"/>
+<text xml:space="preserve" text-anchor="middle" x="597" y="-801.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">drover_one</text>
 </a>
 </g>
 </g>
@@ -396,8 +396,8 @@
 <g id="node36" class="node">
 <title>t1</title>
 <g id="a_node36"><a xlink:href="Tools-Toolchain-Tests#check-publish-policy" xlink:title="Verifies that the publish allowlist still refuses the file types it should. Needs neither a browser nor a built tree.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M251.66,-696.6C251.66,-696.6 142.34,-696.6 142.34,-696.6 138.74,-696.6 135.14,-693 135.14,-689.4 135.14,-689.4 135.14,-682.2 135.14,-682.2 135.14,-678.6 138.74,-675 142.34,-675 142.34,-675 251.66,-675 251.66,-675 255.26,-675 258.86,-678.6 258.86,-682.2 258.86,-682.2 258.86,-689.4 258.86,-689.4 258.86,-693 255.26,-696.6 251.66,-696.6"/>
-<text xml:space="preserve" text-anchor="middle" x="197" y="-682.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_publish_policy</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M256.66,-696.6C256.66,-696.6 147.34,-696.6 147.34,-696.6 143.74,-696.6 140.14,-693 140.14,-689.4 140.14,-689.4 140.14,-682.2 140.14,-682.2 140.14,-678.6 143.74,-675 147.34,-675 147.34,-675 256.66,-675 256.66,-675 260.26,-675 263.86,-678.6 263.86,-682.2 263.86,-682.2 263.86,-689.4 263.86,-689.4 263.86,-693 260.26,-696.6 256.66,-696.6"/>
+<text xml:space="preserve" text-anchor="middle" x="202" y="-682.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_publish_policy</text>
 </a>
 </g>
 </g>
@@ -405,8 +405,8 @@
 <g id="node37" class="node">
 <title>t2</title>
 <g id="a_node37"><a xlink:href="Tools-Toolchain-Tests#check-regex-safety" xlink:title="Refuses any regex in the tooling that can backtrack exponentially, by parsing every .mjs file and classifying each pattern.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M384.31,-696.6C384.31,-696.6 281.69,-696.6 281.69,-696.6 278.09,-696.6 274.49,-693 274.49,-689.4 274.49,-689.4 274.49,-682.2 274.49,-682.2 274.49,-678.6 278.09,-675 281.69,-675 281.69,-675 384.31,-675 384.31,-675 387.91,-675 391.51,-678.6 391.51,-682.2 391.51,-682.2 391.51,-689.4 391.51,-689.4 391.51,-693 387.91,-696.6 384.31,-696.6"/>
-<text xml:space="preserve" text-anchor="middle" x="333" y="-682.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_regex_safety</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M389.31,-696.6C389.31,-696.6 286.69,-696.6 286.69,-696.6 283.09,-696.6 279.49,-693 279.49,-689.4 279.49,-689.4 279.49,-682.2 279.49,-682.2 279.49,-678.6 283.09,-675 286.69,-675 286.69,-675 389.31,-675 389.31,-675 392.91,-675 396.51,-678.6 396.51,-682.2 396.51,-682.2 396.51,-689.4 396.51,-689.4 396.51,-693 392.91,-696.6 389.31,-696.6"/>
+<text xml:space="preserve" text-anchor="middle" x="338" y="-682.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_regex_safety</text>
 </a>
 </g>
 </g>
@@ -414,8 +414,8 @@
 <g id="node38" class="node">
 <title>t3</title>
 <g id="a_node38"><a xlink:href="Tools-Toolchain-Tests#check-code-regions" xlink:title="Verifies that no pre&#45;render rewrite alters the contents of a code fence, an indented code block or an inline code span.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M519.76,-696.6C519.76,-696.6 414.24,-696.6 414.24,-696.6 410.64,-696.6 407.04,-693 407.04,-689.4 407.04,-689.4 407.04,-682.2 407.04,-682.2 407.04,-678.6 410.64,-675 414.24,-675 414.24,-675 519.76,-675 519.76,-675 523.36,-675 526.96,-678.6 526.96,-682.2 526.96,-682.2 526.96,-689.4 526.96,-689.4 526.96,-693 523.36,-696.6 519.76,-696.6"/>
-<text xml:space="preserve" text-anchor="middle" x="467" y="-682.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_code_regions</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M524.76,-696.6C524.76,-696.6 419.24,-696.6 419.24,-696.6 415.64,-696.6 412.04,-693 412.04,-689.4 412.04,-689.4 412.04,-682.2 412.04,-682.2 412.04,-678.6 415.64,-675 419.24,-675 419.24,-675 524.76,-675 524.76,-675 528.36,-675 531.96,-678.6 531.96,-682.2 531.96,-682.2 531.96,-689.4 531.96,-689.4 531.96,-693 528.36,-696.6 524.76,-696.6"/>
+<text xml:space="preserve" text-anchor="middle" x="472" y="-682.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_code_regions</text>
 </a>
 </g>
 </g>
@@ -423,8 +423,8 @@
 <g id="node39" class="node">
 <title>t4</title>
 <g id="a_node39"><a xlink:href="Tools-Toolchain-Tests#check-gate-lists" xlink:title="Verifies that the gate lists in the documentation match the wrappers that run them, and that no page states a gate count in prose.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M634.16,-696.6C634.16,-696.6 549.84,-696.6 549.84,-696.6 546.24,-696.6 542.64,-693 542.64,-689.4 542.64,-689.4 542.64,-682.2 542.64,-682.2 542.64,-678.6 546.24,-675 549.84,-675 549.84,-675 634.16,-675 634.16,-675 637.76,-675 641.36,-678.6 641.36,-682.2 641.36,-682.2 641.36,-689.4 641.36,-689.4 641.36,-693 637.76,-696.6 634.16,-696.6"/>
-<text xml:space="preserve" text-anchor="middle" x="592" y="-682.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_gate_lists</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M639.16,-696.6C639.16,-696.6 554.84,-696.6 554.84,-696.6 551.24,-696.6 547.64,-693 547.64,-689.4 547.64,-689.4 547.64,-682.2 547.64,-682.2 547.64,-678.6 551.24,-675 554.84,-675 554.84,-675 639.16,-675 639.16,-675 642.76,-675 646.36,-678.6 646.36,-682.2 646.36,-682.2 646.36,-689.4 646.36,-689.4 646.36,-693 642.76,-696.6 639.16,-696.6"/>
+<text xml:space="preserve" text-anchor="middle" x="597" y="-682.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_gate_lists</text>
 </a>
 </g>
 </g>
@@ -432,8 +432,8 @@
 <g id="node40" class="node">
 <title>t5</title>
 <g id="a_node40"><a xlink:href="Tools-Toolchain-Tests#check-ci-workflows" xlink:title="Verifies that both CI workflows run every gate that test.bat and check.bat run, with the same arguments and in the same order.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M248.72,-666C248.72,-666 145.28,-666 145.28,-666 141.68,-666 138.08,-662.4 138.08,-658.8 138.08,-658.8 138.08,-651.6 138.08,-651.6 138.08,-648 141.68,-644.4 145.28,-644.4 145.28,-644.4 248.72,-644.4 248.72,-644.4 252.32,-644.4 255.92,-648 255.92,-651.6 255.92,-651.6 255.92,-658.8 255.92,-658.8 255.92,-662.4 252.32,-666 248.72,-666"/>
-<text xml:space="preserve" text-anchor="middle" x="197" y="-651.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_ci_workflows</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M253.72,-666C253.72,-666 150.28,-666 150.28,-666 146.68,-666 143.08,-662.4 143.08,-658.8 143.08,-658.8 143.08,-651.6 143.08,-651.6 143.08,-648 146.68,-644.4 150.28,-644.4 150.28,-644.4 253.72,-644.4 253.72,-644.4 257.32,-644.4 260.92,-648 260.92,-651.6 260.92,-651.6 260.92,-658.8 260.92,-658.8 260.92,-662.4 257.32,-666 253.72,-666"/>
+<text xml:space="preserve" text-anchor="middle" x="202" y="-651.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_ci_workflows</text>
 </a>
 </g>
 </g>
@@ -441,8 +441,8 @@
 <g id="node41" class="node">
 <title>t6</title>
 <g id="a_node41"><a xlink:href="Tools-Toolchain-Tests#check-lint" xlink:title="Runs Biome over the tooling and fails on any lint finding, warning or formatting difference.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M356.76,-666C356.76,-666 305.24,-666 305.24,-666 301.64,-666 298.04,-662.4 298.04,-658.8 298.04,-658.8 298.04,-651.6 298.04,-651.6 298.04,-648 301.64,-644.4 305.24,-644.4 305.24,-644.4 356.76,-644.4 356.76,-644.4 360.36,-644.4 363.96,-648 363.96,-651.6 363.96,-651.6 363.96,-658.8 363.96,-658.8 363.96,-662.4 360.36,-666 356.76,-666"/>
-<text xml:space="preserve" text-anchor="middle" x="331" y="-651.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_lint</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M358.76,-666C358.76,-666 307.24,-666 307.24,-666 303.64,-666 300.04,-662.4 300.04,-658.8 300.04,-658.8 300.04,-651.6 300.04,-651.6 300.04,-648 303.64,-644.4 307.24,-644.4 307.24,-644.4 358.76,-644.4 358.76,-644.4 362.36,-644.4 365.96,-648 365.96,-651.6 365.96,-651.6 365.96,-658.8 365.96,-658.8 365.96,-662.4 362.36,-666 358.76,-666"/>
+<text xml:space="preserve" text-anchor="middle" x="333" y="-651.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_lint</text>
 </a>
 </g>
 </g>
@@ -450,8 +450,8 @@
 <g id="node42" class="node">
 <title>t7</title>
 <g id="a_node42"><a xlink:href="Tools-Toolchain-Tests#search-test" xlink:title="Runs unit tests for the site search: what each search entry holds, built from small synthetic pages.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M496.65,-666C496.65,-666 439.35,-666 439.35,-666 435.75,-666 432.15,-662.4 432.15,-658.8 432.15,-658.8 432.15,-651.6 432.15,-651.6 432.15,-648 435.75,-644.4 439.35,-644.4 439.35,-644.4 496.65,-644.4 496.65,-644.4 500.25,-644.4 503.85,-648 503.85,-651.6 503.85,-651.6 503.85,-658.8 503.85,-658.8 503.85,-662.4 500.25,-666 496.65,-666"/>
-<text xml:space="preserve" text-anchor="middle" x="468" y="-651.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">search.test</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M500.65,-666C500.65,-666 443.35,-666 443.35,-666 439.75,-666 436.15,-662.4 436.15,-658.8 436.15,-658.8 436.15,-651.6 436.15,-651.6 436.15,-648 439.75,-644.4 443.35,-644.4 443.35,-644.4 500.65,-644.4 500.65,-644.4 504.25,-644.4 507.85,-648 507.85,-651.6 507.85,-651.6 507.85,-658.8 507.85,-658.8 507.85,-662.4 504.25,-666 500.65,-666"/>
+<text xml:space="preserve" text-anchor="middle" x="472" y="-651.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">search.test</text>
 </a>
 </g>
 </g>
@@ -459,8 +459,8 @@
 <g id="node43" class="node">
 <title>t8</title>
 <g id="a_node43"><a xlink:href="Tools-Toolchain-Tests#render-test" xlink:title="Runs unit tests for the markdown&#45;it plugins in builder/render.mjs, with input that no page holds.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M620.16,-666C620.16,-666 563.84,-666 563.84,-666 560.24,-666 556.64,-662.4 556.64,-658.8 556.64,-658.8 556.64,-651.6 556.64,-651.6 556.64,-648 560.24,-644.4 563.84,-644.4 563.84,-644.4 620.16,-644.4 620.16,-644.4 623.76,-644.4 627.36,-648 627.36,-651.6 627.36,-651.6 627.36,-658.8 627.36,-658.8 627.36,-662.4 623.76,-666 620.16,-666"/>
-<text xml:space="preserve" text-anchor="middle" x="592" y="-651.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">render.test</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M625.16,-666C625.16,-666 568.84,-666 568.84,-666 565.24,-666 561.64,-662.4 561.64,-658.8 561.64,-658.8 561.64,-651.6 561.64,-651.6 561.64,-648 565.24,-644.4 568.84,-644.4 568.84,-644.4 625.16,-644.4 625.16,-644.4 628.76,-644.4 632.36,-648 632.36,-651.6 632.36,-651.6 632.36,-658.8 632.36,-658.8 632.36,-662.4 628.76,-666 625.16,-666"/>
+<text xml:space="preserve" text-anchor="middle" x="597" y="-651.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">render.test</text>
 </a>
 </g>
 </g>
@@ -468,8 +468,8 @@
 <g id="node44" class="node">
 <title>t9</title>
 <g id="a_node44"><a xlink:href="Tools-Toolchain-Tests#strftime-test" xlink:title="Runs unit tests for the formatter of the Page last modified date, which no build calls.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M227.93,-635.4C227.93,-635.4 166.07,-635.4 166.07,-635.4 162.47,-635.4 158.87,-631.8 158.87,-628.2 158.87,-628.2 158.87,-621 158.87,-621 158.87,-617.4 162.47,-613.8 166.07,-613.8 166.07,-613.8 227.93,-613.8 227.93,-613.8 231.53,-613.8 235.13,-617.4 235.13,-621 235.13,-621 235.13,-628.2 235.13,-628.2 235.13,-631.8 231.53,-635.4 227.93,-635.4"/>
-<text xml:space="preserve" text-anchor="middle" x="197" y="-621.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">strftime.test</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M232.93,-635.4C232.93,-635.4 171.07,-635.4 171.07,-635.4 167.47,-635.4 163.87,-631.8 163.87,-628.2 163.87,-628.2 163.87,-621 163.87,-621 163.87,-617.4 167.47,-613.8 171.07,-613.8 171.07,-613.8 232.93,-613.8 232.93,-613.8 236.53,-613.8 240.13,-617.4 240.13,-621 240.13,-621 240.13,-628.2 240.13,-628.2 240.13,-631.8 236.53,-635.4 232.93,-635.4"/>
+<text xml:space="preserve" text-anchor="middle" x="202" y="-621.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">strftime.test</text>
 </a>
 </g>
 </g>
@@ -477,8 +477,8 @@
 <g id="node45" class="node">
 <title>t16</title>
 <g id="a_node45"><a xlink:href="Tools-Toolchain-Tests#check-page-baseline" xlink:title="Verifies that the page&#45;count drift guard still refuses what it exists to refuse, with probes on a scratch baseline file.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M382.03,-635.4C382.03,-635.4 271.97,-635.4 271.97,-635.4 268.37,-635.4 264.77,-631.8 264.77,-628.2 264.77,-628.2 264.77,-621 264.77,-621 264.77,-617.4 268.37,-613.8 271.97,-613.8 271.97,-613.8 382.03,-613.8 382.03,-613.8 385.63,-613.8 389.23,-617.4 389.23,-621 389.23,-621 389.23,-628.2 389.23,-628.2 389.23,-631.8 385.63,-635.4 382.03,-635.4"/>
-<text xml:space="preserve" text-anchor="middle" x="327" y="-621.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_page_baseline</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M384.03,-635.4C384.03,-635.4 273.97,-635.4 273.97,-635.4 270.37,-635.4 266.77,-631.8 266.77,-628.2 266.77,-628.2 266.77,-621 266.77,-621 266.77,-617.4 270.37,-613.8 273.97,-613.8 273.97,-613.8 384.03,-613.8 384.03,-613.8 387.63,-613.8 391.23,-617.4 391.23,-621 391.23,-621 391.23,-628.2 391.23,-628.2 391.23,-631.8 387.63,-635.4 384.03,-635.4"/>
+<text xml:space="preserve" text-anchor="middle" x="329" y="-621.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_page_baseline</text>
 </a>
 </g>
 </g>
@@ -486,8 +486,8 @@
 <g id="node46" class="node">
 <title>t17</title>
 <g id="a_node46"><a xlink:href="Tools-Toolchain-Tests#check-book-coverage" xlink:title="Verifies that the build still warns about a page that docs/_book.yml does not mention.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M527.74,-635.4C527.74,-635.4 412.26,-635.4 412.26,-635.4 408.66,-635.4 405.06,-631.8 405.06,-628.2 405.06,-628.2 405.06,-621 405.06,-621 405.06,-617.4 408.66,-613.8 412.26,-613.8 412.26,-613.8 527.74,-613.8 527.74,-613.8 531.34,-613.8 534.94,-617.4 534.94,-621 534.94,-621 534.94,-628.2 534.94,-628.2 534.94,-631.8 531.34,-635.4 527.74,-635.4"/>
-<text xml:space="preserve" text-anchor="middle" x="470" y="-621.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_book_coverage</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M529.74,-635.4C529.74,-635.4 414.26,-635.4 414.26,-635.4 410.66,-635.4 407.06,-631.8 407.06,-628.2 407.06,-628.2 407.06,-621 407.06,-621 407.06,-617.4 410.66,-613.8 414.26,-613.8 414.26,-613.8 529.74,-613.8 529.74,-613.8 533.34,-613.8 536.94,-617.4 536.94,-621 536.94,-621 536.94,-628.2 536.94,-628.2 536.94,-631.8 533.34,-635.4 529.74,-635.4"/>
+<text xml:space="preserve" text-anchor="middle" x="472" y="-621.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_book_coverage</text>
 </a>
 </g>
 </g>
@@ -495,8 +495,8 @@
 <g id="node47" class="node">
 <title>t21</title>
 <g id="a_node47"><a xlink:href="Tools-Toolchain-Tests#check-cli" xlink:title="Verifies lib/cli.mjs, through which the tools read their command lines, and the recorded command&#45;line errors of each tool.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M615.86,-635.4C615.86,-635.4 568.14,-635.4 568.14,-635.4 564.54,-635.4 560.94,-631.8 560.94,-628.2 560.94,-628.2 560.94,-621 560.94,-621 560.94,-617.4 564.54,-613.8 568.14,-613.8 568.14,-613.8 615.86,-613.8 615.86,-613.8 619.46,-613.8 623.06,-617.4 623.06,-621 623.06,-621 623.06,-628.2 623.06,-628.2 623.06,-631.8 619.46,-635.4 615.86,-635.4"/>
-<text xml:space="preserve" text-anchor="middle" x="592" y="-621.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_cli</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M620.86,-635.4C620.86,-635.4 573.14,-635.4 573.14,-635.4 569.54,-635.4 565.94,-631.8 565.94,-628.2 565.94,-628.2 565.94,-621 565.94,-621 565.94,-617.4 569.54,-613.8 573.14,-613.8 573.14,-613.8 620.86,-613.8 620.86,-613.8 624.46,-613.8 628.06,-617.4 628.06,-621 628.06,-621 628.06,-628.2 628.06,-628.2 628.06,-631.8 624.46,-635.4 620.86,-635.4"/>
+<text xml:space="preserve" text-anchor="middle" x="597" y="-621.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_cli</text>
 </a>
 </g>
 </g>
@@ -504,8 +504,8 @@
 <g id="node48" class="node">
 <title>t22</title>
 <g id="a_node48"><a xlink:href="Tools-Toolchain-Tests#typeset-test" xlink:title="Unit tests for the typesetter of the PDF book: its font reader, PDF writer, reader of book.html and layout.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M227.37,-604.8C227.37,-604.8 166.63,-604.8 166.63,-604.8 163.03,-604.8 159.43,-601.2 159.43,-597.6 159.43,-597.6 159.43,-590.4 159.43,-590.4 159.43,-586.8 163.03,-583.2 166.63,-583.2 166.63,-583.2 227.37,-583.2 227.37,-583.2 230.97,-583.2 234.57,-586.8 234.57,-590.4 234.57,-590.4 234.57,-597.6 234.57,-597.6 234.57,-601.2 230.97,-604.8 227.37,-604.8"/>
-<text xml:space="preserve" text-anchor="middle" x="197" y="-590.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">typeset.test</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M232.37,-604.8C232.37,-604.8 171.63,-604.8 171.63,-604.8 168.03,-604.8 164.43,-601.2 164.43,-597.6 164.43,-597.6 164.43,-590.4 164.43,-590.4 164.43,-586.8 168.03,-583.2 171.63,-583.2 171.63,-583.2 232.37,-583.2 232.37,-583.2 235.97,-583.2 239.57,-586.8 239.57,-590.4 239.57,-590.4 239.57,-597.6 239.57,-597.6 239.57,-601.2 235.97,-604.8 232.37,-604.8"/>
+<text xml:space="preserve" text-anchor="middle" x="202" y="-590.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">typeset.test</text>
 </a>
 </g>
 </g>
@@ -513,8 +513,8 @@
 <g id="node49" class="node">
 <title>t24</title>
 <g id="a_node49"><a xlink:href="Tools-Toolchain-Tests#check-axe-patch-equiv" xlink:title="Checks that the patched axe source computes the same colour values as the stock source, for the color&#45;contrast rule.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M388,-604.8C388,-604.8 266,-604.8 266,-604.8 262.4,-604.8 258.8,-601.2 258.8,-597.6 258.8,-597.6 258.8,-590.4 258.8,-590.4 258.8,-586.8 262.4,-583.2 266,-583.2 266,-583.2 388,-583.2 388,-583.2 391.6,-583.2 395.2,-586.8 395.2,-590.4 395.2,-590.4 395.2,-597.6 395.2,-597.6 395.2,-601.2 391.6,-604.8 388,-604.8"/>
-<text xml:space="preserve" text-anchor="middle" x="327" y="-590.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_axe_patch_equiv</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M390,-604.8C390,-604.8 268,-604.8 268,-604.8 264.4,-604.8 260.8,-601.2 260.8,-597.6 260.8,-597.6 260.8,-590.4 260.8,-590.4 260.8,-586.8 264.4,-583.2 268,-583.2 268,-583.2 390,-583.2 390,-583.2 393.6,-583.2 397.2,-586.8 397.2,-590.4 397.2,-590.4 397.2,-597.6 397.2,-597.6 397.2,-601.2 393.6,-604.8 390,-604.8"/>
+<text xml:space="preserve" text-anchor="middle" x="329" y="-590.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_axe_patch_equiv</text>
 </a>
 </g>
 </g>
@@ -522,8 +522,8 @@
 <g id="node50" class="node">
 <title>t31</title>
 <g id="a_node50"><a xlink:href="Tools-Toolchain-Tests#discover-test" xlink:title="Runs unit tests for the source tree&#39;s inventory, which the build reads in pieces on its lanes: the same in any number of pieces, on a small tree of the tests&#39; own.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M503.34,-604.8C503.34,-604.8 436.66,-604.8 436.66,-604.8 433.06,-604.8 429.46,-601.2 429.46,-597.6 429.46,-597.6 429.46,-590.4 429.46,-590.4 429.46,-586.8 433.06,-583.2 436.66,-583.2 436.66,-583.2 503.34,-583.2 503.34,-583.2 506.94,-583.2 510.54,-586.8 510.54,-590.4 510.54,-590.4 510.54,-597.6 510.54,-597.6 510.54,-601.2 506.94,-604.8 503.34,-604.8"/>
-<text xml:space="preserve" text-anchor="middle" x="470" y="-590.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">discover.test</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M505.34,-604.8C505.34,-604.8 438.66,-604.8 438.66,-604.8 435.06,-604.8 431.46,-601.2 431.46,-597.6 431.46,-597.6 431.46,-590.4 431.46,-590.4 431.46,-586.8 435.06,-583.2 438.66,-583.2 438.66,-583.2 505.34,-583.2 505.34,-583.2 508.94,-583.2 512.54,-586.8 512.54,-590.4 512.54,-590.4 512.54,-597.6 512.54,-597.6 512.54,-601.2 508.94,-604.8 505.34,-604.8"/>
+<text xml:space="preserve" text-anchor="middle" x="472" y="-590.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">discover.test</text>
 </a>
 </g>
 </g>
@@ -531,8 +531,8 @@
 <g id="node51" class="node">
 <title>t32</title>
 <g id="a_node51"><a xlink:href="Tools-Toolchain-Tests#build-speed-test" xlink:title="Runs unit tests for the build&#45;speed tool&#39;s readers: a Gantt chart drawn with the build&#39;s writer is read back to the same times, and a CPU profile is totalled by function.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M634.1,-604.8C634.1,-604.8 549.9,-604.8 549.9,-604.8 546.3,-604.8 542.7,-601.2 542.7,-597.6 542.7,-597.6 542.7,-590.4 542.7,-590.4 542.7,-586.8 546.3,-583.2 549.9,-583.2 549.9,-583.2 634.1,-583.2 634.1,-583.2 637.7,-583.2 641.3,-586.8 641.3,-590.4 641.3,-590.4 641.3,-597.6 641.3,-597.6 641.3,-601.2 637.7,-604.8 634.1,-604.8"/>
-<text xml:space="preserve" text-anchor="middle" x="592" y="-590.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build&#45;speed.test</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M639.1,-604.8C639.1,-604.8 554.9,-604.8 554.9,-604.8 551.3,-604.8 547.7,-601.2 547.7,-597.6 547.7,-597.6 547.7,-590.4 547.7,-590.4 547.7,-586.8 551.3,-583.2 554.9,-583.2 554.9,-583.2 639.1,-583.2 639.1,-583.2 642.7,-583.2 646.3,-586.8 646.3,-590.4 646.3,-590.4 646.3,-597.6 646.3,-597.6 646.3,-601.2 642.7,-604.8 639.1,-604.8"/>
+<text xml:space="preserve" text-anchor="middle" x="597" y="-590.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">build&#45;speed.test</text>
 </a>
 </g>
 </g>
@@ -540,8 +540,8 @@
 <g id="node52" class="node">
 <title>t35</title>
 <g id="a_node52"><a xlink:href="Tools-Toolchain-Tests#run-gates" xlink:title="Runs the gates of test.bat and check.bat several at a time, under Drover where it is available and on every logical CPU on CI, and prints each gate&#39;s output whole when it ends.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M222.24,-574.2C222.24,-574.2 171.76,-574.2 171.76,-574.2 168.16,-574.2 164.56,-570.6 164.56,-567 164.56,-567 164.56,-559.8 164.56,-559.8 164.56,-556.2 168.16,-552.6 171.76,-552.6 171.76,-552.6 222.24,-552.6 222.24,-552.6 225.84,-552.6 229.44,-556.2 229.44,-559.8 229.44,-559.8 229.44,-567 229.44,-567 229.44,-570.6 225.84,-574.2 222.24,-574.2"/>
-<text xml:space="preserve" text-anchor="middle" x="197" y="-560.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">run_gates</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M227.24,-574.2C227.24,-574.2 176.76,-574.2 176.76,-574.2 173.16,-574.2 169.56,-570.6 169.56,-567 169.56,-567 169.56,-559.8 169.56,-559.8 169.56,-556.2 173.16,-552.6 176.76,-552.6 176.76,-552.6 227.24,-552.6 227.24,-552.6 230.84,-552.6 234.44,-556.2 234.44,-559.8 234.44,-559.8 234.44,-567 234.44,-567 234.44,-570.6 230.84,-574.2 227.24,-574.2"/>
+<text xml:space="preserve" text-anchor="middle" x="202" y="-560.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">run_gates</text>
 </a>
 </g>
 </g>
@@ -549,8 +549,8 @@
 <g id="node53" class="node">
 <title>t36</title>
 <g id="a_node53"><a xlink:href="Tools-Toolchain-Tests#run-gates-test" xlink:title="Runs unit tests for the gate runner: the gates read from their list, the order they start in, and running them several at a time with each gate&#39;s output handed over whole.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M363.41,-574.2C363.41,-574.2 290.59,-574.2 290.59,-574.2 286.99,-574.2 283.39,-570.6 283.39,-567 283.39,-567 283.39,-559.8 283.39,-559.8 283.39,-556.2 286.99,-552.6 290.59,-552.6 290.59,-552.6 363.41,-552.6 363.41,-552.6 367.01,-552.6 370.61,-556.2 370.61,-559.8 370.61,-559.8 370.61,-567 370.61,-567 370.61,-570.6 367.01,-574.2 363.41,-574.2"/>
-<text xml:space="preserve" text-anchor="middle" x="327" y="-560.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">run&#45;gates.test</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M365.41,-574.2C365.41,-574.2 292.59,-574.2 292.59,-574.2 288.99,-574.2 285.39,-570.6 285.39,-567 285.39,-567 285.39,-559.8 285.39,-559.8 285.39,-556.2 288.99,-552.6 292.59,-552.6 292.59,-552.6 365.41,-552.6 365.41,-552.6 369.01,-552.6 372.61,-556.2 372.61,-559.8 372.61,-559.8 372.61,-567 372.61,-567 372.61,-570.6 369.01,-574.2 365.41,-574.2"/>
+<text xml:space="preserve" text-anchor="middle" x="329" y="-560.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">run&#45;gates.test</text>
 </a>
 </g>
 </g>
@@ -558,8 +558,8 @@
 <g id="node54" class="node">
 <title>b8</title>
 <g id="a_node54"><a xlink:href="Tools-Documentation#twin-index" xlink:title="Indexes the twinBASIC packages into api.json snapshots, lists the symbols that the reference has still to document, change or remove, and writes plugins/twinbasic/package&#45;api.json for the symbol index.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M223.32,-497C223.32,-497 168.68,-497 168.68,-497 165.08,-497 161.48,-493.4 161.48,-489.8 161.48,-489.8 161.48,-482.6 161.48,-482.6 161.48,-479 165.08,-475.4 168.68,-475.4 168.68,-475.4 223.32,-475.4 223.32,-475.4 226.92,-475.4 230.52,-479 230.52,-482.6 230.52,-482.6 230.52,-489.8 230.52,-489.8 230.52,-493.4 226.92,-497 223.32,-497"/>
-<text xml:space="preserve" text-anchor="middle" x="196" y="-482.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">twin&#45;index</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M240.32,-497C240.32,-497 185.68,-497 185.68,-497 182.08,-497 178.48,-493.4 178.48,-489.8 178.48,-489.8 178.48,-482.6 178.48,-482.6 178.48,-479 182.08,-475.4 185.68,-475.4 185.68,-475.4 240.32,-475.4 240.32,-475.4 243.92,-475.4 247.52,-479 247.52,-482.6 247.52,-482.6 247.52,-489.8 247.52,-489.8 247.52,-493.4 243.92,-497 240.32,-497"/>
+<text xml:space="preserve" text-anchor="middle" x="213" y="-482.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">twin&#45;index</text>
 </a>
 </g>
 </g>
@@ -567,8 +567,8 @@
 <g id="node55" class="node">
 <title>s11</title>
 <g id="a_node55"><a xlink:href="Tools-Documentation#check-shot-sizes" xlink:title="Fails a page whose declared size for a screenshot is not the picture&#39;s pixels divided by the scale it was taken at.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M372.01,-497C372.01,-497 281.99,-497 281.99,-497 278.39,-497 274.79,-493.4 274.79,-489.8 274.79,-489.8 274.79,-482.6 274.79,-482.6 274.79,-479 278.39,-475.4 281.99,-475.4 281.99,-475.4 372.01,-475.4 372.01,-475.4 375.61,-475.4 379.21,-479 379.21,-482.6 379.21,-482.6 379.21,-489.8 379.21,-489.8 379.21,-493.4 375.61,-497 372.01,-497"/>
-<text xml:space="preserve" text-anchor="middle" x="327" y="-482.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_shot_sizes</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M370.01,-497C370.01,-497 279.99,-497 279.99,-497 276.39,-497 272.79,-493.4 272.79,-489.8 272.79,-489.8 272.79,-482.6 272.79,-482.6 272.79,-479 276.39,-475.4 279.99,-475.4 279.99,-475.4 370.01,-475.4 370.01,-475.4 373.61,-475.4 377.21,-479 377.21,-482.6 377.21,-482.6 377.21,-489.8 377.21,-489.8 377.21,-493.4 373.61,-497 370.01,-497"/>
+<text xml:space="preserve" text-anchor="middle" x="325" y="-482.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_shot_sizes</text>
 </a>
 </g>
 </g>
@@ -576,8 +576,8 @@
 <g id="node56" class="node">
 <title>t26</title>
 <g id="a_node56"><a xlink:href="Tools-Documentation#check-package-tests" xlink:title="Verifies that every NOTE and WARNING of a contributed package&#39;s section names the test cases behind it, and that each package test project is in order.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M513.22,-497C513.22,-497 402.78,-497 402.78,-497 399.18,-497 395.58,-493.4 395.58,-489.8 395.58,-489.8 395.58,-482.6 395.58,-482.6 395.58,-479 399.18,-475.4 402.78,-475.4 402.78,-475.4 513.22,-475.4 513.22,-475.4 516.82,-475.4 520.42,-479 520.42,-482.6 520.42,-482.6 520.42,-489.8 520.42,-489.8 520.42,-493.4 516.82,-497 513.22,-497"/>
-<text xml:space="preserve" text-anchor="middle" x="458" y="-482.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_package_tests</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M511.22,-497C511.22,-497 400.78,-497 400.78,-497 397.18,-497 393.58,-493.4 393.58,-489.8 393.58,-489.8 393.58,-482.6 393.58,-482.6 393.58,-479 397.18,-475.4 400.78,-475.4 400.78,-475.4 511.22,-475.4 511.22,-475.4 514.82,-475.4 518.42,-479 518.42,-482.6 518.42,-482.6 518.42,-489.8 518.42,-489.8 518.42,-493.4 514.82,-497 511.22,-497"/>
+<text xml:space="preserve" text-anchor="middle" x="456" y="-482.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_package_tests</text>
 </a>
 </g>
 </g>
@@ -585,8 +585,8 @@
 <g id="node57" class="node">
 <title>t30</title>
 <g id="a_node57"><a xlink:href="Tools-Documentation#check-callout-evidence" xlink:title="Verifies that every callout labelled with a twinBASIC build names what checks it, and that every marker names a reproducer, lane, sample, error data file or LLVM probe mode that exists.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M666.29,-497C666.29,-497 543.71,-497 543.71,-497 540.11,-497 536.51,-493.4 536.51,-489.8 536.51,-489.8 536.51,-482.6 536.51,-482.6 536.51,-479 540.11,-475.4 543.71,-475.4 543.71,-475.4 666.29,-475.4 666.29,-475.4 669.89,-475.4 673.49,-479 673.49,-482.6 673.49,-482.6 673.49,-489.8 673.49,-489.8 673.49,-493.4 669.89,-497 666.29,-497"/>
-<text xml:space="preserve" text-anchor="middle" x="605" y="-482.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_callout_evidence</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M664.29,-497C664.29,-497 541.71,-497 541.71,-497 538.11,-497 534.51,-493.4 534.51,-489.8 534.51,-489.8 534.51,-482.6 534.51,-482.6 534.51,-479 538.11,-475.4 541.71,-475.4 541.71,-475.4 664.29,-475.4 664.29,-475.4 667.89,-475.4 671.49,-479 671.49,-482.6 671.49,-482.6 671.49,-489.8 671.49,-489.8 671.49,-493.4 667.89,-497 664.29,-497"/>
+<text xml:space="preserve" text-anchor="middle" x="603" y="-482.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_callout_evidence</text>
 </a>
 </g>
 </g>
@@ -594,8 +594,8 @@
 <g id="node58" class="node">
 <title>t39</title>
 <g id="a_node58"><a xlink:href="Tools-Documentation#check-errors" xlink:title="Verifies that the Common Errors section of every page is what the run&#45;time error data under errors/ writes.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M229.56,-466.4C229.56,-466.4 162.44,-466.4 162.44,-466.4 158.84,-466.4 155.24,-462.8 155.24,-459.2 155.24,-459.2 155.24,-452 155.24,-452 155.24,-448.4 158.84,-444.8 162.44,-444.8 162.44,-444.8 229.56,-444.8 229.56,-444.8 233.16,-444.8 236.76,-448.4 236.76,-452 236.76,-452 236.76,-459.2 236.76,-459.2 236.76,-462.8 233.16,-466.4 229.56,-466.4"/>
-<text xml:space="preserve" text-anchor="middle" x="196" y="-452.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_errors</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M246.56,-466.4C246.56,-466.4 179.44,-466.4 179.44,-466.4 175.84,-466.4 172.24,-462.8 172.24,-459.2 172.24,-459.2 172.24,-452 172.24,-452 172.24,-448.4 175.84,-444.8 179.44,-444.8 179.44,-444.8 246.56,-444.8 246.56,-444.8 250.16,-444.8 253.76,-448.4 253.76,-452 253.76,-452 253.76,-459.2 253.76,-459.2 253.76,-462.8 250.16,-466.4 246.56,-466.4"/>
+<text xml:space="preserve" text-anchor="middle" x="213" y="-452.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_errors</text>
 </a>
 </g>
 </g>
@@ -603,8 +603,8 @@
 <g id="node59" class="node">
 <title>t18</title>
 <g id="a_node59"><a xlink:href="Tools-Documentation#check-symbol-index" xlink:title="Verifies that the symbol index still places each kind of symbol and that its drift guard still refuses a URL the index has stopped publishing.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M381.31,-466.4C381.31,-466.4 274.69,-466.4 274.69,-466.4 271.09,-466.4 267.49,-462.8 267.49,-459.2 267.49,-459.2 267.49,-452 267.49,-452 267.49,-448.4 271.09,-444.8 274.69,-444.8 274.69,-444.8 381.31,-444.8 381.31,-444.8 384.91,-444.8 388.51,-448.4 388.51,-452 388.51,-452 388.51,-459.2 388.51,-459.2 388.51,-462.8 384.91,-466.4 381.31,-466.4"/>
-<text xml:space="preserve" text-anchor="middle" x="328" y="-452.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_symbol_index</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M383.31,-466.4C383.31,-466.4 276.69,-466.4 276.69,-466.4 273.09,-466.4 269.49,-462.8 269.49,-459.2 269.49,-459.2 269.49,-452 269.49,-452 269.49,-448.4 273.09,-444.8 276.69,-444.8 276.69,-444.8 383.31,-444.8 383.31,-444.8 386.91,-444.8 390.51,-448.4 390.51,-452 390.51,-452 390.51,-459.2 390.51,-459.2 390.51,-462.8 386.91,-466.4 383.31,-466.4"/>
+<text xml:space="preserve" text-anchor="middle" x="330" y="-452.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_symbol_index</text>
 </a>
 </g>
 </g>
@@ -621,8 +621,8 @@
 <g id="node61" class="node">
 <title>t20</title>
 <g id="a_node61"><a xlink:href="Tools-Documentation#check-attribute-sweep" xlink:title="Verifies the logic of sweep_attributes.mjs, the tool that asks the compiler where each attribute is legal.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M665.18,-466.4C665.18,-466.4 546.82,-466.4 546.82,-466.4 543.22,-466.4 539.62,-462.8 539.62,-459.2 539.62,-459.2 539.62,-452 539.62,-452 539.62,-448.4 543.22,-444.8 546.82,-444.8 546.82,-444.8 665.18,-444.8 665.18,-444.8 668.78,-444.8 672.38,-448.4 672.38,-452 672.38,-452 672.38,-459.2 672.38,-459.2 672.38,-462.8 668.78,-466.4 665.18,-466.4"/>
-<text xml:space="preserve" text-anchor="middle" x="606" y="-452.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_attribute_sweep</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M664.18,-466.4C664.18,-466.4 545.82,-466.4 545.82,-466.4 542.22,-466.4 538.62,-462.8 538.62,-459.2 538.62,-459.2 538.62,-452 538.62,-452 538.62,-448.4 542.22,-444.8 545.82,-444.8 545.82,-444.8 664.18,-444.8 664.18,-444.8 667.78,-444.8 671.38,-448.4 671.38,-452 671.38,-452 671.38,-459.2 671.38,-459.2 671.38,-462.8 667.78,-466.4 664.18,-466.4"/>
+<text xml:space="preserve" text-anchor="middle" x="605" y="-452.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_attribute_sweep</text>
 </a>
 </g>
 </g>
@@ -630,378 +630,369 @@
 <g id="node62" class="node">
 <title>t23</title>
 <g id="a_node62"><a xlink:href="Tools-Documentation#check-impexp-parity" xlink:title="Verifies that the Node, Python and (when named) twinBASIC editions of impexp behave the same: same tests, exit codes, output and files.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M250.18,-435.8C250.18,-435.8 141.82,-435.8 141.82,-435.8 138.22,-435.8 134.62,-432.2 134.62,-428.6 134.62,-428.6 134.62,-421.4 134.62,-421.4 134.62,-417.8 138.22,-414.2 141.82,-414.2 141.82,-414.2 250.18,-414.2 250.18,-414.2 253.78,-414.2 257.38,-417.8 257.38,-421.4 257.38,-421.4 257.38,-428.6 257.38,-428.6 257.38,-432.2 253.78,-435.8 250.18,-435.8"/>
-<text xml:space="preserve" text-anchor="middle" x="196" y="-421.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_impexp_parity</text>
-</a>
-</g>
-</g>
-<!-- t37 -->
-<g id="node63" class="node">
-<title>t37</title>
-<g id="a_node63"><a xlink:href="Tools-Documentation#check-engine-boundary" xlink:title="Verifies that the table of the engine&#39;s boundary puts every file git tracks in exactly one class.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M405.64,-435.8C405.64,-435.8 280.36,-435.8 280.36,-435.8 276.76,-435.8 273.16,-432.2 273.16,-428.6 273.16,-428.6 273.16,-421.4 273.16,-421.4 273.16,-417.8 276.76,-414.2 280.36,-414.2 280.36,-414.2 405.64,-414.2 405.64,-414.2 409.24,-414.2 412.84,-417.8 412.84,-421.4 412.84,-421.4 412.84,-428.6 412.84,-428.6 412.84,-432.2 409.24,-435.8 405.64,-435.8"/>
-<text xml:space="preserve" text-anchor="middle" x="343" y="-421.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_engine_boundary</text>
+<path fill="#fef7e0" stroke="#f9ab00" d="M287.18,-435.8C287.18,-435.8 178.82,-435.8 178.82,-435.8 175.22,-435.8 171.62,-432.2 171.62,-428.6 171.62,-428.6 171.62,-421.4 171.62,-421.4 171.62,-417.8 175.22,-414.2 178.82,-414.2 178.82,-414.2 287.18,-414.2 287.18,-414.2 290.78,-414.2 294.38,-417.8 294.38,-421.4 294.38,-421.4 294.38,-428.6 294.38,-428.6 294.38,-432.2 290.78,-435.8 287.18,-435.8"/>
+<text xml:space="preserve" text-anchor="middle" x="233" y="-421.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_impexp_parity</text>
 </a>
 </g>
 </g>
 <!-- t15 -->
-<g id="node64" class="node">
+<g id="node63" class="node">
 <title>t15</title>
-<g id="a_node64"><a xlink:href="Tools-Documentation#addin-project-test" xlink:title="Runs unit tests for the packing of the add&#45;in folder of the help add&#45;in into the project file that the build publishes.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M527.98,-435.8C527.98,-435.8 436.02,-435.8 436.02,-435.8 432.42,-435.8 428.82,-432.2 428.82,-428.6 428.82,-428.6 428.82,-421.4 428.82,-421.4 428.82,-417.8 432.42,-414.2 436.02,-414.2 436.02,-414.2 527.98,-414.2 527.98,-414.2 531.58,-414.2 535.18,-417.8 535.18,-421.4 535.18,-421.4 535.18,-428.6 535.18,-428.6 535.18,-432.2 531.58,-435.8 527.98,-435.8"/>
-<text xml:space="preserve" text-anchor="middle" x="482" y="-421.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">addin&#45;project.test</text>
+<g id="a_node63"><a xlink:href="Tools-Documentation#addin-project-test" xlink:title="Runs unit tests for the packing of the add&#45;in folder of the help add&#45;in into the project file that the build publishes.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M512.98,-435.8C512.98,-435.8 421.02,-435.8 421.02,-435.8 417.42,-435.8 413.82,-432.2 413.82,-428.6 413.82,-428.6 413.82,-421.4 413.82,-421.4 413.82,-417.8 417.42,-414.2 421.02,-414.2 421.02,-414.2 512.98,-414.2 512.98,-414.2 516.58,-414.2 520.18,-417.8 520.18,-421.4 520.18,-421.4 520.18,-428.6 520.18,-428.6 520.18,-432.2 516.58,-435.8 512.98,-435.8"/>
+<text xml:space="preserve" text-anchor="middle" x="467" y="-421.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">addin&#45;project.test</text>
 </a>
 </g>
 </g>
 <!-- t40 -->
-<g id="node65" class="node">
+<g id="node64" class="node">
 <title>t40</title>
-<g id="a_node65"><a xlink:href="Tools-Documentation#twinbasic-plugin-test" xlink:title="Runs unit tests for what the twinBASIC plug&#45;in gives the renderer and the search.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M665.9,-435.8C665.9,-435.8 558.1,-435.8 558.1,-435.8 554.5,-435.8 550.9,-432.2 550.9,-428.6 550.9,-428.6 550.9,-421.4 550.9,-421.4 550.9,-417.8 554.5,-414.2 558.1,-414.2 558.1,-414.2 665.9,-414.2 665.9,-414.2 669.5,-414.2 673.1,-417.8 673.1,-421.4 673.1,-421.4 673.1,-428.6 673.1,-428.6 673.1,-432.2 669.5,-435.8 665.9,-435.8"/>
-<text xml:space="preserve" text-anchor="middle" x="612" y="-421.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">twinbasic&#45;plugin.test</text>
+<g id="a_node64"><a xlink:href="Tools-Documentation#twinbasic-plugin-test" xlink:title="Runs unit tests for what the twinBASIC plug&#45;in gives the renderer and the search.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M658.9,-435.8C658.9,-435.8 551.1,-435.8 551.1,-435.8 547.5,-435.8 543.9,-432.2 543.9,-428.6 543.9,-428.6 543.9,-421.4 543.9,-421.4 543.9,-417.8 547.5,-414.2 551.1,-414.2 551.1,-414.2 658.9,-414.2 658.9,-414.2 662.5,-414.2 666.1,-417.8 666.1,-421.4 666.1,-421.4 666.1,-428.6 666.1,-428.6 666.1,-432.2 662.5,-435.8 658.9,-435.8"/>
+<text xml:space="preserve" text-anchor="middle" x="605" y="-421.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">twinbasic&#45;plugin.test</text>
 </a>
 </g>
 </g>
 <!-- t25 -->
-<g id="node66" class="node">
+<g id="node65" class="node">
 <title>t25</title>
-<g id="a_node66"><a xlink:href="Tools-Documentation#indexer-test" xlink:title="Runs unit tests for the package indexer: VB6 preprocessing, package files, the api.json model and the differ.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M226.41,-405.2C226.41,-405.2 165.59,-405.2 165.59,-405.2 161.99,-405.2 158.39,-401.6 158.39,-398 158.39,-398 158.39,-390.8 158.39,-390.8 158.39,-387.2 161.99,-383.6 165.59,-383.6 165.59,-383.6 226.41,-383.6 226.41,-383.6 230.01,-383.6 233.61,-387.2 233.61,-390.8 233.61,-390.8 233.61,-398 233.61,-398 233.61,-401.6 230.01,-405.2 226.41,-405.2"/>
-<text xml:space="preserve" text-anchor="middle" x="196" y="-391.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">indexer.test</text>
+<g id="a_node65"><a xlink:href="Tools-Documentation#indexer-test" xlink:title="Runs unit tests for the package indexer: VB6 preprocessing, package files, the api.json model and the differ.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M256.41,-405.2C256.41,-405.2 195.59,-405.2 195.59,-405.2 191.99,-405.2 188.39,-401.6 188.39,-398 188.39,-398 188.39,-390.8 188.39,-390.8 188.39,-387.2 191.99,-383.6 195.59,-383.6 195.59,-383.6 256.41,-383.6 256.41,-383.6 260.01,-383.6 263.61,-387.2 263.61,-390.8 263.61,-390.8 263.61,-398 263.61,-398 263.61,-401.6 260.01,-405.2 256.41,-405.2"/>
+<text xml:space="preserve" text-anchor="middle" x="226" y="-391.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">indexer.test</text>
 </a>
 </g>
 </g>
 <!-- t13 -->
-<g id="node67" class="node">
+<g id="node66" class="node">
 <title>t13</title>
-<g id="a_node67"><a xlink:href="Tools-Documentation#example-batches-test" xlink:title="Runs the probes of check_examples.mjs under the test runner of Node, with no IDE. They cover how samples are packed and judged.">
+<g id="a_node66"><a xlink:href="Tools-Documentation#example-batches-test" xlink:title="Runs the probes of check_examples.mjs under the test runner of Node, with no IDE. They cover how samples are packed and judged.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M399.09,-405.2C399.09,-405.2 286.91,-405.2 286.91,-405.2 283.31,-405.2 279.71,-401.6 279.71,-398 279.71,-398 279.71,-390.8 279.71,-390.8 279.71,-387.2 283.31,-383.6 286.91,-383.6 286.91,-383.6 399.09,-383.6 399.09,-383.6 402.69,-383.6 406.29,-387.2 406.29,-390.8 406.29,-390.8 406.29,-398 406.29,-398 406.29,-401.6 402.69,-405.2 399.09,-405.2"/>
 <text xml:space="preserve" text-anchor="middle" x="343" y="-391.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">example&#45;batches.test</text>
 </a>
 </g>
 </g>
 <!-- t14 -->
-<g id="node68" class="node">
+<g id="node67" class="node">
 <title>t14</title>
-<g id="a_node68"><a xlink:href="Tools-Documentation#ide-folders-test" xlink:title="Runs unit tests for the temp folder and profile an IDE leaves, and that ending the IDE removes them and no other folder.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M521.5,-405.2C521.5,-405.2 442.5,-405.2 442.5,-405.2 438.9,-405.2 435.3,-401.6 435.3,-398 435.3,-398 435.3,-390.8 435.3,-390.8 435.3,-387.2 438.9,-383.6 442.5,-383.6 442.5,-383.6 521.5,-383.6 521.5,-383.6 525.1,-383.6 528.7,-387.2 528.7,-390.8 528.7,-390.8 528.7,-398 528.7,-398 528.7,-401.6 525.1,-405.2 521.5,-405.2"/>
-<text xml:space="preserve" text-anchor="middle" x="482" y="-391.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">ide&#45;folders.test</text>
+<g id="a_node67"><a xlink:href="Tools-Documentation#ide-folders-test" xlink:title="Runs unit tests for the temp folder and profile an IDE leaves, and that ending the IDE removes them and no other folder.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M508.5,-405.2C508.5,-405.2 429.5,-405.2 429.5,-405.2 425.9,-405.2 422.3,-401.6 422.3,-398 422.3,-398 422.3,-390.8 422.3,-390.8 422.3,-387.2 425.9,-383.6 429.5,-383.6 429.5,-383.6 508.5,-383.6 508.5,-383.6 512.1,-383.6 515.7,-387.2 515.7,-390.8 515.7,-390.8 515.7,-398 515.7,-398 515.7,-401.6 512.1,-405.2 508.5,-405.2"/>
+<text xml:space="preserve" text-anchor="middle" x="469" y="-391.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">ide&#45;folders.test</text>
 </a>
 </g>
 </g>
 <!-- t27 -->
-<g id="node69" class="node">
+<g id="node68" class="node">
 <title>t27</title>
-<g id="a_node69"><a xlink:href="Tools-Documentation#broker-test" xlink:title="Tests tbbroker and its Node client: leases, held processes, waiting, ports, and desktops left with windows on them. Skipped unless a built broker is named.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M640.02,-405.2C640.02,-405.2 583.98,-405.2 583.98,-405.2 580.38,-405.2 576.78,-401.6 576.78,-398 576.78,-398 576.78,-390.8 576.78,-390.8 576.78,-387.2 580.38,-383.6 583.98,-383.6 583.98,-383.6 640.02,-383.6 640.02,-383.6 643.62,-383.6 647.22,-387.2 647.22,-390.8 647.22,-390.8 647.22,-398 647.22,-398 647.22,-401.6 643.62,-405.2 640.02,-405.2"/>
-<text xml:space="preserve" text-anchor="middle" x="612" y="-391.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">broker.test</text>
+<g id="a_node68"><a xlink:href="Tools-Documentation#broker-test" xlink:title="Tests tbbroker and its Node client: leases, held processes, waiting, ports, and desktops left with windows on them. Skipped unless a built broker is named.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M633.02,-405.2C633.02,-405.2 576.98,-405.2 576.98,-405.2 573.38,-405.2 569.78,-401.6 569.78,-398 569.78,-398 569.78,-390.8 569.78,-390.8 569.78,-387.2 573.38,-383.6 576.98,-383.6 576.98,-383.6 633.02,-383.6 633.02,-383.6 636.62,-383.6 640.22,-387.2 640.22,-390.8 640.22,-390.8 640.22,-398 640.22,-398 640.22,-401.6 636.62,-405.2 633.02,-405.2"/>
+<text xml:space="preserve" text-anchor="middle" x="605" y="-391.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">broker.test</text>
 </a>
 </g>
 </g>
 <!-- t28 -->
-<g id="node70" class="node">
+<g id="node69" class="node">
 <title>t28</title>
-<g id="a_node70"><a xlink:href="Tools-Documentation#ide-js-test" xlink:title="Runs unit tests for ide_js.mjs: the byte&#45;exact round trip of a minified file, how a local&#39;s name carries to another build, and a fix patched in as the smallest edit.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M221.68,-374.6C221.68,-374.6 170.32,-374.6 170.32,-374.6 166.72,-374.6 163.12,-371 163.12,-367.4 163.12,-367.4 163.12,-360.2 163.12,-360.2 163.12,-356.6 166.72,-353 170.32,-353 170.32,-353 221.68,-353 221.68,-353 225.28,-353 228.88,-356.6 228.88,-360.2 228.88,-360.2 228.88,-367.4 228.88,-367.4 228.88,-371 225.28,-374.6 221.68,-374.6"/>
-<text xml:space="preserve" text-anchor="middle" x="196" y="-360.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">ide&#45;js.test</text>
+<g id="a_node69"><a xlink:href="Tools-Documentation#ide-js-test" xlink:title="Runs unit tests for ide_js.mjs: the byte&#45;exact round trip of a minified file, how a local&#39;s name carries to another build, and a fix patched in as the smallest edit.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M252.68,-374.6C252.68,-374.6 201.32,-374.6 201.32,-374.6 197.72,-374.6 194.12,-371 194.12,-367.4 194.12,-367.4 194.12,-360.2 194.12,-360.2 194.12,-356.6 197.72,-353 201.32,-353 201.32,-353 252.68,-353 252.68,-353 256.28,-353 259.88,-356.6 259.88,-360.2 259.88,-360.2 259.88,-367.4 259.88,-367.4 259.88,-371 256.28,-374.6 252.68,-374.6"/>
+<text xml:space="preserve" text-anchor="middle" x="227" y="-360.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">ide&#45;js.test</text>
 </a>
 </g>
 </g>
 <!-- t38 -->
-<g id="node71" class="node">
+<g id="node70" class="node">
 <title>t38</title>
-<g id="a_node71"><a xlink:href="Tools-Documentation#tb-automation-test" xlink:title="Runs unit tests for the client of the IDE automation protocol: the rows and counts of a compile as the CDP code gives them, the IDE&#39;s arguments, and the pipe client against a stand&#45;in server.">
+<g id="a_node70"><a xlink:href="Tools-Documentation#tb-automation-test" xlink:title="Runs unit tests for the client of the IDE automation protocol: the rows and counts of a compile as the CDP code gives them, the IDE&#39;s arguments, and the pipe client against a stand&#45;in server.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M390.59,-374.6C390.59,-374.6 295.41,-374.6 295.41,-374.6 291.81,-374.6 288.21,-371 288.21,-367.4 288.21,-367.4 288.21,-360.2 288.21,-360.2 288.21,-356.6 291.81,-353 295.41,-353 295.41,-353 390.59,-353 390.59,-353 394.19,-353 397.79,-356.6 397.79,-360.2 397.79,-360.2 397.79,-367.4 397.79,-367.4 397.79,-371 394.19,-374.6 390.59,-374.6"/>
 <text xml:space="preserve" text-anchor="middle" x="343" y="-360.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">tb&#45;automation.test</text>
 </a>
 </g>
 </g>
 <!-- t41 -->
-<g id="node72" class="node">
+<g id="node71" class="node">
 <title>t41</title>
-<g id="a_node72"><a xlink:href="Tools-Documentation#listen-test" xlink:title="Runs unit tests for listen, through which the tools hear the protocol events of an IDE.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M506.85,-374.6C506.85,-374.6 457.15,-374.6 457.15,-374.6 453.55,-374.6 449.95,-371 449.95,-367.4 449.95,-367.4 449.95,-360.2 449.95,-360.2 449.95,-356.6 453.55,-353 457.15,-353 457.15,-353 506.85,-353 506.85,-353 510.45,-353 514.05,-356.6 514.05,-360.2 514.05,-360.2 514.05,-367.4 514.05,-367.4 514.05,-371 510.45,-374.6 506.85,-374.6"/>
-<text xml:space="preserve" text-anchor="middle" x="482" y="-360.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">listen.test</text>
+<g id="a_node71"><a xlink:href="Tools-Documentation#listen-test" xlink:title="Runs unit tests for listen, through which the tools hear the protocol events of an IDE.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M493.85,-374.6C493.85,-374.6 444.15,-374.6 444.15,-374.6 440.55,-374.6 436.95,-371 436.95,-367.4 436.95,-367.4 436.95,-360.2 436.95,-360.2 436.95,-356.6 440.55,-353 444.15,-353 444.15,-353 493.85,-353 493.85,-353 497.45,-353 501.05,-356.6 501.05,-360.2 501.05,-360.2 501.05,-367.4 501.05,-367.4 501.05,-371 497.45,-374.6 493.85,-374.6"/>
+<text xml:space="preserve" text-anchor="middle" x="469" y="-360.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">listen.test</text>
 </a>
 </g>
 </g>
 <!-- t10 -->
-<g id="node73" class="node">
+<g id="node72" class="node">
 <title>t10</title>
-<g id="a_node73"><a xlink:href="Tools-Documentation#png-test" xlink:title="Runs unit tests for the PNG reading, writing and comparing that the pictures of a bug reproducer use.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M633.07,-374.6C633.07,-374.6 590.93,-374.6 590.93,-374.6 587.33,-374.6 583.73,-371 583.73,-367.4 583.73,-367.4 583.73,-360.2 583.73,-360.2 583.73,-356.6 587.33,-353 590.93,-353 590.93,-353 633.07,-353 633.07,-353 636.67,-353 640.27,-356.6 640.27,-360.2 640.27,-360.2 640.27,-367.4 640.27,-367.4 640.27,-371 636.67,-374.6 633.07,-374.6"/>
-<text xml:space="preserve" text-anchor="middle" x="612" y="-360.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">png.test</text>
+<g id="a_node72"><a xlink:href="Tools-Documentation#png-test" xlink:title="Runs unit tests for the PNG reading, writing and comparing that the pictures of a bug reproducer use.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M626.07,-374.6C626.07,-374.6 583.93,-374.6 583.93,-374.6 580.33,-374.6 576.73,-371 576.73,-367.4 576.73,-367.4 576.73,-360.2 576.73,-360.2 576.73,-356.6 580.33,-353 583.93,-353 583.93,-353 626.07,-353 626.07,-353 629.67,-353 633.27,-356.6 633.27,-360.2 633.27,-360.2 633.27,-367.4 633.27,-367.4 633.27,-371 629.67,-374.6 626.07,-374.6"/>
+<text xml:space="preserve" text-anchor="middle" x="605" y="-360.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">png.test</text>
 </a>
 </g>
 </g>
 <!-- t34 -->
-<g id="node74" class="node">
+<g id="node73" class="node">
 <title>t34</title>
-<g id="a_node74"><a xlink:href="Tools-Documentation#webp-test" xlink:title="Runs unit tests for the reader and writer of lossless WebP that the screenshot tools&#39; animations use: files written by libwebp are read, and what the module writes it reads back.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M221.48,-344C221.48,-344 170.52,-344 170.52,-344 166.92,-344 163.32,-340.4 163.32,-336.8 163.32,-336.8 163.32,-329.6 163.32,-329.6 163.32,-326 166.92,-322.4 170.52,-322.4 170.52,-322.4 221.48,-322.4 221.48,-322.4 225.08,-322.4 228.68,-326 228.68,-329.6 228.68,-329.6 228.68,-336.8 228.68,-336.8 228.68,-340.4 225.08,-344 221.48,-344"/>
-<text xml:space="preserve" text-anchor="middle" x="196" y="-329.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">webp.test</text>
+<g id="a_node73"><a xlink:href="Tools-Documentation#webp-test" xlink:title="Runs unit tests for the reader and writer of lossless WebP that the screenshot tools&#39; animations use: files written by libwebp are read, and what the module writes it reads back.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M254.48,-344C254.48,-344 203.52,-344 203.52,-344 199.92,-344 196.32,-340.4 196.32,-336.8 196.32,-336.8 196.32,-329.6 196.32,-329.6 196.32,-326 199.92,-322.4 203.52,-322.4 203.52,-322.4 254.48,-322.4 254.48,-322.4 258.08,-322.4 261.68,-326 261.68,-329.6 261.68,-329.6 261.68,-336.8 261.68,-336.8 261.68,-340.4 258.08,-344 254.48,-344"/>
+<text xml:space="preserve" text-anchor="middle" x="229" y="-329.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">webp.test</text>
 </a>
 </g>
 </g>
 <!-- t11 -->
-<g id="node75" class="node">
+<g id="node74" class="node">
 <title>t11</title>
-<g id="a_node75"><a xlink:href="Tools-Documentation#compact-image-test" xlink:title="Runs unit tests for what an embedded image keeps: its pixels and any ownership notice, without the metadata of an editor.">
+<g id="a_node74"><a xlink:href="Tools-Documentation#compact-image-test" xlink:title="Runs unit tests for what an embedded image keeps: its pixels and any ownership notice, without the metadata of an editor.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M394.84,-344C394.84,-344 291.16,-344 291.16,-344 287.56,-344 283.96,-340.4 283.96,-336.8 283.96,-336.8 283.96,-329.6 283.96,-329.6 283.96,-326 287.56,-322.4 291.16,-322.4 291.16,-322.4 394.84,-322.4 394.84,-322.4 398.44,-322.4 402.04,-326 402.04,-329.6 402.04,-329.6 402.04,-336.8 402.04,-336.8 402.04,-340.4 398.44,-344 394.84,-344"/>
 <text xml:space="preserve" text-anchor="middle" x="343" y="-329.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">compact&#45;image.test</text>
 </a>
 </g>
 </g>
 <!-- t12 -->
-<g id="node76" class="node">
+<g id="node75" class="node">
 <title>t12</title>
-<g id="a_node76"><a xlink:href="Tools-Documentation#svgshot-test" xlink:title="Runs unit tests for the converter that draws a screenshot of the IDE as SVG.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M513.59,-344C513.59,-344 450.41,-344 450.41,-344 446.81,-344 443.21,-340.4 443.21,-336.8 443.21,-336.8 443.21,-329.6 443.21,-329.6 443.21,-326 446.81,-322.4 450.41,-322.4 450.41,-322.4 513.59,-322.4 513.59,-322.4 517.19,-322.4 520.79,-326 520.79,-329.6 520.79,-329.6 520.79,-336.8 520.79,-336.8 520.79,-340.4 517.19,-344 513.59,-344"/>
-<text xml:space="preserve" text-anchor="middle" x="482" y="-329.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">svgshot.test</text>
+<g id="a_node75"><a xlink:href="Tools-Documentation#svgshot-test" xlink:title="Runs unit tests for the converter that draws a screenshot of the IDE as SVG.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M500.59,-344C500.59,-344 437.41,-344 437.41,-344 433.81,-344 430.21,-340.4 430.21,-336.8 430.21,-336.8 430.21,-329.6 430.21,-329.6 430.21,-326 433.81,-322.4 437.41,-322.4 437.41,-322.4 500.59,-322.4 500.59,-322.4 504.19,-322.4 507.79,-326 507.79,-329.6 507.79,-329.6 507.79,-336.8 507.79,-336.8 507.79,-340.4 504.19,-344 500.59,-344"/>
+<text xml:space="preserve" text-anchor="middle" x="469" y="-329.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">svgshot.test</text>
 </a>
 </g>
 </g>
 <!-- t29 -->
-<g id="node77" class="node">
+<g id="node76" class="node">
 <title>t29</title>
-<g id="a_node77"><a xlink:href="Tools-Documentation#shot-review-test" xlink:title="Runs unit tests for the screenshot review tool: its session, its pages, its writes under docs, and its server with a stand&#45;in run and a commit in a scratch repository.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M654.05,-344C654.05,-344 569.95,-344 569.95,-344 566.35,-344 562.75,-340.4 562.75,-336.8 562.75,-336.8 562.75,-329.6 562.75,-329.6 562.75,-326 566.35,-322.4 569.95,-322.4 569.95,-322.4 654.05,-322.4 654.05,-322.4 657.65,-322.4 661.25,-326 661.25,-329.6 661.25,-329.6 661.25,-336.8 661.25,-336.8 661.25,-340.4 657.65,-344 654.05,-344"/>
-<text xml:space="preserve" text-anchor="middle" x="612" y="-329.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">shot&#45;review.test</text>
+<g id="a_node76"><a xlink:href="Tools-Documentation#shot-review-test" xlink:title="Runs unit tests for the screenshot review tool: its session, its pages, its writes under docs, and its server with a stand&#45;in run and a commit in a scratch repository.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M647.05,-344C647.05,-344 562.95,-344 562.95,-344 559.35,-344 555.75,-340.4 555.75,-336.8 555.75,-336.8 555.75,-329.6 555.75,-329.6 555.75,-326 559.35,-322.4 562.95,-322.4 562.95,-322.4 647.05,-322.4 647.05,-322.4 650.65,-322.4 654.25,-326 654.25,-329.6 654.25,-329.6 654.25,-336.8 654.25,-336.8 654.25,-340.4 650.65,-344 647.05,-344"/>
+<text xml:space="preserve" text-anchor="middle" x="605" y="-329.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">shot&#45;review.test</text>
 </a>
 </g>
 </g>
 <!-- t33 -->
-<g id="node78" class="node">
+<g id="node77" class="node">
 <title>t33</title>
-<g id="a_node78"><a xlink:href="Tools-Documentation#wisdom-merge-test" xlink:title="Runs unit tests for Wisdom&#39;s merge, which grafts the drafts of an extract run into staging.md: two drafts of one run for the same page, section and thread are both kept.">
-<path fill="#fef7e0" stroke="#f9ab00" d="M246.25,-313.4C246.25,-313.4 145.75,-313.4 145.75,-313.4 142.15,-313.4 138.55,-309.8 138.55,-306.2 138.55,-306.2 138.55,-299 138.55,-299 138.55,-295.4 142.15,-291.8 145.75,-291.8 145.75,-291.8 246.25,-291.8 246.25,-291.8 249.85,-291.8 253.45,-295.4 253.45,-299 253.45,-299 253.45,-306.2 253.45,-306.2 253.45,-309.8 249.85,-313.4 246.25,-313.4"/>
-<text xml:space="preserve" text-anchor="middle" x="196" y="-299.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">wisdom&#45;merge.test</text>
+<g id="a_node77"><a xlink:href="Tools-Documentation#wisdom-merge-test" xlink:title="Runs unit tests for Wisdom&#39;s merge, which grafts the drafts of an extract run into staging.md: two drafts of one run for the same page, section and thread are both kept.">
+<path fill="#fef7e0" stroke="#f9ab00" d="M279.25,-313.4C279.25,-313.4 178.75,-313.4 178.75,-313.4 175.15,-313.4 171.55,-309.8 171.55,-306.2 171.55,-306.2 171.55,-299 171.55,-299 171.55,-295.4 175.15,-291.8 178.75,-291.8 178.75,-291.8 279.25,-291.8 279.25,-291.8 282.85,-291.8 286.45,-295.4 286.45,-299 286.45,-299 286.45,-306.2 286.45,-306.2 286.45,-309.8 282.85,-313.4 279.25,-313.4"/>
+<text xml:space="preserve" text-anchor="middle" x="229" y="-299.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">wisdom&#45;merge.test</text>
 </a>
 </g>
 </g>
 <!-- e1 -->
-<g id="node79" class="node">
+<g id="node78" class="node">
 <title>e1</title>
-<g id="a_node79"><a xlink:href="Tools-Samples#check-examples" xlink:title="Compiles the code samples marked check_build and reports each diagnostic against the page line it came from. Samples marked check_run are also run.">
+<g id="a_node78"><a xlink:href="Tools-Samples#check-examples" xlink:title="Compiles the code samples marked check_build and reports each diagnostic against the page line it came from. Samples marked check_run are also run.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M112.84,-236.2C112.84,-236.2 27.16,-236.2 27.16,-236.2 23.56,-236.2 19.96,-232.6 19.96,-229 19.96,-229 19.96,-221.8 19.96,-221.8 19.96,-218.2 23.56,-214.6 27.16,-214.6 27.16,-214.6 112.84,-214.6 112.84,-214.6 116.44,-214.6 120.04,-218.2 120.04,-221.8 120.04,-221.8 120.04,-229 120.04,-229 120.04,-232.6 116.44,-236.2 112.84,-236.2"/>
 <text xml:space="preserve" text-anchor="middle" x="70" y="-222.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">check_examples</text>
 </a>
 </g>
 </g>
 <!-- e2 -->
-<g id="node80" class="node">
+<g id="node79" class="node">
 <title>e2</title>
-<g id="a_node80"><a xlink:href="Tools-Samples#gen-attribute-probes" xlink:title="Generates twinBASIC probe projects from the Applicable to lines in Reference/Attributes.md, for tbbuild to compile.">
+<g id="a_node79"><a xlink:href="Tools-Samples#gen-attribute-probes" xlink:title="Generates twinBASIC probe projects from the Applicable to lines in Reference/Attributes.md, for tbbuild to compile.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M252.3,-236.2C252.3,-236.2 143.7,-236.2 143.7,-236.2 140.1,-236.2 136.5,-232.6 136.5,-229 136.5,-229 136.5,-221.8 136.5,-221.8 136.5,-218.2 140.1,-214.6 143.7,-214.6 143.7,-214.6 252.3,-214.6 252.3,-214.6 255.9,-214.6 259.5,-218.2 259.5,-221.8 259.5,-221.8 259.5,-229 259.5,-229 259.5,-232.6 255.9,-236.2 252.3,-236.2"/>
 <text xml:space="preserve" text-anchor="middle" x="198" y="-222.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">gen_attribute_probes</text>
 </a>
 </g>
 </g>
 <!-- e3 -->
-<g id="node81" class="node">
+<g id="node80" class="node">
 <title>e3</title>
-<g id="a_node81"><a xlink:href="Tools-Samples#census-attributes" xlink:title="Reports which enclosing construct and which kind of declaration each attribute decorates in the .twin sources of the shipped packages.">
+<g id="a_node80"><a xlink:href="Tools-Samples#census-attributes" xlink:title="Reports which enclosing construct and which kind of declaration each attribute decorates in the .twin sources of the shipped packages.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M118.38,-205.6C118.38,-205.6 27.62,-205.6 27.62,-205.6 24.03,-205.6 20.42,-202 20.42,-198.4 20.42,-198.4 20.42,-191.2 20.42,-191.2 20.42,-187.6 24.03,-184 27.63,-184 27.63,-184 118.38,-184 118.38,-184 121.97,-184 125.58,-187.6 125.58,-191.2 125.58,-191.2 125.58,-198.4 125.58,-198.4 125.58,-202 121.97,-205.6 118.38,-205.6"/>
 <text xml:space="preserve" text-anchor="middle" x="73" y="-191.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">census_attributes</text>
 </a>
 </g>
 </g>
 <!-- e4 -->
-<g id="node82" class="node">
+<g id="node81" class="node">
 <title>e4</title>
-<g id="a_node82"><a xlink:href="Tools-Samples#sweep-attributes" xlink:title="Writes each attribute at each declaration site, asks the compiler where it is legal, and compares the answers with the Applicable to lines.">
+<g id="a_node81"><a xlink:href="Tools-Samples#sweep-attributes" xlink:title="Writes each attribute at each declaration site, asks the compiler where it is legal, and compares the answers with the Applicable to lines.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M241.92,-205.6C241.92,-205.6 154.08,-205.6 154.08,-205.6 150.48,-205.6 146.88,-202 146.88,-198.4 146.88,-198.4 146.88,-191.2 146.88,-191.2 146.88,-187.6 150.48,-184 154.08,-184 154.08,-184 241.92,-184 241.92,-184 245.52,-184 249.12,-187.6 249.12,-191.2 249.12,-191.2 249.12,-198.4 249.12,-198.4 249.12,-202 245.52,-205.6 241.92,-205.6"/>
 <text xml:space="preserve" text-anchor="middle" x="198" y="-191.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">sweep_attributes</text>
 </a>
 </g>
 </g>
 <!-- e5 -->
-<g id="node83" class="node">
+<g id="node82" class="node">
 <title>e5</title>
-<g id="a_node83"><a xlink:href="Tools-Samples#package-tests" xlink:title="Runs the test projects of the contributed packages with tbrun and judges each case against the package&#39;s expect.json: documented, fixed or changed.">
+<g id="a_node82"><a xlink:href="Tools-Samples#package-tests" xlink:title="Runs the test projects of the contributed packages with tbrun and judges each case against the package&#39;s expect.json: documented, fixed or changed.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M110.09,-175C110.09,-175 35.91,-175 35.91,-175 32.31,-175 28.71,-171.4 28.71,-167.8 28.71,-167.8 28.71,-160.6 28.71,-160.6 28.71,-157 32.31,-153.4 35.91,-153.4 35.91,-153.4 110.09,-153.4 110.09,-153.4 113.69,-153.4 117.29,-157 117.29,-160.6 117.29,-160.6 117.29,-167.8 117.29,-167.8 117.29,-171.4 113.69,-175 110.09,-175"/>
 <text xml:space="preserve" text-anchor="middle" x="73" y="-160.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">package_tests</text>
 </a>
 </g>
 </g>
 <!-- e6 -->
-<g id="node84" class="node">
+<g id="node83" class="node">
 <title>e6</title>
-<g id="a_node84"><a xlink:href="Tools-Samples#vba-host-test" xlink:title="Hosts an ActiveX sample control on an Access form in a Trusted Location, by automation in 64&#45;bit Access, and reads back what its events and methods did.">
+<g id="a_node83"><a xlink:href="Tools-Samples#vba-host-test" xlink:title="Hosts an ActiveX sample control on an Access form in a Trusted Location, by automation in 64&#45;bit Access, and reads back what its events and methods did.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M233.25,-175C233.25,-175 162.75,-175 162.75,-175 159.15,-175 155.55,-171.4 155.55,-167.8 155.55,-167.8 155.55,-160.6 155.55,-160.6 155.55,-157 159.15,-153.4 162.75,-153.4 162.75,-153.4 233.25,-153.4 233.25,-153.4 236.85,-153.4 240.45,-157 240.45,-160.6 240.45,-160.6 240.45,-167.8 240.45,-167.8 240.45,-171.4 236.85,-175 233.25,-175"/>
 <text xml:space="preserve" text-anchor="middle" x="198" y="-160.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">vba_host_test</text>
 </a>
 </g>
 </g>
 <!-- e7 -->
-<g id="node85" class="node">
+<g id="node84" class="node">
 <title>e7</title>
-<g id="a_node85"><a xlink:href="Tools-Samples#skia-pictures" xlink:title="Draws the pictures of the tbSkiaPackage section with the package itself, in both themes, and writes them beside its pages.">
+<g id="a_node84"><a xlink:href="Tools-Samples#skia-pictures" xlink:title="Draws the pictures of the tbSkiaPackage section with the package itself, in both themes, and writes them beside its pages.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M231.61,-144.4C231.61,-144.4 164.39,-144.4 164.39,-144.4 160.79,-144.4 157.19,-140.8 157.19,-137.2 157.19,-137.2 157.19,-130 157.19,-130 157.19,-126.4 160.79,-122.8 164.39,-122.8 164.39,-122.8 231.61,-122.8 231.61,-122.8 235.21,-122.8 238.81,-126.4 238.81,-130 238.81,-130 238.81,-137.2 238.81,-137.2 238.81,-140.8 235.21,-144.4 231.61,-144.4"/>
 <text xml:space="preserve" text-anchor="middle" x="198" y="-130.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">skia_pictures</text>
 </a>
 </g>
 </g>
 <!-- e8 -->
-<g id="node86" class="node">
+<g id="node85" class="node">
 <title>e8</title>
-<g id="a_node86"><a xlink:href="Tools-Samples#compare-sweeps" xlink:title="Compares the raw results of two attribute sweeps, as a sweep over the IDE automation protocol is held against one over CDP.">
+<g id="a_node85"><a xlink:href="Tools-Samples#compare-sweeps" xlink:title="Compares the raw results of two attribute sweeps, as a sweep over the IDE automation protocol is held against one over CDP.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M118.19,-144.4C118.19,-144.4 27.81,-144.4 27.81,-144.4 24.21,-144.4 20.61,-140.8 20.61,-137.2 20.61,-137.2 20.61,-130 20.61,-130 20.61,-126.4 24.21,-122.8 27.81,-122.8 27.81,-122.8 118.19,-122.8 118.19,-122.8 121.79,-122.8 125.39,-126.4 125.39,-130 125.39,-130 125.39,-137.2 125.39,-137.2 125.39,-140.8 121.79,-144.4 118.19,-144.4"/>
 <text xml:space="preserve" text-anchor="middle" x="73" y="-130.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">compare_sweeps</text>
 </a>
 </g>
 </g>
 <!-- i1 -->
-<g id="node87" class="node">
+<g id="node86" class="node">
 <title>i1</title>
-<g id="a_node87"><a xlink:href="Tools-IDE#addin-test" xlink:title="Runs the add&#45;in scenarios under test/addin/, each lane in its own process with a private copy of the twinBASIC install.">
+<g id="a_node86"><a xlink:href="Tools-IDE#addin-test" xlink:title="Runs the add&#45;in scenarios under test/addin/, each lane in its own process with a private copy of the twinBASIC install.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M369.4,-236.2C369.4,-236.2 316.6,-236.2 316.6,-236.2 313,-236.2 309.4,-232.6 309.4,-229 309.4,-229 309.4,-221.8 309.4,-221.8 309.4,-218.2 313,-214.6 316.6,-214.6 316.6,-214.6 369.4,-214.6 369.4,-214.6 373,-214.6 376.6,-218.2 376.6,-221.8 376.6,-221.8 376.6,-229 376.6,-229 376.6,-232.6 373,-236.2 369.4,-236.2"/>
 <text xml:space="preserve" text-anchor="middle" x="343" y="-222.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">addin_test</text>
 </a>
 </g>
 </g>
 <!-- i2 -->
-<g id="node88" class="node">
+<g id="node87" class="node">
 <title>i2</title>
-<g id="a_node88"><a xlink:href="Tools-IDE#ide-test" xlink:title="Runs the scenarios under test/ide/ that operate the IDE itself, with the same runner as addin_test.mjs.">
+<g id="a_node87"><a xlink:href="Tools-IDE#ide-test" xlink:title="Runs the scenarios under test/ide/ that operate the IDE itself, with the same runner as addin_test.mjs.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M487.96,-236.2C487.96,-236.2 448.04,-236.2 448.04,-236.2 444.44,-236.2 440.84,-232.6 440.84,-229 440.84,-229 440.84,-221.8 440.84,-221.8 440.84,-218.2 444.44,-214.6 448.04,-214.6 448.04,-214.6 487.96,-214.6 487.96,-214.6 491.56,-214.6 495.16,-218.2 495.16,-221.8 495.16,-221.8 495.16,-229 495.16,-229 495.16,-232.6 491.56,-236.2 487.96,-236.2"/>
 <text xml:space="preserve" text-anchor="middle" x="468" y="-222.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">ide_test</text>
 </a>
 </g>
 </g>
 <!-- i3 -->
-<g id="node89" class="node">
+<g id="node88" class="node">
 <title>i3</title>
-<g id="a_node89"><a xlink:href="Tools-IDE#try-help-addin" xlink:title="Opens an IDE with the help add&#45;in built and loaded, to try it by hand, and waits until the IDE is closed.">
+<g id="a_node88"><a xlink:href="Tools-IDE#try-help-addin" xlink:title="Opens an IDE with the help add&#45;in built and loaded, to try it by hand, and waits until the IDE is closed.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M380.23,-205.6C380.23,-205.6 305.77,-205.6 305.77,-205.6 302.17,-205.6 298.57,-202 298.57,-198.4 298.57,-198.4 298.57,-191.2 298.57,-191.2 298.57,-187.6 302.17,-184 305.77,-184 305.77,-184 380.23,-184 380.23,-184 383.83,-184 387.43,-187.6 387.43,-191.2 387.43,-191.2 387.43,-198.4 387.43,-198.4 387.43,-202 383.83,-205.6 380.23,-205.6"/>
 <text xml:space="preserve" text-anchor="middle" x="343" y="-191.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">try_help_addin</text>
 </a>
 </g>
 </g>
 <!-- i4 -->
-<g id="node90" class="node">
+<g id="node89" class="node">
 <title>i4</title>
-<g id="a_node90"><a xlink:href="Tools-IDE#shoot-docs" xlink:title="Takes the screenshots of the IDE for the documentation, so that one run regenerates them after a new BETA.">
+<g id="a_node89"><a xlink:href="Tools-IDE#shoot-docs" xlink:title="Takes the screenshots of the IDE for the documentation, so that one run regenerates them after a new BETA.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M497.51,-205.6C497.51,-205.6 438.49,-205.6 438.49,-205.6 434.89,-205.6 431.29,-202 431.29,-198.4 431.29,-198.4 431.29,-191.2 431.29,-191.2 431.29,-187.6 434.89,-184 438.49,-184 438.49,-184 497.51,-184 497.51,-184 501.11,-184 504.71,-187.6 504.71,-191.2 504.71,-191.2 504.71,-198.4 504.71,-198.4 504.71,-202 501.11,-205.6 497.51,-205.6"/>
 <text xml:space="preserve" text-anchor="middle" x="468" y="-191.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">shoot_docs</text>
 </a>
 </g>
 </g>
 <!-- i5 -->
-<g id="node91" class="node">
+<g id="node90" class="node">
 <title>i5</title>
-<g id="a_node91"><a xlink:href="Tools-IDE#imagestrip" xlink:title="A twinBASIC console program that copies a CSS or SVG file, keeping the pixels and ownership notices of embedded images and dropping editor metadata.">
+<g id="a_node90"><a xlink:href="Tools-IDE#imagestrip" xlink:title="A twinBASIC console program that copies a CSS or SVG file, keeping the pixels and ownership notices of embedded images and dropping editor metadata.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M370.04,-175C370.04,-175 315.96,-175 315.96,-175 312.36,-175 308.76,-171.4 308.76,-167.8 308.76,-167.8 308.76,-160.6 308.76,-160.6 308.76,-157 312.36,-153.4 315.96,-153.4 315.96,-153.4 370.04,-153.4 370.04,-153.4 373.64,-153.4 377.24,-157 377.24,-160.6 377.24,-160.6 377.24,-167.8 377.24,-167.8 377.24,-171.4 373.64,-175 370.04,-175"/>
 <text xml:space="preserve" text-anchor="middle" x="343" y="-160.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">imagestrip</text>
 </a>
 </g>
 </g>
 <!-- i8 -->
-<g id="node92" class="node">
+<g id="node91" class="node">
 <title>i8</title>
-<g id="a_node92"><a xlink:href="Tools-IDE#probe-theme-semicolon" xlink:title="Lists the properties that the IDE silently drops when it loads the theme files it ships, because a property lacks its semicolon.">
+<g id="a_node91"><a xlink:href="Tools-IDE#probe-theme-semicolon" xlink:title="Lists the properties that the IDE silently drops when it loads the theme files it ships, because a property lacks its semicolon.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M530.67,-175C530.67,-175 405.33,-175 405.33,-175 401.73,-175 398.13,-171.4 398.13,-167.8 398.13,-167.8 398.13,-160.6 398.13,-160.6 398.13,-157 401.73,-153.4 405.33,-153.4 405.33,-153.4 530.67,-153.4 530.67,-153.4 534.27,-153.4 537.87,-157 537.87,-160.6 537.87,-160.6 537.87,-167.8 537.87,-167.8 537.87,-171.4 534.27,-175 530.67,-175"/>
 <text xml:space="preserve" text-anchor="middle" x="468" y="-160.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">probe_theme_semicolon</text>
 </a>
 </g>
 </g>
 <!-- i7 -->
-<g id="node93" class="node">
+<g id="node92" class="node">
 <title>i7</title>
-<g id="a_node93"><a xlink:href="Tools-IDE#replay" xlink:title="Draws the SVG of each picture again from its saved bundle, with the converter as it is now. Starts no IDE and takes no picture.">
+<g id="a_node92"><a xlink:href="Tools-IDE#replay" xlink:title="Draws the SVG of each picture again from its saved bundle, with the converter as it is now. Starts no IDE and takes no picture.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M381.37,-144.4C381.37,-144.4 304.63,-144.4 304.63,-144.4 301.03,-144.4 297.43,-140.8 297.43,-137.2 297.43,-137.2 297.43,-130 297.43,-130 297.43,-126.4 301.03,-122.8 304.63,-122.8 304.63,-122.8 381.37,-122.8 381.37,-122.8 384.97,-122.8 388.57,-126.4 388.57,-130 388.57,-130 388.57,-137.2 388.57,-137.2 388.57,-140.8 384.97,-144.4 381.37,-144.4"/>
 <text xml:space="preserve" text-anchor="middle" x="343" y="-130.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">svgshot/replay</text>
 </a>
 </g>
 </g>
 <!-- i10 -->
-<g id="node94" class="node">
+<g id="node93" class="node">
 <title>i10</title>
-<g id="a_node94"><a xlink:href="Tools-IDE#shot-review" xlink:title="Serves a page in the browser for reviewing what the screenshot tools decided about each picture, deciding otherwise, starting runs and committing the result.">
+<g id="a_node93"><a xlink:href="Tools-IDE#shot-review" xlink:title="Serves a page in the browser for reviewing what the screenshot tools decided about each picture, deciding otherwise, starting runs and committing the result.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M503.88,-144.4C503.88,-144.4 442.12,-144.4 442.12,-144.4 438.52,-144.4 434.92,-140.8 434.92,-137.2 434.92,-137.2 434.92,-130 434.92,-130 434.92,-126.4 438.52,-122.8 442.12,-122.8 442.12,-122.8 503.88,-122.8 503.88,-122.8 507.48,-122.8 511.08,-126.4 511.08,-130 511.08,-130 511.08,-137.2 511.08,-137.2 511.08,-140.8 507.48,-144.4 503.88,-144.4"/>
 <text xml:space="preserve" text-anchor="middle" x="473" y="-130.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">shot_review</text>
 </a>
 </g>
 </g>
 <!-- i11 -->
-<g id="node95" class="node">
+<g id="node94" class="node">
 <title>i11</title>
-<g id="a_node95"><a xlink:href="Tools-IDE#chromeshot" xlink:title="Turns what the svgshot Chrome extension saved into a picture: its PNG, its SVG and the bundle a replay draws from, refused when it shows a private word.">
+<g id="a_node94"><a xlink:href="Tools-IDE#chromeshot" xlink:title="Turns what the svgshot Chrome extension saved into a picture: its PNG, its SVG and the bundle a replay draws from, refused when it shows a private word.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M531.15,-102.8C531.15,-102.8 424.85,-102.8 424.85,-102.8 421.25,-102.8 417.65,-99.2 417.65,-95.6 417.65,-95.6 417.65,-88.4 417.65,-88.4 417.65,-84.8 421.25,-81.2 424.85,-81.2 424.85,-81.2 531.15,-81.2 531.15,-81.2 534.75,-81.2 538.35,-84.8 538.35,-88.4 538.35,-88.4 538.35,-95.6 538.35,-95.6 538.35,-99.2 534.75,-102.8 531.15,-102.8"/>
 <text xml:space="preserve" text-anchor="middle" x="478" y="-88.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">svgshot/chromeshot</text>
 </a>
 </g>
 </g>
 <!-- i12 -->
-<g id="node96" class="node">
+<g id="node95" class="node">
 <title>i12</title>
-<g id="a_node96"><a xlink:href="Tools-IDE#chrome-try" xlink:title="Takes a public page through the Chrome extension in a Chrome of its own, signed in to nothing, to show that the extension still works.">
+<g id="a_node95"><a xlink:href="Tools-IDE#chrome-try" xlink:title="Takes a public page through the Chrome extension in a Chrome of its own, signed in to nothing, to show that the extension still works.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M394.4,-102.8C394.4,-102.8 291.6,-102.8 291.6,-102.8 288,-102.8 284.4,-99.2 284.4,-95.6 284.4,-95.6 284.4,-88.4 284.4,-88.4 284.4,-84.8 288,-81.2 291.6,-81.2 291.6,-81.2 394.4,-81.2 394.4,-81.2 398,-81.2 401.6,-84.8 401.6,-88.4 401.6,-88.4 401.6,-95.6 401.6,-95.6 401.6,-99.2 398,-102.8 394.4,-102.8"/>
 <text xml:space="preserve" text-anchor="middle" x="343" y="-88.7" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">svgshot/chrome_try</text>
 </a>
 </g>
 </g>
 <!-- i13 -->
-<g id="node97" class="node">
+<g id="node96" class="node">
 <title>i13</title>
-<g id="a_node97"><a xlink:href="Tools-IDE#shot-ledger" xlink:title="Lists the screenshots a move of the staging branch would bring in that the review tool did not commit; the git hook that refuses such a move runs it.">
+<g id="a_node96"><a xlink:href="Tools-IDE#shot-ledger" xlink:title="Lists the screenshots a move of the staging branch would bring in that the review tool did not commit; the git hook that refuses such a move runs it.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M375.04,-72.2C375.04,-72.2 314.96,-72.2 314.96,-72.2 311.36,-72.2 307.76,-68.6 307.76,-65 307.76,-65 307.76,-57.8 307.76,-57.8 307.76,-54.2 311.36,-50.6 314.96,-50.6 314.96,-50.6 375.04,-50.6 375.04,-50.6 378.64,-50.6 382.24,-54.2 382.24,-57.8 382.24,-57.8 382.24,-65 382.24,-65 382.24,-68.6 378.64,-72.2 375.04,-72.2"/>
 <text xml:space="preserve" text-anchor="middle" x="345" y="-58.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">shot_ledger</text>
 </a>
 </g>
 </g>
 <!-- i14 -->
-<g id="node98" class="node">
+<g id="node97" class="node">
 <title>i14</title>
-<g id="a_node98"><a xlink:href="Tools-IDE#shot-ab" xlink:title="Times the screenshot runs over the DevTools port and through a launcher&#39;s pipe, turn about, each as a timing job of the job runner.">
+<g id="a_node97"><a xlink:href="Tools-IDE#shot-ab" xlink:title="Times the screenshot runs over the DevTools port and through a launcher&#39;s pipe, turn about, each as a timing job of the job runner.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M498.06,-72.2C498.06,-72.2 457.94,-72.2 457.94,-72.2 454.34,-72.2 450.74,-68.6 450.74,-65 450.74,-65 450.74,-57.8 450.74,-57.8 450.74,-54.2 454.34,-50.6 457.94,-50.6 457.94,-50.6 498.06,-50.6 498.06,-50.6 501.66,-50.6 505.26,-54.2 505.26,-57.8 505.26,-57.8 505.26,-65 505.26,-65 505.26,-68.6 501.66,-72.2 498.06,-72.2"/>
 <text xml:space="preserve" text-anchor="middle" x="478" y="-58.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">shot_ab</text>
 </a>
 </g>
 </g>
 <!-- i15 -->
-<g id="node99" class="node">
+<g id="node98" class="node">
 <title>i15</title>
 <path fill="#fef7e0" stroke="#f9ab00" d="M514.53,-41.6C514.53,-41.6 441.47,-41.6 441.47,-41.6 437.87,-41.6 434.27,-38 434.27,-34.4 434.27,-34.4 434.27,-27.2 434.27,-27.2 434.27,-23.6 437.87,-20 441.47,-20 441.47,-20 514.53,-20 514.53,-20 518.13,-20 521.73,-23.6 521.73,-27.2 521.73,-27.2 521.73,-34.4 521.73,-34.4 521.73,-38 518.13,-41.6 514.53,-41.6"/>
 <text xml:space="preserve" text-anchor="middle" x="478" y="-27.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">shot_rule_eval</text>
 </g>
 <!-- i16 -->
-<g id="node100" class="node">
+<g id="node99" class="node">
 <title>i16</title>
 <path fill="#fef7e0" stroke="#f9ab00" d="M402.65,-41.6C402.65,-41.6 291.35,-41.6 291.35,-41.6 287.75,-41.6 284.15,-38 284.15,-34.4 284.15,-34.4 284.15,-27.2 284.15,-27.2 284.15,-23.6 287.75,-20 291.35,-20 291.35,-20 402.65,-20 402.65,-20 406.25,-20 409.85,-23.6 409.85,-27.2 409.85,-27.2 409.85,-34.4 409.85,-34.4 409.85,-38 406.25,-41.6 402.65,-41.6"/>
 <text xml:space="preserve" text-anchor="middle" x="347" y="-27.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">shot_prune_decisions</text>
 </g>
 <!-- d1 -->
-<g id="node101" class="node">
+<g id="node100" class="node">
 <title>d1</title>
-<g id="a_node101"><a xlink:href="Tools-Defects#bug-repro" xlink:title="Builds, runs and verifies the reproducer projects for the entries of BUGS&#45;TO&#45;REPORT.md, one folder for each entry.">
+<g id="a_node100"><a xlink:href="Tools-Defects#bug-repro" xlink:title="Builds, runs and verifies the reproducer projects for the entries of BUGS&#45;TO&#45;REPORT.md, one folder for each entry.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M638.27,-236.2C638.27,-236.2 585.73,-236.2 585.73,-236.2 582.13,-236.2 578.53,-232.6 578.53,-229 578.53,-229 578.53,-221.8 578.53,-221.8 578.53,-218.2 582.13,-214.6 585.73,-214.6 585.73,-214.6 638.27,-214.6 638.27,-214.6 641.87,-214.6 645.47,-218.2 645.47,-221.8 645.47,-221.8 645.47,-229 645.47,-229 645.47,-232.6 641.87,-236.2 638.27,-236.2"/>
 <text xml:space="preserve" text-anchor="middle" x="612" y="-222.1" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">bug_repro</text>
 </a>
 </g>
 </g>
 <!-- d2 -->
-<g id="node102" class="node">
+<g id="node101" class="node">
 <title>d2</title>
-<g id="a_node102"><a xlink:href="Tools-Defects#vb6run" xlink:title="Builds and runs VB6 code, to compare what a documented sample prints in twinBASIC with what it prints in VB6.">
+<g id="a_node101"><a xlink:href="Tools-Defects#vb6run" xlink:title="Builds and runs VB6 code, to compare what a documented sample prints in twinBASIC with what it prints in VB6.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M631.8,-205.6C631.8,-205.6 592.2,-205.6 592.2,-205.6 588.6,-205.6 585,-202 585,-198.4 585,-198.4 585,-191.2 585,-191.2 585,-187.6 588.6,-184 592.2,-184 592.2,-184 631.8,-184 631.8,-184 635.4,-184 639,-187.6 639,-191.2 639,-191.2 639,-198.4 639,-198.4 639,-202 635.4,-205.6 631.8,-205.6"/>
 <text xml:space="preserve" text-anchor="middle" x="612" y="-191.5" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">vb6run</text>
 </a>
 </g>
 </g>
 <!-- d3 -->
-<g id="node103" class="node">
+<g id="node102" class="node">
 <title>d3</title>
-<g id="a_node103"><a xlink:href="Tools-Defects#recheck-callouts" xlink:title="Checks again on a new twinBASIC build every callout labelled with an older one: runs what its marker names, moves the label of each that holds and lists the rest.">
+<g id="a_node102"><a xlink:href="Tools-Defects#recheck-callouts" xlink:title="Checks again on a new twinBASIC build every callout labelled with an older one: runs what its marker names, moves the label of each that holds and lists the rest.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M655.29,-175C655.29,-175 568.71,-175 568.71,-175 565.11,-175 561.51,-171.4 561.51,-167.8 561.51,-167.8 561.51,-160.6 561.51,-160.6 561.51,-157 565.11,-153.4 568.71,-153.4 568.71,-153.4 655.29,-153.4 655.29,-153.4 658.89,-153.4 662.49,-157 662.49,-160.6 662.49,-160.6 662.49,-167.8 662.49,-167.8 662.49,-171.4 658.89,-175 655.29,-175"/>
 <text xml:space="preserve" text-anchor="middle" x="612" y="-160.9" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">recheck_callouts</text>
 </a>
 </g>
 </g>
 <!-- d4 -->
-<g id="node104" class="node">
+<g id="node103" class="node">
 <title>d4</title>
-<g id="a_node104"><a xlink:href="Tools-Defects#ide-js" xlink:title="Reads, names and patches the minified JavaScript of the twinBASIC IDE, to test a fix for an IDE defect on a patched copy of the install and write its fix shape.">
+<g id="a_node103"><a xlink:href="Tools-Defects#ide-js" xlink:title="Reads, names and patches the minified JavaScript of the twinBASIC IDE, to test a fix for an IDE defect on a patched copy of the install and write its fix shape.">
 <path fill="#fef7e0" stroke="#f9ab00" d="M631.8,-144.4C631.8,-144.4 592.2,-144.4 592.2,-144.4 588.6,-144.4 585,-140.8 585,-137.2 585,-137.2 585,-130 585,-130 585,-126.4 588.6,-122.8 592.2,-122.8 592.2,-122.8 631.8,-122.8 631.8,-122.8 635.4,-122.8 639,-126.4 639,-130 639,-130 639,-137.2 639,-137.2 639,-140.8 635.4,-144.4 631.8,-144.4"/>
 <text xml:space="preserve" text-anchor="middle" x="612" y="-130.3" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" font-size="11.00">ide_js</text>
 </a>
@@ -1062,11 +1053,10 @@
 <!-- t26&#45;&gt;t19 -->
 <!-- t30&#45;&gt;t20 -->
 <!-- t39&#45;&gt;t23 -->
-<!-- t18&#45;&gt;t37 -->
+<!-- t18&#45;&gt;t13 -->
 <!-- t19&#45;&gt;t15 -->
 <!-- t20&#45;&gt;t40 -->
 <!-- t23&#45;&gt;t25 -->
-<!-- t37&#45;&gt;t13 -->
 <!-- t15&#45;&gt;t14 -->
 <!-- t40&#45;&gt;t27 -->
 <!-- t25&#45;&gt;t28 -->

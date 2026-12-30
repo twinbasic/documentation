@@ -18,7 +18,7 @@ you are about to change.
 | write, update or judge a contributed package's section, its test cases or its Experimental status, or draft an issue about one of its defects | [WIP.Contributed.md](WIP.Contributed.md) --- the rules for contributed packages and what each section decided; then [test/package-tests/README.md](test/package-tests/README.md) to write a case |
 | run `tbbuild`, `tbrun`, a lane of `addin-test` or `ide-test`, or `ide_js`, or change the twinBASIC compiler harness | [WIP.Harness.md](WIP.Harness.md) --- its rules, then `export`, the attribute census, `tbbuild`, `tbrun`, the add-in test runner |
 | start an IDE or a program on a private desktop, choose a port for one, or change `tbbroker` | [WIP.Broker.md](WIP.Broker.md) --- the broker that hands out desktops, slots and ports, and its protocol |
-| work on twinDocs, making the build engine stand on its own with the twinBASIC layer as plug-ins | [WIP.Engine.md](modules/twinDocs/WIP.Engine.md) --- the owner's decisions, the two sites, the plug-in levels, the ties to this repository and the phases; then [WIP.EngineBoundary.md](WIP.EngineBoundary.md) for the class of each file, which `check_engine_boundary.mjs` holds to every tracked file |
+| work on twinDocs, the build engine, or publish one of its pages here | [its WIP.md](modules/twinDocs/WIP.md), and [The engine is a submodule](#the-engine-is-a-submodule), below; [WIP.Engine.md](modules/twinDocs/WIP.Engine.md) says why the engine and its plug-ins are cut as they are |
 | a new twinBASIC BETA has been installed | [WIP.NewBeta.md](WIP.NewBeta.md) --- the checklist, in order |
 | change `builder/`, `scripts/`, or any gate | [WIP.Build.md](modules/twinDocs/WIP.Build.md) --- the engine's pipeline and why each of its gates exists; for this site's own gates, its tools that are not JavaScript, the symbol index, the Downloads page or the help add-in's project file, [WIP.SiteBuild.md](WIP.SiteBuild.md) |
 | make the build faster, or measure it | [WIP.BuildSpeed.md](modules/twinDocs/WIP.BuildSpeed.md) --- the rules, how to measure, where the time is, and the work that is open |
@@ -57,12 +57,13 @@ The **contributed** packages from TWINSERV have sections under `docs/Reference/C
 
 ## Where things live
 
-> **The build engine, twinDocs, is in `modules/twinDocs/`** (owner, 2026-12-29): its `builder/`,
+> **The build engine, twinDocs, is the submodule `modules/twinDocs/`** (owner, 2026-12-29), a repository
+> of its own ([below](#the-engine-is-a-submodule)): its `builder/`,
 > `lib/`, `book/` and `perf/`, and its own `scripts/` and `test/`, the gates and the tools that build,
 > check and measure any site. The notes name `builder/`, `lib/`, `book/` and `perf/` from that
 > folder; a file of its `scripts/` or `test/` is always named in full, since the site has a `scripts/`
 > and a `test/` too. What the engine's tools need to know of this site is in `twindocs.site.mjs`.
-> [WIP.EngineBoundary.md](WIP.EngineBoundary.md) says which side a file is on.
+> What any site could use is the engine's; what only twinBASIC or this site needs stays here.
 
 > **Packages are nested one level deeper than a bare `docs/Reference/<Package>/`.**
 > They sit in `docs/Reference/Default/` --- the three packages every
@@ -414,7 +415,7 @@ checkout is `D:\wc\test-resources`.
   `sweep-protocol` and `axe-parallel-timing` alone, which take minutes: the tools that list units
   (`addin-test`, `ide-test`, `shots`, `package-tests`, `gates`) give each its own. A new job file
   names a limit, `"defaults": {"wall": <seconds>}` on its process.
-- **The engine has job files of its own in `modules/twinDocs/jobs/`**, for when it is a repository of its own; nothing here reads them. `jobs/gates.job.json` and `jobs/axe-parallel-timing.job.json` are this site's, so a change to one is made to the other.
+- **The engine has job files of its own in `modules/twinDocs/jobs/`**, for its own repository; nothing here reads them. `jobs/gates.job.json` and `jobs/axe-parallel-timing.job.json` are this site's, so a change to one is made to the other.
 - **The jobs in `jobs/`:** `jobs/shots.job.json` runs `shoot_docs.mjs --drover`
   ([WIP.Screenshots.md](WIP.Screenshots.md#the-tool)). It is not started by hand:
   `node scripts/shoot_docs.mjs --drover ...`, or a retake of the review tool with its Drover box
@@ -524,10 +525,28 @@ whitespace inside inline `<code>` is content.
 
 Favor concise one-line git commit messages.
 
+### The engine is a submodule
+
+`modules/twinDocs` is <https://github.com/Sunderland-Ober-Consulting/twinDocs>, pinned at a release tag. Its
+notes start at [its `WIP.md`](modules/twinDocs/WIP.md), and its working checkout is in `LOCAL.md`.
+
+- **A new clone and a new worktree start with the folder empty**: `git submodule update --init
+  modules/twinDocs` fills it, and nothing builds before that. Where the pin is a commit nobody has pushed yet,
+  take it from the working checkout: `git -C modules/twinDocs fetch <its path> <commit>`, then the same command.
+- **The engine is changed in its own repository**, on `main`, and committed there: a commit here holds only
+  the pin. To try a change here first, check its commit out in `modules/twinDocs`; `compare_trees.mjs` builds
+  the submodule as it is on disk against the one `HEAD` names.
+- **A session may tag a release and move this pin** when `compare_trees.mjs` shows identical output and every
+  gate passes; a pin that changes the output is the owner's word (owner, 2026-12-29).
+- **The engine is pushed before this repository**, and both by the owner: CI here fetches the pinned commit
+  from GitHub.
+- `git worktree remove` refuses a worktree that has a submodule in it: `--force` is needed, after `git status`
+  in both shows nothing to lose.
+
 **A piece of work goes in a short-lived worktree unless the owner says not to** (owner):
 ask when starting, and without a no, proceed. `git worktree add -b <name>
 .claude/worktrees/<name> staging` branches from the local `staging`, which holds commits
-`origin` may not have yet; give it a `node_modules` junction to the main checkout's
+`origin` may not have yet; fill its `modules/twinDocs`, give it a `node_modules` junction to the main checkout's
 (`New-Item -ItemType Junction`) and run `build.bat` once. When the work is done: rebase on
 `staging`, fast-forward `staging` in the main checkout (git refuses while a file the branch
 changes has uncommitted changes there), then remove the junction on its own (`cmd /c rmdir

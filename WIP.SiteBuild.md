@@ -48,7 +48,6 @@ The roster of this site's own gates, by wrapper. The engine's, which the same wr
 | `test.bat` | `test/webp.test.mjs` | `scripts/lib/webp.mjs` reads the lossless WebP files libwebp wrote (`test/fixtures/webp`) and reads back what it writes, a still picture and an animation's frames |
 | `test.bat` | `test/tb-automation.test.mjs` | the protocol client's compile answer has the CDP code's row and count forms, which the sweep sorts by; its arguments' template is filled; the pipe client matches answers by id, keeps events for whoever waits, and ends a wait when the pipe closes |
 | `test.bat` | `check_impexp_parity` | the Node and Python editions of `impexp` (and, with `IMPEXP_EXE`, the twinBASIC one) behave alike |
-| `test.bat` | `check_engine_boundary` | `WIP.EngineBoundary.md` puts every tracked file in exactly one class ([WIP.Engine.md](modules/twinDocs/WIP.Engine.md), phase 2) |
 
 What each gate checks in full is in its entry on its `Tools-<Group>.md` page. Which wrapper a new gate goes
 in, and how CI runs them: [What belongs in test.bat rather than check.bat](modules/twinDocs/WIP.Build.md#what-belongs-in-testbat-rather-than-checkbat).
@@ -71,8 +70,6 @@ These `.py` files stay, each for a reason:
   without recalculating glyph bounds (the IDE's icon font stores loose glyph boxes, and
   recalculating moved icons a pixel), and keeps the hinting (owner's decision) and the font's
   timestamp, so a picture's SVG is the same bytes from one run to the next.
-- **`scripts/extract_engine_history.py`** makes the history of the engine's own repository with
-  git-filter-repo, which is a Python module. It goes when the engine is a submodule.
 - **`scripts/lib/tb_windows.py`** is Win32 calls (`CreateDesktop`, `CreateProcess` with
   `STARTUPINFO.lpDesktop`, the IDE's job object, window listing and capture) that Node cannot
   make without a native FFI addon, which would mean `npm install` no longer suffices; Python

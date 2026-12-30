@@ -4,15 +4,16 @@
   // that find defects -- the correctness and suspicious groups -- and nothing
   // about style; the formatter owns style, set to the style most of the tree
   // was already written in. modules/twinDocs/scripts/check_lint.mjs runs this
-  // configuration, and with it the engine's own, modules/twinDocs/biome.jsonc.
+  // configuration, and after it the engine's own, modules/twinDocs/biome.jsonc.
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "root": true,
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     "includes": [
       "*.mjs",
-      // The engine, whose own biome.jsonc says which of its files are checked, and how.
-      "modules/twinDocs/**",
+      // The submodules, each linted by its own repository: not read at all, since a
+      // second root configuration under this one is an error.
+      "!!modules",
       "scripts/**/*.mjs",
       "plugins/**/*.mjs",
       "eval/**/*.mjs",

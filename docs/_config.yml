@@ -162,14 +162,16 @@ markdown:
   hidden_fences: [hidden, probe]
 
 # The build engine's own pages, their diagrams and the placeholder of the build's
-# chart, which are in the engine's folder and which its own site publishes too
+# chart, which are in its repository, the submodule modules/twinDocs, and which its own
+# site publishes too
 # (builder/discover.mjs, sourceFoldersOf). A page there is linked, and named by
 # _book.yml, as if its file were under Documentation/ here.
 source_folders:
   - src: ../modules/twinDocs/docs/Documentation
     dest: Documentation
     pages: true
-    gh_edit_source: modules/twinDocs/docs/Documentation
+    gh_edit_repository: https://github.com/Sunderland-Ober-Consulting/twinDocs/
+    gh_edit_source: docs/Documentation
   - src: ../modules/twinDocs/docs/assets
     dest: assets
     pages: true

@@ -147,7 +147,7 @@ digraph tools_groups {
         t26 [label="check_package_tests"]     t30 [label="check_callout_evidence"]
         t39 [label="check_errors"]            t18 [label="check_symbol_index"]
         t19 [label="check_twin_parsers"]      t20 [label="check_attribute_sweep"]
-        t23 [label="check_impexp_parity"]     t37 [label="check_engine_boundary"]
+        t23 [label="check_impexp_parity"]
         t15 [label="addin-project.test"]      t40 [label="twinbasic-plugin.test"]
         t25 [label="indexer.test"]            t13 [label="example-batches.test"]
         t14 [label="ide-folders.test"]        t27 [label="broker.test"]
@@ -157,11 +157,11 @@ digraph tools_groups {
         t12 [label="svgshot.test"]            t29 [label="shot-review.test"]
         t33 [label="wisdom-merge.test"]
         b8  -> t39 -> t23 -> t25 -> t28 -> t34 -> t33
-        s11 -> t18 -> t37 -> t13 -> t38 -> t11
+        s11 -> t18 -> t13 -> t38 -> t11
         t26 -> t19 -> t15 -> t14 -> t41 -> t12
         t30 -> t20 -> t40 -> t27 -> t10 -> t29
         { rank=same; t39 t18 t19 t20 }
-        { rank=same; t23 t37 t15 t40 }
+        { rank=same; t23 t15 t40 }
         { rank=same; t25 t13 t14 t27 }
         { rank=same; t28 t38 t41 t10 }
         { rank=same; t34 t11 t12 t29 }
@@ -409,8 +409,6 @@ digraph tools_groups {
          tooltip="Runs the gates of test.bat and check.bat several at a time, under Drover where it is available and on every logical CPU on CI, and prints each gate's output whole when it ends."]
     t36 [URL="Tools-Toolchain-Tests#run-gates-test"
          tooltip="Runs unit tests for the gate runner: the gates read from their list, the order they start in, and running them several at a time with each gate's output handed over whole."]
-    t37 [URL="Tools-Documentation#check-engine-boundary"
-         tooltip="Verifies that the table of the engine's boundary puts every file git tracks in exactly one class."]
     t38 [URL="Tools-Documentation#tb-automation-test"
          tooltip="Runs unit tests for the client of the IDE automation protocol: the rows and counts of a compile as the CDP code gives them, the IDE's arguments, and the pipe client against a stand-in server."]
     t30 [URL="Tools-Documentation#check-callout-evidence"

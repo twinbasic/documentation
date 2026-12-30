@@ -159,12 +159,6 @@ const gates = {
     // in CI (CI=true) it fails instead. No tree, no browser, ~4 s, most of
     // it Python starting 30 times.
     "scripts/check_impexp_parity.mjs",
-    // WIP.EngineBoundary.md puts every tracked file in one class (engine,
-    // twinBASIC plug-in or tool, harness, site), and the phases of
-    // WIP.Engine.md move files by it. A file added without a row, a row whose
-    // file is gone, or two rows that disagree would leave it quietly wrong.
-    // Reads git ls-files and the table; its probes plant tables of their own.
-    "scripts/check_engine_boundary.mjs",
   ],
   // The gates that read the built site: every one interrogates docs/ or the
   // tree built from it, so this is the set a content-only change needs.

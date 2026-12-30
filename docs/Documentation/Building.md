@@ -10,14 +10,14 @@ permalink: /Documentation/Development/Building
 
 The day-to-day workflow for editing documentation: requirements, building, serving locally, link checking, Graphviz diagrams, screenshots, and the deployment to [docs.twinbasic.com](https://docs.twinbasic.com). [Running a Build](Running-Builds) describes how the builder itself behaves. Aimed at content contributors --- to modify the build pipeline itself, see [tbdocs Internals](Builder).
 
-Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs).
+Paths that start with `builder/`, `lib/`, `book/` or `perf/` are in the build engine's folder, [`modules/twinDocs/`](https://github.com/Sunderland-Ober-Consulting/twinDocs).
 
 * TOC goes here
 {:toc}
 
 ## Development environment
 
-The documentation is rendered to HTML by `tbdocs`, a Node.js static site generator under [`builder/`](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs/builder). The day-to-day commands below are Windows batch files that wrap it. There are no shell-script counterparts, so [On macOS and Linux](#posix-equivalents) gives the command each one runs.
+The documentation is rendered to HTML by `tbdocs`, a Node.js static site generator under [`builder/`](https://github.com/Sunderland-Ober-Consulting/twinDocs/tree/main/builder). The day-to-day commands below are Windows batch files that wrap it. There are no shell-script counterparts, so [On macOS and Linux](#posix-equivalents) gives the command each one runs.
 
 1. Ensure the [requirements](#requirements) below are met.
 
@@ -37,6 +37,7 @@ The documentation is rendered to HTML by `tbdocs`, a Node.js static site generat
 ### Requirements
 
 - **Node.js 22+** for `tbdocs`.
+- **The twinDocs submodule**, the site generator with its gates: `git submodule update --init modules/twinDocs`, once in a clone, before `npm ci`. Run it again after a `git pull` that changes `modules/twinDocs`; until then a build uses the old version, and `git status` lists the folder as modified. A new `git worktree` starts with the folder empty and needs the command too.
 - **`npm ci`** at the repository root installs everything: the dependencies of the site generator, the book's typesetter and the gates, which `modules/twinDocs/package.json` lists, and those of the documentation's own tools. `build.bat` and `serve.bat` assume it has run.
 - **Chromium** is required by two of `check.bat`'s steps --- the diagram-fit check (`modules/twinDocs/scripts/check_dot_fit.mjs`) and the accessibility scan (`modules/twinDocs/scripts/check_a11y.mjs`) --- and one of `test.bat`'s, the axe source-patch equivalence check (`modules/twinDocs/scripts/check_axe_patch_equiv.mjs`). `npm install` normally fetches it with `puppeteer`'s postinstall; if that step was skipped, run `npx puppeteer browsers install chrome`. Add `--install-deps` only on Linux: it installs system packages and needs root. `build.bat` and `serve.bat` do not need Chromium.
 - **The PicoLanes submodule**, optional: `git submodule update --init modules/PicoLanes`, once. [PicoLanes](https://github.com/Sunderland-Ober-Consulting/PicoLanes) is the job runner Drover with its server Warden, which share the machine's processors among the builds and tests that run at once; it needs Python 3.8 or later. With it checked out, `check.bat`, `test.bat`, `addin-test.bat` and `ide-test.bat` run their work under Drover by themselves, and the tools that take `--drover` can be given it ([`drover_one.mjs`](Tools-Compiler#drover-one)). Without it every tool runs as it is, as on CI.
