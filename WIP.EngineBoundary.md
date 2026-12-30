@@ -109,6 +109,7 @@ A path in the tables above that starts with `builder/`, `lib/` or `book/` is fro
 | Path | Class | Notes |
 |---|---|---|
 | `scripts/check_engine_boundary.mjs` | Site | keeps this table true, until the engine has a repository of its own |
+| `scripts/extract_engine_history.py` | Site | makes the history of the engine's repository; goes when the engine is a submodule |
 | `scripts/impexp.mjs` | B plug-in | the build's B plug-ins import it to pack projects; also published to readers |
 | `scripts/impexp.py`, `scripts/impexp/` | B tool | published to readers; tblaunch compiles `scripts/impexp/` |
 | `scripts/check_examples.mjs`, `check_errors.mjs`, `errors.mjs`, `check_callout_evidence.mjs`, `recheck_callouts.mjs` | B tool | |

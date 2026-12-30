@@ -71,6 +71,8 @@ These `.py` files stay, each for a reason:
   without recalculating glyph bounds (the IDE's icon font stores loose glyph boxes, and
   recalculating moved icons a pixel), and keeps the hinting (owner's decision) and the font's
   timestamp, so a picture's SVG is the same bytes from one run to the next.
+- **`scripts/extract_engine_history.py`** makes the history of the engine's own repository with
+  git-filter-repo, which is a Python module. It goes when the engine is a submodule.
 - **`scripts/lib/tb_windows.py`** is Win32 calls (`CreateDesktop`, `CreateProcess` with
   `STARTUPINFO.lpDesktop`, the IDE's job object, window listing and capture) that Node cannot
   make without a native FFI addon, which would mean `npm install` no longer suffices; Python

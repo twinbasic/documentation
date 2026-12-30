@@ -10,8 +10,8 @@ steps, a trial build of the page and the steps it added to phase 4, so phase 4 i
 phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. **Phase 7 is
 done too**: the page is built, served and checked with the engine, and has markdown copies, an offline
 tree and a PDF in each of its languages. **Phase 8, the engine's own repository, has begun**: the
-engine passes its own gates alone, over a site of its own that holds its public pages, and its steps 1 to 10 are done. **The next
-one is step 11**, the history: "Next, in this order" at the end of [Phases](#phases) plans it. Three add-in lanes fail on BETA 1064
+engine passes its own gates alone, over a site of its own that holds its public pages, and its steps 1 to 11 are done. **The next
+one is step 12**, the cut: "Next, in this order" at the end of [Phases](#phases) plans it. Three add-in lanes fail on BETA 1064
 (the twinBASIC documentation's `WIP.BugHunt.md`); the engine did not cause it,
 and nobody has looked into it yet.
 
@@ -774,6 +774,22 @@ early, not after it has set.
      - A site that has the engine as a submodule needs PicoLanes in its own `modules/`, and the engine's stays
        empty there: `lanesRoot` in `scripts/lib/lanes.mjs` looks in the site's repository alone.
 
+   - **Step 11, the history**: `scripts/extract_engine_history.py` of the twinBASIC documentation makes it, in a
+     bare clone of its own, and ends by comparing its root with `modules/twinDocs`: they have to be one git
+     tree. Its opening comment says what it takes. It needs git-filter-repo, which is not installed here: the
+     wheel from PyPI (2.47.0), unpacked in a temporary folder. It takes about half a minute, so it is run
+     again rather than kept in step.
+     - **The history starts with the PDF book's work in Node** (2026-05-18), six days before the builder's
+       first commit. Jekyll built the site then, but `perf/` is the engine's notebook and its README is that
+       work's record.
+     - **What was twinBASIC's in `builder/` and `lib/`** before phase 4 is left out, and so are the use-case
+       reports, so a commit of that time does not build. None would: it has no site.
+     - **The theme's `docs.scss` was `docs/_sass/custom/custom.scss`**, a name the site has used again since.
+       A merge made after the theme's move has to delete it too: its changes are from its first parent, which
+       still had the engine's file.
+     - A file split off from one of the site's (`biome.jsonc`, `package.json`, `twindocs.site.mjs`, the
+       wrappers, the job files) starts where it was split.
+
    **Next, in this order:**
    - **To try the engine as a repository of its own**: copy what `git ls-files` lists in
      `modules/twinDocs` to a scratch folder, take `"root": false` out of its `biome.jsonc`, give it a
@@ -781,11 +797,12 @@ early, not after it has set.
      and commit. Then, there: `node builder/tbdocs.mjs --src docs
      --no-fetch-assets --check-audit-index`, and `node scripts/run_gates.mjs` with `--set test` and with
      `--set check`. Take the junction away on its own before the folder.
-   - **Step 11, the history**: the engine's paths, the ones its files had before phase 6, and the engine's files
-     deleted since, rewritten to the engine's root. `git filter-repo` is not installed here.
-   - **The cut**: the engine's repository gets the submodule `modules/PicoLanes`, at the tag this repository
+   - **Step 12, the cut**, once the owner has pushed the engine's repository. If a commit has touched
+     `modules/twinDocs` since the history was made, it is made again first. Then: the engine's repository gets the submodule `modules/PicoLanes`, at the tag this repository
      pins (its `.gitmodules` is there, and says nothing until then), `"root": false` goes, a lock file comes, and `modules/twinDocs` here becomes the
-     submodule, with CI checking it out.
+     submodule, with CI checking it out. The engine's repository also
+     needs a `LICENSE`, MIT with this repository's notice, and its pages' GitHub links and `gh_edit_source` go
+     to it.
 
 ## Open
 
