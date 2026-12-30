@@ -50,7 +50,7 @@ until then the plug-ins are these files:
 
 | Path | Class | Notes |
 |---|---|---|
-| `README.md`, `REVIEW.md`, `LICENSE`, `CNAME` | Site | twinDocs takes a copy of the licence at extraction |
+| `README.md`, `REVIEW.md`, `LICENSE`, `CNAME` | Site | twinDocs has a copy of the licence |
 | `.gitignore`, `.gitattributes`, `.git-blame-ignore-revs`, `.gitmodules` | Site | |
 | `twindocs.site.mjs` | Site | what the engine's gates and tools need to know of this site: its gates, the accessibility scan's sample, the freshness check's sources, the CI workflows, the gate lists' pages and the module of its tools' command-line cases |
 | `biome.jsonc` | Site | the lint scope outside twinDocs, which has its own |

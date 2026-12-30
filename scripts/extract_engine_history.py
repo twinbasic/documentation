@@ -13,7 +13,8 @@ pushed. What stays is a file of the engine's at each path it has had, and the co
 - in the folders it shares with this site, a file is the engine's when a file now in modules/twinDocs
   was renamed from it, which is read from git, or when DELETED names it: it was deleted since;
 - nothing before the first commit of the builder, when Jekyll built the site, but for the work on the
-  PDF book, which was in Node before it (FROM_THE_START).
+  PDF book, which was in Node before it (FROM_THE_START);
+- a commit message loses a Co-Authored-By line (TRAILER), which the repository's policy forbids.
 
 It ends by comparing the root it made with modules/twinDocs of --ref: they have to be one git tree.
 Python, since git-filter-repo is a Python module. It goes when the engine is a submodule.
@@ -37,6 +38,7 @@ REUSED = "docs/_sass/custom/custom.scss"
 
 FOLDERS = ("builder/", "book/", "perf/", "lib/", "docs/lib/")
 FROM_THE_START = ("perf/", "docs/lib/", "docs/render-book.mjs")
+TRAILER = re.compile(rb"\n*^Co-Authored-By:.*$", re.I | re.M)
 NOT_ENGINE = re.compile(
     r"""^(
       builder/(REVIEW-USECASES-.*|census_attributes\.mjs|package-api\.json|package-tests\.mjs|page-baseline\.json
@@ -124,6 +126,7 @@ def main():
         return path if path in named or DELETED.match(path) else None
 
     def on_commit(commit, _metadata):
+        commit.message = TRAILER.sub(b"", commit.message)
         original = commit.original_id.decode()
         changes = []
         for change in commit.file_changes:

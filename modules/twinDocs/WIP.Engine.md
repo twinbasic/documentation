@@ -787,6 +787,8 @@ early, not after it has set.
      - **The theme's `docs.scss` was `docs/_sass/custom/custom.scss`**, a name the site has used again since.
        A merge made after the theme's move has to delete it too: its changes are from its first parent, which
        still had the engine's file.
+     - **The engine has its `LICENSE`**, a copy of this repository's, and one old commit message loses a
+       `Co-Authored-By` line there (owner, 2026-12-30). It keeps it here.
      - A file split off from one of the site's (`biome.jsonc`, `package.json`, `twindocs.site.mjs`, the
        wrappers, the job files) starts where it was split.
 
@@ -800,9 +802,8 @@ early, not after it has set.
    - **Step 12, the cut**, once the owner has pushed the engine's repository. If a commit has touched
      `modules/twinDocs` since the history was made, it is made again first. Then: the engine's repository gets the submodule `modules/PicoLanes`, at the tag this repository
      pins (its `.gitmodules` is there, and says nothing until then), `"root": false` goes, a lock file comes, and `modules/twinDocs` here becomes the
-     submodule, with CI checking it out. The engine's repository also
-     needs a `LICENSE`, MIT with this repository's notice, and its pages' GitHub links and `gh_edit_source` go
-     to it.
+     submodule, with CI checking it out. The GitHub links of the engine's pages and `gh_edit_source` go
+     to its repository.
 
 ## Open
 
