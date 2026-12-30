@@ -388,8 +388,8 @@ flag of its own. It is public as **PicoLanes**
 (<https://github.com/Sunderland-Ober-Consulting/PicoLanes>, owner, 2026-12-26); its working
 checkout is `D:\wc\test-resources`.
 
-- **`modules/PicoLanes` is a git submodule pinned at a release tag, `spec-0.33.0` now.** A fresh
-  clone gets it with `git submodule update --init modules/PicoLanes`. **Moving the pin to another
+- **`modules/PicoLanes` is a git submodule pinned at a release tag, `spec-0.33.1` now.** The engine's
+  repository pins it too, and the two pins move together. A fresh clone gets it with `git submodule update --init modules/PicoLanes`. **Moving the pin to another
   tag is the owner's word**, and nothing in it is edited from here: a fault or a wish goes to the
   Lanes session (its name in `ListAgents`, "Test resource allocation" when this was written),
   which needs the owner's word to act. A worktree whose submodule is not checked out has the
